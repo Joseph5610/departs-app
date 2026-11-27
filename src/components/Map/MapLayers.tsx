@@ -50,6 +50,8 @@ import {
 import { stopHeatColor, stopLightColor, stopOfNetwork, platformSortKey, stopBadgeImage } from '@/lib/map/stopExpressions';
 import { useModeColors, useModeColorsOf } from '@/hooks/data/useNetworkCoverage';
 import { useStopBadgeColors } from '@/hooks/features/useStopBadgeColors';
+import { withoutTwinVehicles } from '@/domain/vehicles';
+import { SHARED_GROUND } from '@/config/map';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 import { safeHexColor } from '@/lib/color';
 import { AlertsLayer } from './AlertsLayer';
@@ -97,7 +99,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const hiddenNightLines = useHiddenNightLines();
     const networksInView = useNetworksInView();
     const overlay = useOverlayNetworks(networksInView);
-    const displayVehicles = useMemo(() => withOverlay(ownVehicles, overlay.vehicles), [ownVehicles, overlay.vehicles]);
+    const displayVehicles = useMemo(() => withOverlay(ownVehicles, withoutTwinVehicles(overlay.vehicles, ownVehicles, SHARED_GROUND.TWIN_VEHICLE)), [ownVehicles, overlay.vehicles]);
     const shown = shownStops(model, overlay.networks, stopTypeFilter);
     const stationsData = stationFeatures(shown.stations, hiddenNightLines);
     const stopsData = platformFeatures(shown.platforms, hiddenNightLines);
