@@ -3,7 +3,7 @@ import { useOverlayNetworks } from '@/hooks/data/useOverlayNetworks';
 import { useNetworksInView } from './useNetworksInView';
 import { useSelectedVehicle } from './useSelectedVehicle';
 import { twinVehicleOf } from '@/domain/vehicles';
-import { SHARED_GROUND } from '@/config/constants';
+import { SHARED_GROUND } from '@/config/map';
 
 export interface VehicleTwin {
     city: string;
