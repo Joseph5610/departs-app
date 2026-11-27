@@ -6,7 +6,7 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { useStopDepartures } from '@/hooks/derived/useStopDepartures';
-import { useCityConfig, useLineRules } from '@/hooks/data/useCities';
+import { useLineRules } from '@/hooks/data/useCities';
 import { departureLines, lineChips, lineFilterKey, type LineChip } from '@/domain/departures';
 import { useRouteMetadata } from '@/hooks/data/useRouteMetadata';
 import { cn } from '@/lib/cn';
@@ -36,7 +36,6 @@ export const DepartureBoardHeader = memo(() => {
 
     const { liveDepartures, networks, boardNetwork, delayStats, isError, hasAirConditioningData, hasAccessibilityData } = useStopDepartures();
 
-    const { lineChipsFromDepartures } = useCityConfig();
     const sharedBoard = networks.length > 1;
     const lineRules = useLineRules();
     const { byShortName } = useRouteMetadata();
@@ -46,9 +45,9 @@ export const DepartureBoardHeader = memo(() => {
 
     const uniqueLines = useMemo(() => {
         const routesOf = (city?: string) => (city ? neighbourRoutes : byShortName);
-        const source: LineChip[] | undefined = lineChipsFromDepartures || sharedBoard ? departureLines(liveDepartures, routesOf) : selectedStop?.board?.lines;
+        const source: LineChip[] | undefined = sharedBoard ? departureLines(liveDepartures, routesOf) : selectedStop?.board?.lines;
         return source ? lineChips(source, lineRules) : [];
-    }, [selectedStop, lineRules, lineChipsFromDepartures, sharedBoard, liveDepartures, byShortName, neighbourRoutes]);
+    }, [selectedStop, lineRules, sharedBoard, liveDepartures, byShortName, neighbourRoutes]);
 
     const hasVehicleFilters = hasAirConditioningData || hasAccessibilityData;
 
