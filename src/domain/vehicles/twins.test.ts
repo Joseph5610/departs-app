@@ -3,15 +3,17 @@ import type { VehicleCollection } from '@/types';
 import { vehicle } from '@/test/factories';
 import { twinVehicleOf, withoutTwinVehicles } from './twins';
 
-const RULE = { radiusM: 500, maxDelayGapS: 180 };
+const RULE = { nearM: 300, radiusM: 2_000, maxDelayGapS: 180, maxBearingGapDeg: 90 };
 const AT: [number, number] = [14.25, 50.4];
 /** About 110 m north of `AT`. */
 const NEAR: [number, number] = [14.25, 50.401];
+/** About 1.1 km north of `AT`. */
+const LAGGING: [number, number] = [14.25, 50.41];
 /** About 2.2 km north of `AT`. */
 const FAR: [number, number] = [14.25, 50.42];
 const collection = (...features: ReturnType<typeof vehicle>[]): VehicleCollection => ({ type: 'FeatureCollection', features });
-const bus = (trip: string, line: string, at: [number, number], delay: number | null = 60) =>
-    vehicle(trip, { route_short_name: line, route_type: 'bus', delay }, at);
+const bus = (trip: string, line: string, at: [number, number], delay: number | null = 60, bearing: number | null = null) =>
+    vehicle(trip, { route_short_name: line, route_type: 'bus', delay, bearing }, at);
 
 describe('withoutTwinVehicles', () => {
     // PID and DÚK both report the regional lines between them.
@@ -20,10 +22,22 @@ describe('withoutTwinVehicles', () => {
         expect(withoutTwinVehicles(collection(bus('duk-1', '400', NEAR, 90)), own, RULE)!.features).toEqual([]);
     });
 
-    it('keeps a vehicle of another line, far away, or with a different delay', () => {
+    // The networks disagree on one bus's delay by up to half an hour; close by, the position decides.
+    it('leaves out a vehicle of the same line close by whatever its delay', () => {
         const own = collection(bus('pid-1', '400', AT, 60));
-        const other = collection(bus('a', '415', NEAR), bus('b', '400', FAR), bus('c', '400', NEAR, 600));
-        expect(withoutTwinVehicles(other, own, RULE)!.features.map(f => f.properties.gtfs_trip_id)).toEqual(['a', 'b', 'c']);
+        expect(withoutTwinVehicles(collection(bus('duk-1', '400', NEAR, 1800)), own, RULE)!.features).toEqual([]);
+    });
+
+    // One network's position can lag the other's by a kilometre.
+    it('leaves out a lagging vehicle of the same line whose delay and heading agree', () => {
+        const own = collection(bus('pid-1', '400', AT, 60, 0));
+        expect(withoutTwinVehicles(collection(bus('duk-1', '400', LAGGING, 120, 20)), own, RULE)!.features).toEqual([]);
+    });
+
+    it('keeps a vehicle of another line, far away, or further off with a different delay or heading', () => {
+        const own = collection(bus('pid-1', '400', AT, 60, 0));
+        const other = collection(bus('a', '415', NEAR), bus('b', '400', FAR), bus('c', '400', LAGGING, 600, 0), bus('d', '400', LAGGING, 60, 180), bus('e', '400', LAGGING, null));
+        expect(withoutTwinVehicles(other, own, RULE)!.features.map(f => f.properties.gtfs_trip_id)).toEqual(['a', 'b', 'c', 'd', 'e']);
     });
 
     it('returns the other network\'s collection itself when it holds no twin', () => {
