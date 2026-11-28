@@ -3,21 +3,37 @@ import { calculateDistance, hasPosition } from '@/lib/geo';
 
 /** What makes a neighbouring network's vehicle the same as one of the selected network's. */
 export interface VehicleTwinRule {
+    /** Within this, a vehicle of the same line is the same one, whatever the two networks say of its delay. */
+    nearM: number;
+    /** Within this, it is the same one if both delays are known and agree, and it heads the same way where both say. */
     radiusM: number;
-    /** Two known delays further apart than this are two vehicles. */
     maxDelayGapS: number;
+    maxBearingGapDeg: number;
 }
 
-type TwinFields = Pick<VehicleProperties, 'route_type' | 'route_short_name' | 'delay'>;
+type TwinFields = Pick<VehicleProperties, 'route_type' | 'route_short_name' | 'delay' | 'bearing'>;
 
 const lineKey = (v: TwinFields) => `${v.route_type}|${String(v.route_short_name ?? '').toUpperCase()}`;
 
-/** Whether `b`, of the same line and mode as `a`, is the same vehicle: within the radius, and with a delay that agrees where both report one. */
+const bearingGap = (x: number, y: number) => {
+    const gap = Math.abs(x - y) % 360;
+    return Math.min(gap, 360 - gap);
+};
+
+/**
+ * Whether `b`, of the same line and mode as `a`, is the same vehicle. The networks' positions of one
+ * vehicle can lag each other by a kilometre or more, and their delays can differ by half an hour.
+ */
 const isSameVehicle = (a: TwinFields, aPos: [number, number], b: VehicleFeature, rule: VehicleTwinRule): boolean => {
     const at = b.geometry?.coordinates;
-    if (!hasPosition(at) || calculateDistance(aPos, at) > rule.radiusM) return false;
+    if (!hasPosition(at)) return false;
+    const distance = calculateDistance(aPos, at);
+    if (distance <= rule.nearM) return true;
+    if (distance > rule.radiusM) return false;
     const x = a.delay, y = b.properties.delay;
-    return x == null || y == null || Math.abs(x - y) <= rule.maxDelayGapS;
+    if (x == null || y == null || Math.abs(x - y) > rule.maxDelayGapS) return false;
+    const p = a.bearing, q = b.properties.bearing;
+    return p == null || q == null || bearingGap(p, q) <= rule.maxBearingGapDeg;
 };
 
 const byLine = (collection: VehicleCollection): Map<string, VehicleFeature[]> => {
@@ -31,8 +47,8 @@ const byLine = (collection: VehicleCollection): Map<string, VehicleFeature[]> =>
 };
 
 /**
- * `other` without the vehicles the selected network already shows: one of the same line and mode within
- * `radiusM`, whose delay agrees where both report one (PID and DÚK both list the regional lines between them).
+ * `other` without the vehicles the selected network already shows, by `isSameVehicle` (PID and DÚK both
+ * list the regional lines between them).
  * Returns `other` itself when none is left out.
  */
 export function withoutTwinVehicles(other: VehicleCollection | null, own: VehicleCollection | null | undefined, rule: VehicleTwinRule): VehicleCollection | null {
