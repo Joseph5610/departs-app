@@ -1,4 +1,4 @@
-import type { AppDeparture, AppDepartureResponse, AppVehicleCollection, AppVehicleProperties, CityRequestContext } from "../../../_core/types";
+import type { AppDeparture, AppDepartureResponse, AppVehicleProperties, CityRequestContext } from "../../../_core/types";
 import type { CityConfig } from '../../../_core/cityConfig';
 import { ApiError } from '../../../_core/errors';
 import { ERROR_MESSAGES } from '../../../_core/config';
@@ -6,7 +6,7 @@ import { departuresQuerySchema, parseSearchParams } from '../../../_core/schemas
 import { normalizeRouteType } from '../../../_core/utils/routeTypes';
 import { boardVehicles, collectDepartureTuples, collectTripIds } from '../../gtfs/departures/DeparturesService';
 import type { DeparturesUseCase } from '../../useCases';
-import { indexVehiclesByTrip, mapDepartures, type DepartureSource } from '../../gtfs/departures/departuresMapper';
+import { indexVehiclesByTrip, type DepartureSource } from '../../gtfs/departures/departuresMapper';
 import type { GtfsDepartureTuple } from '../../../_feeds/gtfs/types';
 import type { VehiclesService } from '../../vehicles/VehiclesService';
 import { getGtfsRoutes, type GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
@@ -32,7 +32,7 @@ interface TimetableLink {
 /**
  * DÚK departures are Portabo's live boards, as tabule.portabo.cz shows them per platform. Each
  * departure is linked to the CIS JŘ timetable trip of the same line and minute, for the trip's
- * timeline, vehicle and accessibility; the timetable alone is served only when Portabo fails.
+ * timeline, vehicle and accessibility. Departures come from Portabo only: without its board the request fails.
  *
  * Platforms are `<node>-<post>`; a station's node comes from its platforms, listed in its departure bucket.
  */
@@ -61,7 +61,7 @@ export class DukDeparturesService implements DeparturesUseCase {
             console.warn('[DUK] Timetable unavailable for board linking:', e);
             return [];
         });
-        // A board Portabo is slow to answer is finished in the background, for the next poll, and this one is answered from the timetable.
+        // A board Portabo is slow to answer is finished in the background, for the next poll; this one fails.
         const boardsRead = Promise.all(requests.map(r => this.getBoard(r, ctx)));
         ctx.waitUntil(boardsRead);
         const late = new Promise<null>(resolve => setTimeout(() => resolve(null), DUK_CONFIG.BOARD_ANSWER_DEADLINE_MS));
@@ -75,7 +75,7 @@ export class DukDeparturesService implements DeparturesUseCase {
         const boards = boardsOrLate ?? requests.map(() => null);
         const boardOf = new Map(requests.map((r, i) => [r.id, boards[i]]));
         if (boards.some(board => board === null)) {
-            return this.timetableOnly(requests, tuples, routes, vehicles);
+            throw new ApiError(ERROR_MESSAGES.UPSTREAM_ERROR(502), 502);
         }
         const vehiclesByTrip = indexVehiclesByTrip(vehicles);
 
@@ -144,26 +144,6 @@ export class DukDeparturesService implements DeparturesUseCase {
         const boards = await Promise.all(posts.map(post => getDukStationBoard(this.city, request.node, post, schedule)));
         if (boards.some(board => board === null)) return null;
         return boards.flatMap(board => board ?? []).sort((a, b) => a.scheduledMs - b.scheduledMs);
-    }
-
-    /** The timetable's departures for the requested stops, for when Portabo has no board. */
-    private timetableOnly(
-        requests: StopRequest[],
-        tuples: DepartureSource[],
-        routes: Record<string, GtfsRoute>,
-        vehicles: AppVehicleCollection | null
-    ): AppDepartureResponse {
-        const tuplesOf = new Map<string, GtfsDepartureTuple[]>();
-        for (const { stopId: node, tuple } of tuples) {
-            const list = tuplesOf.get(node);
-            if (list) list.push(tuple);
-            else tuplesOf.set(node, [tuple]);
-        }
-        const deps: DepartureSource[] = [];
-        for (const request of requests) {
-            for (const tuple of tuplesOf.get(request.node) ?? []) deps.push({ stopId: request.id, tuple });
-        }
-        return { departures: mapDepartures(deps, routes, vehicles) };
     }
 
     private mapEntry(
