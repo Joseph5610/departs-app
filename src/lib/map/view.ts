@@ -1,7 +1,7 @@
 import { FRONTEND_CITIES_CONFIG, FALLBACK_CITY_CONFIG } from '@/config/cities';
 import { useGeolocationStore } from '@/state/geolocationStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { LAUNCH_VIEW, MAP_CAMERA } from '@/config/constants';
+import { LAUNCH_VIEW, MAP_CAMERA } from '@/config/map';
 import { useViewportStore } from '@/state/viewportStore';
 import { launchCamera } from '@/domain/cities';
 import { matchRoutePath } from '@/lib/routes';

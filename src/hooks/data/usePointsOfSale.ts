@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { pointOfSaleSchema, type PointOfSale } from '@/types';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from './useCities';
-import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/constants';
+import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
 import { apiFetch } from '@/lib/apiClient';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { createDevicePersister, deviceCacheStaleTime } from '@/lib/deviceCache';

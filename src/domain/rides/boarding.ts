@@ -1,6 +1,6 @@
 import { TRIP_RULES } from '@shared/rides';
 import { RIDE_PROTOCOL } from '@shared/rides';
-import { MY_TRIP_CONFIG, WALKING } from '@/config/constants';
+import { MY_TRIP_CONFIG, WALKING } from '@/config/transit';
 import type { StopDistanceInfo } from '@/domain/stops';
 import { calculateTimeDifferenceSecs, formatClock, secondsOfDayIn, utcOffsetSeconds } from '@/domain/time';
 import type { StopTimeFeature, TripBoarding } from '@/types';

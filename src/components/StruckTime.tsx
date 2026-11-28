@@ -7,15 +7,17 @@ interface StruckTimeProps {
     expected: string | null;
     isCanceled?: boolean;
     className?: string;
+    /** The expected time's colour, `text-foreground` unless given. */
+    expectedClassName?: string;
 }
 
 /** A timetable time, struck through with the expected time beside it once live data moves it, as on the departure board. */
-export const StruckTime = ({ scheduled, expected, isCanceled = false, className }: StruckTimeProps) => {
+export const StruckTime = ({ scheduled, expected, isCanceled = false, className, expectedClassName }: StruckTimeProps) => {
     if (!expected) return <span className={cn("tabular-nums", isCanceled && "line-through", className)}>{scheduled}</span>;
     return (
         <span className={cn("inline-flex items-baseline gap-1.5 tabular-nums", className)}>
             <span className="line-through opacity-60">{scheduled}</span>
-            <span className="font-medium text-foreground">{expected}</span>
+            <span className={cn("font-medium text-foreground", expectedClassName)}>{expected}</span>
         </span>
     );
 };

@@ -21,7 +21,7 @@ import { NearbyStopRow } from './NearbyStopRow';
 import { HomeSection } from './HomeSection';
 import { FavoriteLineRow, FavoriteStopRow } from './FavoriteRows';
 import { Badge } from '@/components/ui/badge';
-import { DEPARTURES_CONFIG } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 import { RowChevron } from '@/components/Chevron';
 
 interface HomeSectionsProps {

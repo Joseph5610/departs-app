@@ -1,5 +1,6 @@
 import type { StopTimeSlice, StoredEnrichmentPatch, VehicleCollection, VehicleFeature } from '@/types';
-import { DELAY_ESTIMATE_CONFIG, ENRICHMENT_CONFIG } from '@/config/constants';
+import { DELAY_ESTIMATE_CONFIG } from '@/config/transit';
+import { ENRICHMENT_CONFIG } from '@/config/data';
 import { secondsOfDayIn } from '@/domain/time';
 import type { PatchIndex } from '@/domain/realtime';
 import { calculateDistance as distance, hasPosition } from '@/lib/geo';

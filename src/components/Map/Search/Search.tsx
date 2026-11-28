@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search as SearchIcon } from 'lucide-react';
 import { useSearch } from '@/hooks/features/useSearch';
-import { STOP_SEARCH } from '@/config/constants';
+import { STOP_SEARCH } from '@/config/search';
 import { cn } from '@/lib/cn';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';

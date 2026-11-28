@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { VehicleDetail } from '@/types';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { LIVE_FETCH_OPTIONS, QUERY_TIMING_MS } from '@/config/constants';
+import { LIVE_FETCH_OPTIONS, QUERY_TIMING_MS } from '@/config/data';
 import { apiFetch } from '@/lib/apiClient';
 import { enrichVehicleDetailRouteMetadata } from '@/domain/vehicles';
 import { useRouteMetadata } from './useRouteMetadata';

@@ -13,7 +13,7 @@ import { Virtuoso } from 'react-virtuoso';
 import { CondensedAlertItem } from '@/components/Alerts/CondensedAlertItem';
 import { cn } from '@/lib/cn';
 import { ROUTE_TYPE_ICONS } from '@/components/routeTypeIcons';
-import { ALERTS_LIST } from '@/config/constants';
+import { ALERTS_LIST } from '@/config/ui';
 import { SectionHeading } from '@/components/SectionHeading';
 import { alertSections, type AlertFilterMode } from '@/domain/alerts';
 import { Card } from '@/components/ui/card';

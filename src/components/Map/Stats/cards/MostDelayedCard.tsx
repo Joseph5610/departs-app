@@ -6,7 +6,7 @@ import { StatsCard } from './StatsCard';
 import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getRouteTypeI18nKey } from '@/domain/routes';
-import { FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { STATS_AGGREGATION } from '@/config/transit';
 import { VehicleMonitorRow } from '@/components/Map/Stats/VehicleMonitor/VehicleMonitorRow';
 import type { EnrichedVehicleItem } from '@/domain/vehicles';

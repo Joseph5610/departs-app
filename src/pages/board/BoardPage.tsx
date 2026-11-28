@@ -9,7 +9,7 @@ import { useWakeLock } from '@/hooks/features/useWakeLock';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
-import { BOARD_CONFIG } from '@/config/constants';
+import { BOARD_CONFIG } from '@/config/ui';
 import { boardWalkParam } from '@/lib/routes';
 import { catchableDepartures, departureKey, offeredWalkMins } from '@/domain/departures';
 import { EmptyState } from '@/components/EmptyState';

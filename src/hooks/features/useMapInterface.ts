@@ -9,7 +9,8 @@ import { MAP_LAYERS, PLATFORMS_MIN_ZOOM } from '@/config/mapLayers';
 import { hasPosition } from '@/lib/geo';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
-import { MAP_CAMERA, SELECTED_VEHICLE_PULSE, SHEET } from '@/config/constants';
+import { MAP_CAMERA, SELECTED_VEHICLE_PULSE } from '@/config/map';
+import { SHEET } from '@/config/ui';
 
 /** The panel's inset from the viewport lives in index.css; the camera padding must match it. */
 const readSidebarInsetPx = (): number =>

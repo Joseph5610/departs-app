@@ -1,4 +1,4 @@
-import { useMemo, useState, memo } from 'react';
+import { useMemo, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { SectionHeading } from '@/components/SectionHeading';
 import { useAlerts } from '@/hooks/data/useAlerts';
@@ -14,7 +14,8 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { TRIP_CONFIG, VEHICLE_ALERTS, FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { TRIP_CONFIG } from '@/config/transit';
+import { VEHICLE_ALERTS, FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { alertsForLine, isHighPriorityAlert } from '@/domain/alerts';
 import type { RSSItem, VehicleDetail as VehicleDetailType, AppError } from '@/types';
 
@@ -42,7 +43,7 @@ interface VehicleDetailProps {
 }
 
 /** The vehicle panel: hero, the line's alerts and the stop timeline, sharing one view of the vehicle and whether its trip has ended. */
-export const VehicleDetail = memo<VehicleDetailProps>(({
+export const VehicleDetail = ({
     selectedVehicle,
     vehicleDetail,
     loadingDetail,
@@ -51,7 +52,7 @@ export const VehicleDetail = memo<VehicleDetailProps>(({
     onRetry,
     isFollowing,
     onToggleFollow
-}) => {
+}: VehicleDetailProps) => {
     const { t } = useTranslation();
     const { alerts } = useAlerts();
     const cityConfig = useCityConfig();
@@ -129,9 +130,8 @@ export const VehicleDetail = memo<VehicleDetailProps>(({
             )}
         </div>
     );
-});
+};
 
-VehicleDetail.displayName = 'VehicleDetail';
 
 const alertKey = (alert: RSSItem, idx: number) => alert.guid || `${alert.title}-${idx}`;
 

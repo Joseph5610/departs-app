@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useStopDistance } from '@/hooks/derived/useStopDistance';
-import { EXTERNAL_URLS } from '@/config/constants';
+import { EXTERNAL_URLS } from '@/config/data';
 
 /**
  * Walking directions to `target` (the selected stop by default) via platform-specific map deep links,

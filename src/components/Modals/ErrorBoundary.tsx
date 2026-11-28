@@ -6,11 +6,11 @@ import { apiFetch } from '@/lib/apiClient';
 import { PrivacyNote } from './FeedbackModal/PrivacyNote';
 import { getDiagnosticSnapshot } from '@/hooks/features/useDiagnosticData';
 import { Button } from '@/components/ui/button';
-import { TURNSTILE_SITE_KEY } from '@/config/constants';
+import { TURNSTILE_SITE_KEY } from '@/config/data';
 
 import { EmptyState } from '@/components/EmptyState';
 import { Alert, AlertTitle } from '@/components/ui/alert';
-import { CodeBlock } from '@/components/CodeBlock';
+import { CodeBlock, CodeBlockContent } from '@/components/ui/code-block';
 
 interface Props {
     children?: ReactNode;
@@ -153,9 +153,11 @@ function ErrorFallback({ error, errorInfo }: { error: Error; errorInfo?: ErrorIn
                             </>
                         )}
 
-                        <CodeBlock className="mt-3 max-h-60 w-full text-left">
-                            <span className="text-destructive">{error?.toString()}</span>
-                            {errorInfo?.componentStack}
+                        <CodeBlock className="mt-3">
+                            <CodeBlockContent className="max-h-60">
+                                <span className="text-destructive">{error?.toString()}</span>
+                                {errorInfo?.componentStack}
+                            </CodeBlockContent>
                         </CodeBlock>
                     </div>
                 </EmptyState>

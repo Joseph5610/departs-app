@@ -6,7 +6,7 @@ import { useIndoorMap } from '@/hooks/derived/useIndoorMap';
 import { useIndoorView } from '@/hooks/features/useIndoorView';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { createPlatformLayers, MAP_LAYERS, MAP_SOURCES } from '@/config/mapLayers';
-import { INDOOR_MAP } from '@/config/constants';
+import { INDOOR_MAP } from '@/config/map';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 
 interface PlatformsLayerProps {

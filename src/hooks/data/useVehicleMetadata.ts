@@ -3,7 +3,7 @@ import { z } from 'zod/mini';
 import { useQuery } from '@tanstack/react-query';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { apiFetch } from '@/lib/apiClient';
-import { DEVICE_CACHE, EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/constants';
+import { DEVICE_CACHE, EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
 import { memoizeLast } from '@/lib/memoize';
 import { createDevicePersister, deviceCacheStaleTime } from '@/lib/deviceCache';
 import { useCityConfig } from './useCities';

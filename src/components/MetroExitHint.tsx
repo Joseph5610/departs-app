@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
 import { Item } from '@/components/ui/item';
 import { SectionHeading } from '@/components/SectionHeading';
 import { Separator } from '@/components/ui/separator';
-import { METRO_TRAIN_CARS } from '@/config/constants';
+import { METRO_TRAIN_CARS } from '@/config/transit';
 import type { MetroCars, MetroExitAdvice } from '@/domain/rides';
 
 /** Which metro car to ride for each way out at the user's exit, and the one avoiding stairs; set below the card row before it. */

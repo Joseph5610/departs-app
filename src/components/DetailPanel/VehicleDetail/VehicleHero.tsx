@@ -12,7 +12,7 @@ import { SignalMark } from '@/components/SignalMark';
 import type { VehicleHeroProps } from './types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { TripEndedNotice } from './TripEndedNotice';
-import { FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { getDelayStatus } from '@/domain/delay';
 import { safeHexColor } from '@/lib/color';
 import { getRouteTypeI18nKey } from '@/domain/routes';

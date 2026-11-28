@@ -1,5 +1,5 @@
 import { type AppError, AppErrorCode, parseFetchError } from '@/types';
-import { API_BASE_URL, QUERY_TIMING_MS } from '@/config/constants';
+import { API_BASE_URL, QUERY_TIMING_MS } from '@/config/data';
 
 /**
  * Enhanced fetch wrapper with timeout and automatic error normalization.

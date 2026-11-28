@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Search as SearchIcon } from 'lucide-react';
 import { useHistoryLines } from '@/hooks/derived/useHistoryLines';
 import type { useSearch } from '@/hooks/features/useSearch';
-import { STOP_SEARCH } from '@/config/constants';
+import { STOP_SEARCH } from '@/config/search';
 import { getStopDistanceInfo } from '@/domain/stops';
 import { WalkDistance } from '@/components/WalkDistance';
 import { Card } from '@/components/ui/card';

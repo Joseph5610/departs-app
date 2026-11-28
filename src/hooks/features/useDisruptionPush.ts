@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import { CITY_LIST } from '@/config/cities';
-import { DISRUPTION_PUSH_CONFIG } from '@/config/constants';
+import { DISRUPTION_PUSH_CONFIG } from '@/config/data';
 import { DISRUPTION_PROTOCOL, type WatchedLine } from '@shared/alerts';
 import { alertKeysOfLines, disruptionSyncKey, disruptionSyncSteps, incidentsOnLines, type CityWatch } from '@/domain/alerts';
 import { pinnedLineNames } from '@/domain/departures';

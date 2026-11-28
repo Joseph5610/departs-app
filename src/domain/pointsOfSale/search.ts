@@ -1,7 +1,7 @@
 import { foldDiacritics } from '@shared/text';
 import { firstUnique, matchesAllTokens } from '@/lib/search';
 import { calculateDistance } from '@/lib/geo';
-import { POS_SEARCH } from '@/config/constants';
+import { POS_SEARCH } from '@/config/search';
 import type { PointOfSale, PointOfSaleType } from '@/types';
 
 export interface PosSearchIndexItem {

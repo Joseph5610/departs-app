@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mergePersisted, usePreferencesStore } from './preferencesStore';
-import { SIDEBAR } from '@/config/constants';
+import { SIDEBAR } from '@/config/ui';
 
 const defaults = usePreferencesStore.getState();
 const stop = (stop_id: string, timestamp: number) => ({ type: 'stop', timestamp, stop_id, stop_name: stop_id, coordinates: [14.4, 50.1] });

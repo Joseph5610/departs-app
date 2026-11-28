@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Box } from '@/domain/cities';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
-import { INDOOR_MAP } from '@/config/constants';
+import { INDOOR_MAP } from '@/config/map';
 
 /** What of the map a floor plan is shown in: the visible box, null zoomed out too far for plans. */
 export type IndoorView = Box | null;

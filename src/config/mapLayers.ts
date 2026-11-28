@@ -9,7 +9,7 @@ import type {
 } from 'maplibre-gl';
 import type { RouteType } from '@/types';
 import { DELAY_TIERS } from './transit';
-import { FALLBACK_ROUTE_COLOR } from './constants';
+import { FALLBACK_ROUTE_COLOR } from './ui';
 import { mixHex } from '@/lib/color';
 
 /** A feature's line colour; a vehicle reaches the map uncoloured until its city's routes.json loads, or for a line it lacks. */

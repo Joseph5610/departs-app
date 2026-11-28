@@ -1,4 +1,4 @@
-import { SHEET } from '@/config/constants';
+import { SHEET } from '@/config/ui';
 
 export type SnapPoint = number | string;
 

@@ -1,5 +1,6 @@
 import { apiFetch } from '@/lib/apiClient';
-import { EXTERNAL_URLS, INDOOR_MAP } from '@/config/constants';
+import { EXTERNAL_URLS } from '@/config/data';
+import { INDOOR_MAP } from '@/config/map';
 
 /**
  * A small index file on the static data CDN (`indoor/index.json`, `platforms/index.json`), asked for under a

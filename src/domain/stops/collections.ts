@@ -3,7 +3,7 @@ import { mapStable } from '@/lib/memoize';
 import { servesMode } from './stations';
 import { resolveStop } from './model';
 import { indexStops, withoutTwins } from './twins';
-import { SHARED_GROUND } from '@/config/constants';
+import { SHARED_GROUND } from '@/config/map';
 
 /** Whether a stop passes the map's stop-type filter; an empty filter passes every stop. */
 const matchesStopTypeFilter = (stop: { lines: readonly StopLine[] }, stopTypeFilter: readonly string[]): boolean => {

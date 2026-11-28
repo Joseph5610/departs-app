@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
-import { DEPARTURES_CONFIG, UI_TIMING_MS, WALKING } from '@/config/constants';
+import { DEPARTURES_CONFIG, WALKING } from '@/config/transit';
+import { UI_TIMING_MS } from '@/config/ui';
 import { useNowEvery } from '@/hooks/useNow';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { minutesCountdown, formatTimetableClock } from '@/domain/time';

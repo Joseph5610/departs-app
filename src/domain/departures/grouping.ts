@@ -1,5 +1,5 @@
 import type { StopLine, Departure, FavoriteLine, RouteType } from '@/types';
-import { DEPARTURES_CONFIG } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 import { routeTypeRank } from '@/domain/routes/routeType';
 import { boardingKey } from './platforms';
 import { getOrCreate, mapStable } from '@/lib/memoize';

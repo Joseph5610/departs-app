@@ -1,5 +1,5 @@
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { REFRESH_INTERVAL_OPTIONS_S, type RefreshIntervalS } from '@/config/constants';
+import { REFRESH_INTERVAL_OPTIONS_S, type RefreshIntervalS } from '@/config/data';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 /** How often live data refreshes, shared by Settings and the system status modal. */

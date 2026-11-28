@@ -1,4 +1,5 @@
-import { FALLBACK_ROUTE_COLOR, STOP_SEARCH } from '@/config/constants';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
+import { STOP_SEARCH } from '@/config/search';
 import { LineBadge } from '@/components/LineBadge';
 import type { LineBadgeSize } from '@/lib/lineBadge';
 import type { LineBadgeData } from '@/domain/routes';

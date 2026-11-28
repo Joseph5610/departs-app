@@ -5,7 +5,7 @@ import { useNetworksInView } from './useNetworksInView';
 import { useSelectedStop } from './useSelectedStop';
 import { indexStops, stopNameKey, stopNear } from '@/domain/stops';
 import { memoizeLast } from '@/lib/memoize';
-import { SHARED_GROUND } from '@/config/constants';
+import { SHARED_GROUND } from '@/config/map';
 
 export interface StopTwin {
     city: string;

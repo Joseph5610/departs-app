@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BellRing, Check, ChevronDown, ChevronUp, Share, UserRound } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
-import { RIDE_CONFIG } from '@/config/constants';
+import { RIDE_CONFIG } from '@/config/transit';
 import { navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
 import { useNow } from '@/hooks/useNow';

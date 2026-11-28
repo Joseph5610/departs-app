@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { EnrichmentPatch, StoredEnrichmentPatch } from '@/types';
-import { ENRICHMENT_CONFIG } from '@/config/constants';
+import { ENRICHMENT_CONFIG } from '@/config/data';
 
 interface EnrichmentState {
     byTripId: Map<string, StoredEnrichmentPatch>;

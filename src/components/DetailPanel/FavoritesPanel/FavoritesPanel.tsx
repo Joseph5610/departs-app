@@ -8,7 +8,8 @@ import { useUiStore } from '@/state/uiStore';
 import { useFavorites } from '@/hooks/derived/useFavorites';
 import { useFavoriteDepartures } from '@/hooks/data/useFavoriteDepartures';
 import { moveShown, nextDepartures } from '@/domain/departures';
-import { DEPARTURES_CONFIG, FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { Card } from '@/components/ui/card';
 import { LineBadge } from '@/components/LineBadge';
 

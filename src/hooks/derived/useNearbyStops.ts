@@ -2,7 +2,7 @@ import { useStops } from '@/hooks/data/useStops';
 import { useGeolocationStore } from '@/state/geolocationStore';
 import { nearestStops, type NearbyStop } from '@/domain/stops';
 import { memoizeLast } from '@/lib/memoize';
-import { NEARBY_STOPS } from '@/config/constants';
+import { NEARBY_STOPS } from '@/config/search';
 import { calculateDistance } from '@/lib/geo';
 import type { Platform } from '@/types';
 

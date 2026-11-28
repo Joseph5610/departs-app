@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/apiClient';
-import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/constants';
+import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
 import { queryKeys } from '@/lib/queryKeys';
 import type { IndoorPlan } from '@/types';
 

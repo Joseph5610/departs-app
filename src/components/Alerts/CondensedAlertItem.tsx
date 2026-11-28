@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import type { RSSItem } from '@/types';
 import { LineBadge } from '@/components/LineBadge';
 import { AlertIcon } from './AlertIcon';
-import { FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { isHighPriorityAlert } from '@/domain/alerts';
 import { formatDateTime, formatStartDate } from '@/domain/time';
 import { useCityConfig } from '@/hooks/data/useCities';

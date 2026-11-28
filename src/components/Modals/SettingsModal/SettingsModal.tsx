@@ -17,7 +17,7 @@ import { NotificationsSection } from './NotificationsSection';
 import { RowText } from './SettingsControls';
 import { SettingsFooter } from './SettingsFooter';
 import { SUPPORTED_LANGUAGES } from '@/i18n/config';
-import { UI_TIMING_MS } from '@/config/constants';
+import { UI_TIMING_MS } from '@/config/ui';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RowChevron } from '@/components/Chevron';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';

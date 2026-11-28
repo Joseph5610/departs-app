@@ -54,7 +54,7 @@ export const GTFS_CONFIG = {
 /*
  * File addressing for the static data sets the Worker reads. Each is a contract with the
  * departs-data build script: change one side and the Worker requests files that do not exist.
- * Route shapes are read by the app itself (`TRIP_SHAPES_CONFIG` in src/config/constants.ts).
+ * Route shapes are read by the app itself (`TRIP_SHAPES_CONFIG` in src/config/data.ts).
  */
 
 /** departure_buckets/<bucket>.json, hashed by the stop's parent station so a station's platforms share one file. */

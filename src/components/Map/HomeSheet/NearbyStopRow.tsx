@@ -5,7 +5,7 @@ import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/componen
 import { LineBadge } from '@/components/LineBadge';
 import { StopModeIcon } from '@/components/StopModeIcon';
 import { LineBadges } from '@/components/LineBadges';
-import { FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import type { Departure } from '@/types';
 import { WalkDistance } from '@/components/WalkDistance';
 import { MinutesUntil } from '@/components/MinutesUntil';

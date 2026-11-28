@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { isSameFavoriteLine } from '@/domain/departures';
-import { PREFERENCES_LIMITS } from '@/config/constants';
+import { PREFERENCES_LIMITS } from '@/config/ui';
 
 /** Whether one line and direction at a stop is pinned, and a toggle that confirms the change with an undo. */
 export const usePinLine = (stopId: string, line: string, headsign: string) => {

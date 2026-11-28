@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { MyTrip, Ride } from '@/types';
 import { followKey, tripPushKey } from '@/domain/rides';
-import { MY_TRIP_CONFIG } from '@/config/constants';
+import { MY_TRIP_CONFIG } from '@/config/transit';
 
 
 interface RideState {

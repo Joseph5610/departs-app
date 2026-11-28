@@ -1,0 +1,87 @@
+/** Floor plans of stations (`indoor/` on the static data CDN, from OpenStreetMap). */
+export const INDOOR_MAP = {
+    /** Floor plans and the floor switcher appear from this zoom. */
+    MIN_ZOOM: 16,
+    /** Street level: a station's plan opens there, or on the floor nearest it. */
+    DEFAULT_LEVEL: 0,
+    /** The index URL changes this often, so a CDN copy cached for hours is never read past a republish by more than this. */
+    INDEX_REFRESH_MS: 5 * 60_000,
+};
+
+/** When the map asks for data for its view. */
+export const MAP_DATA = {
+    BOUNDS_DEBOUNCE_MS: 800,
+    MIN_ZOOM: 9,
+    /** How often stop badges check whether night lines are due. */
+    NIGHT_LINES_CHECK_MS: 5 * 60_000,
+};
+
+/**
+ * Snaps the vehicles request to XYZ map tiles so nearby viewports share edge-cached responses.
+ * Tiles are taken at `floor(zoom) - TILE_ZOOM_OFFSET`: a larger offset means a coarser grid,
+ * more cache sharing and more vehicles fetched beyond the screen edge.
+ */
+export const VEHICLE_BOUNDS_GRID = {
+    ENABLED: true,
+    TILE_ZOOM_OFFSET: 0,
+};
+
+export const MAP_CAMERA = {
+    /** Whole-city view, used when opening or switching a city. */
+    CITY_OVERVIEW_ZOOM: 12,
+    /** Opening view when restoring the user's last known location. */
+    USER_LOCATION_ZOOM: 16,
+    STOP_SELECT_ZOOM: 16,
+    VEHICLE_SELECT_ZOOM: 15,
+    /** A selected stop is never shown below this zoom. */
+    MIN_STOP_ZOOM: 14,
+    ANIMATION_MS: 1500,
+    FLY_MS: 2000,
+    EASE_MS: 1000,
+    CLUSTER_EXPAND_MS: 500,
+};
+
+export const SHARED_GROUND = {
+    /** The selected network stays selected while it has at least this share of the busiest network's stops in view. */
+    KEEP_SELECTED_SHARE: 0.05,
+    /** Another network's platform this close to one of the selected network's is the same place: only one is drawn. */
+    TWIN_STOP_RADIUS_M: 15,
+    /** Another network's station of the same name this close has its label left out. */
+    TWIN_STATION_RADIUS_M: 250,
+} as const;
+
+export const VEHICLE_ANIMATION = {
+    /** How long a vehicle slides from its previous to its new position. */
+    DURATION_MS: 1000,
+    /** Squared degree distance (~1.5 km) beyond which a vehicle snaps instead of sliding. */
+    MAX_SLIDE_DISTANCE_SQ: 0.0002,
+    /** How long an off-screen vehicle's last shown position and time are remembered; must exceed QUERY_TIMING_MS.LIVE_GC. */
+    ABSENT_MEMORY_MS: 2 * 60 * 1000,
+};
+
+/** The pulsing ring around the selected vehicle on the map. */
+export const SELECTED_VEHICLE_PULSE = {
+    SPEED_DIVISOR: 350,
+    BASE_RADIUS: 28,
+    RADIUS_AMPLITUDE: 20,
+    BASE_OPACITY: 0.85,
+    OPACITY_DIVISOR: 65,
+    /** The ring pulses this long after the vehicle is picked or moves, then rests: a pulse repaints the whole map every frame. */
+    PULSE_MS: 3000,
+    /** ...and then fades out over this long, leaving no ring. */
+    FADE_MS: 600,
+};
+
+/** How the map opens and when it finds the user again. */
+export const LAUNCH_VIEW = {
+    /** A saved position or map view older than this is not reopened; the city overview is shown instead. */
+    SAVED_MAX_AGE_MS: 12 * 60 * 60 * 1000,
+    /** Back from the background after this long, the map moves to a fresh position again. */
+    RESUME_RELOCATE_AFTER_MS: 15 * 60 * 1000,
+    /** Zoom onto a launch fix by its accuracy, finest first; the last step catches the rest. */
+    ZOOM_BY_ACCURACY: [
+        { maxAccuracyM: 200, zoom: 15 },
+        { maxAccuracyM: 1500, zoom: 14 },
+        { maxAccuracyM: Infinity, zoom: 13 },
+    ],
+} as const;

@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { QueryCache } from '@tanstack/react-query'
 import { AppErrorCode, type AppError } from './types/error'
 import i18n from './i18n/config'
-import { TRANSIT_REFRESH_MS } from './config/constants'
+import { TRANSIT_REFRESH_MS } from './config/data'
 import { initHistoryDepth } from './lib/history'
 import { pruneDeviceCache, refreshDeviceCacheWhenUnmetered } from './lib/deviceCache'
 

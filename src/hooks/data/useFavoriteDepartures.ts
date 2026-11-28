@@ -9,7 +9,7 @@ import { queryKeys } from '@/lib/queryKeys';
 import { selectStop } from '@/domain/stops';
 import type { StopModel } from '@/types';
 import { useStops } from './useStops';
-import { DEPARTURES_CONFIG } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 
 const enrichFavoriteDepartures = memoizeLast(enrichLiveDepartures);
 const splitByStop = memoizeLast(departuresByStop);

@@ -5,7 +5,7 @@ import { useIndoorMap } from '@/hooks/derived/useIndoorMap';
 import { useIndoorView } from '@/hooks/features/useIndoorView';
 import { indoorLevelToken } from '@/domain/indoor';
 import { createIndoorLayers, MAP_SOURCES } from '@/config/mapLayers';
-import { INDOOR_MAP } from '@/config/constants';
+import { INDOOR_MAP } from '@/config/map';
 
 interface IndoorLayerProps {
     mapLoaded: boolean;

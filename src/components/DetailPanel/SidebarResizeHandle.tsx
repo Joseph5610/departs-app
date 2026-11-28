@@ -4,7 +4,7 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useSidebarWidthPx } from '@/hooks/derived/useSidebarWidthPx';
 import { useViewportWidth } from '@/hooks/useViewportWidth';
 import { applySidebarWidth, clampSidebarWidth, maxSidebarWidth, setSidebarResizing } from '@/lib/sidebar';
-import { SIDEBAR } from '@/config/constants';
+import { SIDEBAR } from '@/config/ui';
 
 interface Drag {
     startX: number;

@@ -1,5 +1,5 @@
 import type { Departure } from '@/types';
-import { DEPARTURES_CONFIG } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 
 type DelayTrend = 'improving' | 'worsening' | 'stable';
 

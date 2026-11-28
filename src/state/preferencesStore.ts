@@ -4,7 +4,8 @@ import type { SearchHistoryItem, SearchHistoryBase, FavoriteLine, FavoriteStop }
 import { getDefaultCitySlug } from '@/domain/cities';
 import { matchRoutePath } from '@/lib/routes';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
-import { PREFERENCES_LIMITS, REFRESH_INTERVAL_OPTIONS_S, TRANSIT_REFRESH_S, type RefreshIntervalS } from '@/config/constants';
+import { PREFERENCES_LIMITS } from '@/config/ui';
+import { REFRESH_INTERVAL_OPTIONS_S, TRANSIT_REFRESH_S, type RefreshIntervalS } from '@/config/data';
 import '@/lib/zodConfig';
 import { z } from 'zod/mini';
 import { searchHistoryKey } from '@/lib/searchHistory';

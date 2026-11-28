@@ -5,7 +5,7 @@ import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from './useCities';
 import { apiFetch } from '@/lib/apiClient';
-import { DEVICE_CACHE, EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/constants';
+import { DEVICE_CACHE, EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 import { ROUTE_TYPE_ORDER } from '@/config/transit';
 import { EMPTY_ROUTE_METADATA, indexRouteMetadata, NO_TYPE_COLORS, type RouteMetadata, type RouteTypeColors } from '@/domain/routes';

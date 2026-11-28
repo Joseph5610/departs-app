@@ -14,7 +14,7 @@ import { useLocate } from '@/hooks/features/useGeolocation';
 import { ButtonGroup, ButtonGroupSeparator } from '@/components/ui/button-group';
 
 import { useRouteParams } from '@/hooks/useRouteParams';
-import { MAP_CAMERA } from '@/config/constants';
+import { MAP_CAMERA } from '@/config/map';
 import { Badge } from '@/components/ui/badge';
 import { FloorSwitcher } from './FloorSwitcher';
 import { MapControlButton } from './MapControlButton';

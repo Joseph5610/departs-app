@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LINE_RULES } from '@/config/cities';
 import { departure, feeder } from '@/test/factories';
-import { DEPARTURES_CONFIG } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 import { departureLines, distinctLines, lineChips, summarizeFeeders } from './lines';
 import { visibleInGroup } from './grouping';
 

@@ -1,4 +1,4 @@
-import { MY_TRIP_CONFIG, RIDE_CONFIG } from '@/config/constants';
+import { MY_TRIP_CONFIG, RIDE_CONFIG } from '@/config/transit';
 import { formatTimetableClock } from '@/domain/time';
 import type { MyTrip, MyTripStatus, RideStatus, VehicleDetail } from '@/types';
 import { isBoardingOver, delayAtStop } from '@shared/rides';

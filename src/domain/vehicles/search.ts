@@ -1,4 +1,4 @@
-import { VEHICLE_SEARCH } from '@/config/constants';
+import { VEHICLE_SEARCH } from '@/config/search';
 import type { VehicleCollection, VehicleFeature } from '@/types';
 
 /** The number riders see on a vehicle: the last segment of ids like `service-0-8414` or `train-19227`. */

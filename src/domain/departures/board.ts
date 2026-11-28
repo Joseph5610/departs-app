@@ -1,6 +1,6 @@
 import { isWithinLocalHours } from '@/domain/time';
 import type { Departure } from '@/types';
-import { BOARD_CONFIG } from '@/config/constants';
+import { BOARD_CONFIG } from '@/config/ui';
 import { boardingPlace } from './status';
 
 /** The board's departures after the line and vehicle filters; `hiddenByVehicleFilters` counts what the vehicle filters alone removed. */

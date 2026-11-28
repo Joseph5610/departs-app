@@ -4,6 +4,13 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.100.8] - 2026-11-28
+
+### Changed
+
+- Code snippets and crash stacks use shadcn's code block; the admin's stack traces get a copy button.
+- App tunables are split by concern (`config/ui`, `map`, `search`, `transit`, `data`) instead of one `constants.ts`.
+
 ## [0.100.7] - 2026-11-28
 
 ### Fixed

@@ -9,7 +9,8 @@ import { MetroNightMessage } from './MetroNightMessage';
 import { DirectionRow } from './DirectionRow';
 import { DepartureBoardSkeleton } from './DepartureBoardSkeleton';
 import { ErrorState } from '@/components/ErrorState';
-import { DEPARTURES_CONFIG, FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { groupsHidingTrips, isMetroClosed, sectionGroupId, sectionPreview, sectionsHidingTrips, stationBoardSections, type DepartureLineGroup, type PlatformSection } from '@/domain/departures';
 import { Button } from '@/components/ui/button';
 import { isStationBoard, sectionStopId, servesMode } from '@/domain/stops';
@@ -40,7 +41,7 @@ interface DepartureBoardProps {
  * Renders the upcoming departures of a selected stop as one row per line and headsign, a line's
  * headsigns following each other without a divider.
  */
-export const DepartureBoard = memo(({ selectedStop, onDepartureClick }: DepartureBoardProps) => {
+export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoardProps) => {
     const { t } = useTranslation();
     const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, data, hiddenByVehicleFilters } = useDepartures();
     const lineRules = useLineRules();
@@ -171,9 +172,8 @@ export const DepartureBoard = memo(({ selectedStop, onDepartureClick }: Departur
             )}
         </div>
     );
-});
+};
 
-DepartureBoard.displayName = 'DepartureBoard';
 
 /** The metro's closed-hours message on an empty metro board while the metro sleeps, else `children`; only it follows the clock. */
 const MetroClosedOr = ({ show, timeZone, closedHours, children }: { show: boolean; timeZone: string; closedHours: [number, number] | null; children: React.ReactNode }) => {

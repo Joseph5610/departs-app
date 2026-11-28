@@ -13,7 +13,7 @@ import { JourneyRow } from '@/components/JourneyRow';
 import { LineBadge } from '@/components/LineBadge';
 import { MinutesUntil } from '@/components/MinutesUntil';
 import { MetroExitHint } from '@/components/MetroExitHint';
-import { MY_TRIP_CONFIG } from '@/config/constants';
+import { MY_TRIP_CONFIG } from '@/config/transit';
 import { expectedDepartureMs, sheetSelection, tripFromSheet, type TripDraft } from '@/domain/rides';
 import { useMyTripSheet } from '@/hooks/derived/useMyTripSheet';
 import { useMetroExitAdvice } from '@/hooks/derived/useMetroExitAdvice';

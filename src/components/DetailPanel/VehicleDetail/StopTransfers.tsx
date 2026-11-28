@@ -5,7 +5,7 @@ import { navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
 import { cn } from '@/lib/cn';
 import { SectionHeading } from '@/components/SectionHeading';
-import { TRIP_CONFIG } from '@/config/constants';
+import { TRIP_CONFIG } from '@/config/transit';
 import { distinctLines } from '@/domain/departures';
 import { lineLabel } from '@/domain/routes';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';

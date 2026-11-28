@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { LOCATION_PRIVACY } from '@/config/constants';
+import { LOCATION_PRIVACY } from '@/config/data';
 import type { Camera } from '@/domain/cities';
 import type { IndoorFloorPick } from '@/domain/indoor';
 

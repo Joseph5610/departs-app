@@ -1,5 +1,5 @@
 import type { StoredEnrichmentPatch, VehicleCollection, VehicleDetail, VehicleFeature, VehicleProperties } from '@/types';
-import { ENRICHMENT_CONFIG } from '@/config/constants';
+import { ENRICHMENT_CONFIG } from '@/config/data';
 import { mapStable } from '@/lib/memoize';
 import { addSecondsToTime } from '@shared/time';
 

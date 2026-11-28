@@ -1,4 +1,4 @@
-import { TRIP_CONFIG } from '@/config/constants';
+import { TRIP_CONFIG } from '@/config/transit';
 import { secondsOfDayIn } from '@/domain/time';
 import type { StopTimeFeature } from '@/types';
 import { timeToSeconds, wrapDaySeconds } from '@shared/time';

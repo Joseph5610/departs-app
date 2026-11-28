@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
 import { formatTimeAgo } from '@/domain/time';
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 import { useNowEvery } from '@/hooks/useNow';
-import { UI_TIMING_MS } from '@/config/constants';
+import { UI_TIMING_MS } from '@/config/ui';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
@@ -23,7 +23,7 @@ import { AdminStatus, JsonPanel, RefreshButton } from '@/pages/admin/AdminParts'
 import { buildAgentPrompt } from './agentPrompt';
 import { filterFeedback, type FeedbackKind } from './feedbackFilter';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CodeBlock } from '@/components/CodeBlock';
+import { CodeBlock, CodeBlockActions, CodeBlockContent, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from '@/components/ui/code-block';
 
 const TYPE_ICONS: Record<StoredFeedback['type'], { icon: LucideIcon; tone: string }> = {
     crash: { icon: AlertOctagon, tone: 'text-destructive' },
@@ -39,12 +39,17 @@ const TypeIcon = ({ type }: { type: StoredFeedback['type'] }) => {
     return <Icon strokeWidth={1.75} className={tone} />;
 };
 
-/** A stack trace of a crash report under its heading. */
+/** A stack trace of a crash report, titled, with a button copying it. */
 const StackBlock = ({ title, stack }: { title: string; stack?: string }) => stack ? (
-    <section className="flex flex-col gap-2">
-        <SectionHeading>{title}</SectionHeading>
-        <CodeBlock className="whitespace-pre-wrap text-destructive">{stack}</CodeBlock>
-    </section>
+    <CodeBlock variant="destructive">
+        <CodeBlockHeader>
+            <CodeBlockTitle>{title}</CodeBlockTitle>
+            <CodeBlockActions>
+                <CodeBlockCopyButton value={stack} label={`Copy ${title.toLowerCase()}`} />
+            </CodeBlockActions>
+        </CodeBlockHeader>
+        <CodeBlockContent wrap>{stack}</CodeBlockContent>
+    </CodeBlock>
 ) : null;
 
 const FeedbackDetail = ({ item, now, onBack }: { item: StoredFeedback; now: number; onBack: () => void }) => {

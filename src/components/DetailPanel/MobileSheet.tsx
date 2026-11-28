@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
-import { SHEET } from '@/config/constants';
+import { SHEET } from '@/config/ui';
 import { readSafeArea } from '@/lib/safeArea';
 import { peekGapPx, snapHeight, type SnapPoint } from '@/lib/sheetMorph';
 import { useSheetMorph } from '@/hooks/features/useSheetMorph';

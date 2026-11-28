@@ -6,7 +6,7 @@ import { IconTooltip } from './IconTooltip';
 import { useRouteMetadata } from '@/hooks/data/useRouteMetadata';
 import { routeJoinKey } from '@/domain/routes';
 import { metroLineOf } from '@/domain/stops';
-import { FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 
 /** Mode icon and its `transportModes` label key for each non-metro code; codes sharing an icon render once. */
 const MODE_ICONS: Record<string, { icon: LucideIcon; label: string }> = {

@@ -1,4 +1,4 @@
-import { SHARED_GROUND } from '@/config/constants';
+import { SHARED_GROUND } from '@/config/map';
 import type { NetworkCoverage } from '@/types';
 
 interface CityExtent {

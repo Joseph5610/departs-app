@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useRef } from 'react';
-import { DEPARTURES_CONFIG } from '@/config/constants';
+import { GESTURES } from '@/config/ui';
 import type { Departure, DepartureClickHandler } from '@/types';
 import { useSelectionStore } from '@/state/selectionStore';
 
@@ -21,7 +21,7 @@ const useTapClick = (onTap: () => void) => {
             }
             const from = start.current;
             start.current = null;
-            if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) < DEPARTURES_CONFIG.TAP_SLOP_PX) onTap();
+            if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) < GESTURES.TAP_SLOP_PX) onTap();
         },
     };
 };

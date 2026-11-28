@@ -1,6 +1,7 @@
 import { calculateTimeDifferenceSecs, formatClock, formatExpectedClock } from '@/domain/time';
 import { getDelayStatus } from '@/domain/delay';
 import { cn } from '@/lib/cn';
+import { StruckTime } from '@/components/StruckTime';
 
 /** Right-aligned time column: the expected time coloured by delay, beside the struck timetable time once live data moves it. */
 export const TimelineTime = ({ realtimeTime, scheduledTime, hasRealtime, isPast = false }: {
@@ -15,13 +16,13 @@ export const TimelineTime = ({ realtimeTime, scheduledTime, hasRealtime, isPast 
         && getDelayStatus(calculateTimeDifferenceSecs(realtimeTime, scheduledTime)) === 'late';
     const color = isPast ? "text-muted-foreground" : hasRealtime ? (isLate ? "text-destructive" : "text-tint-mint") : "text-muted-foreground";
 
-    if (!expected || expected === scheduled) {
-        return <span className={cn("shrink-0 type-meta tabular-nums", color)}>{scheduled}</span>;
-    }
+    const isStruck = !!expected && expected !== scheduled;
     return (
-        <span className="inline-flex shrink-0 items-baseline justify-end gap-1.5 type-meta tabular-nums">
-            <span className="text-muted-foreground line-through opacity-60">{scheduled}</span>
-            <span className={cn("font-medium", color)}>{expected}</span>
-        </span>
+        <StruckTime
+            scheduled={scheduled}
+            expected={isStruck ? expected : null}
+            className={cn("shrink-0 justify-end type-meta", isStruck ? "text-muted-foreground" : color)}
+            expectedClassName={color}
+        />
     );
 };

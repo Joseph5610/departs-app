@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useEnrichmentStore } from '@/state/enrichmentStore';
-import { ENRICHMENT_CONFIG } from '@/config/constants';
+import { ENRICHMENT_CONFIG } from '@/config/data';
 import type { EnrichmentChannelAdapter, EnrichmentPatch } from '@/types';
 
 /**

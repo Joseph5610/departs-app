@@ -1,7 +1,7 @@
 import { Hash } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LineBadge } from '@/components/LineBadge';
-import { FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import type { CityStats } from '@/types';
 import { StatsCard } from './StatsCard';
 import { FactRow } from '@/components/FactRow';

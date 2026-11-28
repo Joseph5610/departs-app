@@ -7,7 +7,8 @@ import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/componen
 import { Skeleton } from '@/components/ui/skeleton';
 import { LineBadge } from '@/components/LineBadge';
 import { MinutesUntil } from '@/components/MinutesUntil';
-import { DEPARTURES_CONFIG, FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import type { BoardStop, Departure, FavoriteLine } from '@/types';
 import { RowChevron } from '@/components/Chevron';
 import { useOpenStop } from '@/hooks/features/useOpenStop';

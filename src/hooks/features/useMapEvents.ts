@@ -5,7 +5,7 @@ import { useViewportStore } from '@/state/viewportStore';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { addAllIcons } from '@/lib/map/icons';
 import { snapBoundsToTiles } from '@/lib/map/view';
-import { VEHICLE_BOUNDS_GRID, MAP_DATA } from '@/config/constants';
+import { VEHICLE_BOUNDS_GRID, MAP_DATA } from '@/config/map';
 
 /**
  * Hook to manage MapLibre events and sync them with global stores.

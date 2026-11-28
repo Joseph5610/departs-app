@@ -4,7 +4,7 @@ import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { useSelectionStore } from '@/state/selectionStore';
 import { navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
-import { MAP_CAMERA } from '@/config/constants';
+import { MAP_CAMERA } from '@/config/map';
 
 interface OpenStopOptions {
     /** Flies the map to the stop first. */

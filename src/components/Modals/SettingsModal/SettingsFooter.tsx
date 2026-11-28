@@ -11,7 +11,7 @@ import { cn } from '@/lib/cn';
 import { Card } from '@/components/ui/card';
 import { Item, ItemActions, ItemMedia } from '@/components/ui/item';
 import { RowText } from './SettingsControls';
-import { UI_TIMING_MS } from '@/config/constants';
+import { UI_TIMING_MS } from '@/config/ui';
 import { formatDateTime } from '@/domain/time';
 import { paths } from '@/lib/routes';
 import { ExternalLinkIcon } from '@/components/ExternalLinkIcon';
