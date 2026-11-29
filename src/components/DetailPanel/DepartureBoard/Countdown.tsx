@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useNow } from '@/hooks/useNow';
+import { boardCountdown } from '@/domain/time';
 
 interface CountdownProps {
     timestamp: string;
@@ -16,17 +17,13 @@ export const Countdown = ({ timestamp }: CountdownProps) => {
     const { t } = useTranslation();
     
     const now = useNow();
-    const secondsLeft = Math.trunc((Date.parse(timestamp) - now) / 1000);
-
-    if (secondsLeft <= 0) {
+    const countdown = boardCountdown(timestamp, now);
+    if (countdown.kind === 'now') {
         return <span className="animate-pulse text-tint-mint [animation-iteration-count:3] motion-reduce:animate-none">{t('map.departures.now')}</span>;
     }
-
-    if (secondsLeft >= 3600) {
-        const hours = Math.floor(secondsLeft / 3600);
-        const minutes = Math.floor((secondsLeft % 3600) / 60);
+    if (countdown.kind === 'hours') {
+        const { hours, minutes } = countdown;
         return <span>{minutes === 0 ? t('map.departures.hours', { hours }) : t('map.departures.hoursMinutes', { hours, minutes })}</span>;
     }
-
-    return <span>{`${Math.floor(secondsLeft / 60)}:${(secondsLeft % 60).toString().padStart(2, '0')}`}</span>;
+    return <span>{countdown.text}</span>;
 };

@@ -13,7 +13,8 @@ import { SectionHeading } from '@/components/SectionHeading';
 import { useUiStore } from '@/state/uiStore';
 import { Plug } from 'lucide-react';
 import { DisplaySection } from './DisplaySection';
-import { NotificationsSection } from './NotificationsSection';
+import { DisruptionPushToggle } from '@/components/Alerts/DisruptionPushToggle';
+import { useCityConfig } from '@/hooks/data/useCities';
 import { RowText } from './SettingsControls';
 import { SettingsFooter } from './SettingsFooter';
 import { SUPPORTED_LANGUAGES } from '@/i18n/config';
@@ -21,6 +22,20 @@ import { UI_TIMING_MS } from '@/config/ui';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RowChevron } from '@/components/Chevron';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+/** Pushes of new disruptions on pinned lines, in cities with an alerts feed. */
+const NotificationsSection = () => {
+    const { t } = useTranslation();
+    const hasAlerts = Boolean(useCityConfig().hasAlerts);
+    if (!hasAlerts) return null;
+
+    return (
+        <section className="flex flex-col gap-2">
+            <SectionHeading>{t('settings.sections.notifications')}</SectionHeading>
+            <DisruptionPushToggle />
+        </section>
+    );
+};
 
 /** The settings themselves: the body of the settings dialog and of the mobile settings card. */
 export const SettingsContent = () => {

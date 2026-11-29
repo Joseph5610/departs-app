@@ -1,7 +1,6 @@
 import React, { useMemo, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Activity, Snowflake, ArrowLeftRight, Accessibility } from 'lucide-react';
-import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { useSelectionStore } from '@/state/selectionStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
@@ -137,7 +136,7 @@ export const DepartureBoardHeader = memo(() => {
                                                 isActive && "z-10 ring-2 ring-primary/40"
                                             )}
                                         >
-                                            <LineBadge name={name} routeColor={line.route_color || FALLBACK_ROUTE_COLOR} size="lg" />
+                                            <LineBadge name={name} routeColor={line.route_color} size="lg" />
                                         </Pressable>
                                     );
                                 })}

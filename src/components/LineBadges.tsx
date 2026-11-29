@@ -1,4 +1,3 @@
-import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { STOP_SEARCH } from '@/config/search';
 import { LineBadge } from '@/components/LineBadge';
 import type { LineBadgeSize } from '@/lib/lineBadge';
@@ -17,7 +16,7 @@ export const LineBadges = ({ lines, size = 'row' }: LineBadgesProps) => {
     return (
         <>
             {unique.slice(0, STOP_SEARCH.LINE_BADGE_LIMIT).map(line => (
-                <LineBadge key={line.name} name={String(line.name)} routeColor={line.route_color || FALLBACK_ROUTE_COLOR} size={size} className="mr-1.5" />
+                <LineBadge key={line.name} name={String(line.name)} routeColor={line.route_color} size={size} className="mr-1.5" />
             ))}
             {hidden > 0 && (
                 <span className="mr-1.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-badge bg-fill-2 px-1 type-micro text-muted-foreground">

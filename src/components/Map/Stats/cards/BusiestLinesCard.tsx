@@ -1,7 +1,6 @@
 import { Hash } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LineBadge } from '@/components/LineBadge';
-import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import type { CityStats } from '@/types';
 import { StatsCard } from './StatsCard';
 import { FactRow } from '@/components/FactRow';
@@ -20,7 +19,7 @@ export const BusiestLinesCard = ({ stats }: BusiestLinesCardProps) => {
                 {stats.busiest_lines.map(item => (
                     <FactRow
                         key={item.line}
-                        label={<LineBadge name={item.line} routeColor={item.route_color || FALLBACK_ROUTE_COLOR} size="row" />}
+                        label={<LineBadge name={item.line} routeColor={item.route_color} size="row" />}
                         value={`${item.count} ${t('stats.cars')}`}
                     />
                 ))}

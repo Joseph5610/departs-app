@@ -8,7 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- Code snippets and crash stacks use shadcn's code block; the admin's stack traces get a copy button.
+- Code snippets, crash stacks and the admin's JSON (Feed Explorer, feedback diagnostics) use shadcn's code block, with copy buttons.
+- The vehicle timeline shows stops reached early in blue, like the rest of the app.
 - App tunables are split by concern (`config/ui`, `map`, `search`, `transit`, `data`) instead of one `constants.ts`.
 
 ## [0.100.7] - 2026-11-28

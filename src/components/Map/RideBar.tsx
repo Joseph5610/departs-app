@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BellRing, Check, ChevronDown, ChevronUp, Share, UserRound } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { Button } from '@/components/ui/button';
 import { RIDE_CONFIG } from '@/config/transit';
 import { navigate } from '@/lib/history';
@@ -181,9 +182,11 @@ const BarMinutes = ({ minutes, subtle }: { minutes: number; subtle: string }) =>
 
 /** One of a bar's small buttons on its right. */
 const BarAction = ({ onClick, label, testId, children }: { onClick: () => void; label: string; testId?: string; children: React.ReactNode }) => (
-    <Button variant="ghost" size="icon-2xs" type="button" onClick={onClick} aria-label={label} title={label} data-testid={testId} className="shrink-0 text-inherit hover:text-inherit">
-        {children}
-    </Button>
+    <ButtonTooltip label={label}>
+        <Button variant="ghost" size="icon-2xs" type="button" onClick={onClick} aria-label={label} data-testid={testId} className="shrink-0 text-inherit hover:text-inherit">
+            {children}
+        </Button>
+    </ButtonTooltip>
 );
 
 const BoardingBarItem = ({ status, kind }: { status: BoardingStatus; kind: RideKind }) => {

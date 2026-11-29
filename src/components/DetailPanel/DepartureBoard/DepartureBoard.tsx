@@ -1,11 +1,10 @@
 import { memo, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Train } from 'lucide-react';
+import { ArrowRight, Train, MoonStar } from 'lucide-react';
 import type { DepartureClickHandler, Platform, SelectedStop, AppError } from '@/types';
 import { useDepartures } from '@/hooks/data/useDepartures';
 import { InfoTexts } from './InfoTexts';
 import { VehicleFilterNotice } from './VehicleFilterNotice';
-import { MetroNightMessage } from './MetroNightMessage';
 import { DirectionRow } from './DirectionRow';
 import { DepartureBoardSkeleton } from './DepartureBoardSkeleton';
 import { ErrorState } from '@/components/ErrorState';
@@ -174,6 +173,24 @@ export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoar
     );
 };
 
+/**
+ * MetroNightMessage
+ *
+ * Displays a friendly message when a metro station is visited during night hours
+ * and no departures are scheduled.
+ */
+const MetroNightMessage = () => {
+    const { t } = useTranslation();
+
+    return (
+        <EmptyState
+            icon={MoonStar}
+            title={t('map.departures.metroNight.title')}
+            description={t('map.departures.metroNight.description')}
+            className="flex-none justify-start"
+        />
+    );
+};
 
 /** The metro's closed-hours message on an empty metro board while the metro sleeps, else `children`; only it follows the clock. */
 const MetroClosedOr = ({ show, timeZone, closedHours, children }: { show: boolean; timeZone: string; closedHours: [number, number] | null; children: React.ReactNode }) => {
@@ -265,7 +282,7 @@ const PlatformHeader = ({ section, platformStopId }: PlatformHeaderProps) => {
     const openStop = useOpenStop();
     const onOpen = platformStopId ? () => openStop(platformStopId) : undefined;
     const title = section.metroLine ? (
-        <SectionTitle onOpen={onOpen} lead={<LineBadge name={section.metroLine} routeColor={section.metroColor ?? FALLBACK_ROUTE_COLOR} />}>
+        <SectionTitle onOpen={onOpen} lead={<LineBadge name={section.metroLine} routeColor={section.metroColor} />}>
             {t('map.departures.metroSection', { line: section.metroLine })}
         </SectionTitle>
     ) : section.platform ? (

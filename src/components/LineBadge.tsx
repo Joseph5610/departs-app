@@ -5,7 +5,8 @@ import { LINE_BADGE_SIZES, lineBadgeWidth, type LineBadgeSize } from '@/lib/line
 
 interface LineBadgeProps {
     name: string;
-    routeColor: string;
+    /** Missing or malformed colours fall back to `FALLBACK_ROUTE_COLOR`. */
+    routeColor: string | null | undefined;
     size?: LineBadgeSize;
     className?: string;
 }

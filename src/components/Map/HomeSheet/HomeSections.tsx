@@ -18,11 +18,12 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { NearbyStopRow } from './NearbyStopRow';
-import { HomeSection } from './HomeSection';
-import { FavoriteLineRow, FavoriteStopRow } from './FavoriteRows';
+import { HomeFavoriteLineRow, HomeFavoriteStopRow } from './HomeFavoriteRows';
 import { Badge } from '@/components/ui/badge';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { RowChevron } from '@/components/Chevron';
+import type React from 'react';
+import { SectionTitle } from '@/components/SectionTitle';
 
 interface HomeSectionsProps {
     /** The list scrolls only at full height, so at the lower heights a drag anywhere moves the sheet. */
@@ -30,6 +31,21 @@ interface HomeSectionsProps {
     /** At the peek only the search row shows, so the departures refresh rarely. */
     isPeek: boolean;
 }
+
+interface HomeSectionProps {
+    title: string;
+    /** Makes the title a link, marked by a chevron next to it. */
+    onOpen?: () => void;
+    children: React.ReactNode;
+}
+
+/** A titled group on the mobile home sheet. */
+const HomeSection = ({ title, onOpen, children }: HomeSectionProps) => (
+    <section className="flex flex-col gap-2">
+        <SectionTitle onOpen={onOpen}>{title}</SectionTitle>
+        {children}
+    </section>
+);
 
 /** The mobile home under the search button: disruptions, favourites, nearby stops and the network links. */
 export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
@@ -101,7 +117,7 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                 <HomeSection title={t('favorites.title')} onOpen={() => navigate(paths.favorites(selectedCity))}>
                     <Card size="none">
                         {homeFavorites.map(fav => fav.kind === 'line' ? (
-                            <FavoriteLineRow
+                            <HomeFavoriteLineRow
                                 key={`${fav.line.stopId}|${fav.line.line}|${fav.line.headsign}`}
                                 favorite={fav.line}
                                 stop={lineStops.get(fav.line.stopId)}
@@ -109,7 +125,7 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                                 isLoading={isLoading}
                             />
                         ) : (
-                            <FavoriteStopRow
+                            <HomeFavoriteStopRow
                                 key={fav.stop.id}
                                 stop={fav.stop}
                                 departures={departuresByStop.get(fav.stop.id) ?? []}

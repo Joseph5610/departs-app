@@ -8,10 +8,31 @@ import { WalkDistance } from '@/components/WalkDistance';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Item, ItemActions, ItemMedia } from '@/components/ui/item';
-import { SheetSection as Section } from '@/components/Map/HomeSheet/SheetSection';
 import { EmptyState } from '@/components/EmptyState';
 import { SearchRowBody } from './SearchItem';
 import { hasNoResults, searchSections, type SearchRow } from './searchSections';
+import { SectionHeading } from '@/components/SectionHeading';
+import type React from 'react';
+
+interface SheetSectionProps {
+    title: string;
+    /** How many items the section holds, as on the desktop dropdown. */
+    count?: number;
+    /** Shown right of the title, such as a "Clear" button. */
+    action?: React.ReactNode;
+    children: React.ReactNode;
+}
+
+/** A titled group in the mobile search. */
+const SheetSection = ({ title, count, action, children }: SheetSectionProps) => (
+    <section className="flex flex-col gap-2">
+        <div className="flex min-h-7 items-center justify-between gap-2">
+            <SectionHeading count={count} className="min-w-0">{title}</SectionHeading>
+            {action}
+        </div>
+        {children}
+    </section>
+);
 
 interface MobileSearchResultsProps {
     search: ReturnType<typeof useSearch>;
@@ -43,7 +64,7 @@ export const MobileSearchResults = ({ search, location, onClearHistory }: Mobile
     return (
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-edge px-(--panel-gutter) pt-1 pb-[45dvh] flex flex-col gap-5" data-testid="search-results">
             {sections.map(section => (
-                <Section
+                <SheetSection
                     key={section.id}
                     title={section.title}
                     count={section.count}
@@ -56,7 +77,7 @@ export const MobileSearchResults = ({ search, location, onClearHistory }: Mobile
                     <Card size="none">
                         {section.rows.map(row => <ResultRow key={row.key} row={row} location={location} />)}
                     </Card>
-                </Section>
+                </SheetSection>
             ))}
 
             {search.query === '' && search.searchHistory.length === 0 && (

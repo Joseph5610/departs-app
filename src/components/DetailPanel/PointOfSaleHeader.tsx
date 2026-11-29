@@ -1,12 +1,27 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavigatePill } from '@/components/DetailPanel/NavigatePill';
-import { PointOfSaleTypeIcon } from '@/components/DetailPanel/PointOfSaleTypeIcon';
-import type { PointOfSale } from '@/types';
+import type { PointOfSale, PointOfSaleType } from '@/types';
+import type { LucideProps } from 'lucide-react';
+import { Ticket, CreditCard, Building2, Landmark, HelpCircle } from 'lucide-react';
 
 interface PointOfSaleHeaderProps {
     pos: PointOfSale;
 }
+
+const TYPE_ICONS: Record<PointOfSaleType, React.ElementType<LucideProps>> = {
+    ticketMachine: Ticket,
+    ticketOfficeMetro: Building2,
+    informationCenter: Landmark,
+    trainStation: Building2,
+    carrierOffice: Building2,
+    chipCardDispense: CreditCard,
+};
+
+const PointOfSaleTypeIcon = ({ type, ...props }: LucideProps & { type: PointOfSaleType }) => {
+    const Icon = TYPE_ICONS[type] ?? HelpCircle;
+    return <Icon {...props} />;
+};
 
 /** Sticky subheader of a point of sale, laid out like a stop board's: directions pill, then its kind. */
 export const PointOfSaleHeader = ({ pos }: PointOfSaleHeaderProps) => {

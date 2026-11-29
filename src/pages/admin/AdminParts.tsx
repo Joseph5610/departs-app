@@ -5,6 +5,7 @@ import { JsonView, darkStyles, defaultStyles } from 'react-json-view-lite';
 import 'react-json-view-lite/dist/index.css';
 import { Loader2, Maximize2, Minimize2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { CodeBlock, CodeBlockActions, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from '@/components/ui/code-block';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
@@ -12,9 +13,11 @@ import type { AppError } from '@/types';
 
 /** The header's refresh button, spinning while a refetch runs. */
 export const RefreshButton = ({ onRefresh, isRefreshing }: { onRefresh: () => void; isRefreshing: boolean }) => (
-    <Button variant="secondary" size="icon-xs" onClick={onRefresh} disabled={isRefreshing} aria-label="Refresh" title="Refresh">
-        <RefreshCw className={isRefreshing ? 'animate-spin' : undefined} />
-    </Button>
+    <ButtonTooltip label="Refresh">
+        <Button variant="secondary" size="icon-xs" onClick={onRefresh} disabled={isRefreshing} aria-label="Refresh">
+            <RefreshCw className={isRefreshing ? 'animate-spin' : undefined} />
+        </Button>
+    </ButtonTooltip>
 );
 
 /** A page's loading or failed state; a failure offers to try again. */
@@ -44,9 +47,11 @@ export const JsonBlock = ({ title, data, openDepth, meta, className }: JsonBlock
                 <CodeBlockTitle>{title}</CodeBlockTitle>
                 <CodeBlockActions>
                     {meta}
-                    <Button variant="ghost" size="icon-xs" onClick={() => setIsExpandedAll(!isExpandedAll)} aria-label={isExpandedAll ? 'Collapse all' : 'Expand all'} title={isExpandedAll ? 'Collapse all' : 'Expand all'}>
-                        {isExpandedAll ? <Minimize2 /> : <Maximize2 />}
-                    </Button>
+                    <ButtonTooltip label={isExpandedAll ? 'Collapse all' : 'Expand all'}>
+                        <Button variant="ghost" size="icon-xs" onClick={() => setIsExpandedAll(!isExpandedAll)} aria-label={isExpandedAll ? 'Collapse all' : 'Expand all'}>
+                            {isExpandedAll ? <Minimize2 /> : <Maximize2 />}
+                        </Button>
+                    </ButtonTooltip>
                     <CodeBlockCopyButton value={() => JSON.stringify(data, null, 2)} label="Copy JSON" />
                 </CodeBlockActions>
             </CodeBlockHeader>

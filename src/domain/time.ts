@@ -136,3 +136,18 @@ export const minutesCountdown = (iso: string, nowMs: number, minutesLimit: numbe
     if (minutes <= 0) return { kind: 'now' };
     return minutes < minutesLimit ? { kind: 'minutes', minutes } : { kind: 'clock' };
 };
+
+/** How a board's to-the-second countdown reads: due now, "M:SS" within the hour, hours and minutes beyond it. */
+export type BoardCountdown =
+    | { kind: 'now' }
+    | { kind: 'seconds'; text: string }
+    | { kind: 'hours'; hours: number; minutes: number };
+
+export const boardCountdown = (iso: string, nowMs: number): BoardCountdown => {
+    const secondsLeft = Math.trunc((Date.parse(iso) - nowMs) / 1000);
+    if (secondsLeft <= 0) return { kind: 'now' };
+    if (secondsLeft >= 3600) {
+        return { kind: 'hours', hours: Math.floor(secondsLeft / 3600), minutes: Math.floor((secondsLeft % 3600) / 60) };
+    }
+    return { kind: 'seconds', text: `${Math.floor(secondsLeft / 60)}:${pad2(secondsLeft % 60)}` };
+};

@@ -1,13 +1,13 @@
+import { createElement } from 'react';
 import type React from 'react';
 import type { TFunction } from 'i18next';
-import { Building2, BusFront, Search as SearchIcon, Star, Ticket } from 'lucide-react';
+import { Building2, BusFront, Search as SearchIcon, Star, Ticket, MapPin, type LucideIcon } from 'lucide-react';
 import { searchHistoryKey } from '@/lib/searchHistory';
 import { vehicleDisplayNumber } from '@/domain/vehicles';
 import type { LineBadgeData } from '@/domain/routes';
-import type { ShownHistoryItem, Stop } from '@/types';
+import type { ShownHistoryItem, Stop, SearchHistoryItem } from '@/types';
 import type { useSearch } from '@/hooks/features/useSearch';
 import { StopModeIcon } from '@/components/StopModeIcon';
-import { HistoryItemIcon } from './HistoryItemIcon';
 import { historyItemSubtitle, historyItemTitle, posResultSubtitle, stopResultSubtitle, vehicleResultLines } from './searchItemText';
 
 /** One result, the same on the desktop dropdown and the phone's list. */
@@ -42,6 +42,9 @@ interface SearchSectionsInput {
     historyLines: (item: ShownHistoryItem) => LineBadgeData[] | undefined;
 }
 
+/** The icon of each kind of recent search; anything else is a typed query. */
+const historyIcons: Partial<Record<SearchHistoryItem['type'], LucideIcon>> = { stop: MapPin, place: Building2, pos: Ticket };
+
 /** The result groups in their order: recent searches and favourites before typing, then lines, stops, vehicles, places and points of sale. */
 export const searchSections = ({ search: s, stops, hidesHistory = false, t, historyLines }: SearchSectionsInput): SearchSection[] => {
     const isEmptyQuery = s.query === '';
@@ -63,7 +66,7 @@ export const searchSections = ({ search: s, stops, hidesHistory = false, t, hist
         id: 'recent', title: t('search.recent'), count: s.searchHistory.length,
         rows: s.searchHistory.map(item => ({
             key: searchHistoryKey(item),
-            icon: <HistoryItemIcon type={item.type} />,
+            icon: createElement(historyIcons[item.type] ?? SearchIcon, { size: 20, strokeWidth: 1.5 }),
             title: historyItemTitle(item),
             subtitle: historyItemSubtitle(item, t),
             lines: historyLines(item),

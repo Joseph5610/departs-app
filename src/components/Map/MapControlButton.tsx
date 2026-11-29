@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { cn } from '@/lib/cn';
 
 /** The size of one control in a pill: in the desktop corner (the `icon` button size), and above the phone's sheet. */
@@ -17,24 +17,19 @@ export interface MapControlButtonProps {
 
 /** One button of a map control pill, with its tooltip. */
 export const MapControlButton = ({ children, onClick, title, testId, inSheet = false, disabled = false }: MapControlButtonProps) => (
-    <Tooltip>
-        <TooltipTrigger render={
-            <Button
-                variant="ghost"
-                size="icon"
-                onClick={onClick}
-                disabled={disabled}
-                aria-label={title}
-                className={cn("relative shrink-0 rounded-none", inSheet && cn(MAP_CONTROL_SIZE.sheet, "text-foreground [&>svg]:size-5.25 [&>svg]:stroke-[1.75]"))}
-                data-testid={testId}
-            >
-                {children}
-            </Button>
-        } />
-        <TooltipContent side="left" sideOffset={8}>
-            <p className="type-note">{title}</p>
-        </TooltipContent>
-    </Tooltip>
+    <ButtonTooltip label={title} side="left" sideOffset={8}>
+        <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClick}
+            disabled={disabled}
+            aria-label={title}
+            className={cn("relative shrink-0 rounded-none", inSheet && cn(MAP_CONTROL_SIZE.sheet, "text-foreground [&>svg]:size-5.25 [&>svg]:stroke-[1.75]"))}
+            data-testid={testId}
+        >
+            {children}
+        </Button>
+    </ButtonTooltip>
 );
 
 interface MapControlValueProps {
