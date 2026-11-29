@@ -2,7 +2,6 @@ import { readEdgeCache, writeEdgeCache } from '../ApiClient';
 import type { AppVehicleCollection } from '../types';
 import { FLEET_CACHE } from '../config';
 
-
 /**
  * A network's built fleet (every vehicle mapped and, for GTFS-RT networks, assigned to a trip), kept
  * serialized so the map's unfiltered request is answered without parsing it. `_domain` builds it; this
