@@ -42,7 +42,7 @@ interface DepartureBoardProps {
  */
 export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoardProps) => {
     const { t } = useTranslation();
-    const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, data, hiddenByVehicleFilters } = useDepartures();
+    const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, hiddenByVehicleFilters } = useDepartures();
     const lineRules = useLineRules();
     const { timezone } = useCityConfig();
     const highlightedTripId = useSelectionStore(s => s.highlightedTripId);
@@ -94,26 +94,6 @@ export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoar
         });
     }, []);
 
-    const fetchedDepartures = data?.departures;
-    const jsonLd = useMemo(() => {
-        if (!fetchedDepartures || fetchedDepartures.length === 0) return null;
-
-        const upcoming = fetchedDepartures.slice(0, DEPARTURES_CONFIG.STRUCTURED_DATA_LIMIT).map(dep => ({
-            "@type": "TrainTrip",
-            "trainNumber": String(dep.line),
-            "trainName": dep.headsign,
-            "departureTime": dep.scheduled,
-            "description": `Delay: ${dep.delay || 0} seconds`,
-            "departurePlatform": dep.platform || undefined
-        }));
-
-        return {
-            "@context": "https://schema.org",
-            "@type": "ItemList",
-            "name": "Live Departures",
-            "itemListElement": upcoming
-        };
-    }, [fetchedDepartures]);
 
     // One badge column for the whole board, as wide as its widest badge, so headsigns align and sit close.
     const badgeColumn = useMemo(() => badgeColumnStyle(groupedDepartures.map(group => String(group.line))), [groupedDepartures]);
@@ -163,11 +143,6 @@ export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoar
                         <DirectionRows groups={groupedDepartures} inPlatformSection={false} {...rowProps} />
                     </div>
                 )
-            )}
-            {jsonLd && (
-                <script type="application/ld+json">
-                    {JSON.stringify(jsonLd)}
-                </script>
             )}
         </div>
     );

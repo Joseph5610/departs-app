@@ -163,6 +163,4 @@ export const DEPARTURES_CONFIG = {
     FAVORITES_PER_LINE: 4,
     /** How often the home sheet's departures refresh while it sits at its peek, where none of them show. */
     PEEK_REFRESH_MS: 2 * MINUTE_MS,
-    /** Departures described in the page's structured data. */
-    STRUCTURED_DATA_LIMIT: 15,
 };

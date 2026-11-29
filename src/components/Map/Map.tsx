@@ -43,6 +43,7 @@ import { PlatformsLayer } from './PlatformsLayer';
 import { DetailPanelContent } from '@/components/DetailPanel/DetailPanelContent';
 import { VehicleTitle } from '@/components/DetailPanel/VehicleDetail/VehicleTitle';
 import { useSelectedPos } from '@/hooks/derived/useSelectedPos';
+import { useStructuredData } from '@/hooks/derived/useStructuredData';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
 import { Search } from './Search/Search';
@@ -181,44 +182,12 @@ const MapInner = () => {
     const displayTitle = panelTitle ? `${panelTitle} - ${SITE.NAME}` : SITE.TITLE;
     // Rewrites index.html's own <title>: a rendered one would leave the document with two.
     useEffect(() => { document.title = displayTitle; }, [displayTitle]);
-    const canonicalUrl = typeof window !== 'undefined' ? window.location.href.split('?')[0] : `${SITE.URL}/`;
-
-    const jsonLd = useMemo(() => {
-        if (selectedStop) {
-            return {
-                "@context": "https://schema.org",
-                "@type": "TransitStop",
-                "name": selectedStop.board?.name,
-                "url": canonicalUrl,
-                "geo": selectedStop.board ? {
-                    "@type": "GeoCoordinates",
-                    "latitude": selectedStop.board.pos[1],
-                    "longitude": selectedStop.board.pos[0]
-                } : undefined
-            };
-        }
-        return {
-            "@context": "https://schema.org",
-            "@type": "WebApplication",
-            "name": SITE.NAME,
-            "url": SITE.URL,
-            "description": "Real-time visualization of public transport for Prague, Brno and Prešov. Track buses, trams, and metro live.",
-            "applicationCategory": "TransportApplication",
-            "operatingSystem": "All",
-            "image": `${SITE.URL}/icon.png`,
-            "author": {
-                "@type": "Organization",
-                "name": SITE.NAME
-            }
-        };
-    }, [selectedStop, canonicalUrl]);
+    const { canonicalUrl, jsonLd } = useStructuredData(selectedStop?.board);
 
     return (
         <>
             <link rel="canonical" href={canonicalUrl} />
-            <script type="application/ld+json">
-                {JSON.stringify(jsonLd)}
-            </script>
+            <script type="application/ld+json">{jsonLd}</script>
             <MapGL
                 ref={mapRef}
                 initialViewState={initialViewState}
