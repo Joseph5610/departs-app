@@ -16,6 +16,7 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { BOARD_CONFIG, PREFERENCES_LIMITS } from '@/config/ui';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { cn } from '@/lib/cn';
+import { minutesUntil } from '@/domain/time';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { Button } from '@/components/ui/button';
 import {
@@ -116,7 +117,7 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
             const departures = queryClient.getQueryData<DeparturesResponse | null>(queryKeys.departures(boardCity, departuresId))?.departures ?? [];
             const next = nextDepartures(departures, DEPARTURES_CONFIG.SHARE_SUMMARY_COUNT, true)
                 .map(dep => {
-                    const mins = Math.floor((Date.parse(dep.timestamp) - now) / 60_000);
+                    const mins = minutesUntil(dep.timestamp, now);
                     return mins < 1 ? t('share.stopNow', { line: dep.line }) : t('share.stopIn', { line: dep.line, count: mins });
                 });
             share({
