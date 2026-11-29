@@ -1,10 +1,7 @@
 import { readEdgeCache, writeEdgeCache } from '../ApiClient';
 import type { AppVehicleCollection } from '../types';
 import { FLEET_CACHE } from '../config';
-import * as z from 'zod/mini';
 
-/** Licence plates by `vehicle_id`, as written next to a fleet in the edge cache. */
-const platesSchema = z.record(z.string(), z.string());
 
 /**
  * A network's built fleet (every vehicle mapped and, for GTFS-RT networks, assigned to a trip), kept
@@ -73,8 +70,7 @@ function platesKey(key: string): string {
 export async function readFleetPlates(key: string, fleet: CachedFleet): Promise<Record<string, string>> {
     if (fleet.plates) return fleet.plates;
     const res = await readEdgeCache(platesKey(key));
-    const stored = res ? platesSchema.safeParse(await res.json()) : null;
-    fleet.plates = stored?.success ? stored.data : {};
+    fleet.plates = res ? await res.json() as Record<string, string> : {};
     return fleet.plates;
 }
 
