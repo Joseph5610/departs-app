@@ -126,7 +126,7 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
             )}
             <CardScroller inCard={inCard}>
                     <div className="flex shrink-0 items-start gap-3 px-1">
-                        {line && <LineBadge name={line} routeColor={detail?.route_color ?? ''} size="lg" />}
+                        {line && <LineBadge name={line} routeColor={detail?.route_color} size="lg" />}
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <span className="type-headsign text-foreground">{detail?.trip_headsign ?? ''}</span>
                             <span className="type-meta text-muted-foreground">

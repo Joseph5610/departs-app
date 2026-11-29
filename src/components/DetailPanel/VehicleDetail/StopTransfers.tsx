@@ -71,7 +71,7 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
 
     const content = (
         <>
-            <LineBadge name={line} routeColor={routeColor ?? ''} size="lg" />
+            <LineBadge name={line} routeColor={routeColor} size="lg" />
             <span className="flex flex-col min-w-0 flex-1">
                 <span className="type-row truncate">{headsign}</span>
                 {note && (
@@ -165,7 +165,7 @@ export const StopContinuation = memo(({ continuation, isPast }: {
             title={t('map.vehicleDetails.continuesAs')}
             isPast={isPast}
             defaultOpen
-            preview={<LineBadge name={continuation.line} routeColor={continuation.route_color ?? ''} size="row" />}
+            preview={<LineBadge name={continuation.line} routeColor={continuation.route_color} size="row" />}
         >
             <ConnectionRow
                 tripId={continuation.trip_id}

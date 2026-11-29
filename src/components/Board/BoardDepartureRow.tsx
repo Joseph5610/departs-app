@@ -27,7 +27,7 @@ export const BoardDepartureRow = ({ departure: dep, timeZone, now, walkMins, boa
 
     return (
         <li className="grid grid-cols-[var(--spacing-board-badge-col)_minmax(0,1fr)_auto] items-center gap-x-board-gap border-b border-border/50 px-board-gutter py-[clamp(0.5rem,1.4vh,1.25rem)]">
-            <LineBadge name={dep.line} routeColor={dep.route_color ?? ''} size="xl" />
+            <LineBadge name={dep.line} routeColor={dep.route_color} size="xl" />
             <div className="min-w-0">
                 <div className={cn(
                     "flex min-w-0 items-center gap-[0.35em] text-board-headsign font-semibold leading-tight text-foreground",
