@@ -91,9 +91,9 @@ export const opensStop = (model: StopModel | null | undefined, id: string, board
 export const pinsOf = (model: StopModel | null | undefined, pins: readonly FavoriteStop[], boardId: string): FavoriteStop[] =>
     pins.filter(pin => opensStop(model, pin.stopId, boardId));
 
-/** The colour of `line` as the stop list records it for this stop, or undefined when the stop does not list it. */
-export const lineColorAt = (stop: { lines: readonly StopLine[] } | null | undefined, line: string): string | undefined =>
-    stop?.lines.find(l => l.name === line)?.route_color;
+/** The colour of `line` at this stop: a live `departure`'s own when given, else the stop list's, or undefined when neither has one. */
+export const lineColorAt = (stop: { lines: readonly StopLine[] } | null | undefined, line: string, departure?: { route_color?: string | null }): string | undefined =>
+    departure?.route_color || stop?.lines.find(l => l.name === line)?.route_color;
 
 /** A search history entry for a stop picked in `city`. */
 export const stopHistoryEntry = (stop: Stop, city: string): SearchHistoryBase => ({ type: 'stop', city_slug: city, stop_id: stop.id, stop_name: stop.name });

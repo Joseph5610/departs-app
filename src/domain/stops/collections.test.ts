@@ -43,6 +43,11 @@ describe('lineColorAt', () => {
         expect(lineColorAt(model.byId.get('U2Z1'), '67')).toBe('#007DA8');
         expect(lineColorAt(model.byId.get('U2Z1'), '5')).toBeUndefined();
     });
+
+    it('prefers a live departure colour over the stop list', () => {
+        expect(lineColorAt(model.byId.get('U2Z1'), '67', { route_color: '#FF0000' })).toBe('#FF0000');
+        expect(lineColorAt(model.byId.get('U2Z1'), '67', { route_color: null })).toBe('#007DA8');
+    });
 });
 
 describe('mapStopsOf', () => {

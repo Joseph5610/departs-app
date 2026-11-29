@@ -83,7 +83,7 @@ export const HomeFavoriteLineRow = ({ favorite, stop, departures, isLoading }: F
         () => nextDeparturesOf(departures, favorite.line, favorite.headsign, DEPARTURES_CONFIG.FAVORITE_CARD_COUNT),
         [departures, favorite.line, favorite.headsign],
     );
-    const routeColor = next[0]?.route_color || lineColorAt(stop, favorite.line);
+    const routeColor = lineColorAt(stop, favorite.line, next[0]);
 
     const open = () => openStop(favorite.stopId, { pos: stop?.pos, city: favorite.city, line: favorite.line });
 

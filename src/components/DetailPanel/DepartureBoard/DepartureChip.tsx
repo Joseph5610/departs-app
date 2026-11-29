@@ -2,11 +2,8 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
-import { DEPARTURES_CONFIG } from '@/config/transit';
-import { UI_TIMING_MS } from '@/config/ui';
 import { departureClock, liveStatus } from '@/domain/departures';
-import { formatTimetableClock, minutesCountdown } from '@/domain/time';
-import { useNowEvery } from '@/hooks/useNow';
+import { useMinutesCountdown } from '@/hooks/derived/useMinutesCountdown';
 import { useTripMark } from '@/hooks/derived/useTripMark';
 import { useDepartureTap } from '@/hooks/features/useTapClick';
 import type { Departure, DepartureClickHandler } from '@/types';
@@ -24,16 +21,10 @@ interface DepartureChipProps {
 /** A later departure of a direction: minutes away below an hour, then its clock time, with its live state. */
 export const DepartureChip = memo(({ departure: dep, timeZone, isHighlighted, onDepartureClick }: DepartureChipProps) => {
     const { t } = useTranslation();
-    const now = useNowEvery(UI_TIMING_MS.MINUTES_TICK);
     const mark = useTripMark(dep.tripId, isHighlighted);
     const tap = useDepartureTap(dep, onDepartureClick);
     const statusLabel = useLiveStatusLabel(dep);
-    const countdown = minutesCountdown(dep.timestamp, now, DEPARTURES_CONFIG.COUNTDOWN_MINUTES_LIMIT);
-    const label = countdown.kind === 'now'
-        ? t('map.departures.now')
-        : countdown.kind === 'minutes'
-            ? t('map.departures.minutes', { count: countdown.minutes })
-            : formatTimetableClock(dep.timestamp, timeZone);
+    const { label } = useMinutesCountdown(dep.timestamp);
 
     const { scheduled, expected } = departureClock(dep, timeZone);
     const departs = t('map.departures.departsAt', { time: expected ?? scheduled });

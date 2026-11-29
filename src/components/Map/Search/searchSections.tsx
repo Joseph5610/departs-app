@@ -132,3 +132,12 @@ export const searchSections = ({ search: s, stops, hidesHistory = false, t, hist
 /** Whether a typed query found nothing at all, so the "No results" state shows. */
 export const hasNoResults = (sections: readonly SearchSection[], query: string, minLength: number): boolean =>
     query.length >= minLength && !sections.some(section => section.id !== 'recent' && section.id !== 'favorites');
+
+/** Whether the desktop dropdown has anything to show for the search as it stands: results, history, or a "No results" state. */
+export const hasDropdownContent = (s: ReturnType<typeof useSearch>, stops: readonly Stop[], minLength: number): boolean => {
+    const { query, activeFilter } = s;
+    if (query === s.selectedPlace?.name) return false;
+    return stops.length > 0 || s.vehicleResults.length > 0 || s.posResults.length > 0 || s.geocodingResults.length > 0 || !!s.queryLines
+        || (query === '' && !activeFilter && s.searchHistory.length > 0)
+        || (!activeFilter && query.length >= minLength);
+};
