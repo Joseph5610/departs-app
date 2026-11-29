@@ -1,7 +1,7 @@
 import { memo, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Train, MoonStar } from 'lucide-react';
-import type { DepartureClickHandler, Platform, SelectedStop, AppError } from '@/types';
+import type { DepartureClickHandler, Platform, SelectedStop } from '@/types';
 import { useDepartures } from '@/hooks/data/useDepartures';
 import { InfoTexts } from './InfoTexts';
 import { VehicleFilterNotice } from './VehicleFilterNotice';
@@ -25,7 +25,7 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useRideStore } from '@/state/rideStore';
 import { useNowEvery } from '@/hooks/useNow';
 import { EmptyState } from '@/components/EmptyState';
-import { ExpandChevron } from '@/components/Chevron';
+import { ExpandChevron } from '@/components/Chevrons';
 
 const NO_PLATFORMS: Platform[] = [];
 
@@ -107,7 +107,7 @@ export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoar
     }
 
     if (isError && groupedDepartures.length === 0) {
-        return <ErrorState error={error as AppError} onRetry={refetch} />;
+        return <ErrorState error={error} onRetry={refetch} />;
     }
 
     return (

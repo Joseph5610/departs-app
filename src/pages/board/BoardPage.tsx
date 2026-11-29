@@ -43,7 +43,8 @@ const BoardPage = ({ city, stopId }: { city: string; stopId: string }) => {
     useLayoutEffect(() => {
         const list = listRef.current;
         if (!list) return;
-        for (const row of Array.from(list.children) as HTMLElement[]) {
+        for (const row of list.children) {
+            if (!(row instanceof HTMLElement)) continue;
             row.style.visibility = row.offsetTop + row.offsetHeight <= list.clientHeight ? '' : 'hidden';
         }
     });

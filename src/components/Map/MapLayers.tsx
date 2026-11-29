@@ -1,7 +1,6 @@
 
 import { useMemo, memo } from 'react';
 import { Source, Layer } from 'react-map-gl/maplibre';
-import type { SymbolLayerSpecification } from 'maplibre-gl';
 import { useTheme } from 'next-themes';
 import type { Entrance, Platform, Station } from '@/types';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
@@ -118,7 +117,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const textColor = MAP_LABEL_TEXT[resolvedTheme === 'dark' ? 'dark' : 'light'];
     const glowColor = useMemo(() => stopGlowColor(modeColorsOf(selectedCity), resolvedTheme === 'light' ? 'light' : 'dark'), [selectedCity, resolvedTheme]);
 
-    const routeColor = safeHexColor(routeShapeData?.features[0]?.properties?.route_color as string | undefined);
+    const routeColor = safeHexColor(routeShapeData?.features[0]?.properties?.route_color);
     const routeLine = useMemo(() => createRouteLine(routeColor, resolvedTheme === 'light' ? 'light' : 'dark'), [routeColor, resolvedTheme]);
     const hasRoute = Boolean(routeShapeData?.features.length);
     // The selected line leaves the network only once the trip draws its own, so it never blinks out while the shape loads.
@@ -194,7 +193,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
             <Source id={MAP_SOURCES.VEHICLES} type="geojson" data={showVehicles ? displayGeoJSON : EMPTY_FEATURE_COLLECTION}>
                 <Layer {...vehiclePoints} filter={vehiclesFilter} paint={{ ...vehiclePoints.paint, 'circle-color': vehicleColorExpr }} />
                 <Layer {...vehicleDirections} filter={vehiclesFilter} paint={{ ...vehicleDirections.paint, 'icon-color': vehicleColorExpr }} />
-                <Layer {...vehicleLabels} filter={vehiclesFilter} paint={{ ...(vehicleLabels.paint as SymbolLayerSpecification['paint']), 'text-color': textColor, 'text-halo-color': haloColor }} />
+                <Layer {...vehicleLabels} filter={vehiclesFilter} paint={{ ...vehicleLabels.paint, 'text-color': textColor, 'text-halo-color': haloColor }} />
             </Source>
 
             {/* Over the vehicles, under the stops: the stop at an alert's point stays readable over the sign's leg. */}
@@ -224,7 +223,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
                 <Layer
                     {...stopEntrances}
                     beforeId={vehicleSelectedPulse.id}
-                    paint={{ ...(stopEntrances.paint as SymbolLayerSpecification['paint']), 'text-halo-color': haloColor }}
+                    paint={{ ...stopEntrances.paint, 'text-halo-color': haloColor }}
                 />
                 {/* Platforms on top: small and tapped, they must not hide under a vehicle; placed first, so names move off them. */}
                 <Layer {...platformBadges} layout={{ ...platformBadges.layout, 'icon-image': platformBadgeImage, 'symbol-sort-key': platformOrder }} />

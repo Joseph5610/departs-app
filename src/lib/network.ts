@@ -1,11 +1,4 @@
-/** The Network Information API; only Chromium exposes it, Safari and Firefox have no `navigator.connection`. */
-interface NetworkInformation extends EventTarget {
-    type?: string;
-    saveData?: boolean;
-}
-
-const getConnection = (): NetworkInformation | undefined =>
-    'connection' in navigator ? (navigator.connection as NetworkInformation | undefined) : undefined;
+const getConnection = (): NetworkInformation | undefined => navigator.connection;
 
 /** True when the platform reports mobile data or the user's data saver; false when it reports nothing. */
 export function isMeteredConnection(): boolean {

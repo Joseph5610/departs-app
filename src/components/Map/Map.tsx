@@ -192,7 +192,7 @@ const MapInner = () => {
                 ref={mapRef}
                 initialViewState={initialViewState}
                 transformRequest={selfHostedGlyphs}
-                mapStyle={EXTERNAL_URLS.MAP_STYLES[(resolvedTheme as 'dark' | 'light') ?? 'dark'][mapBaseStyle]}
+                mapStyle={EXTERNAL_URLS.MAP_STYLES[resolvedTheme === 'light' ? 'light' : 'dark'][mapBaseStyle]}
                 onMove={mapEvents?.onMove}
                 onMoveEnd={mapEvents?.onMoveEnd}
                 onLoad={mapEvents?.onLoad}
@@ -222,11 +222,12 @@ const MapInner = () => {
                         if (!map) {
                             return;
                         }
-                        const source = map.getSource(MAP_SOURCES.STATIONS) as GeoJSONSource;
-                        if (source) {
+                        const source = map.getSource<GeoJSONSource>(MAP_SOURCES.STATIONS);
+                        if (source && f.geometry.type === 'Point') {
+                            const [lon, lat] = f.geometry.coordinates;
                             source.getClusterExpansionZoom(clusterId).then((zoom) => {
                                 mapRef.current?.easeTo({
-                                    center: (f.geometry as { type: 'Point'; coordinates: [number, number] }).coordinates,
+                                    center: [lon, lat],
                                     zoom,
                                     duration: MAP_CAMERA.CLUSTER_EXPAND_MS
                                 });

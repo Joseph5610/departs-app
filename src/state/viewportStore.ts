@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { LOCATION_PRIVACY } from '@/config/data';
 import type { Camera } from '@/domain/cities';
+import '@/lib/zodConfig';
+import { z } from 'zod/mini';
 import type { IndoorFloorPick } from '@/domain/indoor';
 
 interface ViewportState {
@@ -35,6 +37,12 @@ export interface ViewportStore extends ViewportState {
 const CAMERA_FACTOR = 10 ** LOCATION_PRIVACY.SAVED_LOCATION_DECIMALS;
 const coarsen = (value: number) => Math.round(value * CAMERA_FACTOR) / CAMERA_FACTOR;
 
+/** A saved map view; `z.number()` refuses NaN and infinities, so the map never opens at one. */
+const savedViewSchema = z.looseObject({
+    savedCamera: z.object({ lat: z.number(), lng: z.number(), zoom: z.number() }),
+    savedCameraAt: z.number(),
+});
+
 export const useViewportStore = create<ViewportStore>()(
     persist(
         (set) => ({
@@ -63,12 +71,8 @@ export const useViewportStore = create<ViewportStore>()(
             version: 1,
             partialize: (state) => ({ savedCamera: state.savedCamera, savedCameraAt: state.savedCameraAt }),
             // A damaged entry is dropped, not trusted: the map would open at NaN.
-            merge: (persisted, current) => {
-                const saved = persisted as Partial<ViewportState> | null;
-                const camera = saved?.savedCamera;
-                const isValid = !!camera && [camera.lat, camera.lng, camera.zoom].every(Number.isFinite) && Number.isFinite(saved?.savedCameraAt);
-                return isValid ? { ...current, savedCamera: camera, savedCameraAt: saved!.savedCameraAt! } : current;
-            },
+            merge: (persisted, current) =>
+                z.validate(savedViewSchema, persisted) ? { ...current, savedCamera: persisted.savedCamera, savedCameraAt: persisted.savedCameraAt } : current,
         }
     )
 );

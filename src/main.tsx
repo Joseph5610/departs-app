@@ -9,7 +9,7 @@ import './index.css'
 
 import { toast } from 'sonner'
 import { QueryCache } from '@tanstack/react-query'
-import { AppErrorCode, type AppError } from './types/error'
+import { AppErrorCode, isAppError } from './types/error'
 import i18n from './i18n/config'
 import { TRANSIT_REFRESH_MS } from './config/data'
 import { initHistoryDepth } from './lib/history'
@@ -18,11 +18,11 @@ import { pruneDeviceCache, refreshDeviceCacheWhenUnmetered } from './lib/deviceC
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error) => {
-      const appError = error as AppError;
+      if (!isAppError(error)) return;
       // 404s and upstream errors already render an inline error state.
-      if (appError.status === 404) return;
-      if (appError.isUpstream === false || appError.code === 'NETWORK_ERROR') {
-        toast.error(i18n.t(appError.code === AppErrorCode.NETWORK_ERROR ? 'errors.network' : 'errors.generic'));
+      if (error.status === 404) return;
+      if (error.isUpstream === false || error.code === AppErrorCode.NETWORK_ERROR) {
+        toast.error(i18n.t(error.code === AppErrorCode.NETWORK_ERROR ? 'errors.network' : 'errors.generic'));
       }
     },
   }),
@@ -39,7 +39,10 @@ initHistoryDepth()
 pruneDeviceCache()
 refreshDeviceCacheWhenUnmetered(queryClient)
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+const rootElement = document.getElementById('root')
+if (!rootElement) throw new Error('index.html has no #root element')
+
+ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>

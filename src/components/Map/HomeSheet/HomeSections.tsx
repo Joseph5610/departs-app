@@ -21,7 +21,7 @@ import { NearbyStopRow } from './NearbyStopRow';
 import { HomeFavoriteLineRow, HomeFavoriteStopRow } from './HomeFavoriteRows';
 import { Badge } from '@/components/ui/badge';
 import { DEPARTURES_CONFIG } from '@/config/transit';
-import { RowChevron } from '@/components/Chevron';
+import { RowChevron } from '@/components/Chevrons';
 import type React from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
 

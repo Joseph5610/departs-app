@@ -15,7 +15,7 @@ import { DEPARTURES_CONFIG } from '@/config/transit';
 import { LineBadge } from '@/components/LineBadge';
 import { formatDelay } from '@/domain/delay';
 import type { Departure } from '@/types';
-import { Countdown } from './Countdown';
+import { Countdown } from '@/components/Countdown';
 import { LiveIndicator } from './LiveIndicator';
 
 /** The label a marked departure carries; the user's own trip has its filled bell instead. */

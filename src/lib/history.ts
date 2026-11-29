@@ -10,8 +10,17 @@ interface AppHistoryState {
     from: string | null;
 }
 
-const readState = (): Partial<AppHistoryState> | null =>
-    (typeof window === 'undefined' ? null : window.history.state) as Partial<AppHistoryState> | null;
+/** The app's own entry fields, which callers still type-check: another script may have pushed any state. */
+const readState = (): Partial<Record<keyof AppHistoryState, unknown>> | null => {
+    const state: unknown = typeof window === 'undefined' ? null : window.history.state;
+    return typeof state === 'object' && state !== null ? state : null;
+};
+
+/** The path the current entry was opened from, when the app recorded one. */
+const readFrom = (): string | null => {
+    const from = readState()?.from;
+    return typeof from === 'string' ? from : null;
+};
 
 const getHistoryDepth = (): number => {
     const depth = readState()?.depth;
@@ -31,7 +40,7 @@ export const initHistoryDepth = (): void => {
 export const navigate = (to: string, options?: { replace?: boolean }): void => {
     const replace = options?.replace === true || to === window.location.pathname;
     const depth = replace ? getHistoryDepth() : getHistoryDepth() + 1;
-    const from = replace ? readState()?.from ?? null : window.location.pathname;
+    const from = replace ? readFrom() : window.location.pathname;
     browserNavigate(to, { replace, state: { depth, from } satisfies AppHistoryState });
 };
 
@@ -48,8 +57,8 @@ const isMapRoot = (path: string): boolean => path.split('/').filter(Boolean).len
  * opening and closing a panel leaves the history stack exactly as it was.
  */
 export const closeDetail = (fallback: string): void => {
-    const from = readState()?.from;
-    if (getHistoryDepth() > 0 && from !== null && from !== undefined && isMapRoot(from)) {
+    const from = readFrom();
+    if (getHistoryDepth() > 0 && from !== null && isMapRoot(from)) {
         window.history.back();
     } else {
         navigate(fallback, { replace: true });
@@ -70,7 +79,7 @@ export const goBack = (fallback: string): void => {
  * A panel opened straight from the map has no back target: closing it is what the close button is for.
  */
 const backTarget = (): string | null => {
-    const from = readState()?.from;
+    const from = readFrom();
     if (getHistoryDepth() < 1 || !from || isMapRoot(from)) return null;
     return from;
 };

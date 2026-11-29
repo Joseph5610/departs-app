@@ -199,7 +199,7 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
                         <>
                             <DropdownMenuGroup>
                                 <DropdownMenuLabel>{t('map.departures.sort')}</DropdownMenuLabel>
-                                <DropdownMenuRadioGroup value={departureSort} onValueChange={(value) => setDepartureSort(value as 'line' | 'departure')}>
+                                <DropdownMenuRadioGroup value={departureSort} onValueChange={(value) => { if (value === 'line' || value === 'departure') setDepartureSort(value); }}>
                                     <DropdownMenuRadioItem value="departure">
                                         <Clock size={14} strokeWidth={1.75} />
                                         {t('map.departures.sortByDeparture')}

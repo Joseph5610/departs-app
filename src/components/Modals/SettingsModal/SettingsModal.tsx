@@ -15,12 +15,12 @@ import { Plug } from 'lucide-react';
 import { DisplaySection } from './DisplaySection';
 import { DisruptionPushToggle } from '@/components/Alerts/DisruptionPushToggle';
 import { useCityConfig } from '@/hooks/data/useCities';
-import { RowText } from './SettingsControls';
+import { RowText } from '@/components/SettingsControls';
 import { SettingsFooter } from './SettingsFooter';
 import { SUPPORTED_LANGUAGES } from '@/i18n/config';
 import { UI_TIMING_MS } from '@/config/ui';
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { RowChevron } from '@/components/Chevron';
+import { RowChevron } from '@/components/Chevrons';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 /** Pushes of new disruptions on pinned lines, in cities with an alerts feed. */

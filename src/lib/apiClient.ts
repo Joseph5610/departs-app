@@ -1,4 +1,4 @@
-import { type AppError, AppErrorCode, parseFetchError } from '@/types';
+import { AppErrorCode, createAppError, parseFetchError } from '@/types';
 import { API_BASE_URL, QUERY_TIMING_MS } from '@/config/data';
 
 /**
@@ -42,16 +42,11 @@ export async function apiFetch<T>(
         if (signal?.aborted) throw error;
 
         if (error instanceof Error && error.name === 'AbortError') {
-            const timeoutError = new Error('Request timed out') as AppError;
-            timeoutError.code = AppErrorCode.TIMEOUT;
-            throw timeoutError;
+            throw createAppError('Request timed out', { code: AppErrorCode.TIMEOUT });
         }
 
         if (error instanceof TypeError) {
-            const networkError = new Error('Network error or server unreachable') as AppError;
-            networkError.code = AppErrorCode.NETWORK_ERROR;
-            networkError.isUpstream = false;
-            throw networkError;
+            throw createAppError('Network error or server unreachable', { code: AppErrorCode.NETWORK_ERROR, isUpstream: false });
         }
 
         throw error;

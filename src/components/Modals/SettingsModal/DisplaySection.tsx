@@ -6,13 +6,13 @@ import { Item, ItemActions, ItemMedia } from '@/components/ui/item';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { DELAY_TIERS, ROUTE_TYPE_ORDER } from '@/config/transit';
-import { ROUTE_TYPE_ICONS } from '@/components/routeTypeIcons';
+import { ROUTE_TYPE_ICONS, routeTypeIcon } from '@/components/routeTypeIcons';
 import { RefreshIntervalPicker } from '@/components/RefreshIntervalPicker';
-import { ChoiceFilter, RowDetails, RowText, ToggleSection } from './SettingsControls';
+import { ChoiceFilter, RowDetails, RowText, ToggleSection } from '@/components/SettingsControls';
 import { SectionHeading } from '@/components/SectionHeading';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-const vehicleTypes = ROUTE_TYPE_ORDER.map(id => ({ id, icon: ROUTE_TYPE_ICONS[id as keyof typeof ROUTE_TYPE_ICONS] }));
+const vehicleTypes = ROUTE_TYPE_ORDER.map(id => ({ id, icon: routeTypeIcon(id) }));
 
 const THEMES = [{ id: 'light', icon: Sun }, { id: 'dark', icon: Moon }, { id: 'system', icon: SunMoon }] as const;
 

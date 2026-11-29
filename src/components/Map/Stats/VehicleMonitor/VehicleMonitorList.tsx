@@ -9,7 +9,7 @@ import { VehicleMonitorRow } from './VehicleMonitorRow';
 import { FilterChip } from '@/components/FilterChip';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { routeTypeRank } from '@/domain/routes';
-import { ROUTE_TYPE_ICONS } from '@/components/routeTypeIcons';
+import { routeTypeIcon } from '@/components/routeTypeIcons';
 import { SearchField } from '@/components/SearchField';
 import { EmptyState } from '@/components/EmptyState';
 import { ChipStrip } from '@/components/ChipStrip';
@@ -69,7 +69,7 @@ export const VehicleMonitorList = () => {
                 <FilterChip label={t('common.all')} count={totalCount} isActive={modeFilter === 'all'} onClick={() => setModeFilter('all')} />
                 {allowedVehicleTypes.map(slug => {
                     const count = modeCounts[slug] ?? 0;
-                    const Icon = ROUTE_TYPE_ICONS[slug as keyof typeof ROUTE_TYPE_ICONS];
+                    const Icon = routeTypeIcon(slug);
                     if (count === 0 || !Icon) return null;
                     const isActive = modeFilter === slug;
                     return (

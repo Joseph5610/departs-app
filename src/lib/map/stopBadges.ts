@@ -1,5 +1,6 @@
 import type { Map } from 'maplibre-gl';
 import type { RouteType } from '@/types';
+import { isRouteType } from '@/domain/routes';
 import { MAP_ICONS, STOP_BADGE } from '@/config/mapLayers';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 import { STOP_BADGE_SEPARATOR, TILE_PART_SEPARATOR } from '@/domain/stops';
@@ -54,7 +55,7 @@ export const modeColorsOf = (city: string): Record<RouteType, string> =>
 
 /** `letter` centred on its ink, not its line box, in a `size` square at (`x`, `y`); longer codes set smaller. */
 const drawLetter = (ctx: CanvasRenderingContext2D, letter: string, x: number, size: number, color: string, y = 0, inset = 1) => {
-    const scale = STOP_BADGE.LETTER_SCALES[Math.min(letter.length, STOP_BADGE.LETTER_SCALES.length) - 1]! * inset;
+    const scale = (STOP_BADGE.LETTER_SCALES[Math.min(letter.length, STOP_BADGE.LETTER_SCALES.length) - 1] ?? 1) * inset;
     ctx.fillStyle = color;
     ctx.font = `700 ${Math.round(size * scale)}px ${STOP_BADGE.FONT}`;
     ctx.textAlign = 'center';
@@ -70,7 +71,7 @@ const drawLetter = (ctx: CanvasRenderingContext2D, letter: string, x: number, si
 /** One tile: `tram`, `bus`..., or a metro line `metro/B/F8B322` lettered in its own colour. */
 const drawTile = (ctx: CanvasRenderingContext2D, tile: string, colors: Record<RouteType, string>, x: number, size: number) => {
     const [token, metroLine, metroColor] = tile.split(TILE_PART_SEPARATOR);
-    const mode = (token in colors ? token : 'unknown') as RouteType;
+    const mode = isRouteType(token) ? token : 'unknown';
     const fill = mode === 'metro' && metroColor ? `#${metroColor}` : colors[mode];
     const ink = getContrastColor(fill);
     ctx.fillStyle = fill;

@@ -11,7 +11,7 @@ import { formatDateTime, formatStartDate } from '@/domain/time';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { AlertText, ValidityLine } from './AlertTexts';
 import { ExternalLinkIcon } from '@/components/ExternalLinkIcon';
-import { ExpandChevron } from '@/components/Chevron';
+import { ExpandChevron } from '@/components/Chevrons';
 import {
     Collapsible,
     CollapsibleContent,

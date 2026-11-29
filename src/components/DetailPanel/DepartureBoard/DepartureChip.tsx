@@ -7,7 +7,7 @@ import { useMinutesCountdown } from '@/hooks/derived/useMinutesCountdown';
 import { useTripMark } from '@/hooks/derived/useTripMark';
 import { useDepartureTap } from '@/hooks/features/useTapClick';
 import type { Departure, DepartureClickHandler } from '@/types';
-import { LiveSignal } from './LiveSignal';
+import { LiveSignal } from '@/components/LiveSignal';
 import { useLiveStatusLabel } from '@/hooks/derived/useLiveStatusLabel';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
 

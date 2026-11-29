@@ -177,7 +177,7 @@ const useAnimatedSource = (
         const animate = (time: number) => {
             const track = trackRef.current;
             const moved = stepTrack(track, time);
-            const source = map.getSource(sourceId) as GeoJSONSource | undefined;
+            const source = map.getSource<GeoJSONSource>(sourceId);
 
             if (source && (isFirstFrame || moved)) {
                 geojson.features = withDisplayedPositions(features, track.positions);

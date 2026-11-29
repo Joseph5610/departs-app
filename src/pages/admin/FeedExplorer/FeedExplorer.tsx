@@ -11,9 +11,12 @@ import { AdminStatus, JsonBlock, RefreshButton } from '@/pages/admin/AdminParts'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type FeedType = 'vehicles' | 'alerts';
-type RssItems = { rss?: { channel?: { item?: unknown } } };
 
 const countOf = (items: unknown): number => Array.isArray(items) ? items.length : items ? 1 : 0;
+
+/** The value at `path` inside an unknown JSON value, or undefined where any step is missing. */
+const field = (value: unknown, ...path: string[]): unknown =>
+    path.reduce<unknown>((current, key) => (typeof current === 'object' && current !== null && key in current ? Reflect.get(current, key) : undefined), value);
 
 /** How many vehicles or alerts a raw upstream feed carries, whatever its shape. */
 const feedItemCount = (data: unknown, feedType: FeedType, isPrague: boolean): number => {
@@ -21,13 +24,11 @@ const feedItemCount = (data: unknown, feedType: FeedType, isPrague: boolean): nu
     if (Array.isArray(data)) return data.length;
     if (feedType === 'alerts') {
         if (!isPrague) return 0;
-        const { incidents, exclusions } = data as { incidents?: RssItems & { entity?: unknown[] }; exclusions?: RssItems };
-        return countOf(incidents?.entity ?? incidents?.rss?.channel?.item) + countOf(exclusions?.rss?.channel?.item);
+        return countOf(field(data, 'incidents', 'entity') ?? field(data, 'incidents', 'rss', 'channel', 'item')) + countOf(field(data, 'exclusions', 'rss', 'channel', 'item'));
     }
-    const { entity, features } = data as { entity?: unknown[]; features?: unknown[] };
-    return (entity ?? features ?? []).length;
+    const list = field(data, 'entity') ?? field(data, 'features');
+    return Array.isArray(list) ? list.length : 0;
 };
-
 
 export const FeedExplorer = () => {
     // Local, so browsing feeds here doesn't switch the city the map opens with.
@@ -57,11 +58,11 @@ export const FeedExplorer = () => {
                 </Tabs>
             </div>
 
-            {isLoading || error ? <AdminStatus error={error} onRetry={() => refetch()} /> : !!data && (
+            {isLoading || error ? <AdminStatus error={error} onRetry={() => refetch()} /> : typeof data === 'object' && data !== null && (
                 <JsonBlock
                     key={`${selectedCity}-${feedType}`}
                     title={debugFeedLabels[feedType]}
-                    data={data as object}
+                    data={data}
                     openDepth={4}
                     meta={<Badge variant="count">{feedItemCount(data, feedType, selectedCity === DEFAULT_CITY_SLUG)} {feedType}</Badge>}
                     className="min-h-0 flex-1"

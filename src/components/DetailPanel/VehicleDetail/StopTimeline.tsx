@@ -1,4 +1,3 @@
-import type React from 'react';
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +29,7 @@ import { SHARED_GROUND } from '@/config/map';
 import { boardableStopId, indexBoardable } from '@/domain/stops';
 import { CloseIcon } from '@/components/CloseIcon';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
-import { ExpandChevron } from '@/components/Chevron';
+import { ExpandChevron } from '@/components/Chevrons';
 
 /** The trip's stops on a vertical line, with past stops collapsed behind a toggle. */
 export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effectiveSequence, delay, tripId, vehicleId, hasEnded }: StopTimelineProps) => {
@@ -176,7 +175,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                     </div>
                 )}
                 <div>
-                    <div className="relative -mr-2.5 overflow-hidden! pr-2.5 pl-7" style={{ '--line': routeColor } as React.CSSProperties}>
+                    <div className="relative -mr-2.5 overflow-hidden! pr-2.5 pl-7" style={{ '--line': routeColor }}>
                         <div className="relative">
                         {currentSequence !== null && pastStopsCount > 0 && (
                             <>

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { BellRing } from 'lucide-react';
-import { ToggleSection } from '@/components/Modals/SettingsModal/SettingsControls';
+import { ToggleSection } from '@/components/SettingsControls';
 import { Card } from '@/components/ui/card';
 import { useDisruptionPushToggle } from '@/hooks/features/useDisruptionPush';
 import { usePreferencesStore } from '@/state/preferencesStore';

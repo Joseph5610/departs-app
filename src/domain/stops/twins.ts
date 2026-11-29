@@ -82,7 +82,8 @@ export function boardableStopId(stop: StopTimeFeature, model: StopModel | null, 
     if (known && !known.alightOnly) return known.id;
     const station = known?.kind === 'platform' ? model?.stationsById.get(known.station) : undefined;
     if (station && !station.alightOnly) return station.id;
-    const point = (stop.geometry?.coordinates ?? known?.pos) as [number, number] | undefined;
+    const coordinates = stop.geometry?.coordinates;
+    const point: [number, number] | undefined = coordinates ? [coordinates[0], coordinates[1]] : known?.pos;
     const nameKey = stopNameKey(stop.properties.stop_name);
     const boardable = point && (stopNear(stations, point, nameKey) ?? stopNear(platforms, point, nameKey));
     return boardable ? boardable.id : known?.id ?? stopId;

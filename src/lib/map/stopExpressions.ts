@@ -39,7 +39,11 @@ export const clusterModeColor = (colors: Record<RouteType, string>): ExpressionS
 /** A stop glow's colour, muted for `theme`: a cluster's by its leading mode, a lone station's by its own. */
 export const stopGlowColor = (modeColors: Record<RouteType, string>, theme: 'dark' | 'light'): ExpressionSpecification => {
     const { mix, target } = STOP_GLOW.muted;
-    const colors = Object.fromEntries(Object.entries(modeColors).map(([mode, color]) => [mode, mixHex(color, target[theme], mix[theme])])) as Record<RouteType, string>;
-    const ownMode = ROUTE_TYPE_ORDER.flatMap((mode, rank) => [['==', ['coalesce', ['get', 'mode_rank'], -1], rank], colors[mode]]);
-    return ['case', ['has', 'point_count'], clusterModeColor(colors), ...ownMode, colors.unknown] as ExpressionSpecification;
+    const mute = (color: string) => mixHex(color, target[theme], mix[theme]);
+    const colors: Record<RouteType, string> = {
+        metro: mute(modeColors.metro), train: mute(modeColors.train), tram: mute(modeColors.tram), trolleybus: mute(modeColors.trolleybus),
+        bus: mute(modeColors.bus), ferry: mute(modeColors.ferry), funicular: mute(modeColors.funicular), unknown: mute(modeColors.unknown),
+    };
+    const ownMode = ROUTE_TYPE_ORDER.flatMap((mode, rank): (ExpressionSpecification | string)[] => [['==', ['coalesce', ['get', 'mode_rank'], -1], rank], colors[mode]]);
+    return ['case', ['has', 'point_count'], clusterModeColor(colors), ...ownMode, colors.unknown];
 };

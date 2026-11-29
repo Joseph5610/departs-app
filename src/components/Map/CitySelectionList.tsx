@@ -13,16 +13,16 @@ interface CitySelectionListProps {
     selectedCitySlug: string;
     onSelect: (city: CityFacts) => void;
     /** `compact` trims the cards for screens where the list shares space (the welcome modal). */
-    size?: 'default' | 'compact';
+    density?: 'comfortable' | 'compact';
 }
 
 export const CitySelectionList = ({
     cities,
     selectedCitySlug,
     onSelect,
-    size = 'default',
+    density = 'comfortable',
 }: CitySelectionListProps) => {
-    const compact = size === 'compact';
+    const compact = density === 'compact';
     const { t, i18n } = useTranslation();
     const groups = useMemo(() => groupCitiesByCountry(cities), [cities]);
     const countryNames = useMemo(() => {
@@ -97,7 +97,7 @@ export const CitySelectionList = ({
                         )}
                     </div>
                     {subtitle && (
-                        <span className={cn("text-muted-foreground", compact ? "type-row" : "type-row")}>
+                        <span className="type-row text-muted-foreground">
                             {subtitle}
                         </span>
                     )}

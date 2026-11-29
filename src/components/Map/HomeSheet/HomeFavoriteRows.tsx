@@ -9,7 +9,7 @@ import { LineBadge } from '@/components/LineBadge';
 import { MinutesUntil } from '@/components/MinutesUntil';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import type { BoardStop, Departure, FavoriteLine } from '@/types';
-import { RowChevron } from '@/components/Chevron';
+import { RowChevron } from '@/components/Chevrons';
 import { useOpenStop } from '@/hooks/features/useOpenStop';
 
 /** Lead column of a favourite row, as wide as a line badge so names line up under each other. */

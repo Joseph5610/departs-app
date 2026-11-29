@@ -29,7 +29,7 @@ import { ErrorState } from '@/components/ErrorState';
 import { isTripEnded } from '@/domain/vehicles';
 import { useNowEvery } from '@/hooks/useNow';
 import { liveStopSequence } from '@shared/rides';
-import { ExpandChevron } from '@/components/Chevron';
+import { ExpandChevron } from '@/components/Chevrons';
 
 interface VehicleDetailProps {
     selectedVehicle: VehicleDetailType | null;

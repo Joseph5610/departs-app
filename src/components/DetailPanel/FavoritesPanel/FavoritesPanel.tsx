@@ -23,7 +23,7 @@ import type { BoardStop, FavoriteLine, PinnedStop } from '@/types';
 import { EmptyState } from '@/components/EmptyState';
 import type React from 'react';
 import { RowSeparator } from '@/components/DetailPanel/DepartureBoard/RowSeparator';
-import { DragHandleButton, type FavoriteDragHandle } from './DragHandle';
+import { DragHandleButton, type FavoriteDragHandle } from './DragHandleButton';
 
 interface FavoriteReorderRowProps {
     /** The line badge or platform circle that leads the row. */

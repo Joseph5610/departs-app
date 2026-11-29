@@ -1,7 +1,7 @@
 import { LogIn, LogOut } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Item } from '@/components/ui/item';
-import { RowChevron, ExpandChevron } from '@/components/Chevron';
+import { RowChevron, ExpandChevron } from '@/components/Chevrons';
 
 /** Which alert of a journey a row is about: boarding (before the trip leaves the user's stop) or exit. */
 export type JourneyLeg = 'board' | 'exit';

@@ -1,3 +1,5 @@
+import type { PointOfSaleType } from '@/types';
+
 /** Stops listed under "Nearby" on the mobile home sheet. */
 export const NEARBY_STOPS = {
     LIMIT: 4,
@@ -49,7 +51,7 @@ export const POS_SEARCH = {
         trainStation: ['pokladna', 'nadrazi', 'vlak', 'train', 'station', 'railway'],
         carrierOffice: ['dopravce', 'kancelar', 'carrier', 'office'],
         chipCardDispense: ['karta', 'karty', 'cipova', 'card'],
-    } as Record<string, string[]>,
+    } satisfies Record<PointOfSaleType, string[]>,
     SCORES: {
         NAME_EXACT: 500,
         NAME_PREFIX: 400,

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, skipToken } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import type { Departure, AppError } from '@/types';
 import { useRouteParams } from '@/hooks/useRouteParams';
@@ -51,8 +51,7 @@ export const useBoardDepartures = (stopId: string) => {
     const departuresId = useResolvedStop(stopId || null)?.departuresId ?? null;
     const query = useQuery<DeparturesResponse, AppError>({
         queryKey: queryKeys.boardDepartures(selectedCity, departuresId ?? ''),
-        queryFn: ({ signal }) => fetchDepartures(selectedCity, [departuresId!], signal),
-        enabled: !!departuresId && !!selectedCity,
+        queryFn: departuresId && selectedCity ? ({ signal }) => fetchDepartures(selectedCity, [departuresId], signal) : skipToken,
         refetchInterval: refreshMs,
         staleTime: refreshMs,
         retry: false,

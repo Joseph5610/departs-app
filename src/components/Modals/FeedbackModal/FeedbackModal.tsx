@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { ToggleSection } from '@/components/Modals/SettingsModal/SettingsControls';
+import { ToggleSection } from '@/components/SettingsControls';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 

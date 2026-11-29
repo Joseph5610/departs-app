@@ -264,7 +264,7 @@ const badgeSize = (atLow: number, atHigh: number): ExpressionSpecification =>
     ['interpolate', ['linear'], ['zoom'], MAP_TOKENS.zoom.glowToBadge.from, atLow * STOP_GLOW.badgeMorph.scale, MAP_TOKENS.zoom.badges, atLow, MAP_TOKENS.zoom.platforms, atHigh, 18, atHigh * MAP_TOKENS.platformGrowth];
 
 const glowByCount = (counts: readonly number[], values: readonly number[], scale = 1): ExpressionSpecification =>
-    ['interpolate', ['linear'], ['coalesce', ['get', 'point_count'], 1], ...counts.flatMap((count, i) => [count, values[i] * scale])] as ExpressionSpecification;
+    ['interpolate', ['linear'], ['coalesce', ['get', 'point_count'], 1], ...counts.flatMap((count, i) => [count, values[i] * scale])];
 const glowRadius = (scale: number): ExpressionSpecification =>
     ['interpolate', ['linear'], ['zoom'],
         STOP_GLOW.lowZoom, glowByCount(STOP_GLOW.radius.counts, STOP_GLOW.radius.low, scale),
@@ -438,17 +438,17 @@ export const getVehicleColorExpression = (colorVehiclesByDelay: boolean): Expres
     return expression as ExpressionSpecification;
 };
 
-export const getDelayFilterExpression = (delayFilter: string[]) => {
+export const getDelayFilterExpression = (delayFilter: string[]): ExpressionSpecification | null => {
     if (!delayFilter || delayFilter.length === 0) {
         return null;
     }
-    const delay = ['to-number', ['get', 'delay']];
-    const conditions = DELAY_TIERS.flatMap((tier, i) => {
+    const delay: ExpressionSpecification = ['to-number', ['get', 'delay']];
+    const conditions = DELAY_TIERS.flatMap((tier, i): ExpressionSpecification[] => {
         if (!delayFilter.includes(tier.key)) return [];
-        const bounds: unknown[] = [];
+        const bounds: ExpressionSpecification[] = [];
         if (i > 0) bounds.push(['>', delay, DELAY_TIERS[i - 1].maxDelayS]);
         if (Number.isFinite(tier.maxDelayS)) bounds.push(['<=', delay, tier.maxDelayS]);
-        const inBand = ['all', ['!=', ['get', 'delay'], null], ...bounds];
+        const inBand: ExpressionSpecification = ['all', ['!=', ['get', 'delay'], null], ...bounds];
         return [tier.includesUnknown ? ['any', ['!', ['has', 'delay']], ['==', ['get', 'delay'], null], inBand] : inBand];
     });
     if (conditions.length === 0) {

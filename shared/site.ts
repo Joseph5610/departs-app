@@ -6,6 +6,9 @@
 const NAME = 'departs.app';
 const URL = 'https://departs.app';
 
+/** Set to the data controller's name once there is one. */
+const NO_OPERATOR: string | null = null;
+
 export const SITE = {
     NAME,
     /** The installed PWA's name under its icon. */
@@ -24,7 +27,7 @@ export const SITE = {
     /** Written to the build output root: every bundled package with its full licence text. */
     THIRD_PARTY_LICENSES_FILE: 'THIRD_PARTY_LICENSES.txt',
     /** The data controller named in the privacy policy; its line is left out while unset. */
-    OPERATOR: null as string | null,
+    OPERATOR: NO_OPERATOR,
     /** Date the privacy policy and terms last changed; bump it with any change to their texts. */
     LEGAL_UPDATED: '2026-10-30',
 } as const;

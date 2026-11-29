@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, skipToken } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/apiClient';
 import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
 import { queryKeys } from '@/lib/queryKeys';
@@ -8,8 +8,9 @@ import type { IndoorPlan } from '@/types';
 export function useIndoorPlan(station: string | null, version: string | undefined) {
     return useQuery<IndoorPlan>({
         queryKey: queryKeys.indoorPlan(station, version),
-        queryFn: ({ signal }) => apiFetch<IndoorPlan>(`${EXTERNAL_URLS.STATIC_DATA}/indoor/${encodeURIComponent(station!)}.json?v=${version}`, { signal }),
-        enabled: station !== null && version !== undefined,
+        queryFn: station !== null && version !== undefined
+            ? ({ signal }) => apiFetch<IndoorPlan>(`${EXTERNAL_URLS.STATIC_DATA}/indoor/${encodeURIComponent(station)}.json?v=${version}`, { signal })
+            : skipToken,
         staleTime: QUERY_TIMING_MS.STATIC_METADATA_STALE,
         gcTime: QUERY_TIMING_MS.STATIC_METADATA_GC,
         retry: false,

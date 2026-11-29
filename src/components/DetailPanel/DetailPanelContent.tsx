@@ -10,7 +10,6 @@ import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
 import { DepartureBoard } from './DepartureBoard/DepartureBoard';
 import { closeDetail, navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
-import type { AppError } from '@/types';
 import { usePreferencesStore } from '@/state/preferencesStore';
 
 
@@ -79,7 +78,7 @@ export const DetailPanelContent = memo(() => {
                         vehicleDetail={vehicleDetail || null}
                         loadingDetail={loadingDetail}
                         isError={isVehicleError}
-                        error={vehicleError as AppError}
+                        error={vehicleError}
                         onRetry={refetchVehicle}
                         isFollowing={isFollowing}
                         onToggleFollow={() => setIsFollowing(!isFollowing)}

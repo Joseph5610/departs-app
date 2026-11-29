@@ -11,7 +11,7 @@ import { Item } from '@/components/ui/item';
 import { delayMinutes, getDelayStatus } from '@/domain/delay';
 import { DELAY_FILL, DELAY_TONE } from '@/config/ui';
 import { vehicleDisplayNumber, type EnrichedVehicleItem } from '@/domain/vehicles';
-import { RowChevron } from '@/components/Chevron';
+import { RowChevron } from '@/components/Chevrons';
 
 interface VehicleMonitorRowProps {
     item: EnrichedVehicleItem;

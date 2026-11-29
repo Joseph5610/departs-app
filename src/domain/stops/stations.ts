@@ -126,8 +126,8 @@ export const sectionStopId = (
  * several do (a metro track and a tram platform both `1`), so the notice links nowhere rather than to a guess.
  */
 export const platformIdByCode = (platforms: readonly Platform[], code: string): string | null => {
-    const found = platforms.filter(p => p.code === code);
-    return found.length === 1 ? found[0]!.id : null;
+    const [only, ...others] = platforms.filter(p => p.code === code);
+    return only && others.length === 0 ? only.id : null;
 };
 
 export interface FavoriteMarks {

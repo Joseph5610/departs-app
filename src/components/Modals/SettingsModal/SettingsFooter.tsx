@@ -10,12 +10,12 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
 import { Card } from '@/components/ui/card';
 import { Item, ItemActions, ItemMedia } from '@/components/ui/item';
-import { RowText } from './SettingsControls';
+import { RowText } from '@/components/SettingsControls';
 import { UI_TIMING_MS } from '@/config/ui';
 import { formatDateTime } from '@/domain/time';
 import { paths } from '@/lib/routes';
 import { ExternalLinkIcon } from '@/components/ExternalLinkIcon';
-import { RowChevron } from '@/components/Chevron';
+import { RowChevron } from '@/components/Chevrons';
 
 const LEGAL_LINKS = [
     { href: paths.privacy, label: 'legal.links.privacy', icon: ShieldCheck },

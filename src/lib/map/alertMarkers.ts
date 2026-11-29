@@ -22,7 +22,6 @@ const GLYPHS: Record<AlertIconKind, GlyphNode[]> = {
     warning: [['path', 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'], ['path', 'M12 9v4'], ['path', 'M12 17h.01']],
 };
 
-type Tone = keyof typeof ALERT_MARKER.TONES;
 
 /** A rounded square of `side` turned into a diamond centred on (`c`, `c`). */
 const diamond = (ctx: CanvasRenderingContext2D, c: number, side: number) => {
@@ -35,8 +34,8 @@ const diamond = (ctx: CanvasRenderingContext2D, c: number, side: number) => {
     ctx.restore();
 };
 
-/** One marker: a diamond in the tone's colour inside a white border with a thin dark rim, the kind's glyph in its centre, on a leg whose foot is the image's bottom. */
-const drawMarker = (kind: AlertIconKind, tone: Tone): ImageData | null => {
+/** One marker: a diamond in its tone's colour inside a white border with a thin dark rim, the kind's glyph in its centre, on a leg whose foot is the image's bottom. */
+const drawMarker = (glyph: GlyphNode[], { fill, ink }: { fill: string; ink: string }): ImageData | null => {
     const size = ALERT_MARKER.SIZE_PX * ALERT_MARKER.PIXEL_RATIO;
     const leg = ALERT_MARKER.LEG_PX * ALERT_MARKER.PIXEL_RATIO;
     const legWidth = ALERT_MARKER.LEG_WIDTH_PX * ALERT_MARKER.PIXEL_RATIO;
@@ -45,7 +44,6 @@ const drawMarker = (kind: AlertIconKind, tone: Tone): ImageData | null => {
     canvas.height = size + leg;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
-    const { fill, ink } = ALERT_MARKER.TONES[tone];
     const c = size / 2;
     const rim = size * ALERT_MARKER.RIM_SCALE;
     const ring = size * ALERT_MARKER.RING_SCALE;
@@ -71,16 +69,16 @@ const drawMarker = (kind: AlertIconKind, tone: Tone): ImageData | null => {
     diamond(ctx, c, side(rim + ring));
 
     const glyphPx = size * ALERT_MARKER.GLYPH_SCALE;
-    strokeGlyph(ctx, GLYPHS[kind], c - glyphPx / 2, c - glyphPx / 2, glyphPx, ink, ALERT_MARKER.GLYPH_STROKE);
+    strokeGlyph(ctx, glyph, c - glyphPx / 2, c - glyphPx / 2, glyphPx, ink, ALERT_MARKER.GLYPH_STROKE);
     return ctx.getImageData(0, 0, canvas.width, canvas.height);
 };
 
 /** Adds every kind's marker in every tone, named as the alerts layer asks for them. */
 export const addAlertMarkers = (map: Map) => {
-    for (const kind of Object.keys(GLYPHS) as AlertIconKind[]) {
-        for (const tone of Object.keys(ALERT_MARKER.TONES) as Tone[]) {
+    for (const [kind, glyph] of Object.entries(GLYPHS)) {
+        for (const [tone, colors] of Object.entries(ALERT_MARKER.TONES)) {
             const name = `${MAP_ICONS.ALERT_MARKER_PREFIX}${kind}:${tone}`;
-            const image = drawMarker(kind, tone);
+            const image = drawMarker(glyph, colors);
             if (!image) continue;
             if (map.hasImage(name)) map.removeImage(name);
             map.addImage(name, image, { pixelRatio: ALERT_MARKER.PIXEL_RATIO });

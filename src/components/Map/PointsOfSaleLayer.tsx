@@ -1,7 +1,6 @@
 import { useMemo, memo } from 'react';
 import { Source, Layer } from 'react-map-gl/maplibre';
 import type { FeatureCollection } from 'geojson';
-import type { SymbolLayerSpecification } from 'maplibre-gl';
 import { useTheme } from 'next-themes';
 import { usePointsOfSale } from '@/hooks/data/usePointsOfSale';
 import { usePreferencesStore } from '@/state/preferencesStore';
@@ -64,7 +63,7 @@ export const PointsOfSaleLayer = memo(({ mapLoaded }: PointsOfSaleLayerProps) =>
             type="geojson"
             data={geoJsonData}
         >
-            <Layer {...(iconLayerWithTheme as SymbolLayerSpecification)} />
+            <Layer {...iconLayerWithTheme} />
         </Source>
     );
 });

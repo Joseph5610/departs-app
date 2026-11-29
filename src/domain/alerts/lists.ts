@@ -1,3 +1,4 @@
+import { getOrCreate } from '@/lib/memoize';
 import type { RSSItem, Infotext } from '@/types';
 import { routeTypeRank } from '@/domain/routes/routeType';
 import { foldDiacritics } from '@shared/text';
@@ -64,14 +65,12 @@ export const alertSections = (alerts: RSSItem[], filterMode: AlertFilterMode, se
     const groupedMap = new Map<string, RSSItem[]>();
     filtered.forEach(item => {
         const mode = getTransportMode(item);
-        if (!groupedMap.has(mode)) groupedMap.set(mode, []);
-        groupedMap.get(mode)!.push(item);
+        getOrCreate(groupedMap, mode, (): RSSItem[] => []).push(item);
     });
 
-    const sortedModes = Array.from(groupedMap.keys()).sort((a, b) => routeTypeRank(a) - routeTypeRank(b));
+    const sortedGroups = [...groupedMap].sort(([a], [b]) => routeTypeRank(a) - routeTypeRank(b));
 
-    return sortedModes.map(mode => {
-        const groupItems = groupedMap.get(mode)!;
+    return sortedGroups.map(([mode, groupItems]) => {
         groupItems.sort((a, b) => {
             if (a.type === 'incident' && b.type !== 'incident') return -1;
             if (a.type !== 'incident' && b.type === 'incident') return 1;

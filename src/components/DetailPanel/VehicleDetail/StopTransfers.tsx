@@ -18,7 +18,7 @@ import { stopClock } from '@/domain/delay';
 import { DELAY_TONE } from '@/config/ui';
 import type { Continuation, StopConnection } from '@/types';
 import { addSecondsToTime } from '@shared/time';
-import { ExpandChevron } from '@/components/Chevron';
+import { ExpandChevron } from '@/components/Chevrons';
 
 /** A collapsible, labelled block under a stop listing trips a passenger can change to there. */
 const StopTransferBlock = ({ icon: Icon, title, isPast, defaultOpen, preview, children }: {
@@ -66,7 +66,7 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
     const selectedCity = usePreferencesStore(s => s.selectedCity);
 
     const hasRealtime = !!time && typeof delay === 'number' && delay !== 0;
-    const realtimeTime = hasRealtime ? addSecondsToTime(time as string, delay as number) : time;
+    const realtimeTime = time && typeof delay === 'number' && delay !== 0 ? addSecondsToTime(time, delay) : time;
     const clock = time ? stopClock({ realtimeTime, scheduledTime: time, hasRealtime }) : null;
 
     const content = (

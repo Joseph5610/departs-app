@@ -17,6 +17,6 @@ export const useSelectCity = () => {
         setSelectedCity(city.slug);
         navigate(paths.city(city.slug));
         const map = mapRef.current?.getMap();
-        if (map && city.center) map.flyTo(cityOverviewCamera(city.center as [number, number]));
+        if (map && city.center) map.flyTo(cityOverviewCamera(city.center));
     }, [selectedCity, setSelectedCity, mapRef]);
 };

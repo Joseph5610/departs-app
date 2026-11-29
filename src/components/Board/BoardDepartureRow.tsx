@@ -4,8 +4,8 @@ import { LineBadge } from '@/components/LineBadge';
 import { StruckTime } from '@/components/StruckTime';
 import { PlatformCircle } from '@/components/PlatformCircle';
 import { AmenityIcons } from '@/components/AmenityIcons';
-import { Countdown } from '@/components/DetailPanel/DepartureBoard/Countdown';
-import { LiveSignal } from '@/components/DetailPanel/DepartureBoard/LiveSignal';
+import { Countdown } from '@/components/Countdown';
+import { LiveSignal } from '@/components/LiveSignal';
 import { boardingPlace, departureClock, leaveInMinutes, liveStatus, otherPlatform } from '@/domain/departures';
 import type { Departure } from '@/types';
 

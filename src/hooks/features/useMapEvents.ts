@@ -1,4 +1,4 @@
-import type { Map, SymbolLayerSpecification } from 'maplibre-gl';
+import type { Map } from 'maplibre-gl';
 import { useCallback, useRef } from 'react';
 import { useSelectionStore } from '@/state/selectionStore';
 import { useViewportStore } from '@/state/viewportStore';
@@ -86,7 +86,7 @@ export const useMapEvents = () => {
         const style = map.getStyle();
         const layers = style?.layers;
         if (layers) {
-            const firstLabelLayer = layers.find(layer => layer.type === 'symbol' && (layer as SymbolLayerSpecification).layout?.['text-field']);
+            const firstLabelLayer = layers.find(layer => layer.type === 'symbol' && layer.layout?.['text-field']);
             if (firstLabelLayer) setLabelLayerId(firstLabelLayer.id);
         }
         addAllIcons(map);

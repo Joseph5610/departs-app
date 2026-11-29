@@ -2,8 +2,8 @@ import { Link } from 'wouter';
 import { Database, MessageSquare } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Item, ItemActions, ItemMedia } from '@/components/ui/item';
-import { RowChevron } from '@/components/Chevron';
-import { RowText } from '@/components/Modals/SettingsModal/SettingsControls';
+import { RowChevron } from '@/components/Chevrons';
+import { RowText } from '@/components/SettingsControls';
 import { AdminLayout } from '@/pages/admin/AdminLayout';
 
 const TOOLS = [

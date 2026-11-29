@@ -1,4 +1,4 @@
-import { useRef, useState, useMemo, memo } from 'react';
+import { createElement, useRef, useState, useMemo, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useUiStore } from '@/state/uiStore';
@@ -12,7 +12,7 @@ import {
 import { Virtuoso } from 'react-virtuoso';
 import { CondensedAlertItem } from '@/components/Alerts/CondensedAlertItem';
 import { cn } from '@/lib/cn';
-import { ROUTE_TYPE_ICONS } from '@/components/routeTypeIcons';
+import { routeTypeIcon } from '@/components/routeTypeIcons';
 import { ALERTS_LIST } from '@/config/ui';
 import { SectionHeading } from '@/components/SectionHeading';
 import { alertSections, type AlertFilterMode } from '@/domain/alerts';
@@ -40,9 +40,9 @@ const LIST_COMPONENTS = { Footer: ListTail };
 
 const SectionHeader = ({ mode, count }: { mode: string; count: number }) => {
     const { t } = useTranslation();
-    const Icon = ROUTE_TYPE_ICONS[mode as keyof typeof ROUTE_TYPE_ICONS] ?? AlertTriangle;
+    const icon = createElement(routeTypeIcon(mode) ?? AlertTriangle, { size: 14, strokeWidth: 2, className: 'shrink-0 text-tint-mint' });
     return (
-        <SectionHeading lead={<Icon size={14} strokeWidth={2} className="shrink-0 text-tint-mint" />} count={count} className="pt-3 pb-2" style={{ height: ALERTS_LIST.HEADING_PX }}>
+        <SectionHeading lead={icon} count={count} className="pt-3 pb-2" style={{ height: ALERTS_LIST.HEADING_PX }}>
             {t(`transportModes.${mode}`)}
         </SectionHeading>
     );
@@ -150,7 +150,7 @@ export const AlertsContent = () => {
                         )}
                         <Virtuoso
                             className="h-full"
-                            scrollerRef={el => { scrollerRef.current = el as HTMLElement | null; }}
+                            scrollerRef={el => { scrollerRef.current = el instanceof HTMLElement ? el : null; }}
                             onScrollCapture={syncTopSection}
                             rangeChanged={() => requestAnimationFrame(syncTopSection)}
                             // On glass no colour can back the heading, so the rows end at its edge instead.

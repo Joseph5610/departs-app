@@ -19,10 +19,10 @@ export const useRouteShape = (): FeatureCollection | null => {
     );
 
     const lineFeature = useMemo(
-        () => geojson?.features.find(f => f.geometry?.type === 'LineString') as Feature<LineString> | undefined,
+        () => geojson?.features.find((f): f is Feature<LineString> => f.geometry?.type === 'LineString'),
         [geojson],
     );
-    const shapeDistances = lineFeature?.properties?.shape_dist_traveled as number[] | undefined;
+    const shapeDistances: number[] | undefined = lineFeature?.properties?.shape_dist_traveled;
 
     const stopTimes = vehicleDetail?.stop_times?.features;
     const measured = useMemo(() => (lineFeature ? measureRoute(lineFeature, stopTimes ?? []) : null), [lineFeature, stopTimes]);

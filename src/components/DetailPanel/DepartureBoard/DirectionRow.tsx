@@ -15,7 +15,7 @@ import { Amenities, ExpectedTime, LiveCountdown, MARKED_BACKDROP, TripNotes } fr
 import { RowSeparator } from './RowSeparator';
 import { BoardSection } from './BoardRow';
 import { Pressable } from '@/components/Pressable';
-import { ExpandChevron } from '@/components/Chevron';
+import { ExpandChevron } from '@/components/Chevrons';
 
 const NO_BOARDING_PLACE = { track: null, platform: null };
 

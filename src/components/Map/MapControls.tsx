@@ -101,7 +101,7 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
 
     const settingsButton = (
         <MapControlButton
-            inSheet={placement === 'sheet'}
+            placement={placement}
             onClick={() => setIsSettingsOpen(true)}
             title={t('map.controls.settings')}
             testId="map-settings-btn"
@@ -133,7 +133,7 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
 
     const compassButton = showCompass && (
         <MapControlButton
-            inSheet={placement === 'sheet'}
+            placement={placement}
             onClick={onResetBearing}
             title={t('map.controls.resetBearing')}
         >
@@ -150,13 +150,13 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
                 )}
                 data-testid="map-controls"
             >
-                <FloorSwitcher className={SHEET_PILL} inSheet />
+                <FloorSwitcher className={SHEET_PILL} placement="sheet" />
                 {compassButton && <ButtonGroup orientation="vertical" className={SHEET_PILL}>{compassButton}</ButtonGroup>}
                 <ButtonGroup orientation="vertical" className={SHEET_PILL}>
                     {settingsButton}
                     <ButtonGroupSeparator orientation="horizontal" />
                     <MapControlButton
-                        inSheet
+                        placement="sheet"
                         onClick={(e) => onLocate(e)}
                         title={t('map.controls.myLocation')}
                         testId="map-locate-btn"

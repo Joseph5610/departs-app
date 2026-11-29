@@ -76,7 +76,7 @@ export const WelcomeModal = memo(() => {
                     
                     const map = mapRef.current?.getMap();
                     if (map && city.center) {
-                        map.flyTo(cityOverviewCamera(city.center as [number, number]));
+                        map.flyTo(cityOverviewCamera(city.center));
                     }
                 }
             }
@@ -108,7 +108,7 @@ export const WelcomeModal = memo(() => {
                             cities={cities}
                             selectedCitySlug={activeCitySlug}
                             onSelect={(c) => setUserChosenSlug(c.slug)}
-                            size="compact"
+                            density="compact"
                         />
                     </div>
                     <Button

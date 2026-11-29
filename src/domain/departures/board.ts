@@ -43,7 +43,7 @@ export const catchableDepartures = (departures: Departure[], now: number, walkMi
 
 /** A requested walk in minutes if it is one the board offers, else 0 (no walk). */
 export const offeredWalkMins = (minutes: number): number =>
-    (BOARD_CONFIG.WALK_OPTIONS_MIN as readonly number[]).includes(minutes) ? minutes : 0;
+    BOARD_CONFIG.WALK_OPTIONS_MIN.some(option => option === minutes) ? minutes : 0;
 
 /** Whole minutes left to set out for `dep` after a walk of `walkMins`, 0 or less once it is time; null without a walk or when cancelled. */
 export const leaveInMinutes = (dep: Pick<Departure, 'timestamp' | 'isCanceled'>, now: number, walkMins: number): number | null =>
