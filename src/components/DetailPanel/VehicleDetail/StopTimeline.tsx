@@ -17,7 +17,7 @@ import { StopTimelineItem } from './StopTimelineItem';
 import { boardingAt, countStopsLeft, exitArrival, followKey, isOnJourney, journeyMark, journeySpan, linkSequence, stopDepartureClock } from '@/domain/rides';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { useNowEvery } from '@/hooks/useNow';
-import { firstTransferSequence as firstTransfer, lastStopOf, nextStopSequence as nextSequence, pastStopsCount as countPastStops } from '@/domain/vehicles';
+import { firstTransferSequence as firstTransfer, lastStopOf, nextStopSequence as nextSequence, splitTimeline } from '@/domain/vehicles';
 import { StopConnections, StopContinuation } from './StopTransfers';
 import type { TimelineStop, StopTimelineProps } from './types';
 import { paths } from '@/lib/routes';
@@ -29,6 +29,7 @@ import { MY_TRIP_CONFIG } from '@/config/transit';
 import { SHARED_GROUND } from '@/config/map';
 import { boardableStopId, indexStops } from '@/domain/stops';
 import { CloseIcon } from '@/components/CloseIcon';
+import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { ExpandChevron } from '@/components/Chevron';
 
 /** The trip's stops on a vertical line, with past stops collapsed behind a toggle. */
@@ -81,7 +82,8 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
     /** Only the first upcoming stop with transfers starts expanded, so long lists stay scannable. */
     const firstTransferSequence = useMemo(() => (hasEnded ? null : firstTransfer(stopTimes, currentSequence)), [stopTimes, currentSequence, hasEnded]);
 
-    const pastStopsCount = useMemo(() => countPastStops(stopTimes, currentSequence), [stopTimes, currentSequence]);
+    const { past: pastStops, upcoming: upcomingStops } = useMemo(() => splitTimeline(stopTimes, currentSequence), [stopTimes, currentSequence]);
+    const pastStopsCount = pastStops.length;
 
     /** The line must stop at the last dot, not run behind that stop's own transfer card. */
     const lastStop = useMemo(() => lastStopOf(stopTimes), [stopTimes]);
@@ -153,16 +155,11 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                                 : t('share.friendExitNoTime', { stop: sharedExit?.stopName ?? '' })}
                         </span>
                         {isFollowingShared ? (
-                            <Button
-                                variant="secondary"
-                                size="icon-xs"
-                                onClick={() => unfollow(true)}
-                                aria-label={t('share.stopWatching')}
-                                title={t('share.stopWatching')}
-                                className="shrink-0"
-                            >
-                                <CloseIcon />
-                            </Button>
+                            <ButtonTooltip label={t('share.stopWatching')}>
+                                <Button variant="secondary" size="icon-xs" onClick={() => unfollow(true)} aria-label={t('share.stopWatching')} className="shrink-0">
+                                    <CloseIcon />
+                                </Button>
+                            </ButtonTooltip>
                         ) : !hasEnded && (
                             <Button
                                 variant="secondary"
@@ -193,9 +190,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                         )}
 
                         <CollapsibleContent className="animate-in fade-in-0 slide-in-from-top-1 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-1 data-[state=closed]:overflow-hidden data-[state=open]:overflow-visible">
-                            {stopTimes
-                                .filter(stop => Number(stop.properties.stop_sequence) < (currentSequence ?? 0))
-                                .map((stop, idx: number) => (
+                            {pastStops.map((stop, idx) => (
                                     <StopTimelineItem
                                         key={`past-${stop.properties.stop_sequence || idx}`}
                                         stop={stop}
@@ -216,9 +211,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
 
                         <div className="relative">
                         <div className={cn("absolute top-5 bottom-5 -left-4.75 w-1.5 rounded-full", hasEnded ? "bg-fill-2" : "bg-(--line)")} />
-                        {stopTimes
-                            .filter(stop => Number(stop.properties.stop_sequence) >= (currentSequence ?? 0))
-                            .map((stop, idx: number) => (
+                        {upcomingStops.map((stop, idx) => (
                                 <StopTimelineItem
                                     key={`future-${stop.properties.stop_sequence || idx}`}
                                     stop={stop}

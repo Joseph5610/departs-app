@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardCountdown, formatExpectedClock, formatTimeAgo, formatStartDate, formatTimetableClock, isWithinLocalHours, minutesCountdown } from './time';
+import { boardCountdown, secondsSince, formatExpectedClock, formatTimeAgo, formatStartDate, formatTimetableClock, isWithinLocalHours, minutesCountdown } from './time';
 
 // Board times follow the city's zone, so they agree with its trips' timetable times on any device.
 describe('formatTimetableClock', () => {
@@ -45,6 +45,16 @@ describe('boardCountdown', () => {
         expect(boardCountdown(at(3599), now)).toEqual({ kind: 'seconds', text: '59:59' });
         expect(boardCountdown(at(3600), now)).toEqual({ kind: 'hours', hours: 1, minutes: 0 });
         expect(boardCountdown(at(4320), now)).toEqual({ kind: 'hours', hours: 1, minutes: 12 });
+    });
+});
+
+describe('secondsSince', () => {
+    const now = Date.parse('2026-10-09T12:00:00Z');
+
+    it('counts whole seconds from an epoch or ISO time, never below zero', () => {
+        expect(secondsSince(now - 61_900, now)).toBe(61);
+        expect(secondsSince('2026-10-09T11:59:30Z', now)).toBe(30);
+        expect(secondsSince(now + 5000, now)).toBe(0);
     });
 });
 

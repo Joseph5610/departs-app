@@ -374,6 +374,13 @@ export const platformBadges: SymbolLayerSpecification = {
 
 /** The halo map labels sit on, so they read on each basemap. */
 export const MAP_LABEL_HALO = { dark: '#111111', light: '#ffffff' } as const;
+/** Stop label text in each theme. */
+export const MAP_LABEL_TEXT = { dark: '#bdbdbd', light: '#111111' } as const;
+/** Point-of-sale labels: quieter than stop names, so the network stays the map's subject. */
+export const POS_LABEL_COLORS = {
+    dark: { text: '#94a3b8', halo: '#0f172a' },
+    light: { text: '#64748b', halo: '#ffffff' },
+} as const;
 
 /** The map's small grey labels of places inside stations (entrances, rooms on floor plans). */
 const PLACE_LABEL = {

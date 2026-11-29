@@ -6,7 +6,7 @@ import { useTheme } from 'next-themes';
 import { usePointsOfSale } from '@/hooks/data/usePointsOfSale';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useRouteParams } from '@/hooks/useRouteParams';
-import { pointsOfSaleIcons, MAP_SOURCES } from '@/config/mapLayers';
+import { pointsOfSaleIcons, MAP_SOURCES, POS_LABEL_COLORS } from '@/config/mapLayers';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 
 interface PointsOfSaleLayerProps {
@@ -21,8 +21,7 @@ export const PointsOfSaleLayer = memo(({ mapLoaded }: PointsOfSaleLayerProps) =>
     /** The search preloads the list with the layer off, so visibility can't follow the data alone. */
     const isVisible = showPointsOfSale || Boolean(posId);
     const { resolvedTheme } = useTheme();
-    const textColor = resolvedTheme === 'dark' ? '#94a3b8' : '#64748b';
-    const haloColor = resolvedTheme === 'dark' ? '#0f172a' : '#ffffff';
+    const { text: textColor, halo: haloColor } = POS_LABEL_COLORS[resolvedTheme === 'dark' ? 'dark' : 'light'];
 
     const geoJsonData = useMemo<FeatureCollection>(() => {
         if (!isVisible || !posList || posList.length === 0) return EMPTY_FEATURE_COLLECTION;

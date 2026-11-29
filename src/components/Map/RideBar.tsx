@@ -25,8 +25,6 @@ import { notificationPermission, requestNotificationPermission } from '@/lib/not
 import { Pressable } from '@/components/Pressable';
 import { CloseIcon } from '@/components/CloseIcon';
 
-
-
 /** One ride's bar: its exit stop, stops left and arrival; opens the trip. */
 const RideBarItem = ({ ride, kind, status }: { ride: Ride; kind: RideKind; status: RideStatus | null }) => {
     const { t } = useTranslation();
@@ -155,7 +153,6 @@ const BarDivider = ({ isAccent }: { isAccent: boolean }) => (
     <span className={cn("w-[0.5px] self-stretch my-1 mx-0.5", isAccent ? "bg-primary-foreground/20" : "bg-sep")} aria-hidden="true" />
 );
 
-/** A My trip before boarding: the stop, the expected departure and the minutes left; opens the trip, like a ride's bar. */
 /** The kicker, stop name and a note line of a bar. */
 const BarText = ({ kicker, title, isAccent, children }: { kicker: string; title: string; isAccent: boolean; children?: React.ReactNode }) => (
     <span className="flex flex-col min-w-0 flex-1 leading-tight">
@@ -189,6 +186,7 @@ const BarAction = ({ onClick, label, testId, children }: { onClick: () => void; 
     </ButtonTooltip>
 );
 
+/** A My trip before boarding: the stop, the expected departure and the minutes left; opens the trip, like a ride's bar. */
 const BoardingBarItem = ({ status, kind }: { status: BoardingStatus; kind: RideKind }) => {
     const { t } = useTranslation();
     const { endTrip, unfollow } = useRideStore(s => s.actions);

@@ -15,7 +15,7 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 
 
 import { PointOfSaleDetail } from './PointOfSaleDetail';
-import { usePointsOfSale } from '@/hooks/data/usePointsOfSale';
+import { useSelectedPos } from '@/hooks/derived/useSelectedPos';
 
 /**
  * DetailPanelContent
@@ -28,13 +28,12 @@ export const DetailPanelContent = memo(() => {
     const setIsFollowing = useSelectionStore(s => s.actions.setIsFollowing);
     const resetStopSelection = useSelectionStore(s => s.actions.resetStopSelection);
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const { tripId, stopId, posId } = useRouteParams();
+    const { tripId, stopId } = useRouteParams();
 
     const selectedStop = useSelectedStop();
     const selectedVehicle = useSelectedVehicle();
 
-    const { data: posList } = usePointsOfSale();
-    const selectedPos = posId ? posList?.find((p) => p.id === posId) : null;
+    const selectedPos = useSelectedPos();
 
     const { 
         data: vehicleDetail, 

@@ -12,7 +12,7 @@ export const MetroExitHint = ({ advice }: { advice: MetroExitAdvice }) => {
     const { t } = useTranslation();
     return (
         <div className="flex flex-col" data-testid="metro-exit-hint">
-            <Separator className="bg-sep data-horizontal:h-[0.5px]" />
+            <Separator variant="hairline" />
             <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-1">
                 <SectionHeading>{t('metroExit.title')}</SectionHeading>
                 <span className="flex items-center gap-1 type-note text-muted-foreground">

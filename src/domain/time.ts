@@ -62,6 +62,10 @@ export const weekdayShortNames = (locale: string | undefined): string[] => {
     });
 };
 
+/** Whole seconds elapsed from `thenMs` (epoch ms or an ISO time) to `nowMs`, never negative. */
+export const secondsSince = (then: number | string, nowMs: number): number =>
+    Math.max(0, Math.floor((nowMs - (typeof then === 'string' ? Date.parse(then) : then)) / 1000));
+
 /** How late `realtimeTime` is against `scheduledTime`, in seconds. */
 export const calculateTimeDifferenceSecs = (realtimeTime: string, scheduledTime: string): number =>
     wrapDaySeconds(timeToSeconds(realtimeTime) - timeToSeconds(scheduledTime));

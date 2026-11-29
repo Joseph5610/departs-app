@@ -42,8 +42,7 @@ import { IndoorLayer } from './IndoorLayer';
 import { PlatformsLayer } from './PlatformsLayer';
 import { DetailPanelContent } from '@/components/DetailPanel/DetailPanelContent';
 import { VehicleTitle } from '@/components/DetailPanel/VehicleDetail/VehicleTitle';
-import { usePointsOfSale } from '@/hooks/data/usePointsOfSale';
-import type { PointOfSale } from '@/types';
+import { useSelectedPos } from '@/hooks/derived/useSelectedPos';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
 import { Search } from './Search/Search';
@@ -109,8 +108,7 @@ const MapInner = () => {
     const selectedStop = useSelectedStop();
     const selectedVehicle = useSelectedVehicle();
 
-    const { data: posList } = usePointsOfSale();
-    const selectedPos = useMemo(() => posId ? posList?.find((p: PointOfSale) => p.id === posId) : null, [posId, posList]);
+    const selectedPos = useSelectedPos();
 
     const initialViewState = useMemo(() => getInitialViewState(), []);
 

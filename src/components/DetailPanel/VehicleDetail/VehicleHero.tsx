@@ -2,6 +2,7 @@ import { Children, Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Info, MapPin, MapPinOff, History } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { secondsSince } from '@/domain/time';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -209,9 +210,8 @@ const DelayBadge = ({ delay, delaySource }: { delay: number | null; delaySource:
 const LiveDataAgeBadge = ({ originTimestamp, delaySource }: { originTimestamp: string; delaySource: DelaySource }) => {
     const { t } = useTranslation();
     const now = useNow();
-    const originMs = Date.parse(originTimestamp);
-    if (Number.isNaN(originMs)) return null;
-    const liveDataAgeSeconds = Math.max(0, Math.floor((now - originMs) / 1000));
+    const liveDataAgeSeconds = secondsSince(originTimestamp, now);
+    if (Number.isNaN(liveDataAgeSeconds)) return null;
     return (
         <TapHint side="bottom" className="rounded-full" hint={t(`map.vehicleDetails.delaySource.${delaySource}`)}>
             <Badge variant="hero" className="gap-1.5 text-muted-foreground">

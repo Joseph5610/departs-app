@@ -5,14 +5,11 @@ import { Card } from '@/components/ui/card';
 import { Item, ItemActions, ItemMedia } from '@/components/ui/item';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from '@/hooks/data/useCities';
-import { ROUTE_TYPE_ORDER } from '@/config/transit';
+import { DELAY_TIERS, ROUTE_TYPE_ORDER } from '@/config/transit';
 import { ROUTE_TYPE_ICONS } from '@/components/routeTypeIcons';
 import { RefreshIntervalPicker } from '@/components/RefreshIntervalPicker';
-import { toggled } from '@/lib/strings';
-import { FilterChip } from '@/components/FilterChip';
-import { FilterGroup, RowDetails, RowText, ToggleSection } from './SettingsControls';
+import { ChoiceFilter, RowDetails, RowText, ToggleSection } from './SettingsControls';
 import { SectionHeading } from '@/components/SectionHeading';
-import { DelayFilter } from './DelayFilter';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const vehicleTypes = ROUTE_TYPE_ORDER.map(id => ({ id, icon: ROUTE_TYPE_ICONS[id as keyof typeof ROUTE_TYPE_ICONS] }));
@@ -37,6 +34,7 @@ export const DisplaySection = () => {
     const showNetworkLines = usePreferencesStore(s => s.showNetworkLines);
     const mapBaseStyle = usePreferencesStore(s => s.mapBaseStyle);
     const colorVehiclesByDelay = usePreferencesStore(s => s.colorVehiclesByDelay);
+    const delayFilter = usePreferencesStore(s => s.delayFilter);
 
     const {
         setShowVehicles,
@@ -49,6 +47,7 @@ export const DisplaySection = () => {
         setShowStopLabels,
         setMapBaseStyle,
         setColorVehiclesByDelay,
+        setDelayFilter,
     } = usePreferencesStore(s => s.actions);
 
     const cityConfig = useCityConfig();
@@ -96,26 +95,18 @@ export const DisplaySection = () => {
                             onToggle={setShowVehicles}
                         >
                             <RowDetails>
-                                <FilterGroup title={t('settings.liveVehicles.filterTitle')}>
-                                    <FilterChip
-                                        label={t('common.all')}
-                                        isActive={routeTypeFilter.length === 0}
-                                        onClick={() => setRouteTypeFilter([])}
-                                    />
-                                    {vehicleTypes
-                                        .filter(({ id }) => allowedVehicles.includes(id))
-                                        .map(({ id, icon }) => (
-                                            <FilterChip
-                                                key={id}
-                                                icon={icon}
-                                                label={t(`settings.vehicleTypes.${id}`)}
-                                                isActive={routeTypeFilter.includes(id)}
-                                                onClick={() => setRouteTypeFilter(toggled(routeTypeFilter, id))}
-                                                testId={`vehicle-type-${id}`}
-                                            />
-                                        ))}
-                                </FilterGroup>
-                                <DelayFilter />
+                                <ChoiceFilter
+                                    title={t('settings.liveVehicles.filterTitle')}
+                                    options={vehicleTypes.filter(({ id }) => allowedVehicles.includes(id)).map(({ id, icon }) => ({ id, icon, label: t(`settings.vehicleTypes.${id}`), testId: `vehicle-type-${id}` }))}
+                                    selected={routeTypeFilter}
+                                    onChange={setRouteTypeFilter}
+                                />
+                                <ChoiceFilter
+                                    title={t('settings.colorVehiclesByDelay.filterTitle')}
+                                    options={DELAY_TIERS.map(({ key, color }) => ({ id: key, label: t(`settings.colorVehiclesByDelay.${key}`), dotColor: color }))}
+                                    selected={delayFilter}
+                                    onChange={setDelayFilter}
+                                />
                             </RowDetails>
                         </ToggleSection>
                         <ToggleSection
@@ -142,22 +133,12 @@ export const DisplaySection = () => {
                             />
                             {isStopsFilterEnabled && (
                                 <RowDetails>
-                                    <FilterGroup title={t('settings.showStops.filterTitle')}>
-                                        <FilterChip
-                                            label={t('common.all')}
-                                            isActive={stopTypeFilter.length === 0}
-                                            onClick={() => setStopTypeFilter([])}
-                                        />
-                                        {STOP_FILTER_TYPES.filter(type => allowedStops.includes(type)).map(type => (
-                                            <FilterChip
-                                                key={type}
-                                                icon={ROUTE_TYPE_ICONS[type]}
-                                                label={t(`settings.vehicleTypes.${type}`)}
-                                                isActive={stopTypeFilter.includes(type)}
-                                                onClick={() => setStopTypeFilter(toggled(stopTypeFilter, type))}
-                                            />
-                                        ))}
-                                    </FilterGroup>
+                                    <ChoiceFilter
+                                        title={t('settings.showStops.filterTitle')}
+                                        options={STOP_FILTER_TYPES.filter(type => allowedStops.includes(type)).map(type => ({ id: type, icon: ROUTE_TYPE_ICONS[type], label: t(`settings.vehicleTypes.${type}`) }))}
+                                        selected={stopTypeFilter}
+                                        onChange={setStopTypeFilter}
+                                    />
                                 </RowDetails>
                             )}
                         </ToggleSection>

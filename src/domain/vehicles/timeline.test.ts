@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stopTime } from '@/test/factories';
-import { firstTransferSequence, nextStopSequence, stopDisplayTimes } from './timeline';
+import { firstTransferSequence, nextStopSequence, splitTimeline, stopDisplayTimes } from './timeline';
 import { isTripEnded } from './tripEnd';
 import { vehicleNotice } from './status';
 
@@ -13,6 +13,13 @@ describe('timeline positions', () => {
         expect(nextStopSequence(stops, 3)).toBe(5);
         expect(nextStopSequence(stops, 5)).toBeNull();
         expect(nextStopSequence(stops, null)).toBeNull();
+    });
+
+    it('splits the stops the vehicle left from those ahead, all ahead before it starts', () => {
+        const seqs = (list: typeof stops) => list.map(s => s.properties.stop_sequence);
+        expect(seqs(splitTimeline(stops, 3).past)).toEqual([1, 2]);
+        expect(seqs(splitTimeline(stops, 3).upcoming)).toEqual([3, 5]);
+        expect(splitTimeline(stops, null)).toEqual({ past: [], upcoming: stops });
     });
 
     it('finds the first stop with transfers from the current one on', () => {

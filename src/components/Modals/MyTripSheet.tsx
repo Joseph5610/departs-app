@@ -177,7 +177,7 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
                                 </Button>
                             </div>
                     ))}
-                    <Separator className="ml-11.5 bg-sep data-horizontal:h-[0.5px] data-horizontal:w-auto" />
+                    <Separator variant="hairline" className="ml-11.5 data-horizontal:w-auto" />
                     <JourneyRow leg="exit" kind="toggle" title={t('myTrip.exitTitle')} summary={exitSummary} isOpen={open === 'exit'} onClick={() => toggle('exit')} />
                     {open === 'exit' && (
                         <StopList

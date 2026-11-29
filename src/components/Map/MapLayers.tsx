@@ -46,6 +46,7 @@ import {
     getVehicleColorExpression,
     MAP_SOURCES,
     MAP_LABEL_HALO,
+    MAP_LABEL_TEXT,
     STATION_CLUSTER_MAX_ZOOM,
 } from '@/config/mapLayers';
 import { STATION_CLUSTER_PROPERTIES, stopGlowColor, platformSortKey, stopBadgeImage } from '@/lib/map/stopExpressions';
@@ -114,7 +115,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
 
     const { resolvedTheme } = useTheme();
     const haloColor = MAP_LABEL_HALO[resolvedTheme === 'dark' ? 'dark' : 'light'];
-    const textColor = resolvedTheme === 'dark' ? '#bdbdbd' : '#111111';
+    const textColor = MAP_LABEL_TEXT[resolvedTheme === 'dark' ? 'dark' : 'light'];
     const glowColor = useMemo(() => stopGlowColor(modeColorsOf(selectedCity), resolvedTheme === 'light' ? 'light' : 'dark'), [selectedCity, resolvedTheme]);
 
     const routeColor = safeHexColor(routeShapeData?.features[0]?.properties?.route_color as string | undefined);

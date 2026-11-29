@@ -173,15 +173,11 @@ export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoar
     );
 };
 
-/**
- * MetroNightMessage
- *
- * Displays a friendly message when a metro station is visited during night hours
- * and no departures are scheduled.
- */
-const MetroNightMessage = () => {
+/** The metro's closed-hours message on an empty metro board while the metro sleeps, else `children`; only it follows the clock. */
+const MetroClosedOr = ({ show, timeZone, closedHours, children }: { show: boolean; timeZone: string; closedHours: [number, number] | null; children: React.ReactNode }) => {
     const { t } = useTranslation();
-
+    const now = useNowEvery(DEPARTURES_CONFIG.METRO_CLOSED_CHECK_MS);
+    if (!show || !isMetroClosed(now, timeZone, closedHours)) return children;
     return (
         <EmptyState
             icon={MoonStar}
@@ -190,12 +186,6 @@ const MetroNightMessage = () => {
             className="flex-none justify-start"
         />
     );
-};
-
-/** The metro's closed-hours message on an empty metro board while the metro sleeps, else `children`; only it follows the clock. */
-const MetroClosedOr = ({ show, timeZone, closedHours, children }: { show: boolean; timeZone: string; closedHours: [number, number] | null; children: React.ReactNode }) => {
-    const now = useNowEvery(DEPARTURES_CONFIG.METRO_CLOSED_CHECK_MS);
-    return show && isMetroClosed(now, timeZone, closedHours) ? <MetroNightMessage /> : children;
 };
 
 interface DirectionRowsProps {
