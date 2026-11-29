@@ -3,7 +3,7 @@ import type { StopModel } from '@/types';
 import { useOverlayNetworks } from '@/hooks/data/useOverlayNetworks';
 import { useNetworksInView } from './useNetworksInView';
 import { useSelectedStop } from './useSelectedStop';
-import { indexStops, stopNameKey, stopNear } from '@/domain/stops';
+import { indexBoardable, stopNameKey, stopNear } from '@/domain/stops';
 import { memoizeLast } from '@/lib/memoize';
 import { SHARED_GROUND } from '@/config/map';
 
@@ -13,9 +13,9 @@ export interface StopTwin {
 }
 
 const platformGrid = memoizeLast((networks: readonly StopModel[]) =>
-    indexStops(networks.flatMap(n => n.platforms.filter(p => !p.alightOnly)), SHARED_GROUND.TWIN_STOP_RADIUS_M));
+    indexBoardable(networks.flatMap(n => n.platforms), SHARED_GROUND.TWIN_STOP_RADIUS_M));
 const stationGrid = memoizeLast((networks: readonly StopModel[]) =>
-    indexStops(networks.flatMap(n => n.stations.filter(s => !s.alightOnly)), SHARED_GROUND.TWIN_STATION_RADIUS_M));
+    indexBoardable(networks.flatMap(n => n.stations), SHARED_GROUND.TWIN_STATION_RADIUS_M));
 
 /**
  * The same place in another network shown on the map: its platform where one stands on the selected

@@ -36,6 +36,10 @@ export function indexStops<T extends Placed>(stops: readonly T[], radiusM: numbe
     return { radiusM, cells };
 }
 
+/** `indexStops` over the stops a rider can board at, leaving out alight-only ones. */
+export const indexBoardable = <T extends Placed & { alightOnly?: boolean }>(stops: readonly T[], radiusM: number): StopGrid<T> =>
+    indexStops(stops.filter(stop => !stop.alightOnly), radiusM);
+
 /** The indexed stop nearest `point` within the grid's radius, optionally only one with the given name key. */
 export function stopNear<T extends Placed>(grid: StopGrid<T>, point: [number, number], nameKey?: string): T | undefined {
     const [x, y] = cellOf(point, grid.radiusM);

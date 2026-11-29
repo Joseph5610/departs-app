@@ -27,7 +27,7 @@ import { useStops } from '@/hooks/data/useStops';
 import { useUiStore } from '@/state/uiStore';
 import { MY_TRIP_CONFIG } from '@/config/transit';
 import { SHARED_GROUND } from '@/config/map';
-import { boardableStopId, indexStops } from '@/domain/stops';
+import { boardableStopId, indexBoardable } from '@/domain/stops';
 import { CloseIcon } from '@/components/CloseIcon';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { ExpandChevron } from '@/components/Chevron';
@@ -56,8 +56,8 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
     const { endTrip, follow, unfollow } = useRideStore(s => s.actions);
 
     const { model } = useStops();
-    const stationGrid = useMemo(() => indexStops(model?.stations.filter(s => !s.alightOnly) ?? [], SHARED_GROUND.TWIN_STATION_RADIUS_M), [model]);
-    const platformGrid = useMemo(() => indexStops(model?.platforms.filter(p => !p.alightOnly) ?? [], SHARED_GROUND.TWIN_STATION_RADIUS_M), [model]);
+    const stationGrid = useMemo(() => indexBoardable(model?.stations ?? [], SHARED_GROUND.TWIN_STATION_RADIUS_M), [model]);
+    const platformGrid = useMemo(() => indexBoardable(model?.platforms ?? [], SHARED_GROUND.TWIN_STATION_RADIUS_M), [model]);
     const { presetTripHighlight } = useSelectionStore(s => s.actions);
     /** Opens a timeline stop's board; an arrival-only platform (a terminus) opens its station, see `boardableStopId`. */
     const openStop = useCallback((stop: TimelineStop) => {
