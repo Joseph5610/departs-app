@@ -6,7 +6,7 @@ import type { McpToolInputSchema } from './types';
  * Runtime validation for MCP tool arguments.
  *
  * Tool arguments are the least trusted input this Worker accepts: arbitrary JSON-RPC from any caller on
- * the open internet, previously reaching handlers as raw `args.limit as number` casts.
+ * the open internet.
  *
  * The validators are derived from each tool's own declared `inputSchema` rather than hand-written
  * alongside it, so the schema advertised over `tools/list` and the schema actually enforced cannot drift
@@ -112,4 +112,10 @@ export function validateToolArgs(toolName: string, args: Record<string, unknown>
 export const stringArg = (args: Record<string, unknown>, key: string): string | undefined => {
     const value = args[key];
     return typeof value === 'string' ? value : undefined;
+};
+
+/** The point a nearest-stops tool searches around, or null when the call gave no valid one. */
+export const locationArg = (args: Record<string, unknown>): { lat: number; lon: number } | null => {
+    const { latitude: lat, longitude: lon } = args;
+    return typeof lat === 'number' && typeof lon === 'number' ? { lat, lon } : null;
 };
