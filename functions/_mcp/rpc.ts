@@ -1,6 +1,6 @@
 import type { PagesFunction } from "@cloudflare/workers-types";
 import type { Env } from "../_core/types";
-import type { JsonRpcRequest } from "./types";
+import { jsonRpcRequestSchema } from "./types";
 import { MCP_TOOLS } from "./tools";
 import { MCP_HEADERS, MAX_MCP_BODY_BYTES, readBoundedText } from "./utils";
 import { handleToolCall } from "./handlers";
@@ -50,8 +50,8 @@ export const handleMcpRequest: PagesFunction<Env> = async (ctx) => {
                 }), { status: 413, headers: { ...MCP_HEADERS, "Content-Type": "application/json" } });
             }
 
-            const payload = JSON.parse(raw) as JsonRpcRequest;
-            const { jsonrpc, id, method, params } = payload || {};
+            const parsed = jsonRpcRequestSchema.safeParse(JSON.parse(raw));
+            const { jsonrpc, id, method, params } = parsed.success ? parsed.data : {};
 
             if (jsonrpc !== "2.0") {
                 return new Response(JSON.stringify({
@@ -104,8 +104,8 @@ export const handleMcpRequest: PagesFunction<Env> = async (ctx) => {
             }
 
             if (method === "tools/call") {
-                const toolName = (params?.name as string) || "";
-                const toolArgs = (params?.arguments as Record<string, unknown>) || {};
+                const toolName = params?.name ?? "";
+                const toolArgs = params?.arguments ?? {};
                 try {
                     const resultData = await handleToolCall(toolName, toolArgs, ctx);
                     return new Response(JSON.stringify({

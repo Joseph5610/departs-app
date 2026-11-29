@@ -32,8 +32,8 @@ export function toStopRequest(id: string, relations: ReadonlyMap<string, StopRel
     const node = all[0]?.node ?? id;
     const parts = all.filter(p => p.node === node);
     const ofStation = station ? relations.get(station) : undefined;
-    const isWholeStation = ofStation?.[0] === null && ofStation.slice(1).every(platform => named.includes(platform as string));
-    const posts = isWholeStation || parts.some(p => p.post === null) ? null : [...new Set(parts.map(p => p.post as string))];
+    const isWholeStation = ofStation?.[0] === null && ofStation.slice(1).every(platform => platform !== null && named.includes(platform));
+    const posts = isWholeStation || parts.some(p => p.post === null) ? null : [...new Set(parts.flatMap(p => (p.post === null ? [] : [p.post])))];
     return { id, node, posts };
 }
 

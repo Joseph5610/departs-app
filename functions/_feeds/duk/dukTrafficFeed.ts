@@ -198,8 +198,8 @@ async function readPortaboStationNames(city: CityConfig, stationsUrl: string): P
         const parsed = stationsSchema.safeParse(await res.json());
         if (!parsed.success) return names;
         for (const item of parsed.data.ItemList ?? []) {
-            if (typeof item !== 'object' || item === null) continue;
-            const { Node, Name } = item as { Node?: unknown; Name?: unknown };
+            if (!isFields(item)) continue;
+            const { Node, Name } = item;
             if (typeof Node === 'number' && typeof Name === 'string' && Name && !names.has(Node)) names.set(Node, Name);
         }
     } catch (e) {

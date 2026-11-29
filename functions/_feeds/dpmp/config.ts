@@ -15,7 +15,7 @@ export const DPMP_CONFIG = {
     DROPOUT_GRACE_MS: 120_000,
 
     /** CSV `DIRECTION` to GTFS `direction_id`. D/Z/R (depot and positioning runs) have no GTFS trip. */
-    DIRECTION_IDS: { T: 0, P: 1 } as Record<string, number>,
+    DIRECTION_IDS: new Map<string, number>([['T', 0], ['P', 1]]),
 
     /**
      * Plausible `VARIATION` range in seconds (positive is ahead). Night runs past midnight sometimes

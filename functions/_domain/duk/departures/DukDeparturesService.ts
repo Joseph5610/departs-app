@@ -57,9 +57,9 @@ export class DukDeparturesService implements DeparturesUseCase {
         const platformsByStation = await getStationPlatforms(this.city, stationIds).catch(() => new Map<string, string[]>());
         const platformsOf = (request: StopRequest) => platformsByStation.get(stationOf.get(request.id) ?? '') ?? [];
         // Timetable rows are filed under the bare node, which has no station of its own.
-        const tuplesRead = collectDepartureTuples(this.city, nodes, new Map(nodes.map(n => [n, n])), new Map()).catch((e) => {
+        const tuplesRead = collectDepartureTuples(this.city, nodes, new Map(nodes.map(n => [n, n])), new Map()).catch((e): DepartureSource[] => {
             console.warn('[DUK] Timetable unavailable for board linking:', e);
-            return [] as DepartureSource[];
+            return [];
         });
         const [boards, tuples, { routes }, vehicles] = await Promise.all([
             Promise.all(requests.map(r => this.getBoard(r, platformsOf(r), ctx))),
@@ -187,7 +187,7 @@ export class DukDeparturesService implements DeparturesUseCase {
         lineType: string | number | undefined
     ): AppDeparture {
         const type = normalizeRouteType(
-            (entry.traction !== null ? DUK_CONFIG.TRACTION_ROUTE_TYPES[entry.traction] : undefined)
+            (entry.traction !== null ? DUK_CONFIG.TRACTION_ROUTE_TYPES.get(entry.traction) : undefined)
             ?? link?.routeType
             ?? lineType
             ?? 'bus'

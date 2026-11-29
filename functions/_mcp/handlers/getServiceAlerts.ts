@@ -38,7 +38,7 @@ async function resolveLineNames(resolvedCity: string): Promise<(line: string) =>
     const cityConfig = getCityConfig(resolvedCity);
     if (!cityConfig) return (line) => line;
 
-    const { routes } = await getGtfsRoutes(cityConfig).catch(() => ({ routes: {} as Record<string, GtfsRoute> }));
+    const { routes } = await getGtfsRoutes(cityConfig).catch((): { routes: Record<string, GtfsRoute> } => ({ routes: {} }));
     const byId = { get: (id: string) => routes[id] };
     const byName = { get: (name: string) => lineFallbacks(routes).byName.get(name) };
     const byKordisNumeric = { get: (id: string) => lineFallbacks(routes).byKordisNumeric.get(id) };

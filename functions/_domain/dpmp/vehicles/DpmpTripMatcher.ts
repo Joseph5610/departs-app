@@ -66,7 +66,7 @@ export class DpmpTripMatcher {
     }
 
     async match(row: DpmpVehicleRow, ctx: LocalClock): Promise<TripMatch | null> {
-        const directionId = DPMP_CONFIG.DIRECTION_IDS[row.direction];
+        const directionId = DPMP_CONFIG.DIRECTION_IDS.get(row.direction);
         if (directionId === undefined) return null;
 
         const start = timeToSeconds(row.plannedStart) / 60;

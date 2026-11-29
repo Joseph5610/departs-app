@@ -55,8 +55,9 @@ function mapGtfsAlerts(
     const parseIsDetour = hooks.parseIsDetour ?? defaultParseIsDetour;
     const parseExtensions = hooks.parseExtensions;
 
-    return rawAlerts.map((entity) => {
-        const alert = entity.alert!;
+    return rawAlerts.flatMap((entity): AppAlert[] => {
+        const alert = entity.alert;
+        if (!alert) return [];
         const rawHeader = alert.headerText?.translation?.[0]?.text || '';
         const rawDesc = alert.descriptionText?.translation?.[0]?.text;
         const { title: headerStr, description } = parseContent(rawHeader, rawDesc);
@@ -100,7 +101,7 @@ function mapGtfsAlerts(
 
         parseExtensions?.(alert, appAlert);
 
-        return appAlert;
+        return [appAlert];
     });
 }
 

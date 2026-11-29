@@ -8,6 +8,7 @@ import { ERROR_MESSAGES, STOP_SEARCH_CONFIG, STATIC_DATA_CONFIG } from '../_core
 import { MEMORY_CACHE_TTL, getOrFetch } from '../_core/feed/cacheManager';
 import { LruCache } from '../_core/feed/LruCache';
 import { foldDiacritics } from '../../shared/text';
+import { isFields } from '../_core/utils/fields';
 
 /** Shape check only: `stopsAt` type-checks the fields of the few stops it reads. */
 const stopDetailsBlockSchema = z.lazy(() => z.array(z.array(z.unknown())));
@@ -34,8 +35,8 @@ export interface SearchedStop {
 }
 
 const isStopLine = (value: unknown): value is StopLine => {
-    if (typeof value !== 'object' || value === null) return false;
-    const line = value as Record<string, unknown>;
+    if (!isFields(value)) return false;
+    const line = value;
     return typeof line.name === 'string' && typeof line.route_color === 'string' && (typeof line.type === 'string' || typeof line.type === 'number');
 };
 

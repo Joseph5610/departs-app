@@ -32,7 +32,8 @@ function withCity(
     respond: (city: City, context: EventContext<Env, string, unknown>) => Promise<Response>
 ): (context: EventContext<Env, string, unknown>) => Promise<Response> {
     return async (context) => {
-        const slug = context.params.city as string;
+        const param = context.params.city;
+        const slug = typeof param === 'string' ? param : '';
 
         if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
             return createErrorResponse('Invalid city format', 400);

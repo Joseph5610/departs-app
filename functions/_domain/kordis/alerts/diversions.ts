@@ -77,7 +77,7 @@ export function indexDiversions(diversions: readonly KordisDiversion[], timezone
                 guid: `diversion_${d.diversionid}`,
                 priority: 'normal',
                 lines: cleanLineNames((asText(d.affectedlines) ?? '').split(',')),
-                effect: type ? KORDIS_CONFIG.DIVERSION_EFFECTS[type] : undefined,
+                effect: type ? KORDIS_CONFIG.DIVERSION_EFFECTS.get(type) : undefined,
                 ...(location && { location }),
             },
         });

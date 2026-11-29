@@ -107,7 +107,7 @@ export function mapDepartures(
             is_request_stop: is_request_stop_num === 1,
             ...(extras?.feeders ? { connections: mapFeeders(extras.feeders, timestamp_ms, routes) } : {}),
             ...(extras?.continues ? { continues_as: mapContinuation(extras.continues, tripIndex) } : {})
-        } as AppDeparture;
+        } satisfies AppDeparture;
     });
 }
 

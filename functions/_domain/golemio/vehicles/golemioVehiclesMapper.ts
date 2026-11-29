@@ -1,7 +1,7 @@
 import { AppVehicleFeature, AppVehicleCollection, AppVehicleDescriptor } from "../../../_core/types";
 import type { GolemioVehiclePositionsPayload } from "../../../_feeds/golemio/schemas/vehicles";
 import { normalizeRouteType } from "../../../_core/utils/routeTypes";
-import { isFields, str, num, bool, strOrNum, readPoint } from "../../../_core/utils/fields";
+import { isFields, str, num, bool, strOrNum, readPoint, vehicleState } from "../../../_core/utils/fields";
 
 /**
  * The Golemio fleet as app features; fields are read type-checked, as the feed is only shape-checked upstream.
@@ -60,7 +60,7 @@ export function mapGolemioVehicles(data: GolemioVehiclePositionsPayload, generat
                 trip_headsign: trip_headsign || undefined,
                 bearing: num(p.bearing) ?? null,
                 delay: num(p.delay) ?? null,
-                state_position: (str(p.state_position) || 'unknown') as AppVehicleFeature['properties']['state_position'],
+                state_position: vehicleState(p.state_position),
                 last_stop_sequence: last_stop_sequence ?? undefined,
                 origin_timestamp,
                 run_number: run_number ?? undefined,

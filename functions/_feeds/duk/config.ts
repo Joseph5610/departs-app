@@ -89,5 +89,5 @@ export const DUK_CONFIG = {
     /** Joins the numbers a train runs under in its trip id; mirrors RAIL_TRIP_NUMBER_SEPARATOR in departs-data. */
     TRIP_NUMBER_SEPARATOR: '_',
     /** Portabo `Traction` codes; 0 means unknown and defers to the timetable. */
-    TRACTION_ROUTE_TYPES: { 1: 'tram', 2: 'trolleybus', 3: 'bus', 5: 'train', 6: 'ferry' } as Record<number, string>,
+    TRACTION_ROUTE_TYPES: new Map<number, string>([[1, 'tram'], [2, 'trolleybus'], [3, 'bus'], [5, 'train'], [6, 'ferry']]),
 } as const;

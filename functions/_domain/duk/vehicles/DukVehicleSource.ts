@@ -297,7 +297,7 @@ export class DukVehicleSource implements NetworkVehicles {
         const passed = report && track ? this.lastPassedIndex(report, track) : null;
         if (passed === null || passed < 0) return { liveMatch };
 
-        return { liveMatch: { ...liveMatch, properties: { ...liveMatch.properties, last_stop_sequence: track!.sequence![passed] } } };
+        return { liveMatch: { ...liveMatch, properties: { ...liveMatch.properties, last_stop_sequence: track?.sequence?.[passed] } } };
     }
 }
 

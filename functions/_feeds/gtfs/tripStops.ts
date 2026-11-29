@@ -57,20 +57,33 @@ async function getTripBucket(city: CityConfig, bucketId: string): Promise<RawTri
     return bucket;
 }
 
-function toStation(st: unknown, idx: number): Station {
-    const s = st as Record<string, unknown>;
+/** One stop of a trip as departs-data writes it into a trip bucket. */
+interface RawTripStop {
+    stop_id: string;
+    name?: string;
+    arrival_time: string;
+    departure_time: string;
+    lon?: number;
+    lat?: number;
+    zone_id?: string | null;
+    is_request_stop?: boolean;
+    connections?: GtfsTripConnection[];
+    continues_as?: GtfsContinuation;
+}
+
+function toStation(s: RawTripStop, idx: number): Station {
     return {
-        id: s.stop_id as string,
-        name: (s.name as string) || 'Unknown',
+        id: s.stop_id,
+        name: s.name || 'Unknown',
         sequence: idx + 1,
-        arrival_time: s.arrival_time as string,
-        departure_time: s.departure_time as string,
-        coordinates: [Number(s.lon) || 0, Number(s.lat) || 0] as [number, number],
+        arrival_time: s.arrival_time,
+        departure_time: s.departure_time,
+        coordinates: [Number(s.lon) || 0, Number(s.lat) || 0],
         is_wheelchair_accessible: null,
-        zone_id: s.zone_id as string | null,
-        is_request_stop: s.is_request_stop as boolean | undefined,
-        connections: s.connections as GtfsTripConnection[] | undefined,
-        continues_as: s.continues_as as GtfsContinuation | undefined
+        zone_id: s.zone_id ?? null,
+        is_request_stop: s.is_request_stop,
+        connections: s.connections,
+        continues_as: s.continues_as
     };
 }
 

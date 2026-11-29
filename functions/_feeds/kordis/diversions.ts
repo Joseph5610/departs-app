@@ -1,28 +1,31 @@
+import * as z from 'zod/mini';
 import { appClient } from '../../_core/ApiClient';
 import { createSource, type Snapshot } from '../../_core/feed/source';
 import { KORDIS_CONFIG } from './config';
 
 /** One iRIS diversion as Brno open data publishes it; dates are `dd.MM.yyyy HH:mm` Prague wall-clock. */
-export interface KordisDiversion {
-    diversionid: number;
+const kordisDiversionSchema = z.object({
+    diversionid: z.number(),
     /** The closure's number, shared by the records KORDIS posts for one closure (a short notice, then a detailed one). */
-    number_: string | null;
-    title: string;
-    publictext: string | null;
+    number_: z.nullable(z.string()),
+    title: z.string(),
+    publictext: z.nullable(z.string()),
     /** Comma-separated line names, the same strings the RT feed sends as `routeId`. */
-    affectedlines: string | null;
+    affectedlines: z.nullable(z.string()),
     /** iRIS kind: V výluka, D dopravní opatření, P provozní omezení, Z přesun zastávky. */
-    type_: string | null;
-    validfrom: string | null;
-    validto: string | null;
+    type_: z.nullable(z.string()),
+    validfrom: z.nullable(z.string()),
+    validto: z.nullable(z.string()),
     /** WGS84 point of the closure, as iRIS places it. */
-    latitude: number | null;
-    longitude: number | null;
-}
+    latitude: z.nullable(z.number()),
+    longitude: z.nullable(z.number()),
+});
 
-interface ArcGisQueryResponse {
-    features?: Array<{ attributes: KordisDiversion }>;
-}
+export type KordisDiversion = z.infer<typeof kordisDiversionSchema>;
+
+const diversionFeatureSchema = z.object({ attributes: kordisDiversionSchema });
+/** ArcGIS answers a failed query with 200 and an `error` body instead of `features`. */
+const arcGisResponseSchema = z.object({ features: z.array(z.unknown()) });
 
 async function fetchDiversions(): Promise<KordisDiversion[] | null> {
     try {
@@ -31,10 +34,13 @@ async function fetchDiversions(): Promise<KordisDiversion[] | null> {
             timeoutMs: KORDIS_CONFIG.DIVERSIONS_TIMEOUT_MS,
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        // ArcGIS answers a failed query with 200 and an `error` body instead of `features`.
-        const body = await response.json() as ArcGisQueryResponse;
-        if (!Array.isArray(body.features)) throw new Error('no features in response');
-        return body.features.map(f => f.attributes);
+        const body = arcGisResponseSchema.safeParse(await response.json());
+        if (!body.success) throw new Error('no features in response');
+        // One malformed record is skipped, not the whole list.
+        return body.data.features.flatMap(feature => {
+            const parsed = diversionFeatureSchema.safeParse(feature);
+            return parsed.success ? [parsed.data.attributes] : [];
+        });
     } catch (e) {
         console.warn(`[KORDIS diversions] read failed: ${e instanceof Error ? e.message : e}`);
         return null;

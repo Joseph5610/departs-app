@@ -13,5 +13,5 @@ export const KORDIS_CONFIG = {
     /** A real closure number (`DPMB_V2607-059`, `2509-172`); KORDIS also puts placeholders like `DPMB` there. */
     DIVERSION_NUMBER_PATTERN: /\d{4}-\d{3}/,
     /** GTFS-RT effect the RT feed sends for each iRIS diversion kind: P reduced service, V detour, Z stop moved. */
-    DIVERSION_EFFECTS: { P: '2', V: '4', Z: '9' } as Record<string, string | undefined>,
+    DIVERSION_EFFECTS: new Map<string, string>([['P', '2'], ['V', '4'], ['Z', '9']]),
 } as const;

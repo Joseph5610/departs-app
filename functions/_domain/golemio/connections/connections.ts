@@ -75,9 +75,10 @@ export function departureConnections(
 export function attachTripConnections(detail: AppVehicleDetail, file: LiveConnections | null, clock: LocalClock): void {
     const trip = file?.trips[detail.gtfs_trip_id];
     const features = detail.stop_times?.features;
-    if (!file || !trip || !features || features.length === 0) return;
+    const lastStop = features?.at(-1);
+    if (!file || !trip || !features || !lastStop) return;
 
-    const lastTime = features[features.length - 1]!.properties.arrival_time;
+    const lastTime = lastStop.properties.arrival_time;
     const runsPastMidnight = isPastMidnight(lastTime) && clock.secs < timeToSeconds(lastTime) - DAY_S;
     const bit = serviceDayBit(file, trip, clock.date, runsPastMidnight);
     const delay = typeof detail.delay === 'number' ? detail.delay : null;
@@ -103,5 +104,5 @@ export function attachTripConnections(detail: AppVehicleDetail, file: LiveConnec
         if (connections.length > 0) feature.properties.connections = connections;
     }
 
-    if (trip.continues) features[features.length - 1]!.properties.continues_as = toContinuation(trip.continues);
+    if (trip.continues) lastStop.properties.continues_as = toContinuation(trip.continues);
 }

@@ -3,7 +3,7 @@ import { MCP_CACHE_MAX_ENTRIES, MCP_CACHE_TTL_S, MCP_DEFAULTS } from "../../_cor
 import { readEdgeCache, writeEdgeCache } from "../../_core/ApiClient";
 import { LruCache } from "../../_core/feed/LruCache";
 import { resolveCity } from "../utils";
-import { validateToolArgs } from "../validation";
+import { validateToolArgs, stringArg } from "../validation";
 
 import { handleSearchStops } from "./searchStops";
 import { handleSearchNearestStops } from "./searchNearestStops";
@@ -38,7 +38,7 @@ export async function handleToolCall(
 ): Promise<unknown> {
     // Validated up front, so every handler below can rely on the declared inputSchema's types and ranges.
     const args = validateToolArgs(name, rawArgs);
-    const citySlug = (args.city as string | undefined) ?? MCP_DEFAULTS.CITY;
+    const citySlug = stringArg(args, 'city') ?? MCP_DEFAULTS.CITY;
     const cacheKey = `${name}|${citySlug}|${stableArgs(args)}`;
     const now = Date.now();
 

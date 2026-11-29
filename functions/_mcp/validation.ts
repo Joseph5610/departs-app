@@ -27,8 +27,9 @@ const NUMERIC_CONSTRAINTS: Record<string, (schema: z.ZodMiniNumber) => z.ZodMini
 };
 
 function propertyToZod(name: string, property: { type: string; enum?: string[] }): z.ZodMiniType {
-    if (property.enum && property.enum.length > 0) {
-        return z.enum(property.enum as [string, ...string[]]);
+    const [firstOption, ...otherOptions] = property.enum ?? [];
+    if (firstOption !== undefined) {
+        return z.enum([firstOption, ...otherOptions]);
     }
 
     if (property.type === 'number') {
@@ -41,7 +42,7 @@ function propertyToZod(name: string, property: { type: string; enum?: string[] }
     return z.string();
 }
 
-function buildSchema(input: McpToolInputSchema): z.ZodMiniType {
+function buildSchema(input: McpToolInputSchema): z.ZodMiniType<Record<string, unknown>> {
     const required = new Set(input.required ?? []);
     const shape: Record<string, z.ZodMiniType> = {};
 
@@ -56,16 +57,10 @@ function buildSchema(input: McpToolInputSchema): z.ZodMiniType {
 }
 
 /** Each built on its tool's first call, then kept for the isolate's life. */
-const schemasByTool = new Map<string, z.ZodMiniType>(
+const schemasByTool = new Map<string, z.ZodMiniType<Record<string, unknown>>>(
     MCP_TOOLS.map(tool => [tool.name, z.lazy(() => buildSchema(tool.inputSchema))])
 );
 
-/**
- * Validates raw tool arguments against the tool's declared input schema.
- *
- * @throws Error with a caller-readable message when the arguments do not match. The RPC layer surfaces
- *         this as an `isError` tool result, which is how MCP reports a failed call.
- */
 /**
  * Argument aliases accepted but not advertised.
  *
@@ -90,6 +85,12 @@ function applyAliases(toolName: string, args: Record<string, unknown>): Record<s
     return resolved;
 }
 
+/**
+ * Validates raw tool arguments against the tool's declared input schema.
+ *
+ * @throws Error with a caller-readable message when the arguments do not match. The RPC layer surfaces
+ *         this as an `isError` tool result, which is how MCP reports a failed call.
+ */
 export function validateToolArgs(toolName: string, args: Record<string, unknown>): Record<string, unknown> {
     const schema = schemasByTool.get(toolName);
     if (!schema) {
@@ -104,5 +105,11 @@ export function validateToolArgs(toolName: string, args: Record<string, unknown>
         throw new Error(`Invalid arguments for '${toolName}' — ${detail}`);
     }
 
-    return parsed.data as Record<string, unknown>;
+    return parsed.data;
 }
+
+/** A validated string argument, or undefined when the tool's call left it out. */
+export const stringArg = (args: Record<string, unknown>, key: string): string | undefined => {
+    const value = args[key];
+    return typeof value === 'string' ? value : undefined;
+};
