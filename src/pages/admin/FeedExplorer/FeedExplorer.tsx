@@ -1,18 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Maximize2, Minimize2 } from 'lucide-react';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from '@/hooks/data/useCities';
-import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 import { CITY_LIST, DEFAULT_CITY_SLUG } from '@/config/cities';
 import type { AppError } from '@/types';
 import { apiFetch } from '@/lib/apiClient';
-import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { CopyButton } from '@/components/CopyButton';
 import { AdminLayout } from '@/pages/admin/AdminLayout';
-import { AdminStatus, JsonPanel, RefreshButton } from '@/pages/admin/AdminParts';
+import { AdminStatus, JsonBlock, RefreshButton } from '@/pages/admin/AdminParts';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type FeedType = 'vehicles' | 'alerts';
@@ -39,8 +34,6 @@ export const FeedExplorer = () => {
     const [selectedCity, setSelectedCity] = useState(() => usePreferencesStore.getState().selectedCity);
     const { debugFeedLabels } = useCityConfig(selectedCity);
     const [feedType, setFeedType] = useState<FeedType>('vehicles');
-    const [isExpandedAll, setIsExpandedAll] = useState(false);
-    const { copiedKey, copy } = useCopyToClipboard();
 
     const { data, isLoading, isFetching, error, refetch } = useQuery<unknown, AppError>({
         queryKey: ['debug-feed', selectedCity, feedType],
@@ -65,20 +58,14 @@ export const FeedExplorer = () => {
             </div>
 
             {isLoading || error ? <AdminStatus error={error} onRetry={() => refetch()} /> : !!data && (
-                <Card size="none" className="min-h-0 flex-1 overflow-hidden">
-                    <div className="flex shrink-0 items-center gap-2 border-b border-sep px-4 py-2.5">
-                        <span className="min-w-0 truncate type-meta text-muted-foreground">{debugFeedLabels[feedType]}</span>
-                        <Badge variant="count" className="ml-auto">{feedItemCount(data, feedType, selectedCity === DEFAULT_CITY_SLUG)} {feedType}</Badge>
-                        <Button variant="secondary" size="sm" className="gap-1.5 pl-2.5" onClick={() => setIsExpandedAll(!isExpandedAll)}>
-                            {isExpandedAll ? <Minimize2 className="size-3.75" /> : <Maximize2 className="size-3.75" />}
-                            {isExpandedAll ? 'Collapse' : 'Expand'}
-                        </Button>
-                        <CopyButton label="Copy JSON" copiedLabel="Copied" isCopied={copiedKey === 'feed'} onCopy={() => copy(JSON.stringify(data, null, 2), 'feed')} />
-                    </div>
-                    <div className="min-h-0 flex-1 overflow-auto p-4">
-                        <JsonPanel key={String(isExpandedAll)} data={data as object} shouldExpandNode={level => isExpandedAll || level < 4} />
-                    </div>
-                </Card>
+                <JsonBlock
+                    key={`${selectedCity}-${feedType}`}
+                    title={debugFeedLabels[feedType]}
+                    data={data as object}
+                    openDepth={4}
+                    meta={<Badge variant="count">{feedItemCount(data, feedType, selectedCity === DEFAULT_CITY_SLUG)} {feedType}</Badge>}
+                    className="min-h-0 flex-1"
+                />
             )}
         </AdminLayout>
     );

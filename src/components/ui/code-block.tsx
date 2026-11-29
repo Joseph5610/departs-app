@@ -67,14 +67,14 @@ function CodeBlockActions({ className, ...props }: React.ComponentProps<"div">) 
   )
 }
 
-/** An icon button copying `value`, showing a check for a moment once it did; a failure is toasted. */
+/** An icon button copying `value` (a function for text costly to build), showing a check for a moment once it did; a failure is toasted. */
 function CodeBlockCopyButton({
   value,
   label,
   variant = "ghost",
   size = "icon-xs",
   ...props
-}: Omit<React.ComponentProps<typeof Button>, "onClick" | "children"> & { value: string; label: string }) {
+}: Omit<React.ComponentProps<typeof Button>, "onClick" | "children" | "value"> & { value: string | (() => string); label: string }) {
   const { copiedKey, copy } = useCopyToClipboard()
   const copied = copiedKey === "value"
 
@@ -85,7 +85,7 @@ function CodeBlockCopyButton({
       variant={variant}
       size={size}
       aria-label={label}
-      onClick={() => copy(value, "value")}
+      onClick={() => copy(typeof value === "function" ? value() : value, "value")}
       {...props}
     >
       {copied ? <CheckIcon /> : <CopyIcon />}

@@ -5,7 +5,9 @@ import { cn } from '@/lib/cn';
 import { stopDisplayTimes } from '@/domain/vehicles';
 import { useInterchanges } from '@/hooks/derived/useInterchanges';
 import { InterchangeBadges } from '@/components/InterchangeBadges';
-import { TimelineTime } from './TimelineTime';
+import { StruckTime } from '@/components/StruckTime';
+import { stopClock } from '@/domain/delay';
+import { DELAY_TONE } from '@/config/ui';
 import { StopConnections, StopContinuation } from './StopTransfers';
 import type { TimelineStop } from './types';
 import type { JourneyMark } from '@/types';
@@ -51,7 +53,7 @@ export const StopTimelineItem = memo(({ stop, routeName, isPast, effectiveSequen
     }
 
     const nameClass = isCurrent ? "text-foreground font-semibold" : isNext ? "text-foreground font-semibold" : isPast ? "text-label-3 font-normal" : "text-foreground font-medium";
-    const time = stopDisplayTimes(stop, isPast, isCurrent, isLastStop, delay);
+    const clock = stopClock(stopDisplayTimes(stop, isPast, isCurrent, isLastStop, delay));
 
     return (
         <>
@@ -112,7 +114,7 @@ export const StopTimelineItem = memo(({ stop, routeName, isPast, effectiveSequen
                         <span className="col-start-2 type-label text-tint-mint mt-0.5">{exitKind === 'shared' ? t('share.sharedExit') : exitKind === 'board' ? t('myTrip.kickerBoard') : t('ride.yourStop')}</span>
                     ) : null}
                 </div>
-                <TimelineTime {...time} isPast={isPast} />
+                <StruckTime scheduled={clock.scheduled} expected={clock.expected} tone={!isPast && clock.status ? DELAY_TONE[clock.status] : undefined} className="shrink-0 justify-end type-meta text-muted-foreground" />
             </div>
             {!isLastStop && stop.properties.connections && (
                 <StopConnections connections={stop.properties.connections} isPast={isPast} defaultOpen={isFirstTransfer} />

@@ -13,7 +13,8 @@ import type { VehicleHeroProps } from './types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { TripEndedNotice } from './TripEndedNotice';
 import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
-import { getDelayStatus } from '@/domain/delay';
+import { delayMinutes, getDelayStatus } from '@/domain/delay';
+import { DELAY_TONE } from '@/config/ui';
 import { safeHexColor } from '@/lib/color';
 import { getRouteTypeI18nKey } from '@/domain/routes';
 import { delaySourceOf, fleetRegisterUrl, vehicleIdentifiers, vehicleNotice, type DelaySource } from '@/domain/vehicles';
@@ -186,24 +187,19 @@ const DelayBadge = ({ delay, delaySource }: { delay: number | null; delaySource:
         );
     }
 
-    const delayMinutes = Math.round(Math.abs(delay) / 60);
+    const minutes = delayMinutes(delay);
     const delayStatus = getDelayStatus(delay);
-    const isLate = delayStatus === 'late';
-    const isEarly = delayStatus === 'early';
     return (
         <Badge
             variant="hero"
-            className={cn(
-                "gap-1.5",
-                isLate ? "text-destructive" : isEarly ? "text-tint-sky" : "text-tint-mint"
-            )}
+            className={cn("gap-1.5", DELAY_TONE[delayStatus])}
         >
             <SignalMark />
             {delaySource === 'estimated' && `${t('map.vehicleDetails.estimatedPrefix')} `}
-            {isLate
-                ? t('map.vehicleDetails.delayLabel', { minutes: delayMinutes || 1 })
-                : isEarly
-                    ? t('map.vehicleDetails.earlyLabel', { minutes: delayMinutes || 1 })
+            {delayStatus === 'late'
+                ? t('map.vehicleDetails.delayLabel', { minutes })
+                : delayStatus === 'early'
+                    ? t('map.vehicleDetails.earlyLabel', { minutes })
                     : t('map.vehicleDetails.onTime')}
         </Badge>
     );

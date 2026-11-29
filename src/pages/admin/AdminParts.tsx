@@ -1,8 +1,11 @@
+import type React from 'react';
+import { useState } from 'react';
 import { useTheme } from 'next-themes';
 import { JsonView, darkStyles, defaultStyles } from 'react-json-view-lite';
 import 'react-json-view-lite/dist/index.css';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Loader2, Maximize2, Minimize2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CodeBlock, CodeBlockActions, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from '@/components/ui/code-block';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import type { AppError } from '@/types';
@@ -21,12 +24,40 @@ export const AdminStatus = ({ error, onRetry }: { error?: AppError | null; onRet
     <EmptyState icon={Loader2} title="Loading…" className="[&_svg]:animate-spin" />
 );
 
-/** A JSON tree in the app's theme, without the viewer's own background. */
-export const JsonPanel = ({ data, shouldExpandNode }: { data: object; shouldExpandNode: (level: number) => boolean }) => {
+interface JsonBlockProps {
+    title: React.ReactNode;
+    data: object;
+    /** Levels open until the user expands all of them. */
+    openDepth: number;
+    /** Shown in the header before the expand and copy buttons, such as a count. */
+    meta?: React.ReactNode;
+    className?: string;
+}
+
+/** A JSON tree in a code block, in the app's theme: its title, a toggle opening every level, and a button copying it. */
+export const JsonBlock = ({ title, data, openDepth, meta, className }: JsonBlockProps) => {
     const { resolvedTheme } = useTheme();
+    const [isExpandedAll, setIsExpandedAll] = useState(false);
     return (
-        <div className="overflow-x-auto font-mono type-meta">
-            <JsonView data={data} shouldExpandNode={shouldExpandNode} style={{ ...(resolvedTheme === 'light' ? defaultStyles : darkStyles), container: '' }} />
-        </div>
+        <CodeBlock className={className}>
+            <CodeBlockHeader>
+                <CodeBlockTitle>{title}</CodeBlockTitle>
+                <CodeBlockActions>
+                    {meta}
+                    <Button variant="ghost" size="icon-xs" onClick={() => setIsExpandedAll(!isExpandedAll)} aria-label={isExpandedAll ? 'Collapse all' : 'Expand all'} title={isExpandedAll ? 'Collapse all' : 'Expand all'}>
+                        {isExpandedAll ? <Minimize2 /> : <Maximize2 />}
+                    </Button>
+                    <CodeBlockCopyButton value={() => JSON.stringify(data, null, 2)} label="Copy JSON" />
+                </CodeBlockActions>
+            </CodeBlockHeader>
+            <div className="min-h-0 flex-1 overflow-auto p-3 pt-1.5 font-mono text-foreground">
+                <JsonView
+                    key={String(isExpandedAll)}
+                    data={data}
+                    shouldExpandNode={level => isExpandedAll || level < openDepth}
+                    style={{ ...(resolvedTheme === 'light' ? defaultStyles : darkStyles), container: '' }}
+                />
+            </div>
+        </CodeBlock>
     );
 };

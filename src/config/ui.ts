@@ -1,3 +1,4 @@
+import type { DelayStatus } from '@/domain/delay';
 export const FALLBACK_ROUTE_COLOR = '#5A5A5A';
 
 export const LAYOUT = {
@@ -116,4 +117,18 @@ export const GESTURES = {
     SWIPE_LABEL_PX: 56,
     /** How the row and its action block spring back. */
     SWIPE_SETTLE: '320ms cubic-bezier(.32,.72,0,1)',
+};
+
+/** Each delay status's colour: early blue, on time green, late red. */
+export const DELAY_TONE: Record<DelayStatus, string> = {
+    early: 'text-tint-sky',
+    onTime: 'text-tint-mint',
+    late: 'text-destructive',
+};
+
+/** The tinted fill under a delay badge, matching `DELAY_TONE`. */
+export const DELAY_FILL: Record<DelayStatus, string> = {
+    early: 'bg-tint-sky/10',
+    onTime: 'bg-tint-mint/10',
+    late: 'bg-destructive/10',
 };

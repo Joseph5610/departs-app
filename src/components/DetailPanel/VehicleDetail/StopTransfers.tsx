@@ -13,7 +13,9 @@ import { LineBadge } from '@/components/LineBadge';
 import { Card } from '@/components/ui/card';
 import { Item } from '@/components/ui/item';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { TimelineTime } from './TimelineTime';
+import { StruckTime } from '@/components/StruckTime';
+import { stopClock } from '@/domain/delay';
+import { DELAY_TONE } from '@/config/ui';
 import type { Continuation, StopConnection } from '@/types';
 import { addSecondsToTime } from '@shared/time';
 import { ExpandChevron } from '@/components/Chevron';
@@ -65,6 +67,7 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
 
     const hasRealtime = !!time && typeof delay === 'number' && delay !== 0;
     const realtimeTime = hasRealtime ? addSecondsToTime(time as string, delay as number) : time;
+    const clock = time ? stopClock({ realtimeTime, scheduledTime: time, hasRealtime }) : null;
 
     const content = (
         <>
@@ -80,7 +83,7 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
                     </span>
                 )}
             </span>
-            {time && <TimelineTime realtimeTime={realtimeTime} scheduledTime={time} hasRealtime={hasRealtime} />}
+            {clock && <StruckTime scheduled={clock.scheduled} expected={clock.expected} tone={clock.status ? DELAY_TONE[clock.status] : undefined} className="shrink-0 justify-end type-meta text-muted-foreground" />}
         </>
     );
     const row = "[--row-sep:3.625rem]";

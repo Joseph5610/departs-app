@@ -1,12 +1,9 @@
 import { cn } from '@/lib/cn';
 import type { LiveStatus } from '@/domain/departures';
 import { SignalMark } from '@/components/SignalMark';
+import { DELAY_TONE } from '@/config/ui';
 
-const LIVE_COLOR: Partial<Record<LiveStatus, string>> = {
-    onTime: 'text-tint-mint',
-    late: 'text-destructive',
-    early: 'text-tint-sky',
-};
+const LIVE_COLOR: Partial<Record<LiveStatus, string>> = DELAY_TONE;
 
 /**
  * The live state of a departure as a broadcast mark, coloured by its delay; timetable-only and cancelled
