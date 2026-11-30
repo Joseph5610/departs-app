@@ -36,11 +36,11 @@ export const BOARD_ROUTE = '/:city/board/:stopId';
 
 type RouteParams = Partial<Record<RouteParamKey, string>>;
 
-/** ROUTE_PATTERNS compiled like wouter does: case-insensitive, one segment per param, optional trailing slash. */
 const PARAM_KEYS = ['city', 'stopId', 'posId', 'tripId', 'vehicleId'] as const;
 type RouteParamKey = typeof PARAM_KEYS[number];
 const isParamKey = (key: string): key is RouteParamKey => PARAM_KEYS.some(param => param === key);
 
+/** ROUTE_PATTERNS compiled like wouter does: case-insensitive, one segment per param, optional trailing slash. */
 const COMPILED_ROUTES = Object.values(ROUTE_PATTERNS).map((pattern) => {
     const keys: (RouteParamKey | null)[] = [];
     const source = pattern.replace(/:([a-zA-Z]+)/g, (_, key: string) => {

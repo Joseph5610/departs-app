@@ -1,6 +1,6 @@
 import type { PagesFunction } from "@cloudflare/workers-types";
 import type { Env } from "../_core/types";
-import { jsonRpcRequestSchema } from "./types";
+import { jsonRpcRequestSchema, toolCallParamsSchema } from "./types";
 import { MCP_TOOLS } from "./tools";
 import { MCP_HEADERS, MAX_MCP_BODY_BYTES, readBoundedText } from "./utils";
 import { handleToolCall } from "./handlers";
@@ -104,8 +104,9 @@ export const handleMcpRequest: PagesFunction<Env> = async (ctx) => {
             }
 
             if (method === "tools/call") {
-                const toolName = params?.name ?? "";
-                const toolArgs = params?.arguments ?? {};
+                const call = toolCallParamsSchema.safeParse(params);
+                const toolName = (call.success ? call.data.name : undefined) ?? "";
+                const toolArgs = (call.success ? call.data.arguments : undefined) ?? {};
                 try {
                     const resultData = await handleToolCall(toolName, toolArgs, ctx);
                     return new Response(JSON.stringify({

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { departure, feeder } from '@/test/factories';
-import { DELAY_BADGE_TOLERANCE_S } from '@/config/transit';
-import { boardingPlace, departureClock, feederNotice, liveStatus } from './index';
+import { DELAY_BADGE_TOLERANCE_S, WALKING } from '@/config/transit';
+import { boardingPlace, departureClock, feederNotice, isCatchable, liveStatus } from './index';
 
 // The board's status dot: no realtime reads as timetable, small deviations as on time.
 describe('liveStatus', () => {
@@ -53,5 +53,15 @@ describe('boardingPlace', () => {
         expect(boardingPlace(departure({ type: 'train', platform: '3' }))).toEqual({ track: null, platform: '3' });
         expect(boardingPlace(departure({ type: 'tram', platform: 'A' }))).toEqual({ track: null, platform: null });
         expect(boardingPlace(departure({ type: 'train' }))).toEqual({ track: null, platform: null });
+    });
+});
+
+describe('isCatchable', () => {
+    it('counts a departure due now or within the platform buffer, never one shown by its clock time', () => {
+        const bufferMinutes = WALKING.CATCH_BUFFER_S / 60;
+        expect(isCatchable({ kind: 'now' })).toBe(true);
+        expect(isCatchable({ kind: 'minutes', minutes: bufferMinutes - 1 })).toBe(true);
+        expect(isCatchable({ kind: 'minutes', minutes: bufferMinutes })).toBe(false);
+        expect(isCatchable({ kind: 'clock' })).toBe(false);
     });
 });

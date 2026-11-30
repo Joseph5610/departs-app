@@ -1,4 +1,4 @@
-import { WALKING } from '@/config/transit';
+import { isCatchable } from '@/domain/departures';
 import { useMinutesCountdown } from '@/hooks/derived/useMinutesCountdown';
 
 interface MinutesUntilProps {
@@ -13,6 +13,5 @@ interface MinutesUntilProps {
  */
 export const MinutesUntil = ({ timestamp, tone = 'default' }: MinutesUntilProps) => {
     const { countdown, label } = useMinutesCountdown(timestamp);
-    const isCatchable = countdown.kind === 'now' || (countdown.kind === 'minutes' && countdown.minutes * 60 < WALKING.CATCH_BUFFER_S);
-    return <span className={tone === 'muted' ? 'text-muted-foreground' : isCatchable ? 'text-tint-mint' : 'text-foreground'}>{label}</span>;
+    return <span className={tone === 'muted' ? 'text-muted-foreground' : isCatchable(countdown) ? 'text-tint-mint' : 'text-foreground'}>{label}</span>;
 };

@@ -13,9 +13,8 @@ import { LineBadge } from '@/components/LineBadge';
 import { Card } from '@/components/ui/card';
 import { Item } from '@/components/ui/item';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { StruckTime } from '@/components/StruckTime';
 import { stopClock } from '@/domain/delay';
-import { DELAY_TONE } from '@/config/ui';
+import { StopClock } from './StopClock';
 import type { Continuation, StopConnection } from '@/types';
 import { addSecondsToTime } from '@shared/time';
 import { ExpandChevron } from '@/components/Chevrons';
@@ -83,7 +82,7 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
                     </span>
                 )}
             </span>
-            {clock && <StruckTime scheduled={clock.scheduled} expected={clock.expected} tone={clock.status ? DELAY_TONE[clock.status] : undefined} className="shrink-0 justify-end type-meta text-muted-foreground" />}
+            {clock && <StopClock clock={clock} />}
         </>
     );
     const row = "[--row-sep:3.625rem]";

@@ -1,5 +1,6 @@
 import { getDelayStatus, type DelayStatus } from '@/domain/delay';
-import { formatTimetableClock } from '@/domain/time';
+import { formatTimetableClock, type MinutesCountdown } from '@/domain/time';
+import { WALKING } from '@/config/transit';
 import type { Departure, DepartureFeeder } from '@/types';
 import { distinctLines, summarizeFeeders } from './lines';
 
@@ -56,3 +57,7 @@ export const boardingPlace = (dep: Pick<Departure, 'type' | 'platform'>): { trac
     track: dep.type === 'metro' && dep.platform ? dep.platform : null,
     platform: dep.type === 'train' && dep.platform ? dep.platform : null,
 });
+
+/** Whether a departure this far off can still be caught at a run: due now, or sooner than the platform buffer. */
+export const isCatchable = (countdown: MinutesCountdown): boolean =>
+    countdown.kind === 'now' || (countdown.kind === 'minutes' && countdown.minutes * 60 < WALKING.CATCH_BUFFER_S);
