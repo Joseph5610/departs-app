@@ -7,7 +7,7 @@ import { useShare, useShareTrip } from '@/hooks/features/useShare';
 import { useQueryClient } from '@tanstack/react-query';
 import type { DeparturesResponse } from '@/hooks/data/useDepartures';
 import { exitArrival } from '@/domain/rides';
-import { nextDepartures } from '@/domain/departures';
+import { upcomingDepartures } from '@/domain/departures';
 import { useRideStore } from '@/state/rideStore';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
@@ -115,7 +115,7 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
             const now = Date.now();
             // Read at tap time, so the panel doesn't re-render with every departures refresh.
             const departures = queryClient.getQueryData<DeparturesResponse | null>(queryKeys.departures(boardCity, departuresId))?.departures ?? [];
-            const next = nextDepartures(departures, DEPARTURES_CONFIG.SHARE_SUMMARY_COUNT, true)
+            const next = upcomingDepartures(departures, now, DEPARTURES_CONFIG.SHARE_SUMMARY_COUNT)
                 .map(dep => {
                     const mins = minutesUntil(dep.timestamp, now);
                     return mins < 1 ? t('share.stopNow', { line: dep.line }) : t('share.stopIn', { line: dep.line, count: mins });

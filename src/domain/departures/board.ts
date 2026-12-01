@@ -1,6 +1,7 @@
 import { isWithinLocalHours } from '@/domain/time';
 import type { Departure } from '@/types';
 import { BOARD_CONFIG } from '@/config/ui';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 import { boardingPlace } from './status';
 
 /** The board's departures after the line and vehicle filters; `hiddenByVehicleFilters` counts what the vehicle filters alone removed. */
@@ -36,6 +37,10 @@ export const sortByExpectedTime = (departures: Departure[]): Departure[] =>
 /** The next `count` departures by expected time, optionally without cancelled ones. */
 export const nextDepartures = (departures: Departure[], count: number, excludeCanceled = false): Departure[] =>
     sortByExpectedTime(excludeCanceled ? departures.filter(dep => !dep.isCanceled) : departures).slice(0, count);
+
+/** The next `count` departures a stop's board still lists at `now`: not cancelled, nor gone longer than the board keeps them. */
+export const upcomingDepartures = (departures: Departure[], now: number, count: number): Departure[] =>
+    nextDepartures(departures.filter(dep => Date.parse(dep.timestamp) >= now - DEPARTURES_CONFIG.PAST_GRACE_MS), count, true);
 
 /** Departures still catchable after a walk of `walkMins` minutes; all of them without a walk. */
 export const catchableDepartures = (departures: Departure[], now: number, walkMins: number): Departure[] =>
