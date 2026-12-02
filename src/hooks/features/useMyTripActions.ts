@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { MY_TRIP_CONFIG } from '@/config/constants';
+import { MY_TRIP_CONFIG } from '@/config/transit';
 import { RIDE_PROTOCOL } from '@shared/rides';
 import { SITE } from '@shared/site';
 import { registrationChange, tripPushKey, withPushState } from '@/domain/rides';

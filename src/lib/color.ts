@@ -23,9 +23,8 @@ const contrastCache = new Map<string, string>();
 export function getContrastColor(hexColor: string): string {
     if (!hexColor) return '#ffffff';
     
-    if (contrastCache.has(hexColor)) {
-        return contrastCache.get(hexColor)!;
-    }
+    const cached = contrastCache.get(hexColor);
+    if (cached !== undefined) return cached;
 
     const hex = hexColor.replace('#', '');
     

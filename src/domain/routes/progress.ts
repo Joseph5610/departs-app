@@ -1,4 +1,4 @@
-import { ROUTE_PROGRESS_CONFIG } from '@/config/constants';
+import { ROUTE_PROGRESS_CONFIG } from '@/config/transit';
 import { DEG } from '@/lib/geo';
 import { EARTH_RADIUS_M } from '@shared/geo';
 

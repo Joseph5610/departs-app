@@ -77,7 +77,7 @@ The map runs at 60 fps; React renders are too slow for high-frequency updates.
 - Lookups over large collections (stops, vehicles, departures, routes) go through a `Map` or `Record` built once, never a `find` / `filter` / `some` / `includes` inside a loop.
 - Fetch independent large datasets in parallel (`Promise.all`).
 - Mappers return the app's typed shapes (`AppVehicleFeature`, `AppDeparture`).
-- Untrusted input (request bodies, MCP arguments, KV reads, third-party APIs such as Golemio, DÚK or Turnstile) is validated with Zod. Static data from `departs-data` is cast without Zod: its build checks the contract.
+- Zod costs CPU on every request, so it guards only what users send: request bodies, MCP requests and arguments, Turnstile tokens, and the app's own stored settings. Upstream feeds (Golemio, DÚK, KORDIS…) get at most an envelope check and are read field by field (`functions/_core/utils/fields.ts`). Data we write ourselves (`departs-data` static files, edge cache, KV) is cast: its writer is the contract.
 - Comments only where the next reader would otherwise make a wrong edit, in one line stating the constraint, not the evidence. JSDoc on exports is fine; no narration of changes or findings.
 - Visual design does not change during refactors unless asked.
 

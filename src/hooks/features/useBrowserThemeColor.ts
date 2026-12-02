@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useTheme } from 'next-themes';
-import { BROWSER_THEME_COLOR } from '@/config/constants';
+import { BROWSER_THEME_COLOR } from '@/config/ui';
 
 /** Tints the browser's bars like the sheet in the app's own theme, which may differ from the system's. */
 export const useBrowserThemeColor = () => {

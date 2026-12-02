@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
-import { SHEET } from '@/config/constants';
+import { SHEET } from '@/config/ui';
 import { readSafeArea } from '@/lib/safeArea';
 import { peekGapPx, snapHeight, type SnapPoint } from '@/lib/sheetMorph';
 import { useSheetMorph } from '@/hooks/features/useSheetMorph';
@@ -29,7 +29,7 @@ const sheetStyle = (full: SnapPoint, peek: SnapPoint, startsAtPeek: boolean, hei
     '--drawer-content-max-height': full,
     '--bleed': 'var(--app-height)',
     '--panel-gutter': '1rem',
-}) as React.CSSProperties;
+}) satisfies React.CSSProperties;
 
 /**
  * The header's and the card's natural height together while `active`, null otherwise; follows the card as it grows.
@@ -308,7 +308,7 @@ export const MobileSheet = ({ isOpen, cardKey, minSnap, fitsContent = false, col
                     onWheel={(e) => {
                         if (!isFull && e.deltaY > 0) setDetent('full');
                         // Scrolled back to its top, the list hands a further upward wheel to the sheet.
-                        else if (isFull && e.deltaY < 0 && !(e.target as HTMLElement).closest('[data-panel-scroller]')?.scrollTop) setDetent('half');
+                        else if (isFull && e.deltaY < 0 && !(e.target instanceof Element && e.target.closest('[data-panel-scroller]')?.scrollTop)) setDetent('half');
                     }}
                     header={
                         <div ref={headerRef} className="relative shrink-0 flex flex-col">

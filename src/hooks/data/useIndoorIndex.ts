@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchStaticIndex } from '@/lib/staticIndex';
-import { INDOOR_MAP, QUERY_TIMING_MS } from '@/config/constants';
+import { INDOOR_MAP } from '@/config/map';
+import { QUERY_TIMING_MS } from '@/config/data';
 import { queryKeys } from '@/lib/queryKeys';
 import type { IndoorIndex } from '@/types';
 

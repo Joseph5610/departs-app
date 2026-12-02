@@ -67,19 +67,6 @@
   --ring: oklch(0.6959 0.1491 162.4796);
   --radius: 0.5rem;
   --destructive-foreground: oklch(0.9851 0 0);
-  --chart-1: oklch(0.6959 0.1491 162.4796);
-  --chart-2: oklch(0.5960 0.1274 163.2254);
-  --chart-3: oklch(0.7729 0.1535 163.2231);
-  --chart-4: oklch(0.8452 0.1299 164.9782);
-  --chart-5: oklch(0.9049 0.0895 164.1501);
-  --sidebar: oklch(0.98 0 0);
-  --sidebar-foreground: oklch(0.3703 0.0119 285.8054);
-  --sidebar-primary: oklch(0.6959 0.1491 162.4796);
-  --sidebar-primary-foreground: oklch(1.0000 0 0);
-  --sidebar-accent: oklch(0.9819 0.0181 155.8263);
-  --sidebar-accent-foreground: oklch(0.6959 0.1491 162.4796);
-  --sidebar-border: oklch(0.9674 0.0013 286.3752);
-  --sidebar-ring: oklch(0.6959 0.1491 162.4796);
   --font-sans: 'Geist Variable', ui-sans-serif, sans-serif, system-ui;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --letter-spacing: -0.015em;
@@ -134,20 +121,7 @@
   --input: oklch(0.30 0.01 260);
   --ring: oklch(0.78 0.17 162);
   --destructive-foreground: oklch(0.9851 0 0);
-  --chart-1: oklch(0.6959 0.1491 162.4796);
-  --chart-2: oklch(0.5960 0.1274 163.2254);
-  --chart-3: oklch(0.7729 0.1535 163.2231);
-  --chart-4: oklch(0.8452 0.1299 164.9782);
-  --chart-5: oklch(0.9049 0.0895 164.1501);
   --radius: 0.5rem;
-  --sidebar: oklch(0.18 0.01 260);
-  --sidebar-foreground: oklch(0.7118 0.0129 286.0665);
-  --sidebar-primary: oklch(0.6959 0.1491 162.4796);
-  --sidebar-primary-foreground: oklch(1.0000 0 0);
-  --sidebar-accent: oklch(0.2178 0 0);
-  --sidebar-accent-foreground: oklch(0.6959 0.1491 162.4796);
-  --sidebar-border: oklch(0.2739 0.0055 286.0326);
-  --sidebar-ring: oklch(0.6959 0.1491 162.4796);
   --font-sans: 'Geist Variable', ui-sans-serif, sans-serif, system-ui;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --letter-spacing: -0.015em;
@@ -192,14 +166,12 @@
 @theme inline {
   /* Type scale for the sizes between Tailwind's steps (xs 12, sm 14, base 16, lg 18). Only the size: line
      height inherits unless a leading-* class sets it. Use these, never text-[13px]. */
-  --text-nano: 0.5rem;        /*  8px  long names in the smallest line badges */
   --text-micro: 0.625rem;     /* 10px  tiny badges and zone codes, the smallest text */
   --text-label: 0.625rem;     /* 10px  micro labels, compact badges */
   --text-badge: 0.65625rem;   /* 10.5px  platform codes in circles */
   --text-caption: 0.6875rem;  /* 11px  captions and small print */
   --text-body-sm: 0.8125rem;  /* 13px  secondary text: departure times, chips, notes */
   --text-title: 0.9375rem;    /* 15px  row and item titles, e.g. a headsign */
-  --text-heading: 1.0625rem;  /* 17px  section headings, the live countdown */
 
   /* The full-screen board's scale, growing with the screen from a phone to a wall display. */
   --text-board-display: clamp(1.5rem, 4vw, 4rem);           /* stop name, clock, countdown */
@@ -221,11 +193,8 @@
   --font-sans: 'Geist Variable', ui-sans-serif, sans-serif, system-ui;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --tracking-normal: -0.015em;
-  --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
   --tracking-tight: calc(var(--tracking-normal) - 0.025em);
   --tracking-wide: calc(var(--tracking-normal) + 0.025em);
-  --tracking-wider: calc(var(--tracking-normal) + 0.05em);
-  --tracking-widest: calc(var(--tracking-normal) + 0.1em);
   --shadow-2xl: var(--shadow-2xl);
   --shadow-xl: var(--shadow-xl);
   --shadow-lg: var(--shadow-lg);
@@ -279,19 +248,6 @@
   --color-tint-amber: var(--tint-amber);
   --color-tint-sky: var(--tint-sky);
   --color-tint-red: var(--tint-red);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-destructive-foreground: var(--destructive-foreground);
 }
 

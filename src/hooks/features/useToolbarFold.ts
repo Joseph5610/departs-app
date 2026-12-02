@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import type React from 'react';
-import { SHEET } from '@/config/constants';
+import { SHEET } from '@/config/ui';
 import { scrollTravel, toolbarFolded } from '@/lib/sheetMorph';
 
 /** Folds the sheet's toolbar while its list scrolls; a new `scope` (another card or height) starts unfolded. */

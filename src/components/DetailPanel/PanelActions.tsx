@@ -7,14 +7,16 @@ import { useShare, useShareTrip } from '@/hooks/features/useShare';
 import { useQueryClient } from '@tanstack/react-query';
 import type { DeparturesResponse } from '@/hooks/data/useDepartures';
 import { exitArrival } from '@/domain/rides';
-import { nextDepartures } from '@/domain/departures';
+import { upcomingDepartures } from '@/domain/departures';
 import { useRideStore } from '@/state/rideStore';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
 import { useUiStore } from '@/state/uiStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { BOARD_CONFIG, DEPARTURES_CONFIG, PREFERENCES_LIMITS } from '@/config/constants';
+import { BOARD_CONFIG, PREFERENCES_LIMITS } from '@/config/ui';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 import { cn } from '@/lib/cn';
+import { minutesUntil } from '@/domain/time';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { Button } from '@/components/ui/button';
 import {
@@ -113,9 +115,9 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
             const now = Date.now();
             // Read at tap time, so the panel doesn't re-render with every departures refresh.
             const departures = queryClient.getQueryData<DeparturesResponse | null>(queryKeys.departures(boardCity, departuresId))?.departures ?? [];
-            const next = nextDepartures(departures, DEPARTURES_CONFIG.SHARE_SUMMARY_COUNT, true)
+            const next = upcomingDepartures(departures, now, DEPARTURES_CONFIG.SHARE_SUMMARY_COUNT)
                 .map(dep => {
-                    const mins = Math.floor((Date.parse(dep.timestamp) - now) / 60_000);
+                    const mins = minutesUntil(dep.timestamp, now);
                     return mins < 1 ? t('share.stopNow', { line: dep.line }) : t('share.stopIn', { line: dep.line, count: mins });
                 });
             share({
@@ -197,7 +199,7 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
                         <>
                             <DropdownMenuGroup>
                                 <DropdownMenuLabel>{t('map.departures.sort')}</DropdownMenuLabel>
-                                <DropdownMenuRadioGroup value={departureSort} onValueChange={(value) => setDepartureSort(value as 'line' | 'departure')}>
+                                <DropdownMenuRadioGroup value={departureSort} onValueChange={(value) => { if (value === 'line' || value === 'departure') setDepartureSort(value); }}>
                                     <DropdownMenuRadioItem value="departure">
                                         <Clock size={14} strokeWidth={1.75} />
                                         {t('map.departures.sortByDeparture')}

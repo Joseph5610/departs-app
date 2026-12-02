@@ -1,15 +1,15 @@
 import { memo, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Train } from 'lucide-react';
-import type { DepartureClickHandler, Platform, SelectedStop, AppError } from '@/types';
+import { ArrowRight, Train, MoonStar } from 'lucide-react';
+import type { DepartureClickHandler, Platform, SelectedStop } from '@/types';
 import { useDepartures } from '@/hooks/data/useDepartures';
 import { InfoTexts } from './InfoTexts';
 import { VehicleFilterNotice } from './VehicleFilterNotice';
-import { MetroNightMessage } from './MetroNightMessage';
 import { DirectionRow } from './DirectionRow';
 import { DepartureBoardSkeleton } from './DepartureBoardSkeleton';
 import { ErrorState } from '@/components/ErrorState';
-import { DEPARTURES_CONFIG, FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { groupsHidingTrips, isMetroClosed, sectionGroupId, sectionPreview, sectionsHidingTrips, stationBoardSections, type DepartureLineGroup, type PlatformSection } from '@/domain/departures';
 import { Button } from '@/components/ui/button';
 import { isStationBoard, sectionStopId, servesMode } from '@/domain/stops';
@@ -25,7 +25,7 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useRideStore } from '@/state/rideStore';
 import { useNowEvery } from '@/hooks/useNow';
 import { EmptyState } from '@/components/EmptyState';
-import { ExpandChevron } from '@/components/Chevron';
+import { ExpandChevron } from '@/components/Chevrons';
 
 const NO_PLATFORMS: Platform[] = [];
 
@@ -40,9 +40,9 @@ interface DepartureBoardProps {
  * Renders the upcoming departures of a selected stop as one row per line and headsign, a line's
  * headsigns following each other without a divider.
  */
-export const DepartureBoard = memo(({ selectedStop, onDepartureClick }: DepartureBoardProps) => {
+export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoardProps) => {
     const { t } = useTranslation();
-    const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, data, hiddenByVehicleFilters } = useDepartures();
+    const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, hiddenByVehicleFilters } = useDepartures();
     const lineRules = useLineRules();
     const { timezone } = useCityConfig();
     const highlightedTripId = useSelectionStore(s => s.highlightedTripId);
@@ -94,26 +94,6 @@ export const DepartureBoard = memo(({ selectedStop, onDepartureClick }: Departur
         });
     }, []);
 
-    const fetchedDepartures = data?.departures;
-    const jsonLd = useMemo(() => {
-        if (!fetchedDepartures || fetchedDepartures.length === 0) return null;
-
-        const upcoming = fetchedDepartures.slice(0, DEPARTURES_CONFIG.STRUCTURED_DATA_LIMIT).map(dep => ({
-            "@type": "TrainTrip",
-            "trainNumber": String(dep.line),
-            "trainName": dep.headsign,
-            "departureTime": dep.scheduled,
-            "description": `Delay: ${dep.delay || 0} seconds`,
-            "departurePlatform": dep.platform || undefined
-        }));
-
-        return {
-            "@context": "https://schema.org",
-            "@type": "ItemList",
-            "name": "Live Departures",
-            "itemListElement": upcoming
-        };
-    }, [fetchedDepartures]);
 
     // One badge column for the whole board, as wide as its widest badge, so headsigns align and sit close.
     const badgeColumn = useMemo(() => badgeColumnStyle(groupedDepartures.map(group => String(group.line))), [groupedDepartures]);
@@ -127,7 +107,7 @@ export const DepartureBoard = memo(({ selectedStop, onDepartureClick }: Departur
     }
 
     if (isError && groupedDepartures.length === 0) {
-        return <ErrorState error={error as AppError} onRetry={refetch} />;
+        return <ErrorState error={error} onRetry={refetch} />;
     }
 
     return (
@@ -164,21 +144,23 @@ export const DepartureBoard = memo(({ selectedStop, onDepartureClick }: Departur
                     </div>
                 )
             )}
-            {jsonLd && (
-                <script type="application/ld+json">
-                    {JSON.stringify(jsonLd)}
-                </script>
-            )}
         </div>
     );
-});
-
-DepartureBoard.displayName = 'DepartureBoard';
+};
 
 /** The metro's closed-hours message on an empty metro board while the metro sleeps, else `children`; only it follows the clock. */
 const MetroClosedOr = ({ show, timeZone, closedHours, children }: { show: boolean; timeZone: string; closedHours: [number, number] | null; children: React.ReactNode }) => {
+    const { t } = useTranslation();
     const now = useNowEvery(DEPARTURES_CONFIG.METRO_CLOSED_CHECK_MS);
-    return show && isMetroClosed(now, timeZone, closedHours) ? <MetroNightMessage /> : children;
+    if (!show || !isMetroClosed(now, timeZone, closedHours)) return children;
+    return (
+        <EmptyState
+            icon={MoonStar}
+            title={t('map.departures.metroNight.title')}
+            description={t('map.departures.metroNight.description')}
+            className="flex-none justify-start"
+        />
+    );
 };
 
 interface DirectionRowsProps {
@@ -265,7 +247,7 @@ const PlatformHeader = ({ section, platformStopId }: PlatformHeaderProps) => {
     const openStop = useOpenStop();
     const onOpen = platformStopId ? () => openStop(platformStopId) : undefined;
     const title = section.metroLine ? (
-        <SectionTitle onOpen={onOpen} lead={<LineBadge name={section.metroLine} routeColor={section.metroColor ?? FALLBACK_ROUTE_COLOR} />}>
+        <SectionTitle onOpen={onOpen} lead={<LineBadge name={section.metroLine} routeColor={section.metroColor} />}>
             {t('map.departures.metroSection', { line: section.metroLine })}
         </SectionTitle>
     ) : section.platform ? (

@@ -5,7 +5,7 @@ import { useHistoryLines } from '@/hooks/derived/useHistoryLines';
 import type { useSearch } from '@/hooks/features/useSearch';
 import { SectionHeading } from '@/components/SectionHeading';
 import { EmptyState } from '@/components/EmptyState';
-import { STOP_SEARCH } from '@/config/constants';
+import { STOP_SEARCH } from '@/config/search';
 import type { Stop } from '@/types';
 import { SearchItem } from './SearchItem';
 import { hasNoResults, searchSections } from './searchSections';

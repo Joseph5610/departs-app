@@ -4,7 +4,8 @@ import type { SearchHistoryItem, SearchHistoryBase, FavoriteLine, FavoriteStop }
 import { getDefaultCitySlug } from '@/domain/cities';
 import { matchRoutePath } from '@/lib/routes';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
-import { PREFERENCES_LIMITS, REFRESH_INTERVAL_OPTIONS_S, TRANSIT_REFRESH_S, type RefreshIntervalS } from '@/config/constants';
+import { PREFERENCES_LIMITS } from '@/config/ui';
+import { REFRESH_INTERVAL_OPTIONS_S, TRANSIT_REFRESH_S, type RefreshIntervalS } from '@/config/data';
 import '@/lib/zodConfig';
 import { z } from 'zod/mini';
 import { searchHistoryKey } from '@/lib/searchHistory';
@@ -174,17 +175,16 @@ const getUrlCitySlug = (): string | null => {
 /** Takes each stored value only if it has the default's shape, so a corrupt or outdated entry falls back instead of crashing. */
 export const mergePersisted = (persisted: unknown, current: PreferencesStore): PreferencesStore => {
     if (!persisted || typeof persisted !== 'object') return current;
-    const stored = persisted as Record<string, unknown>;
     const merged: Record<string, unknown> = { ...current };
 
     for (const key of PERSISTED_KEYS) {
-        const value = stored[key];
+        const value: unknown = Reflect.get(persisted, key);
         const fallback = current[key];
         if (value === undefined) continue;
         if (key === 'sidebarWidthPx') {
             if (typeof value === 'number') merged[key] = storedSidebarWidth(value);
         } else if (key === 'refreshIntervalS') {
-            if ((REFRESH_INTERVAL_OPTIONS_S as readonly unknown[]).includes(value)) merged[key] = value;
+            if (REFRESH_INTERVAL_OPTIONS_S.some(option => option === value)) merged[key] = value;
         } else if (key === 'searchHistory') {
             const history = validEntries(value, searchHistoryItemSchema);
             if (history) merged[key] = firstUnique(history, searchHistoryKey, Infinity);
@@ -198,7 +198,7 @@ export const mergePersisted = (persisted: unknown, current: PreferencesStore): P
             if (z.validate(disruptionPushSyncSchema, value)) merged[key] = value;
         } else if (Array.isArray(fallback)) {
             if (z.validate(stringArraySchema, value)) merged[key] = value;
-        } else if (typeof value === typeof fallback && (!ALLOWED_VALUES[key] || ALLOWED_VALUES[key].includes(value as string))) {
+        } else if (typeof value === typeof fallback && (!ALLOWED_VALUES[key] || ALLOWED_VALUES[key].some(allowed => allowed === value))) {
             merged[key] = value;
         }
     }
@@ -283,7 +283,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
                     }),
                 addToHistory: (baseItem) =>
                     set((state) => {
-                        const newItem = { ...baseItem, timestamp: Date.now() } as SearchHistoryItem;
+                        const newItem: SearchHistoryItem = { ...baseItem, timestamp: Date.now() };
                         const newKey = searchHistoryKey(newItem);
                         const rest = state.searchHistory.filter(item => searchHistoryKey(item) !== newKey);
                         return { searchHistory: [newItem, ...rest].slice(0, PREFERENCES_LIMITS.SEARCH_HISTORY) };

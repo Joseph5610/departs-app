@@ -1,7 +1,7 @@
 import { foldDiacritics } from '@shared/text';
 import { firstUnique, matchesAllTokens } from '@/lib/search';
 import { calculateDistance } from '@/lib/geo';
-import { POS_SEARCH } from '@/config/constants';
+import { POS_SEARCH } from '@/config/search';
 import type { PointOfSale, PointOfSaleType } from '@/types';
 
 export interface PosSearchIndexItem {
@@ -21,15 +21,15 @@ export interface PosSearchResult {
 const tokenize = (value: string): string[] =>
     foldDiacritics(value).split(POS_SEARCH.TOKEN_SEPARATORS).filter(Boolean);
 
-/** `typeLabels` carries the translated `pos.types.*` strings, so the active locale is searchable too. */
+/** `typeLabel` gives the translated `pos.types.*` strings, so the active locale is searchable too. */
 export const createPosSearchIndex = (
     posList: PointOfSale[],
-    typeLabels: Record<PointOfSaleType, string>
+    typeLabel: (type: PointOfSaleType) => string
 ): PosSearchIndexItem[] =>
     posList.map((pos) => {
         const normalizedName = foldDiacritics(pos.name);
         const intentWords = [
-            typeLabels[pos.type] ?? '',
+            typeLabel(pos.type),
             ...POS_SEARCH.INTENT_KEYWORDS,
             ...(POS_SEARCH.TYPE_KEYWORDS[pos.type] ?? []),
         ];

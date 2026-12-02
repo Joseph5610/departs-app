@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { MY_TRIP_CONFIG } from '@/config/constants';
+import { MY_TRIP_CONFIG } from '@/config/transit';
 import { boardingChoices, boardingSequence, exitChoices, isLeadPossible, walkLeadMinutes } from '@/domain/rides';
 import { departureStopIds, getStopDistanceInfo } from '@/domain/stops';
 import { lastStopOf } from '@/domain/vehicles';

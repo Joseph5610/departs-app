@@ -1,4 +1,5 @@
 import { MCP_DEFAULTS } from "../../_core/config";
+import { locationArg } from "../validation";
 import { nearestStops, toMcpStop } from "../utils";
 
 /**
@@ -13,11 +14,11 @@ export async function handleSearchNearestStops(
     args: Record<string, unknown>,
     resolvedCity: string
 ): Promise<unknown> {
-    const lat = Number(args.latitude);
-    const lon = Number(args.longitude);
-    if (isNaN(lat) || isNaN(lon)) {
+    const location = locationArg(args);
+    if (!location) {
         return { error: "Valid 'latitude' and 'longitude' numeric coordinates are required." };
     }
+    const { lat, lon } = location;
 
     const radiusMeters = Number(args.radius_meters) || MCP_DEFAULTS.NEAREST_STOPS_RADIUS_M;
     const limit = Number(args.limit) || MCP_DEFAULTS.RESULT_LIMIT;

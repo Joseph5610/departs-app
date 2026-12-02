@@ -1,11 +1,5 @@
 import { create } from 'zustand';
 
-/** Chromium-only event (Android Chrome, Edge, Samsung Internet); absent from lib.dom. */
-interface BeforeInstallPromptEvent extends Event {
-    prompt: () => Promise<void>;
-    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
-
 interface PWAState {
     needRefresh: boolean;
     /** The browser offered an install prompt that has not been used yet. */
@@ -41,7 +35,7 @@ export const usePWAStore = create<PWAStore>((set) => ({
 if (typeof window !== 'undefined') {
     window.addEventListener('beforeinstallprompt', (event) => {
         event.preventDefault();
-        deferredInstallPrompt = event as BeforeInstallPromptEvent;
+        deferredInstallPrompt = event;
         usePWAStore.setState({ canInstall: true });
     });
     window.addEventListener('appinstalled', () => {

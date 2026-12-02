@@ -1,11 +1,12 @@
 import { cn } from '@/lib/cn';
 import { getContrastColor, safeHexColor } from '@/lib/color';
-import { FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { LINE_BADGE_SIZES, lineBadgeWidth, type LineBadgeSize } from '@/lib/lineBadge';
 
 interface LineBadgeProps {
     name: string;
-    routeColor: string;
+    /** Missing or malformed colours fall back to `FALLBACK_ROUTE_COLOR`. */
+    routeColor: string | null | undefined;
     size?: LineBadgeSize;
     className?: string;
 }

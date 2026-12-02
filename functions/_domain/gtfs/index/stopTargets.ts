@@ -44,7 +44,8 @@ export function stopTargets(stopIds: readonly string[], relations: ReadonlyMap<s
         for (const id of requestParts(requested)) {
             const relation = relations.get(id);
             if (relation && relation[0] === null && relation.length > 1) {
-                for (const child of relation.slice(1) as string[]) {
+                for (const child of relation.slice(1)) {
+                    if (child === null) continue;
                     targetIds.push(child);
                     childToRequestedMap.set(child, requested);
                     parentOf.set(child, id);

@@ -2,7 +2,8 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/apiClient';
 import { queryKeys } from '@/lib/queryKeys';
 import { secondsOfDayIn } from '@/domain/time';
-import { DELAY_ESTIMATE_CONFIG, EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/constants';
+import { DELAY_ESTIMATE_CONFIG } from '@/config/transit';
+import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
 import type { StopTimeSlice } from '@/types';
 
 /**

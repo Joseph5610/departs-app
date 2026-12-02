@@ -4,7 +4,7 @@ import { useQueries } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/apiClient';
 import { memoizeLast } from '@/lib/memoize';
 import { createDevicePersister, deviceCacheStaleTime } from '@/lib/deviceCache';
-import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/constants';
+import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
 import type { NetworkCoverage } from '@/types';
 import { useVisibleCities } from './useCities';
 import { queryKeys } from '@/lib/queryKeys';

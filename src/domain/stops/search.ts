@@ -1,7 +1,7 @@
 import { foldDiacritics } from '@shared/text';
 import { firstUnique, matchesAllTokens } from '@/lib/search';
 import type { Stop } from '@/types';
-import { STOP_SEARCH } from '@/config/constants';
+import { STOP_SEARCH } from '@/config/search';
 
 export interface SearchIndexItem {
     stop: Stop;

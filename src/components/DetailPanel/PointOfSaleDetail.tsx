@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CalendarRange, ClipboardPen, IdCard, Info, Printer, Receipt, Ticket } from 'lucide-react';
-import { PosRow, PosSection } from './PointOfSaleRows';
 import type { PointOfSale } from '@/types';
 import { cn } from '@/lib/cn';
 import { PointOfSaleHero } from '@/components/DetailPanel/PointOfSaleHero';
@@ -9,6 +8,9 @@ import { FactRow } from '@/components/FactRow';
 import { usePointOfSaleStatus } from '@/hooks/derived/usePointOfSaleStatus';
 import { coversDay } from '@/domain/pointsOfSale';
 import { weekdayShortNames } from '@/domain/time';
+import { Card } from '@/components/ui/card';
+import { Item, ItemMedia, ItemContent, ItemTitle } from '@/components/ui/item';
+import { SectionHeading } from '@/components/SectionHeading';
 
 interface PointOfSaleDetailProps {
     pos: PointOfSale;
@@ -23,6 +25,28 @@ const SERVICE_ICONS: Record<PointOfSale['services'][number], React.ElementType> 
     information: Info,
     tkt_prep: Printer,
 };
+
+/** One group of rows on the point-of-sale panel, with an optional heading above it. */
+const PosSection = ({ title, children }: { title?: string; children: React.ReactNode }) => (
+    <section className="flex flex-col gap-2">
+        {title && <SectionHeading>{title}</SectionHeading>}
+        <Card size="none" className="overflow-hidden gap-0">
+            {children}
+        </Card>
+    </section>
+);
+
+/** A row of a section: a muted icon, then the text. */
+const PosRow = ({ icon: Icon, children }: { icon: React.ElementType; children: React.ReactNode }) => (
+    <Item>
+        <ItemMedia variant="icon">
+            <Icon strokeWidth={1.5} />
+        </ItemMedia>
+        <ItemContent>
+            <ItemTitle className="block type-row text-foreground whitespace-normal wrap-break-word">{children}</ItemTitle>
+        </ItemContent>
+    </Item>
+);
 
 function formatDayRange(from: number, to: number, days: string[]): string {
     if (from === to) return days[from] || '';

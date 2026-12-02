@@ -14,7 +14,7 @@ import { useLocate } from '@/hooks/features/useGeolocation';
 import { ButtonGroup, ButtonGroupSeparator } from '@/components/ui/button-group';
 
 import { useRouteParams } from '@/hooks/useRouteParams';
-import { MAP_CAMERA } from '@/config/constants';
+import { MAP_CAMERA } from '@/config/map';
 import { Badge } from '@/components/ui/badge';
 import { FloorSwitcher } from './FloorSwitcher';
 import { MapControlButton } from './MapControlButton';
@@ -51,14 +51,6 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
     const mapLoaded = useMapMetadataStore(s => s.mapLoaded);
     const { easeTo, zoomIn, zoomOut } = useMapMetadataStore(s => s.actions);
 
-    const onSettings = useCallback(() => {
-        setIsSettingsOpen(true);
-    }, [setIsSettingsOpen]);
-
-    const onAlerts = useCallback(() => {
-        setIsAlertsOpen(true);
-    }, [setIsAlertsOpen]);
-
     const onStats = useCallback(() => {
         if (isStatsRoute) closeDetail(paths.city(selectedCity));
         else navigate(paths.stats(selectedCity));
@@ -68,14 +60,6 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
         if (isFavoritesRoute) closeDetail(paths.city(selectedCity));
         else navigate(paths.favorites(selectedCity));
     }, [isFavoritesRoute, selectedCity]);
-
-    const onZoomIn = useCallback(() => {
-        zoomIn();
-    }, [zoomIn]);
-
-    const onZoomOut = useCallback(() => {
-        zoomOut();
-    }, [zoomOut]);
 
     const onResetBearing = useCallback(() => {
         easeTo({
@@ -117,8 +101,8 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
 
     const settingsButton = (
         <MapControlButton
-            inSheet={placement === 'sheet'}
-            onClick={onSettings}
+            placement={placement}
+            onClick={() => setIsSettingsOpen(true)}
             title={t('map.controls.settings')}
             testId="map-settings-btn"
         >
@@ -135,7 +119,7 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
         <>
             <ButtonGroupSeparator orientation="horizontal" />
             <MapControlButton
-                onClick={onAlerts}
+                onClick={() => setIsAlertsOpen(true)}
                 title={t('alerts.title')}
                 testId="map-alerts-btn"
             >
@@ -149,7 +133,7 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
 
     const compassButton = showCompass && (
         <MapControlButton
-            inSheet={placement === 'sheet'}
+            placement={placement}
             onClick={onResetBearing}
             title={t('map.controls.resetBearing')}
         >
@@ -166,13 +150,13 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
                 )}
                 data-testid="map-controls"
             >
-                <FloorSwitcher className={SHEET_PILL} inSheet />
+                <FloorSwitcher className={SHEET_PILL} placement="sheet" />
                 {compassButton && <ButtonGroup orientation="vertical" className={SHEET_PILL}>{compassButton}</ButtonGroup>}
                 <ButtonGroup orientation="vertical" className={SHEET_PILL}>
                     {settingsButton}
                     <ButtonGroupSeparator orientation="horizontal" />
                     <MapControlButton
-                        inSheet
+                        placement="sheet"
                         onClick={(e) => onLocate(e)}
                         title={t('map.controls.myLocation')}
                         testId="map-locate-btn"
@@ -232,14 +216,14 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
 
                 <ButtonGroup orientation="vertical" className={PILL}>
                     <MapControlButton
-                        onClick={onZoomIn}
+                        onClick={() => zoomIn()}
                         title={t('map.controls.zoomIn')}
                     >
                         <Plus size={20} strokeWidth={1.5} />
                     </MapControlButton>
                     <ButtonGroupSeparator orientation="horizontal" />
                     <MapControlButton
-                        onClick={onZoomOut}
+                        onClick={() => zoomOut()}
                         title={t('map.controls.zoomOut')}
                     >
                         <Minus size={20} strokeWidth={1.5} />

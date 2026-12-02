@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useMemo } from 'react';
 import type { MapRef } from 'react-map-gl/maplibre';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { VehicleCollection, VehicleFeature } from '@/types';
-import { VEHICLE_ANIMATION } from '@/config/constants';
+import { VEHICLE_ANIMATION } from '@/config/map';
 import { MAP_SOURCES } from '@/config/mapLayers';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 
@@ -177,7 +177,7 @@ const useAnimatedSource = (
         const animate = (time: number) => {
             const track = trackRef.current;
             const moved = stepTrack(track, time);
-            const source = map.getSource(sourceId) as GeoJSONSource | undefined;
+            const source = map.getSource<GeoJSONSource>(sourceId);
 
             if (source && (isFirstFrame || moved)) {
                 geojson.features = withDisplayedPositions(features, track.positions);

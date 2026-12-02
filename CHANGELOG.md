@@ -4,6 +4,17 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.100.8] - 2026-11-28
+
+### Changed
+
+- Code snippets, crash stacks and the admin's JSON (Feed Explorer, feedback diagnostics) use shadcn's code block, with copy buttons.
+- The vehicle timeline shows stops reached early in blue, like the rest of the app.
+
+### Fixed
+
+- A shared stop lists its next departures instead of ones that already left, all reading "now".
+
 ## [0.100.7] - 2026-11-28
 
 ### Fixed

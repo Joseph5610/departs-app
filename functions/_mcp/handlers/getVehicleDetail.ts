@@ -1,4 +1,5 @@
 import type { CityUseCases } from "../../_domain/useCases";
+import { stringArg } from "../validation";
 import type { McpContext } from "../types";
 import { buildRequestContext, getMcpTimeContext } from "../utils";
 
@@ -18,7 +19,7 @@ export async function handleGetVehicleDetail(
     city: CityUseCases,
     resolvedCity: string
 ): Promise<unknown> {
-    const tripId = (args.trip_id as string) || (args.gtfs_trip_id as string);
+    const tripId = stringArg(args, 'trip_id') || stringArg(args, 'gtfs_trip_id');
     if (!tripId) {
         return { error: "Parameter 'trip_id' is required for vehicle detail." };
     }

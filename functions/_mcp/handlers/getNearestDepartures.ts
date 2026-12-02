@@ -1,4 +1,5 @@
 import type { CityUseCases } from "../../_domain/useCases";
+import { locationArg } from "../validation";
 import type { McpContext } from "../types";
 import { MCP_DEFAULTS } from "../../_core/config";
 import { nearestStops, loadStopDepartures, loadInfotexts, toMcpStopInfotexts, getMcpTimeContext, toMcpDeparture } from "../utils";
@@ -19,11 +20,11 @@ export async function handleGetNearestDepartures(
     city: CityUseCases,
     resolvedCity: string
 ): Promise<unknown> {
-    const lat = Number(args.latitude);
-    const lon = Number(args.longitude);
-    if (isNaN(lat) || isNaN(lon)) {
+    const location = locationArg(args);
+    if (!location) {
         return { error: "Valid 'latitude' and 'longitude' numeric coordinates are required." };
     }
+    const { lat, lon } = location;
 
     const radiusMeters = Number(args.radius_meters) || MCP_DEFAULTS.NEAREST_DEPARTURES_RADIUS_M;
     const limit = Number(args.limit) || MCP_DEFAULTS.RESULT_LIMIT;

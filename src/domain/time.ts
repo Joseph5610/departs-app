@@ -62,6 +62,10 @@ export const weekdayShortNames = (locale: string | undefined): string[] => {
     });
 };
 
+/** Whole seconds elapsed from `thenMs` (epoch ms or an ISO time) to `nowMs`, never negative. */
+export const secondsSince = (then: number | string, nowMs: number): number =>
+    Math.max(0, Math.floor((nowMs - (typeof then === 'string' ? Date.parse(then) : then)) / 1000));
+
 /** How late `realtimeTime` is against `scheduledTime`, in seconds. */
 export const calculateTimeDifferenceSecs = (realtimeTime: string, scheduledTime: string): number =>
     wrapDaySeconds(timeToSeconds(realtimeTime) - timeToSeconds(scheduledTime));
@@ -126,7 +130,7 @@ export const formatStartDate = (iso: string, locale: string | undefined, timeZon
 };
 
 /** Whole minutes from `nowMs` until `iso`, rounded down; zero or less once it is due. */
-const minutesUntil = (iso: string, nowMs: number): number => Math.floor((Date.parse(iso) - nowMs) / 60_000);
+export const minutesUntil = (iso: string, nowMs: number): number => Math.floor((Date.parse(iso) - nowMs) / 60_000);
 
 /** How a glanceable countdown reads: due now, in whole minutes, or (from `minutesLimit` away) as its clock time. */
 export type MinutesCountdown = { kind: 'now' } | { kind: 'minutes'; minutes: number } | { kind: 'clock' };
@@ -135,4 +139,19 @@ export const minutesCountdown = (iso: string, nowMs: number, minutesLimit: numbe
     const minutes = minutesUntil(iso, nowMs);
     if (minutes <= 0) return { kind: 'now' };
     return minutes < minutesLimit ? { kind: 'minutes', minutes } : { kind: 'clock' };
+};
+
+/** How a board's to-the-second countdown reads: due now, "M:SS" within the hour, hours and minutes beyond it. */
+export type BoardCountdown =
+    | { kind: 'now' }
+    | { kind: 'seconds'; text: string }
+    | { kind: 'hours'; hours: number; minutes: number };
+
+export const boardCountdown = (iso: string, nowMs: number): BoardCountdown => {
+    const secondsLeft = Math.trunc((Date.parse(iso) - nowMs) / 1000);
+    if (secondsLeft <= 0) return { kind: 'now' };
+    if (secondsLeft >= 3600) {
+        return { kind: 'hours', hours: Math.floor(secondsLeft / 3600), minutes: Math.floor((secondsLeft % 3600) / 60) };
+    }
+    return { kind: 'seconds', text: `${Math.floor(secondsLeft / 60)}:${pad2(secondsLeft % 60)}` };
 };

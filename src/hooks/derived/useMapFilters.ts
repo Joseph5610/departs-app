@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import type { FilterSpecification } from 'maplibre-gl';
-import type { VehicleDetail, VehicleCollection, VehicleFeature } from '@/types';
+import type { ExpressionSpecification, FilterSpecification } from 'maplibre-gl';
+import type { VehicleDetail, VehicleCollection } from '@/types';
 import { getDelayFilterExpression } from '@/config/mapLayers';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 
@@ -41,13 +41,13 @@ export const useMapFilters = (
                         state_position: selectedVehicle.state_position ?? 'unknown',
                         origin_timestamp: selectedVehicle.origin_timestamp,
                     }
-                } as VehicleFeature
+                }
             ]
         };
     }, [selectedVehicle]);
 
     const vehiclesFilter = useMemo<FilterSpecification>(() => {
-        const baseExcludeFilter = ['!', ['any',
+        const baseExcludeFilter: ExpressionSpecification = ['!', ['any',
             ['==', ['to-string', ['coalesce', ['get', 'vehicle_id'], '']], selectedId || 'NOMATCH'],
             ['==', ['to-string', ['coalesce', ['get', 'gtfs_trip_id'], '']], selectedVehicle?.gtfs_trip_id || 'NOMATCH']
         ]];
@@ -55,10 +55,10 @@ export const useMapFilters = (
         const delayExpr = getDelayFilterExpression(delayFilter);
 
         if (!delayExpr) {
-            return baseExcludeFilter as unknown as FilterSpecification;
+            return baseExcludeFilter;
         }
 
-        return ['all', baseExcludeFilter, delayExpr] as unknown as FilterSpecification;
+        return ['all', baseExcludeFilter, delayExpr];
     }, [selectedId, selectedVehicle?.gtfs_trip_id, delayFilter]);
 
     return {

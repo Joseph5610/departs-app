@@ -1,10 +1,10 @@
-import { useMemo, useDeferredValue } from 'react';
+import { useCallback, useMemo, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePointsOfSale } from '@/hooks/data/usePointsOfSale';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { useGeolocationStore } from '@/state/geolocationStore';
 import { createPosSearchIndex, searchPointsOfSale, type PosSearchResult } from '@/domain/pointsOfSale';
-import { POINT_OF_SALE_TYPES, type PointOfSaleType } from '@/types';
+import type { PointOfSaleType } from '@/types';
 
 /** Searches the selected city's points of sale; `isActive` loads the list once the search is in use. */
 export const usePosSearch = (query: string, isActive: boolean): PosSearchResult[] => {
@@ -15,15 +15,11 @@ export const usePosSearch = (query: string, isActive: boolean): PosSearchResult[
     const userLocation = useGeolocationStore(s => s.userLocation);
     const cityCenter = useCityConfig().center;
 
-    const typeLabels = useMemo(() => {
-        const labels = {} as Record<PointOfSaleType, string>;
-        for (const type of POINT_OF_SALE_TYPES) labels[type] = t(`pos.types.${type}`, type);
-        return labels;
-    }, [t]);
+    const typeLabel = useCallback((type: PointOfSaleType) => t(`pos.types.${type}`, type), [t]);
 
     const index = useMemo(
-        () => (posList ? createPosSearchIndex(posList, typeLabels) : []),
-        [posList, typeLabels]
+        () => (posList ? createPosSearchIndex(posList, typeLabel) : []),
+        [posList, typeLabel]
     );
 
     return useMemo(

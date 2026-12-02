@@ -1,6 +1,6 @@
 import type { Platform } from '@/types';
 import { calculateDistance } from '@/lib/geo';
-import { WALKING } from '@/config/constants';
+import { WALKING } from '@/config/transit';
 
 export interface StopDistanceInfo {
     distance: number;

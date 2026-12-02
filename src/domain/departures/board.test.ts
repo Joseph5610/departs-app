@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN, NOW, at, departure, stopModel } from '@/test/factories';
-import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLineNames, favoritesView, moveShown, nextDeparturesOf, reorderShown, withDelayDeltas } from './index';
+import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLineNames, favoritesView, moveShown, nextDeparturesOf, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
 
 // AGENTS.md: metro departures group by line + direction, since each direction of A/B/C is its own platform.
 describe('groupDepartures', () => {
@@ -349,5 +349,16 @@ describe('otherPlatform', () => {
         expect(otherPlatform(departure({ type: 'tram', platform: 'A' }), 'A')).toBeNull();
         expect(otherPlatform(departure({ type: 'metro', platform: '1' }), 'A')).toBeNull();
         expect(otherPlatform(departure({ type: 'bus', platform: undefined }))).toBeNull();
+    });
+});
+
+describe('upcomingDepartures', () => {
+    // A stop's response still carries departures that left minutes ago; sharing must skip them as the board does.
+    it('skips departures gone longer than the board keeps them, then takes the soonest', () => {
+        const gone = departure({ line: '108', timestamp: at(-5 * MIN) });
+        const leaving = departure({ line: '84', timestamp: at(-0.5 * MIN) });
+        const next = departure({ line: '44', timestamp: at(4 * MIN) });
+        const later = departure({ line: '108', timestamp: at(11 * MIN) });
+        expect(upcomingDepartures([later, gone, next, leaving], NOW, 2).map(d => d.line)).toEqual(['84', '44']);
     });
 });

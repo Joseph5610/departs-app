@@ -45,7 +45,7 @@ export interface MeasuredRoute {
 }
 
 export function measureRoute(lineFeature: Feature<LineString>, stops: StopTimeFeature[]): MeasuredRoute {
-    const line = measureLine(lineFeature.geometry.coordinates as [number, number][]);
+    const line = measureLine(lineFeature.geometry.coordinates.map(([lng, lat]): [number, number] => [lng, lat]));
     const stopIndexBySequence = new Map(stops.map((st, i) => [st.properties.stop_sequence, i]));
     return { line, stopAlong: locateStops(line, stops.map(st => st.geometry?.coordinates ?? null)), stopIndexBySequence };
 }

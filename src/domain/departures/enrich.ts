@@ -1,5 +1,5 @@
 import type { Departure, DepartureFeeder, VehicleFeature, FleetLookup, RouteInfo } from '@/types';
-import { DEPARTURES_CONFIG } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 import { brandFrom, withLineBranding } from '@/domain/routes/branding';
 import { applyEnrichment, liveOf, type PatchIndex } from '@/domain/realtime/patches';
 import { mapStable } from '@/lib/memoize';

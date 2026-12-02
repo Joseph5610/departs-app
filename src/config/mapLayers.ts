@@ -9,7 +9,7 @@ import type {
 } from 'maplibre-gl';
 import type { RouteType } from '@/types';
 import { DELAY_TIERS } from './transit';
-import { FALLBACK_ROUTE_COLOR } from './constants';
+import { FALLBACK_ROUTE_COLOR } from './ui';
 import { mixHex } from '@/lib/color';
 
 /** A feature's line colour; a vehicle reaches the map uncoloured until its city's routes.json loads, or for a line it lacks. */
@@ -264,7 +264,7 @@ const badgeSize = (atLow: number, atHigh: number): ExpressionSpecification =>
     ['interpolate', ['linear'], ['zoom'], MAP_TOKENS.zoom.glowToBadge.from, atLow * STOP_GLOW.badgeMorph.scale, MAP_TOKENS.zoom.badges, atLow, MAP_TOKENS.zoom.platforms, atHigh, 18, atHigh * MAP_TOKENS.platformGrowth];
 
 const glowByCount = (counts: readonly number[], values: readonly number[], scale = 1): ExpressionSpecification =>
-    ['interpolate', ['linear'], ['coalesce', ['get', 'point_count'], 1], ...counts.flatMap((count, i) => [count, values[i] * scale])] as ExpressionSpecification;
+    ['interpolate', ['linear'], ['coalesce', ['get', 'point_count'], 1], ...counts.flatMap((count, i) => [count, values[i] * scale])];
 const glowRadius = (scale: number): ExpressionSpecification =>
     ['interpolate', ['linear'], ['zoom'],
         STOP_GLOW.lowZoom, glowByCount(STOP_GLOW.radius.counts, STOP_GLOW.radius.low, scale),
@@ -374,6 +374,13 @@ export const platformBadges: SymbolLayerSpecification = {
 
 /** The halo map labels sit on, so they read on each basemap. */
 export const MAP_LABEL_HALO = { dark: '#111111', light: '#ffffff' } as const;
+/** Stop label text in each theme. */
+export const MAP_LABEL_TEXT = { dark: '#bdbdbd', light: '#111111' } as const;
+/** Point-of-sale labels: quieter than stop names, so the network stays the map's subject. */
+export const POS_LABEL_COLORS = {
+    dark: { text: '#94a3b8', halo: '#0f172a' },
+    light: { text: '#64748b', halo: '#ffffff' },
+} as const;
 
 /** The map's small grey labels of places inside stations (entrances, rooms on floor plans). */
 const PLACE_LABEL = {
@@ -431,17 +438,17 @@ export const getVehicleColorExpression = (colorVehiclesByDelay: boolean): Expres
     return expression as ExpressionSpecification;
 };
 
-export const getDelayFilterExpression = (delayFilter: string[]) => {
+export const getDelayFilterExpression = (delayFilter: string[]): ExpressionSpecification | null => {
     if (!delayFilter || delayFilter.length === 0) {
         return null;
     }
-    const delay = ['to-number', ['get', 'delay']];
-    const conditions = DELAY_TIERS.flatMap((tier, i) => {
+    const delay: ExpressionSpecification = ['to-number', ['get', 'delay']];
+    const conditions = DELAY_TIERS.flatMap((tier, i): ExpressionSpecification[] => {
         if (!delayFilter.includes(tier.key)) return [];
-        const bounds: unknown[] = [];
+        const bounds: ExpressionSpecification[] = [];
         if (i > 0) bounds.push(['>', delay, DELAY_TIERS[i - 1].maxDelayS]);
         if (Number.isFinite(tier.maxDelayS)) bounds.push(['<=', delay, tier.maxDelayS]);
-        const inBand = ['all', ['!=', ['get', 'delay'], null], ...bounds];
+        const inBand: ExpressionSpecification = ['all', ['!=', ['get', 'delay'], null], ...bounds];
         return [tier.includesUnknown ? ['any', ['!', ['has', 'delay']], ['==', ['get', 'delay'], null], inBand] : inBand];
     });
     if (conditions.length === 0) {

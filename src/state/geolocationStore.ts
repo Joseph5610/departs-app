@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { LOCATION_PRIVACY } from '@/config/constants';
+import { LOCATION_PRIVACY } from '@/config/data';
 
 /**
  * Why the map should move to the next fresh fix: a locate tap (anywhere), the app opening or coming back

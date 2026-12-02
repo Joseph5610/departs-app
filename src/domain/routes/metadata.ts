@@ -1,6 +1,6 @@
 import type { RouteInfo, RouteType } from '@/types';
 import { kordisNumericId } from '@shared/lines';
-import { ROUTE_JOIN_SEPARATOR, routeJoinKey } from './routeType';
+import { ROUTE_JOIN_SEPARATOR, isRouteType, routeJoinKey } from './routeType';
 
 export interface RouteMetadata {
     /** routeId -> route, as published in routes.json - alerts carry a real GTFS route id, unlike vehicles/departures. */
@@ -37,7 +37,8 @@ const byShortNameWithTypeColors = (routes: Map<string, RouteInfo>, typeColors: R
         const route = routes.get(key);
         if (route) return route;
         const split = key.indexOf(ROUTE_JOIN_SEPARATOR);
-        const type = key.slice(0, split) as RouteType;
+        const type = key.slice(0, split);
+        if (!isRouteType(type)) return undefined;
         const route_color = typeColors[type];
         return route_color ? { name: key.slice(split + 1), type, route_color } : undefined;
     },

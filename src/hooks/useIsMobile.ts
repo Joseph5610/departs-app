@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { LAYOUT } from '@/config/constants';
+import { LAYOUT } from '@/config/ui';
 
 /**
  * Standardized hook for mobile breakpoint detection using useSyncExternalStore.

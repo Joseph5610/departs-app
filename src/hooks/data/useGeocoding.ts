@@ -5,7 +5,8 @@ import '@/lib/zodConfig';
 import { z } from 'zod/mini';
 
 import { useCityConfig } from './useCities';
-import { EXTERNAL_URLS, GEOCODING_CONFIG, QUERY_TIMING_MS } from '@/config/constants';
+import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
+import { GEOCODING_CONFIG } from '@/config/search';
 import { apiFetch } from '@/lib/apiClient';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { queryKeys } from '@/lib/queryKeys';

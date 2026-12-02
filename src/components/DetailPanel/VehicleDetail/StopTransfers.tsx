@@ -5,7 +5,7 @@ import { navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
 import { cn } from '@/lib/cn';
 import { SectionHeading } from '@/components/SectionHeading';
-import { TRIP_CONFIG } from '@/config/constants';
+import { TRIP_CONFIG } from '@/config/transit';
 import { distinctLines } from '@/domain/departures';
 import { lineLabel } from '@/domain/routes';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
@@ -13,10 +13,11 @@ import { LineBadge } from '@/components/LineBadge';
 import { Card } from '@/components/ui/card';
 import { Item } from '@/components/ui/item';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { TimelineTime } from './TimelineTime';
+import { stopClock } from '@/domain/delay';
+import { StopClock } from './StopClock';
 import type { Continuation, StopConnection } from '@/types';
 import { addSecondsToTime } from '@shared/time';
-import { ExpandChevron } from '@/components/Chevron';
+import { ExpandChevron } from '@/components/Chevrons';
 
 /** A collapsible, labelled block under a stop listing trips a passenger can change to there. */
 const StopTransferBlock = ({ icon: Icon, title, isPast, defaultOpen, preview, children }: {
@@ -64,11 +65,12 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
     const selectedCity = usePreferencesStore(s => s.selectedCity);
 
     const hasRealtime = !!time && typeof delay === 'number' && delay !== 0;
-    const realtimeTime = hasRealtime ? addSecondsToTime(time as string, delay as number) : time;
+    const realtimeTime = time && typeof delay === 'number' && delay !== 0 ? addSecondsToTime(time, delay) : time;
+    const clock = time ? stopClock({ realtimeTime, scheduledTime: time, hasRealtime }) : null;
 
     const content = (
         <>
-            <LineBadge name={line} routeColor={routeColor ?? ''} size="lg" />
+            <LineBadge name={line} routeColor={routeColor} size="lg" />
             <span className="flex flex-col min-w-0 flex-1">
                 <span className="type-row truncate">{headsign}</span>
                 {note && (
@@ -80,7 +82,7 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
                     </span>
                 )}
             </span>
-            {time && <TimelineTime realtimeTime={realtimeTime} scheduledTime={time} hasRealtime={hasRealtime} />}
+            {clock && <StopClock clock={clock} />}
         </>
     );
     const row = "[--row-sep:3.625rem]";
@@ -162,7 +164,7 @@ export const StopContinuation = memo(({ continuation, isPast }: {
             title={t('map.vehicleDetails.continuesAs')}
             isPast={isPast}
             defaultOpen
-            preview={<LineBadge name={continuation.line} routeColor={continuation.route_color ?? ''} size="row" />}
+            preview={<LineBadge name={continuation.line} routeColor={continuation.route_color} size="row" />}
         >
             <ConnectionRow
                 tripId={continuation.trip_id}

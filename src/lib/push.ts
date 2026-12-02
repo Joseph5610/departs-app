@@ -1,6 +1,6 @@
 import { apiFetch } from '@/lib/apiClient';
 import { watchFrom } from '@/domain/rides';
-import type { AppError, MyTrip } from '@/types';
+import { isAppError, type MyTrip } from '@/types';
 import type { WatchedLine } from '@shared/alerts';
 import { SITE } from '@shared/site';
 
@@ -160,7 +160,7 @@ export const startDisruptionPush = async (city: string, lines: WatchedLine[], ti
         if (!subscription) return { ok: false, reason: 'No push subscription' };
         await postPush(city, 'disruptions', { action: 'add', subscription: subscription.toJSON(), lines, title, path });
         return { ok: true };
-    }).catch((error: unknown) => ((error as Partial<AppError> | null)?.status === 429 ? { ok: false, reason: 'tooMany' } : failure(error)));
+    }).catch((error: unknown) => (isAppError(error) && error.status === 429 ? { ok: false, reason: 'tooMany' } : failure(error)));
 };
 
 /** Stops the server pushing disruptions of `city` to this device; false when the removal didn't reach it. */

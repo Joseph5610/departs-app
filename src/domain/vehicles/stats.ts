@@ -1,4 +1,5 @@
-import type { CityStats, RouteType, VehicleFeature } from '@/types';
+import type { CityStats, VehicleFeature } from '@/types';
+import { isRouteType } from '@/domain/routes';
 import { STATS_AGGREGATION } from '@/config/transit';
 
 const AT_STOP_STATES = new Set(['at_stop', 'before_track', 'before_track_delayed']);
@@ -36,8 +37,9 @@ export function aggregateCityStats(features: VehicleFeature[]): CityStats {
         if (p.vehicle_descriptor?.is_wheelchair_accessible) lowFloorCount++;
         if (p.vehicle_descriptor?.is_air_conditioned) airConditionedCount++;
 
-        const rType = String(p.route_type || 'unknown').toLowerCase() as RouteType;
-        vehicleTypes[rType] = (vehicleTypes[rType] || 0) + 1;
+        const typeName = String(p.route_type || 'unknown').toLowerCase();
+        const rType = isRouteType(typeName) ? typeName : 'unknown';
+        vehicleTypes[typeName] = (vehicleTypes[typeName] || 0) + 1;
 
         const state = String(p.state_position || 'unknown').toLowerCase();
         if (AT_STOP_STATES.has(state)) {

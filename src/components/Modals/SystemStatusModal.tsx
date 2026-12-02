@@ -14,6 +14,7 @@ import { useNow } from '@/hooks/useNow';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { RefreshIntervalPicker } from '@/components/RefreshIntervalPicker';
 import { cn } from '@/lib/cn';
+import { secondsSince } from '@/domain/time';
 import { ExternalLinkIcon } from '@/components/ExternalLinkIcon';
 import { 
     Wifi, 
@@ -62,19 +63,11 @@ const SystemStatusDetails = () => {
     const refreshIntervalS = usePreferencesStore(s => s.refreshIntervalS);
     const nextRefreshIn = secondsUntilRefresh(status.dataUpdatedAt, now, refreshIntervalS);
 
-    const freshnessText = (() => {
-        if (!status.dataUpdatedAt) return '-';
-        const diffSeconds = Math.max(0, Math.floor((now - status.dataUpdatedAt) / 1000));
-        
-        if (diffSeconds < 5) {
-            return t('liveStatus.justNow');
-        } else if (diffSeconds < 60) {
-            return t('liveStatus.secondsAgo', { seconds: diffSeconds });
-        } else {
-            const diffMinutes = Math.floor(diffSeconds / 60);
-            return t('liveStatus.minutesAgo', { minutes: diffMinutes });
-        }
-    })();
+    const age = status.dataUpdatedAt ? secondsSince(status.dataUpdatedAt, now) : null;
+    const freshnessText = age === null ? '-'
+        : age < 5 ? t('liveStatus.justNow')
+        : age < 60 ? t('liveStatus.secondsAgo', { seconds: age })
+        : t('liveStatus.minutesAgo', { minutes: Math.floor(age / 60) });
 
     const getStatusDetails = () => {
         switch (status.type) {

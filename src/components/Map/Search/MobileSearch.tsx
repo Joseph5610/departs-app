@@ -10,7 +10,7 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useUiStore } from '@/state/uiStore';
 import { useVisibleCities } from '@/hooks/data/useCities';
 import { MobileSearchResults } from './MobileSearchResults';
-import { SHEET } from '@/config/constants';
+import { SHEET } from '@/config/ui';
 import { LineFilterLabel } from './LineFilterLabel';
 import { Pressable } from '@/components/Pressable';
 import { SearchField } from '@/components/SearchField';

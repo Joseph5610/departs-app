@@ -1,5 +1,7 @@
 import type { AppRouteType } from '../types';
 
+const ROUTE_TYPE_NAMES = ['tram', 'metro', 'train', 'bus', 'ferry', 'funicular', 'trolleybus', 'unknown'] as const satisfies readonly AppRouteType[];
+
 /**
  * Normalizes a GTFS route_type (numeric GTFS 0-12, extended 100-999, or string) to a vehicle type slug.
  * Returns one of: 'tram', 'metro', 'train', 'bus', 'ferry', 'funicular', 'trolleybus', or 'unknown'.
@@ -8,12 +10,11 @@ export const normalizeRouteType = (type: number | string | undefined | null): Ap
     if (type === undefined || type === null) return 'unknown';
     const strType = String(type).toLowerCase();
     
-    if (['tram', 'metro', 'train', 'bus', 'ferry', 'funicular', 'trolleybus'].includes(strType)) {
-        return strType as AppRouteType;
-    }
+    const named = ROUTE_TYPE_NAMES.find(name => name === strType);
+    if (named) return named;
 
     const n = Number(type);
-    if (Number.isNaN(n)) return (strType || 'unknown') as AppRouteType;
+    if (Number.isNaN(n)) return 'unknown';
 
     if (n >= 100 && n <= 199) return 'train';
     if (n >= 700 && n <= 799) return 'bus';

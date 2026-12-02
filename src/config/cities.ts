@@ -64,7 +64,7 @@ export const DEFAULT_LINE_RULES: LineRules = {
 };
 
 /** Keyed by URL slug; null-prototype so a slug like `toString` is not a city. */
-export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(Object.create(null) as Record<string, CityConfig>, {
+export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(Object.create(null), {
     prague: {
         ...CITY_FACTS.prague,
         networkLabel: 'PID',

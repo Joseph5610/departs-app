@@ -1,4 +1,5 @@
 import type { CityUseCases } from "../../_domain/useCases";
+import { stringArg } from "../validation";
 import type { McpContext } from "../types";
 import { MCP_DEFAULTS } from "../../_core/config";
 import { resolveStationByName, nearestStops, departureValuesOf, loadStopDepartures, loadInfotexts, toMcpStopInfotexts, getMcpTimeContext, toMcpDeparture } from "../utils";
@@ -20,7 +21,7 @@ export async function handleGetNextDepartures(
     city: CityUseCases,
     resolvedCity: string
 ): Promise<unknown> {
-    let stopId = args.stop_id as string | undefined;
+    let stopId = stringArg(args, 'stop_id');
     let stopNameResolved: string | undefined;
     /** The `stopId` departures are asked for, where it names more than the stop itself (a platform's station). */
     let departuresId: string | undefined;

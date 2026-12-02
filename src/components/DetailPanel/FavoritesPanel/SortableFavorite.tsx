@@ -1,6 +1,6 @@
 import type React from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
-import type { FavoriteDragHandle } from './DragHandle';
+import type { FavoriteDragHandle } from './DragHandleButton';
 
 interface SortableFavoriteProps<T> {
     value: T;

@@ -8,9 +8,10 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useSelectionStore } from '@/state/selectionStore';
 import { cn } from '@/lib/cn';
 import { Item } from '@/components/ui/item';
-import { getDelayStatus } from '@/domain/delay';
+import { delayMinutes, getDelayStatus } from '@/domain/delay';
+import { DELAY_FILL, DELAY_TONE } from '@/config/ui';
 import { vehicleDisplayNumber, type EnrichedVehicleItem } from '@/domain/vehicles';
-import { RowChevron } from '@/components/Chevron';
+import { RowChevron } from '@/components/Chevrons';
 
 interface VehicleMonitorRowProps {
     item: EnrichedVehicleItem;
@@ -29,10 +30,8 @@ export const VehicleMonitorRow = memo(({ item }: VehicleMonitorRowProps) => {
     };
 
     const delaySeconds = item.delay;
-    const delayMinutes = delaySeconds !== null ? Math.round(Math.abs(delaySeconds) / 60) : 0;
+    const minutes = delaySeconds !== null ? delayMinutes(delaySeconds) : 0;
     const delayStatus = delaySeconds !== null ? getDelayStatus(delaySeconds) : 'onTime';
-    const isLate = delayStatus === 'late';
-    const isEarly = delayStatus === 'early';
 
     const displayId = item.vehicleId ? `#${vehicleDisplayNumber(item.vehicleId)}` : '—';
 
@@ -61,12 +60,12 @@ export const VehicleMonitorRow = memo(({ item }: VehicleMonitorRowProps) => {
                 ) : (
                     <Badge
                         variant="label"
-                        className={cn("type-badge tabular-nums", isLate ? "bg-destructive/10 text-destructive" : isEarly ? "bg-tint-sky/10 text-tint-sky" : "bg-tint-mint/10 text-tint-mint")}
+                        className={cn("type-badge tabular-nums", DELAY_FILL[delayStatus], DELAY_TONE[delayStatus])}
                     >
-                        {isLate
-                            ? `+${t('map.departures.minutes', { count: delayMinutes || 1 })}`
-                            : isEarly
-                                ? `-${t('map.departures.minutes', { count: delayMinutes || 1 })}`
+                        {delayStatus === 'late'
+                            ? `+${t('map.departures.minutes', { count: minutes })}`
+                            : delayStatus === 'early'
+                                ? `-${t('map.departures.minutes', { count: minutes })}`
                                 : t('stats.onTime')}
                     </Badge>
                 )}

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
-import { SHEET } from '@/config/constants';
+import { SHEET } from '@/config/ui';
 import { sheetContentOpacity, sheetControlsOpacity, sheetMorph, snapHeight, type SnapPoint } from '@/lib/sheetMorph';
 
 interface SheetMorphParts {

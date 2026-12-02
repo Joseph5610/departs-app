@@ -20,18 +20,18 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { ToggleSection } from '@/components/Modals/SettingsModal/SettingsControls';
+import { ToggleSection } from '@/components/SettingsControls';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 
 import { useUiStore } from '@/state/uiStore';
 import { feedbackPayloadSchema, type FeedbackPayload } from '@/types';
 import { getDiagnosticSnapshot } from '@/hooks/features/useDiagnosticData';
-import { FEEDBACK_LIMITS, TURNSTILE_SITE_KEY } from '@/config/constants';
+import { FEEDBACK_LIMITS, TURNSTILE_SITE_KEY } from '@/config/data';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { PrivacyNote } from './PrivacyNote';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CodeBlock } from '@/components/CodeBlock';
+import { CodeBlock, CodeBlockContent } from '@/components/ui/code-block';
 
 const baseFormSchema = feedbackPayloadSchema.omit({ diagnostics: true, turnstileToken: true });
 type FormValues = z.infer<typeof baseFormSchema>;
@@ -200,8 +200,10 @@ export const FeedbackModal = memo(() => {
                                         >
                                             {diagnosticSnapshot && (
                                                 <div className="p-3.5">
-                                                    <CodeBlock className="max-h-48">
-                                                        {JSON.stringify(diagnosticSnapshot, null, 2)}
+                                                    <CodeBlock>
+                                                        <CodeBlockContent className="max-h-48">
+                                                            {JSON.stringify(diagnosticSnapshot, null, 2)}
+                                                        </CodeBlockContent>
                                                     </CodeBlock>
                                                 </div>
                                             )}

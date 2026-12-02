@@ -1,6 +1,6 @@
 import type React from 'react';
 import { Pressable } from '@/components/Pressable';
-import { RowChevron } from '@/components/Chevron';
+import { RowChevron } from '@/components/Chevrons';
 
 interface SectionTitleProps {
     /** A badge, platform circle or icon before the title. */

@@ -7,7 +7,7 @@ import { activeIndoorStation, shownIndoorLevel, toIndoorMap } from '@/domain/ind
 import type { Box } from '@/domain/cities';
 import { memoizeLast } from '@/lib/memoize';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
-import { INDOOR_MAP } from '@/config/constants';
+import { INDOOR_MAP } from '@/config/map';
 
 const NO_LEVELS: readonly number[] = [];
 

@@ -1,4 +1,4 @@
-import { LINE_SEARCH } from '@/config/constants';
+import { LINE_SEARCH } from '@/config/search';
 import type { RouteInfo, ShownHistoryItem } from '@/types';
 
 /** What a line badge needs of a route: `routes.json` by upper-cased line name (`RouteMetadata.byName`). */

@@ -21,7 +21,8 @@ import { useIsPanelRoute } from '@/hooks/useIsPanelRoute';
 import { RideBar } from './RideBar';
 import { getInitialViewState } from '@/lib/map/view';
 import { selfHostedGlyphs } from '@/lib/map/glyphs';
-import { EXTERNAL_URLS, MAP_CAMERA } from '@/config/constants';
+import { EXTERNAL_URLS } from '@/config/data';
+import { MAP_CAMERA } from '@/config/map';
 import { SITE } from '@shared/site';
 import { MapLayers } from './MapLayers';
 import { MAP_LAYERS, MAP_SOURCES, STOP_CLICK_LAYERS, VEHICLE_CLICK_LAYERS, INTERACTIVE_LAYER_IDS } from '@/config/mapLayers';
@@ -41,8 +42,8 @@ import { IndoorLayer } from './IndoorLayer';
 import { PlatformsLayer } from './PlatformsLayer';
 import { DetailPanelContent } from '@/components/DetailPanel/DetailPanelContent';
 import { VehicleTitle } from '@/components/DetailPanel/VehicleDetail/VehicleTitle';
-import { usePointsOfSale } from '@/hooks/data/usePointsOfSale';
-import type { PointOfSale } from '@/types';
+import { useSelectedPos } from '@/hooks/derived/useSelectedPos';
+import { useStructuredData } from '@/hooks/derived/useStructuredData';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
 import { Search } from './Search/Search';
@@ -108,8 +109,7 @@ const MapInner = () => {
     const selectedStop = useSelectedStop();
     const selectedVehicle = useSelectedVehicle();
 
-    const { data: posList } = usePointsOfSale();
-    const selectedPos = useMemo(() => posId ? posList?.find((p: PointOfSale) => p.id === posId) : null, [posId, posList]);
+    const selectedPos = useSelectedPos();
 
     const initialViewState = useMemo(() => getInitialViewState(), []);
 
@@ -182,49 +182,17 @@ const MapInner = () => {
     const displayTitle = panelTitle ? `${panelTitle} - ${SITE.NAME}` : SITE.TITLE;
     // Rewrites index.html's own <title>: a rendered one would leave the document with two.
     useEffect(() => { document.title = displayTitle; }, [displayTitle]);
-    const canonicalUrl = typeof window !== 'undefined' ? window.location.href.split('?')[0] : `${SITE.URL}/`;
-
-    const jsonLd = useMemo(() => {
-        if (selectedStop) {
-            return {
-                "@context": "https://schema.org",
-                "@type": "TransitStop",
-                "name": selectedStop.board?.name,
-                "url": canonicalUrl,
-                "geo": selectedStop.board ? {
-                    "@type": "GeoCoordinates",
-                    "latitude": selectedStop.board.pos[1],
-                    "longitude": selectedStop.board.pos[0]
-                } : undefined
-            };
-        }
-        return {
-            "@context": "https://schema.org",
-            "@type": "WebApplication",
-            "name": SITE.NAME,
-            "url": SITE.URL,
-            "description": "Real-time visualization of public transport for Prague, Brno and Prešov. Track buses, trams, and metro live.",
-            "applicationCategory": "TransportApplication",
-            "operatingSystem": "All",
-            "image": `${SITE.URL}/icon.png`,
-            "author": {
-                "@type": "Organization",
-                "name": SITE.NAME
-            }
-        };
-    }, [selectedStop, canonicalUrl]);
+    const { canonicalUrl, jsonLd } = useStructuredData(selectedStop?.board);
 
     return (
         <>
             <link rel="canonical" href={canonicalUrl} />
-            <script type="application/ld+json">
-                {JSON.stringify(jsonLd)}
-            </script>
+            <script type="application/ld+json">{jsonLd}</script>
             <MapGL
                 ref={mapRef}
                 initialViewState={initialViewState}
                 transformRequest={selfHostedGlyphs}
-                mapStyle={EXTERNAL_URLS.MAP_STYLES[(resolvedTheme as 'dark' | 'light') ?? 'dark'][mapBaseStyle]}
+                mapStyle={EXTERNAL_URLS.MAP_STYLES[resolvedTheme === 'light' ? 'light' : 'dark'][mapBaseStyle]}
                 onMove={mapEvents?.onMove}
                 onMoveEnd={mapEvents?.onMoveEnd}
                 onLoad={mapEvents?.onLoad}
@@ -254,11 +222,12 @@ const MapInner = () => {
                         if (!map) {
                             return;
                         }
-                        const source = map.getSource(MAP_SOURCES.STATIONS) as GeoJSONSource;
-                        if (source) {
+                        const source = map.getSource<GeoJSONSource>(MAP_SOURCES.STATIONS);
+                        if (source && f.geometry.type === 'Point') {
+                            const [lon, lat] = f.geometry.coordinates;
                             source.getClusterExpansionZoom(clusterId).then((zoom) => {
                                 mapRef.current?.easeTo({
-                                    center: (f.geometry as { type: 'Point'; coordinates: [number, number] }).coordinates,
+                                    center: [lon, lat],
                                     zoom,
                                     duration: MAP_CAMERA.CLUSTER_EXPAND_MS
                                 });

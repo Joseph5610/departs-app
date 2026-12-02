@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/FilterChip';
-import { ROUTE_TYPE_ICONS } from '@/components/routeTypeIcons';
+import { routeTypeIcon } from '@/components/routeTypeIcons';
 import { StatsCard } from './StatsCard';
 import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getRouteTypeI18nKey } from '@/domain/routes';
-import { FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { STATS_AGGREGATION } from '@/config/transit';
 import { VehicleMonitorRow } from '@/components/Map/Stats/VehicleMonitor/VehicleMonitorRow';
 import type { EnrichedVehicleItem } from '@/domain/vehicles';
@@ -63,7 +63,7 @@ export const MostDelayedCard = ({ stats }: MostDelayedCardProps) => {
                     <ChipStrip>
                         <FilterChip label={t('common.all')} isActive={delayFilterType === 'all'} onClick={() => setDelayFilterType('all')} />
                         {delayTypes.map(tType => (
-                            <FilterChip key={tType} icon={ROUTE_TYPE_ICONS[tType as keyof typeof ROUTE_TYPE_ICONS]} label={t(getRouteTypeI18nKey(tType))} isActive={delayFilterType === tType} onClick={() => setDelayFilterType(tType)} />
+                            <FilterChip key={tType} icon={routeTypeIcon(tType)} label={t(getRouteTypeI18nKey(tType))} isActive={delayFilterType === tType} onClick={() => setDelayFilterType(tType)} />
                         ))}
                     </ChipStrip>
                 )}

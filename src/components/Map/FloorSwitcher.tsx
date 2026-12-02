@@ -11,12 +11,12 @@ import { MapControlButton, MapControlValue } from './MapControlButton';
 interface FloorSwitcherProps {
     /** The glass pill it sits in, matching the controls around it. */
     className: string;
-    /** Sized for the phone, riding above the sheet. */
-    inSheet?: boolean;
+    /** `sheet` rides above the phone's sheet, sized for touch; `corner` floats by the desktop map. */
+    placement?: 'corner' | 'sheet';
 }
 
 /** The floor of the station plan in view, with steps to the others; nothing for a plan of a single floor. */
-export const FloorSwitcher = ({ className, inSheet = false }: FloorSwitcherProps) => {
+export const FloorSwitcher = ({ className, placement = 'corner' }: FloorSwitcherProps) => {
     const { t } = useTranslation();
     const { station, levels, level } = useIndoorMap(useIndoorView());
     const setIndoorFloor = useViewportStore(s => s.actions.setIndoorFloor);
@@ -26,11 +26,11 @@ export const FloorSwitcher = ({ className, inSheet = false }: FloorSwitcherProps
     const below = adjacentIndoorLevel(levels, level, 'down');
     return (
         <ButtonGroup orientation="vertical" aria-label={t('map.controls.floor')} className={cn('pointer-events-auto', className)}>
-            <MapControlButton inSheet={inSheet} disabled={above === null} onClick={() => above !== null && setIndoorFloor({ station, level: above })} title={t('map.controls.floorUp')} testId="floor-up">
+            <MapControlButton placement={placement} disabled={above === null} onClick={() => above !== null && setIndoorFloor({ station, level: above })} title={t('map.controls.floorUp')} testId="floor-up">
                 <ChevronUp size={20} strokeWidth={1.5} />
             </MapControlButton>
-            <MapControlValue inSheet={inSheet} testId="floor-level">{level}</MapControlValue>
-            <MapControlButton inSheet={inSheet} disabled={below === null} onClick={() => below !== null && setIndoorFloor({ station, level: below })} title={t('map.controls.floorDown')} testId="floor-down">
+            <MapControlValue placement={placement} testId="floor-level">{level}</MapControlValue>
+            <MapControlButton placement={placement} disabled={below === null} onClick={() => below !== null && setIndoorFloor({ station, level: below })} title={t('map.controls.floorDown')} testId="floor-down">
                 <ChevronDown size={20} strokeWidth={1.5} />
             </MapControlButton>
         </ButtonGroup>

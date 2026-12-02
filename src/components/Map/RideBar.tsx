@@ -3,8 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BellRing, Check, ChevronDown, ChevronUp, Share, UserRound } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { Button } from '@/components/ui/button';
-import { RIDE_CONFIG } from '@/config/constants';
+import { RIDE_CONFIG } from '@/config/transit';
 import { navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
 import { useNow } from '@/hooks/useNow';
@@ -23,8 +24,6 @@ import { toast } from 'sonner';
 import { notificationPermission, requestNotificationPermission } from '@/lib/notifications';
 import { Pressable } from '@/components/Pressable';
 import { CloseIcon } from '@/components/CloseIcon';
-
-
 
 /** One ride's bar: its exit stop, stops left and arrival; opens the trip. */
 const RideBarItem = ({ ride, kind, status }: { ride: Ride; kind: RideKind; status: RideStatus | null }) => {
@@ -154,7 +153,6 @@ const BarDivider = ({ isAccent }: { isAccent: boolean }) => (
     <span className={cn("w-[0.5px] self-stretch my-1 mx-0.5", isAccent ? "bg-primary-foreground/20" : "bg-sep")} aria-hidden="true" />
 );
 
-/** A My trip before boarding: the stop, the expected departure and the minutes left; opens the trip, like a ride's bar. */
 /** The kicker, stop name and a note line of a bar. */
 const BarText = ({ kicker, title, isAccent, children }: { kicker: string; title: string; isAccent: boolean; children?: React.ReactNode }) => (
     <span className="flex flex-col min-w-0 flex-1 leading-tight">
@@ -181,11 +179,14 @@ const BarMinutes = ({ minutes, subtle }: { minutes: number; subtle: string }) =>
 
 /** One of a bar's small buttons on its right. */
 const BarAction = ({ onClick, label, testId, children }: { onClick: () => void; label: string; testId?: string; children: React.ReactNode }) => (
-    <Button variant="ghost" size="icon-2xs" type="button" onClick={onClick} aria-label={label} title={label} data-testid={testId} className="shrink-0 text-inherit hover:text-inherit">
-        {children}
-    </Button>
+    <ButtonTooltip label={label}>
+        <Button variant="ghost" size="icon-2xs" type="button" onClick={onClick} aria-label={label} data-testid={testId} className="shrink-0 text-inherit hover:text-inherit">
+            {children}
+        </Button>
+    </ButtonTooltip>
 );
 
+/** A My trip before boarding: the stop, the expected departure and the minutes left; opens the trip, like a ride's bar. */
 const BoardingBarItem = ({ status, kind }: { status: BoardingStatus; kind: RideKind }) => {
     const { t } = useTranslation();
     const { endTrip, unfollow } = useRideStore(s => s.actions);

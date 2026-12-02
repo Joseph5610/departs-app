@@ -22,6 +22,12 @@ export interface AppError extends Error {
     isUpstream?: boolean;
 }
 
+/** An `AppError` with `message` and the given fields. */
+export const createAppError = (message: string, fields: Omit<AppError, keyof Error>): AppError => Object.assign(new Error(message), fields);
+
+/** Whether a thrown value is an `AppError`: an `Error` that carries an error code. */
+export const isAppError = (value: unknown): value is AppError => value instanceof Error && 'code' in value;
+
 
 /**
  * Creates an AppError from a fetch response or caught error.
@@ -48,11 +54,5 @@ export async function parseFetchError(response: Response): Promise<AppError> {
         // Not JSON
     }
 
-    const error = new Error(message) as AppError;
-    error.code = code;
-    error.status = response.status;
-    error.details = details;
-    error.isUpstream = code === AppErrorCode.UPSTREAM_ERROR;
-    
-    return error;
+    return createAppError(message, { code, status: response.status, details, isUpstream: code === AppErrorCode.UPSTREAM_ERROR });
 }

@@ -1,5 +1,5 @@
 import { stopsLeft, liveStopSequence } from '@shared/rides';
-import { RIDE_CONFIG } from '@/config/constants';
+import { RIDE_CONFIG } from '@/config/transit';
 import { formatClock, secondsOfDayIn } from '@/domain/time';
 import { isTripEnded, secondsSinceTripEnd } from '@/domain/vehicles';
 import type { Ride, RidePhase, RideStatus, StopTimeFeature, VehicleDetail } from '@/types';

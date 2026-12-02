@@ -6,13 +6,12 @@ import { Button } from '@/components/ui/button';
 import type { RSSItem } from '@/types';
 import { LineBadge } from '@/components/LineBadge';
 import { AlertIcon } from './AlertIcon';
-import { FALLBACK_ROUTE_COLOR } from '@/config/constants';
 import { isHighPriorityAlert } from '@/domain/alerts';
 import { formatDateTime, formatStartDate } from '@/domain/time';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { AlertText, ValidityLine } from './AlertTexts';
 import { ExternalLinkIcon } from '@/components/ExternalLinkIcon';
-import { ExpandChevron } from '@/components/Chevron';
+import { ExpandChevron } from '@/components/Chevrons';
 import {
     Collapsible,
     CollapsibleContent,
@@ -75,7 +74,7 @@ export const CondensedAlertItem = ({ item, compact = false, defaultExpanded = fa
                                 <LineBadge
                                     key={`${line.name}-${idx}`}
                                     name={line.name}
-                                    routeColor={line.route_color || FALLBACK_ROUTE_COLOR}
+                                    routeColor={line.route_color}
                                     size="row"
                                 />
                             ))}

@@ -27,9 +27,9 @@ export const fleetRegisterUrl = (
     const plate = czechPlateOf(number);
     if (plate) return `${FLEET_REGISTER.SEARCH_URL}?${new URLSearchParams({ spz: plate })}`;
     if (!FLEET_NUMBER.test(number)) return null;
-    const carrier = operator ? FLEET_REGISTER.CARRIERS[citySlug]?.[operator] : undefined;
+    const carrier = operator ? FLEET_REGISTER.CARRIERS.get(citySlug)?.[operator] : undefined;
     if (carrier) return `${FLEET_REGISTER.SEARCH_URL}?${new URLSearchParams({ prov: '1', dopravce: carrier, evc: number, zapujcka: '2' })}`;
-    const countryId = FLEET_REGISTER.COUNTRY_IDS[citySlug];
+    const countryId = FLEET_REGISTER.COUNTRY_IDS.get(citySlug);
     if (countryId === undefined) return null;
     return `${FLEET_REGISTER.SEARCH_URL}?${new URLSearchParams({ prov: '1', operatorCountryId: String(countryId), evc: number, zapujcka: '2' })}`;
 };

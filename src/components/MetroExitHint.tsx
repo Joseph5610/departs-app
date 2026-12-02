@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
 import { Item } from '@/components/ui/item';
 import { SectionHeading } from '@/components/SectionHeading';
 import { Separator } from '@/components/ui/separator';
-import { METRO_TRAIN_CARS } from '@/config/constants';
+import { METRO_TRAIN_CARS } from '@/config/transit';
 import type { MetroCars, MetroExitAdvice } from '@/domain/rides';
 
 /** Which metro car to ride for each way out at the user's exit, and the one avoiding stairs; set below the card row before it. */
@@ -12,7 +12,7 @@ export const MetroExitHint = ({ advice }: { advice: MetroExitAdvice }) => {
     const { t } = useTranslation();
     return (
         <div className="flex flex-col" data-testid="metro-exit-hint">
-            <Separator className="bg-sep data-horizontal:h-[0.5px]" />
+            <Separator variant="hairline" />
             <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-1">
                 <SectionHeading>{t('metroExit.title')}</SectionHeading>
                 <span className="flex items-center gap-1 type-note text-muted-foreground">

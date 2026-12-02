@@ -57,7 +57,7 @@ export const PunctualityCard = ({ stats }: PunctualityCardProps) => {
             </div>
             {stats.total_delay_seconds > 0 && (
                 <>
-                    <Separator className="bg-sep data-horizontal:h-[0.5px]" />
+                    <Separator variant="hairline" />
                     <FactRow
                         label={t('stats.totalDelay')}
                         value={<span className={cn(Math.round(stats.total_delay_seconds / 3600) > 0 && "text-destructive")}>{t('stats.hoursValue', { value: Math.round(stats.total_delay_seconds / 3600) })}</span>}

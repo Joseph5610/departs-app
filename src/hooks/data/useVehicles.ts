@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery, keepPreviousData, queryOptions, type QueryClient, type QueryKey } from '@tanstack/react-query';
-import { type VehicleCollection, AppErrorCode, type AppError } from '@/types';
+import { type VehicleCollection, AppErrorCode, createAppError, type AppError } from '@/types';
 import type { AppVehicleCollection } from '@shared/api';
 import { useViewportStore } from '@/state/viewportStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
@@ -11,7 +11,7 @@ import { memoizeLast } from '@/lib/memoize';
 import { useRouteMetadata } from './useRouteMetadata';
 import { useCityConfig } from './useCities';
 import { useStopTimeSlice } from './useStopTimeSlice';
-import { LIVE_FETCH_OPTIONS, QUERY_TIMING_MS, LIVE_VEHICLES_CONFIG } from '@/config/constants';
+import { LIVE_FETCH_OPTIONS, QUERY_TIMING_MS, LIVE_VEHICLES_CONFIG } from '@/config/data';
 import { apiFetch } from '@/lib/apiClient';
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -28,10 +28,7 @@ const fetchNetworkVehicles = async (selectedCity: string, client: QueryClient, q
     const isHoldingRecent = !!previous?.features.length && Date.now() - previousMs < LIVE_VEHICLES_CONFIG.MAX_KEPT_AGE_MS;
     if (!isHoldingRecent) return collection;
 
-    const error = new Error('Vehicle source offline') as AppError;
-    error.code = AppErrorCode.UPSTREAM_ERROR;
-    error.isUpstream = true;
-    throw error;
+    throw createAppError('Vehicle source offline', { code: AppErrorCode.UPSTREAM_ERROR, isUpstream: true });
 };
 
 /**

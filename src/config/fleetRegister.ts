@@ -7,16 +7,16 @@ export const FLEET_REGISTER = {
      * By city, the operator a vehicle detail names mapped to the carrier name the site searches by.
      * Only names checked by hand on the site: a fleet number alone lists every carrier's vehicle with it.
      */
-    CARRIERS: {
-        prague: { 'DP PRAHA': 'Dopravní podnik hl. m. Prahy' },
-        brno: { DPMB: 'DPMB' },
-        presov: { DPMP: 'DP mesta Prešov' },
-    } satisfies Partial<Record<CitySlug, Record<string, string>>> as Record<string, Record<string, string> | undefined>,
+    CARRIERS: new Map<string, Record<string, string>>([
+        ['prague', { 'DP PRAHA': 'Dopravní podnik hl. m. Prahy' }],
+        ['brno', { DPMB: 'DPMB' }],
+        ['presov', { DPMP: 'DP mesta Prešov' }],
+    ] satisfies [CitySlug, Record<string, string>][]),
     /**
      * By city, the site's carrier country (`operatorCountryId`) for vehicles of any other carrier: their
      * operator is unreliable (subcontracts), so the link lists that country's vehicles with the number.
      */
-    COUNTRY_IDS: {
-        prague: 1,
-    } satisfies Partial<Record<CitySlug, number>> as Record<string, number | undefined>,
+    COUNTRY_IDS: new Map<string, number>([
+        ['prague', 1],
+    ] satisfies [CitySlug, number][]),
 };

@@ -6,7 +6,7 @@ import { useMemo } from 'react';
 import { apiFetch } from '@/lib/apiClient';
 import { getOrCreate } from '@/lib/memoize';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { EXTERNAL_URLS, QUERY_TIMING_MS, DEVICE_CACHE } from '@/config/constants';
+import { EXTERNAL_URLS, QUERY_TIMING_MS, DEVICE_CACHE } from '@/config/data';
 import { createDevicePersister, deviceCacheStaleTime } from '@/lib/deviceCache';
 import { buildStopModel, selectStop } from '@/domain/stops';
 import { queryKeys } from '@/lib/queryKeys';

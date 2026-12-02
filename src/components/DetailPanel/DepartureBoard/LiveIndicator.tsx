@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/cn';
 import type { LiveStatus } from '@/domain/departures';
-import { LiveSignal } from './LiveSignal';
+import { LiveSignal } from '@/components/LiveSignal';
 
 const TRIANGLE = { up: 'M5 0.5 L9.8 9 H0.2 Z', down: 'M5 9.5 L9.8 1 H0.2 Z' } as const;
 

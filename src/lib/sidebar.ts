@@ -1,4 +1,4 @@
-import { SIDEBAR } from '@/config/constants';
+import { SIDEBAR } from '@/config/ui';
 
 /** The widest the panel may be in a viewport `viewportWidth` wide; never below its minimum. */
 export const maxSidebarWidth = (viewportWidth: number): number =>

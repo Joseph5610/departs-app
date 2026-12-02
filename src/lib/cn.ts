@@ -12,7 +12,7 @@ export const cn = createCn({
         },
         classGroups: {
             'type-style': [{ type: ['display', 'title', 'section', 'headsign', 'row', 'field', 'group', 'meta', 'note', 'control', 'label', 'badge', 'micro', 'pill'] }],
-            'font-size': [{ text: ['nano', 'micro', 'label', 'badge', 'caption', 'body-sm', 'title', 'heading', 'board-display', 'board-headsign', 'board-badge', 'board-empty', 'board-notice', 'board-meta'] }],
+            'font-size': [{ text: ['micro', 'label', 'badge', 'caption', 'body-sm', 'title', 'board-display', 'board-headsign', 'board-badge', 'board-empty', 'board-notice', 'board-meta'] }],
         },
     },
 });

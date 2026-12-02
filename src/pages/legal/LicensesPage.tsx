@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { ItemGroup, Item, ItemMedia, ItemContent, ItemTitle, ItemDescription, ItemActions } from '@/components/ui/item';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 import { DATA_LICENSE_URLS, PROCESSED_DATA_URL, SHARED_DATA_ATTRIBUTIONS, type DataAttribution } from '@/config/attributions';
-import { EXTERNAL_URLS } from '@/config/constants';
+import { EXTERNAL_URLS } from '@/config/data';
 import { SITE } from '@shared/site';
 import { isCityVisible } from '@/domain/cities';
 import { LegalLayout, LegalSection } from './LegalLayout';

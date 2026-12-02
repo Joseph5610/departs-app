@@ -1,4 +1,3 @@
-import type { AppVehicleCollection } from "../../_core/types";
 import type { CityUseCases } from "../../_domain/useCases";
 import type { McpContext } from "../types";
 import { MCP_DEFAULTS } from "../../_core/config";
@@ -30,7 +29,7 @@ export async function handleGetRealtimeVehicles(
     }
 
     const vehiclesCtx = buildRequestContext(ctx, searchParams);
-    const vehiclesData = await city.vehicles.getVehicles(vehiclesCtx) as AppVehicleCollection;
+    const vehiclesData = await city.vehicles.getVehicles(vehiclesCtx);
 
     let vehicles = vehiclesData?.features || [];
 

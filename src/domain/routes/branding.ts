@@ -28,7 +28,7 @@ const resolveLineType = (
             : { line: line ?? routeId, type: type ?? 'unknown' };
     }
     const route = brandFrom(line, type, byShortName);
-    return route ? { line: line!, type: type!, route_color: route.route_color } : undefined;
+    return route ? { line: line ?? route.name, type: type ?? route.type, route_color: route.route_color } : undefined;
 };
 
 interface BrandableLine {

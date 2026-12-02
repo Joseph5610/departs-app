@@ -2,7 +2,7 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useNowEvery } from '@/hooks/useNow';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 import { lineRulesOf } from '@/domain/cities';
-import { MAP_DATA } from '@/config/constants';
+import { MAP_DATA } from '@/config/map';
 import { memoizeLast } from '@/lib/memoize';
 import { nightLinesByNetwork, networksHidingNightLines, type HiddenNightLinesOf, type NightLineNetwork } from '@/domain/stops';
 

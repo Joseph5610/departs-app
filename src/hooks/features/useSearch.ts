@@ -18,7 +18,7 @@ import { lineBadges, parseLineQuery } from '@/domain/routes';
 import { favoriteStopsIn, historyWithStops, pinnedStops, searchStops, stopHistoryEntry } from '@/domain/stops';
 import { searchVehicles } from '@/domain/vehicles';
 import type { PosSearchResult } from '@/domain/pointsOfSale';
-import { MAP_CAMERA } from '@/config/constants';
+import { MAP_CAMERA } from '@/config/map';
 import { memoizeLast } from '@/lib/memoize';
 import type { SearchHistoryItem, Stop, VehicleFeature } from '@/types';
 

@@ -7,9 +7,9 @@ import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/componen
 import { Skeleton } from '@/components/ui/skeleton';
 import { LineBadge } from '@/components/LineBadge';
 import { MinutesUntil } from '@/components/MinutesUntil';
-import { DEPARTURES_CONFIG, FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 import type { BoardStop, Departure, FavoriteLine } from '@/types';
-import { RowChevron } from '@/components/Chevron';
+import { RowChevron } from '@/components/Chevrons';
 import { useOpenStop } from '@/hooks/features/useOpenStop';
 
 /** Lead column of a favourite row, as wide as a line badge so names line up under each other. */
@@ -39,7 +39,7 @@ interface FavoriteStopRowProps {
 }
 
 /** A pinned stop on the home sheet: its name and next departures in one line; opens its board. */
-export const FavoriteStopRow = ({ stop, departures, isLoading }: FavoriteStopRowProps) => {
+export const HomeFavoriteStopRow = ({ stop, departures, isLoading }: FavoriteStopRowProps) => {
     const openStop = useOpenStop();
     const next = useMemo(() => nextDepartures(departures, DEPARTURES_CONFIG.FAVORITE_STOP_ROW_COUNT, true), [departures]);
 
@@ -56,7 +56,7 @@ export const FavoriteStopRow = ({ stop, departures, isLoading }: FavoriteStopRow
                     <span className="flex min-w-0 items-center gap-3 overflow-hidden">
                         {next.map(dep => (
                             <span key={`${dep.tripId}-${dep.timestamp}`} className="flex shrink-0 items-center gap-1.5">
-                                <LineBadge name={String(dep.line)} routeColor={dep.route_color || FALLBACK_ROUTE_COLOR} size="row" />
+                                <LineBadge name={String(dep.line)} routeColor={dep.route_color} size="row" />
                                 <span className="type-group tabular-nums"><MinutesUntil timestamp={dep.timestamp} /></span>
                             </span>
                         ))}
@@ -76,14 +76,14 @@ interface FavoriteLineRowProps {
 }
 
 /** A pinned line and direction on the home sheet: where it goes and from where, its next departure and the one after; opens the stop's board filtered to the line. */
-export const FavoriteLineRow = ({ favorite, stop, departures, isLoading }: FavoriteLineRowProps) => {
+export const HomeFavoriteLineRow = ({ favorite, stop, departures, isLoading }: FavoriteLineRowProps) => {
     const { t } = useTranslation();
     const openStop = useOpenStop();
     const next = useMemo(
         () => nextDeparturesOf(departures, favorite.line, favorite.headsign, DEPARTURES_CONFIG.FAVORITE_CARD_COUNT),
         [departures, favorite.line, favorite.headsign],
     );
-    const routeColor = next[0]?.route_color || lineColorAt(stop, favorite.line) || FALLBACK_ROUTE_COLOR;
+    const routeColor = lineColorAt(stop, favorite.line, next[0]);
 
     const open = () => openStop(favorite.stopId, { pos: stop?.pos, city: favorite.city, line: favorite.line });
 

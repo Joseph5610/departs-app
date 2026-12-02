@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { RIDE_CONFIG } from '@/config/constants';
+import { RIDE_CONFIG } from '@/config/transit';
 import { RIDE_PROTOCOL, tripNotificationTag } from '@shared/rides';
 import { SITE } from '@shared/site';
 import type { RideKind, RideStatus } from '@/types';

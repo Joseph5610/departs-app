@@ -1,4 +1,4 @@
-import { POS_OPENING } from '@/config/constants';
+import { POS_OPENING } from '@/config/transit';
 import type { PointOfSale } from '@/types';
 import { timeToSeconds } from '@shared/time';
 

@@ -1,6 +1,9 @@
 import { SectionHeading } from '@/components/SectionHeading';
 import React from 'react';
 import { cn } from '@/lib/cn';
+import { useTranslation } from 'react-i18next';
+import { toggled } from '@/lib/strings';
+import { FilterChip } from '@/components/FilterChip';
 import { Switch } from '@/components/ui/switch';
 import { Item, ItemMedia, ItemContent, ItemTitle, ItemDescription, ItemActions } from '@/components/ui/item';
 
@@ -12,18 +15,29 @@ export const RowText = ({ title, description, className }: { title: string; desc
     </ItemContent>
 );
 
-interface FilterGroupProps {
+interface ChoiceFilterProps {
     title: string;
-    children: React.ReactNode;
+    options: readonly { id: string; label: string; icon?: React.ElementType; dotColor?: string; testId?: string }[];
+    /** The chosen options; none chosen shows everything. */
+    selected: string[];
+    onChange: (selected: string[]) => void;
 }
 
-/** A row's nested filters: a small heading over a wrapping set of chips, the first of them "All". */
-export const FilterGroup = ({ title, children }: FilterGroupProps) => (
-    <div className="flex flex-col gap-2">
-        <SectionHeading className="min-h-4.5">{title}</SectionHeading>
-        <div className="flex flex-wrap gap-x-1.5 gap-y-2">{children}</div>
-    </div>
-);
+/** A row's nested filter: a small heading over "All" and a chip per option, each toggling on its own. */
+export const ChoiceFilter = ({ title, options, selected, onChange }: ChoiceFilterProps) => {
+    const { t } = useTranslation();
+    return (
+        <div className="flex flex-col gap-2">
+            <SectionHeading className="min-h-4.5">{title}</SectionHeading>
+            <div className="flex flex-wrap gap-x-1.5 gap-y-2">
+                <FilterChip label={t('common.all')} isActive={selected.length === 0} onClick={() => onChange([])} />
+                {options.map(({ id, label, icon, dotColor, testId }) => (
+                    <FilterChip key={id} label={label} icon={icon} dotColor={dotColor} testId={testId} isActive={selected.includes(id)} onClick={() => onChange(toggled(selected, id))} />
+                ))}
+            </div>
+        </div>
+    );
+};
 
 /** What a row reveals while its switch is on, aligned to the row's text. */
 export const RowDetails = ({ children }: { children: React.ReactNode }) => (

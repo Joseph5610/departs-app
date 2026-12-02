@@ -41,7 +41,14 @@ const concat = (...parts: Uint8Array[]): Uint8Array<ArrayBuffer> => {
     return out;
 };
 
-const text = (value: string): Uint8Array => new TextEncoder().encode(value);
+const text = (value: string): Uint8Array<ArrayBuffer> => new Uint8Array(new TextEncoder().encode(value));
+
+/** A fresh ECDH P-256 key pair for one message's encryption. */
+const newEcdhKeys = async (): Promise<CryptoKeyPair> => {
+    const generated = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    if (!('privateKey' in generated)) throw new Error('ECDH key generation gave a single key');
+    return generated;
+};
 
 /** An uncompressed P-256 point and its private scalar as a JWK, the only form WebCrypto imports a raw private key in. */
 const p256Jwk = (publicPoint: Uint8Array, privateScalar: Uint8Array): JsonWebKey => ({
@@ -84,8 +91,10 @@ export const encryptPayload = async (
     serverKeys?: CryptoKeyPair,
     salt: Uint8Array<ArrayBuffer> = crypto.getRandomValues(new Uint8Array(16)),
 ): Promise<Uint8Array<ArrayBuffer>> => {
-    const keys = serverKeys ?? (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']) as CryptoKeyPair);
-    const asPublic = new Uint8Array(await crypto.subtle.exportKey('raw', keys.publicKey) as ArrayBuffer);
+    const keys = serverKeys ?? (await newEcdhKeys());
+    const rawPublic = await crypto.subtle.exportKey('raw', keys.publicKey);
+    if (!(rawPublic instanceof ArrayBuffer)) throw new Error('A raw key export gave no bytes');
+    const asPublic = new Uint8Array(rawPublic);
     const uaKey = await crypto.subtle.importKey('raw', uaPublic, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
     // workers-types misnames the ECDH peer key `$public`; the runtime reads `public`.
     const ecdh: SubtleCryptoDeriveKeyAlgorithm & { public: CryptoKey } = { name: 'ECDH', public: uaKey };
@@ -110,7 +119,7 @@ export const vapidAuthorization = async (endpoint: string, vapid: VapidKeys, now
     const encode = (value: object) => toBase64Url(text(JSON.stringify(value)));
     const unsigned = `${encode({ typ: 'JWT', alg: 'ES256' })}.${encode({ aud: new URL(endpoint).origin, exp: nowS + RIDE_PUSH.VAPID_EXP_S, sub: vapid.subject })}`;
     const key = await crypto.subtle.importKey('jwk', p256Jwk(fromBase64Url(vapid.publicKey), fromBase64Url(vapid.privateKey)), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-    const signature = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, text(unsigned) as Uint8Array<ArrayBuffer>));
+    const signature = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, text(unsigned)));
     return `vapid t=${unsigned}.${toBase64Url(signature)}, k=${vapid.publicKey}`;
 };
 

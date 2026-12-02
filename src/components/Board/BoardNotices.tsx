@@ -5,7 +5,7 @@ import { useInfotexts } from '@/hooks/data/useInfotexts';
 import { AlertIcon } from '@/components/Alerts/AlertIcon';
 import { noticeBannerTone, noticeIconTone } from '@/components/Alerts/noticeTone';
 import { activeNotices, noticesForStops, noticeText, rotatingNotice } from '@/domain/alerts';
-import { BOARD_CONFIG } from '@/config/constants';
+import { BOARD_CONFIG } from '@/config/ui';
 
 /** The stop's current notices in the board's footer, one at a time. */
 export const BoardNotices = ({ stopIds, now }: { stopIds: string[]; now: number }) => {

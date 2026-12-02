@@ -4,7 +4,7 @@ import { apiFetch } from '@/lib/apiClient';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from './useCities';
 import { useRouteMetadata } from './useRouteMetadata';
-import { QUERY_TIMING_MS } from '@/config/constants';
+import { QUERY_TIMING_MS } from '@/config/data';
 import { resolveAlertLines, withAlertTiming } from '@/domain/alerts';
 import { memoizeLast } from '@/lib/memoize';
 import { queryKeys } from '@/lib/queryKeys';

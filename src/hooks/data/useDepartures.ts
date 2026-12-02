@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, skipToken } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import type { Departure, AppError } from '@/types';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { useSelectionStore } from '@/state/selectionStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { LIVE_FETCH_OPTIONS, DEPARTURES_CONFIG } from '@/config/constants';
+import { LIVE_FETCH_OPTIONS } from '@/config/data';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 import { apiFetch } from '@/lib/apiClient';
 import { enrichLiveDepartures, computeDelayStats as computeBoardDelayStats, favoriteKeysAt, favoritesFirst as pinFavoriteLines, sortByExpectedTime, filterDepartures as filterBoardDepartures, groupDepartures as groupBoardDepartures, withDelayDeltas, withStopPlatforms } from '@/domain/departures';
 import { memoizeLast } from '@/lib/memoize';
@@ -50,8 +51,7 @@ export const useBoardDepartures = (stopId: string) => {
     const departuresId = useResolvedStop(stopId || null)?.departuresId ?? null;
     const query = useQuery<DeparturesResponse, AppError>({
         queryKey: queryKeys.boardDepartures(selectedCity, departuresId ?? ''),
-        queryFn: ({ signal }) => fetchDepartures(selectedCity, [departuresId!], signal),
-        enabled: !!departuresId && !!selectedCity,
+        queryFn: departuresId && selectedCity ? ({ signal }) => fetchDepartures(selectedCity, [departuresId], signal) : skipToken,
         refetchInterval: refreshMs,
         staleTime: refreshMs,
         retry: false,

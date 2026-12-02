@@ -1,6 +1,7 @@
 import { isWithinLocalHours } from '@/domain/time';
 import type { Departure } from '@/types';
-import { BOARD_CONFIG } from '@/config/constants';
+import { BOARD_CONFIG } from '@/config/ui';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 import { boardingPlace } from './status';
 
 /** The board's departures after the line and vehicle filters; `hiddenByVehicleFilters` counts what the vehicle filters alone removed. */
@@ -37,13 +38,17 @@ export const sortByExpectedTime = (departures: Departure[]): Departure[] =>
 export const nextDepartures = (departures: Departure[], count: number, excludeCanceled = false): Departure[] =>
     sortByExpectedTime(excludeCanceled ? departures.filter(dep => !dep.isCanceled) : departures).slice(0, count);
 
+/** The next `count` departures a stop's board still lists at `now`: not cancelled, nor gone longer than the board keeps them. */
+export const upcomingDepartures = (departures: Departure[], now: number, count: number): Departure[] =>
+    nextDepartures(departures.filter(dep => Date.parse(dep.timestamp) >= now - DEPARTURES_CONFIG.PAST_GRACE_MS), count, true);
+
 /** Departures still catchable after a walk of `walkMins` minutes; all of them without a walk. */
 export const catchableDepartures = (departures: Departure[], now: number, walkMins: number): Departure[] =>
     walkMins > 0 ? departures.filter(d => Date.parse(d.timestamp) - now >= walkMins * 60_000) : departures;
 
 /** A requested walk in minutes if it is one the board offers, else 0 (no walk). */
 export const offeredWalkMins = (minutes: number): number =>
-    (BOARD_CONFIG.WALK_OPTIONS_MIN as readonly number[]).includes(minutes) ? minutes : 0;
+    BOARD_CONFIG.WALK_OPTIONS_MIN.some(option => option === minutes) ? minutes : 0;
 
 /** Whole minutes left to set out for `dep` after a walk of `walkMins`, 0 or less once it is time; null without a walk or when cancelled. */
 export const leaveInMinutes = (dep: Pick<Departure, 'timestamp' | 'isCanceled'>, now: number, walkMins: number): number | null =>

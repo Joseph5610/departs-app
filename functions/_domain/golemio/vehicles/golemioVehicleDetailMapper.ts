@@ -1,7 +1,7 @@
 import { AppVehicleDetail, AppStopTimeProperties, AppVehicleDescriptor } from "../../../_core/types";
 import type { GolemioVehicleDetailPayload } from "../../../_feeds/golemio/schemas/vehicles";
 import { normalizeRouteType } from "../../../_core/utils/routeTypes";
-import { isFields, str, num, bool, strOrNum, type Fields } from "../../../_core/utils/fields";
+import { isCoordinates, isFields, readPoint, str, num, bool, strOrNum, vehicleState, type Fields } from "../../../_core/utils/fields";
 
 /** `vehicle_descriptor`, read defensively; every field optional, matching `AppVehicleDescriptor`. */
 function readDescriptor(v: unknown): AppVehicleDescriptor | undefined {
@@ -24,8 +24,8 @@ function readDescriptor(v: unknown): AppVehicleDescriptor | undefined {
 
 /** A bare `{type, coordinates}` geometry of any GeoJSON type, kept as-is (unlike `readPoint`, which only accepts `Point`). */
 function readGeometry(v: unknown): { type: string; coordinates: number[] | number[][] } | undefined {
-    if (!isFields(v) || typeof v.type !== 'string' || !Array.isArray(v.coordinates)) return undefined;
-    return { type: v.type, coordinates: v.coordinates as number[] | number[][] };
+    if (!isFields(v) || typeof v.type !== 'string' || !isCoordinates(v.coordinates)) return undefined;
+    return { type: v.type, coordinates: v.coordinates };
 }
 
 type StopTimeFeature = NonNullable<AppVehicleDetail['stop_times']>['features'][number];
@@ -63,9 +63,10 @@ function readStopTimeFeature(v: unknown): StopTimeFeature | null {
 export function mapGolemioVehicleDetail(data: GolemioVehicleDetailPayload, tripId: string, requestedVehicleId: string | null, isStatic: boolean): AppVehicleDetail {
     // Golemio returns either a FeatureCollection or a bare Feature; extract whichever shape we got.
     const rawFeatures = Array.isArray(data.features) ? data.features : null;
-    const feature = rawFeatures && isFields(rawFeatures[0]) ? rawFeatures[0] as Fields : undefined;
+    const first: unknown = rawFeatures?.[0];
+    const feature = isFields(first) ? first : undefined;
     const p: Fields = feature && isFields(feature.properties) ? feature.properties : data;
-    const geometry = readGeometry(feature ? feature.geometry : data.geometry);
+    const point = readPoint(feature ? feature.geometry : data.geometry);
 
     const vehicleIdField = strOrNum(p.vehicle_id);
     const idField = strOrNum(p.id);
@@ -76,7 +77,7 @@ export function mapGolemioVehicleDetail(data: GolemioVehicleDetailPayload, tripI
     const trip_headsign = str(p.trip_headsign) || '';
     const bearing = num(p.bearing) ?? null;
     const delay = num(p.delay) ?? 0;
-    const state_position = (str(p.state_position) ?? 'unknown') as AppVehicleDetail['state_position'];
+    const state_position = vehicleState(p.state_position);
 
     const run_number = strOrNum(p.run_number) ?? '';
     const last_stop_sequence = num(data.last_stop_sequence) ?? num(p.last_stop_sequence) ?? 0;
@@ -95,7 +96,7 @@ export function mapGolemioVehicleDetail(data: GolemioVehicleDetailPayload, tripI
         origin_timestamp: origin_timestamp ?? undefined,
         run_number,
         vehicle_descriptor: readDescriptor(data.vehicle_descriptor) ?? readDescriptor(p.vehicle_descriptor),
-        geometry: geometry ? { type: 'Point', coordinates: geometry.coordinates as [number, number] } : undefined,
+        geometry: point ?? undefined,
         is_static_fallback: isStatic,
         shape_dist_traveled: num(p.shape_dist_traveled) ?? num(data.shape_dist_traveled),
     };

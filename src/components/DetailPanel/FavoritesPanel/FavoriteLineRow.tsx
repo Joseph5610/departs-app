@@ -8,7 +8,8 @@ import { nextDeparturesOf } from '@/domain/departures';
 import { lineColorAt } from '@/domain/stops';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { usePinLine } from '@/hooks/features/usePinLine';
-import { DEPARTURES_CONFIG, FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { Button } from '@/components/ui/button';
 import { LineBadge } from '@/components/LineBadge';
 import { DirectionRow } from '@/components/DetailPanel/DepartureBoard/DirectionRow';
@@ -35,7 +36,7 @@ export const FavoriteLineRow = ({ favorite, stop, departures, isFirst }: Favorit
         () => nextDeparturesOf(departures, favorite.line, favorite.headsign, DEPARTURES_CONFIG.VISIBLE_PER_GROUP),
         [departures, favorite.line, favorite.headsign],
     );
-    const routeColor = safeHexColor(next[0]?.route_color || lineColorAt(stop, favorite.line)) || FALLBACK_ROUTE_COLOR;
+    const routeColor = safeHexColor(lineColorAt(stop, favorite.line, next[0])) || FALLBACK_ROUTE_COLOR;
     const stopName = stop?.name;
 
     const openBoard = () => openStop(favorite.stopId, { pos: stop?.pos, city: favorite.city, line: favorite.line });

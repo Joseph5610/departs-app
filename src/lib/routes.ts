@@ -34,13 +34,17 @@ export const boardWalkParam = (search: string): number => Number(new URLSearchPa
 /** The full-screen departure board; outside the map, so not in ROUTE_PATTERNS. */
 export const BOARD_ROUTE = '/:city/board/:stopId';
 
-type RouteParams = Partial<Record<'city' | 'stopId' | 'posId' | 'tripId' | 'vehicleId', string>>;
+type RouteParams = Partial<Record<RouteParamKey, string>>;
+
+const PARAM_KEYS = ['city', 'stopId', 'posId', 'tripId', 'vehicleId'] as const;
+type RouteParamKey = typeof PARAM_KEYS[number];
+const isParamKey = (key: string): key is RouteParamKey => PARAM_KEYS.some(param => param === key);
 
 /** ROUTE_PATTERNS compiled like wouter does: case-insensitive, one segment per param, optional trailing slash. */
 const COMPILED_ROUTES = Object.values(ROUTE_PATTERNS).map((pattern) => {
-    const keys: string[] = [];
+    const keys: (RouteParamKey | null)[] = [];
     const source = pattern.replace(/:([a-zA-Z]+)/g, (_, key: string) => {
-        keys.push(key);
+        keys.push(isParamKey(key) ? key : null);
         return '([^/]+?)';
     });
     return { regex: new RegExp(`^${source}/?$`, 'i'), keys };
@@ -55,7 +59,7 @@ export function matchRoutePath(pathname: string): RouteParams {
         const match = regex.exec(pathname);
         if (!match) continue;
         const params: RouteParams = {};
-        keys.forEach((key, i) => { params[key as keyof RouteParams] = decodeRouteParam(match[i + 1]); });
+        keys.forEach((key, i) => { if (key) params[key] = decodeRouteParam(match[i + 1]); });
         return params;
     }
     return {};

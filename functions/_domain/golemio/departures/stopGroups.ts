@@ -23,7 +23,7 @@ export function byRequest<T>(boards: readonly T[][], requestOf: readonly number[
     const merged: T[][] = Array.from({ length: requestCount }, () => []);
     boards.forEach((board, i) => {
         const request = requestOf[i];
-        if (request !== undefined) merged[request]!.push(...board);
+        if (request !== undefined) merged[request]?.push(...board);
     });
     return merged;
 }

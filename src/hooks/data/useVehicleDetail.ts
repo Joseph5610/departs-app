@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import type { AppError } from '@/types';
+import { useQuery, skipToken } from '@tanstack/react-query';
 import type { VehicleDetail } from '@/types';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { LIVE_FETCH_OPTIONS, QUERY_TIMING_MS } from '@/config/constants';
+import { LIVE_FETCH_OPTIONS, QUERY_TIMING_MS } from '@/config/data';
 import { apiFetch } from '@/lib/apiClient';
 import { enrichVehicleDetailRouteMetadata } from '@/domain/vehicles';
 import { useRouteMetadata } from './useRouteMetadata';
@@ -28,10 +29,9 @@ export const useTripDetail = (city: string, tripId: string | null, vehicleId: st
     });
 
     // Keyed by the map's fleet refresh, so the detail is re-read with every map update and never shown from an older one.
-    const query = useQuery({
+    const query = useQuery<Awaited<ReturnType<typeof fetchVehicleDetail>>, AppError>({
         queryKey: queryKeys.vehicleDetail(city, vehicleId, tripId, fleetUpdatedAt),
-        queryFn: () => fetchVehicleDetail(city, vehicleId, tripId!),
-        enabled: !!tripId && !!city,
+        queryFn: tripId && city ? () => fetchVehicleDetail(city, vehicleId, tripId) : skipToken,
         // The map polls only the selected city's fleet, whose refresh in the key re-reads the detail; another city's trip,
         // or one while that fleet fails, polls by itself.
         staleTime: refreshMs,

@@ -3,7 +3,7 @@ import type { Infotext } from '@/types';
 import { apiFetch } from '@/lib/apiClient';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from './useCities';
-import { QUERY_TIMING_MS } from '@/config/constants';
+import { QUERY_TIMING_MS } from '@/config/data';
 import { queryKeys } from '@/lib/queryKeys';
 
 /** The selected city's stop notices (PID infotexts); undefined for a city without them. */

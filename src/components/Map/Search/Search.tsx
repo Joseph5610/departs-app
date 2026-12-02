@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search as SearchIcon } from 'lucide-react';
 import { useSearch } from '@/hooks/features/useSearch';
-import { STOP_SEARCH } from '@/config/constants';
+import { STOP_SEARCH } from '@/config/search';
 import { cn } from '@/lib/cn';
+import { hasDropdownContent } from './searchSections';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Autocomplete } from '@base-ui/react/autocomplete';
@@ -23,7 +24,7 @@ export const Search = memo(() => {
     const inputRef = useRef<HTMLInputElement>(null);
 
     const s = useSearch(isOpen, () => setIsOpen(false));
-    const { query, setQuery, activeFilter, selectedPlace, selectedPlaceId, searchHistory } = s;
+    const { query, setQuery, activeFilter, selectedPlaceId } = s;
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -44,7 +45,7 @@ export const Search = memo(() => {
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+            if (containerRef.current && !(event.target instanceof Node && containerRef.current.contains(event.target))) {
                 setIsOpen(false);
             }
         };
@@ -55,8 +56,7 @@ export const Search = memo(() => {
 
     const results = query === '' && !activeFilter ? s.pinnedStopList : s.stopResults;
 
-    const showDropdown = (results.length > 0 || s.vehicleResults.length > 0 || s.posResults.length > 0 || s.geocodingResults.length > 0 || !!s.queryLines || (query === '' && !activeFilter && searchHistory.length > 0) || (!activeFilter && query.length >= STOP_SEARCH.MIN_QUERY_LENGTH)) && query !== selectedPlace?.name;
-    const isListShown = isOpen && showDropdown;
+    const isListShown = isOpen && hasDropdownContent(s, results, STOP_SEARCH.MIN_QUERY_LENGTH);
 
     return (
         <div

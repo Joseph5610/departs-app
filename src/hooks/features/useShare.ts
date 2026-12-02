@@ -68,7 +68,7 @@ export const useShare = () => {
             try {
                 await navigator.share(shareData);
             } catch (err) {
-                const errorName = (err as Error).name;
+                const errorName = err instanceof Error ? err.name : '';
                 if (errorName !== 'AbortError' && errorName !== 'InvalidStateError') {
                     console.error('Error sharing:', err);
                 }

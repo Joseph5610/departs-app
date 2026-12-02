@@ -21,4 +21,4 @@ export const lineBadgeWidth = (name: string, size: LineBadgeSize): number => {
 /** A `--badge-col` style as wide as the widest of `lines`' badges, so rows sharing it align; a single badge's width at least. */
 export const badgeColumnStyle = (lines: readonly string[], size: LineBadgeSize = 'lg'): React.CSSProperties => ({
     '--badge-col': `${lines.reduce<number>((max, line) => Math.max(max, lineBadgeWidth(line, size)), LINE_BADGE_SIZES[size].columnWidth)}px`,
-}) as React.CSSProperties;
+}) satisfies React.CSSProperties;

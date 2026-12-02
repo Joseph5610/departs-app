@@ -8,22 +8,46 @@ import { useUiStore } from '@/state/uiStore';
 import { useFavorites } from '@/hooks/derived/useFavorites';
 import { useFavoriteDepartures } from '@/hooks/data/useFavoriteDepartures';
 import { moveShown, nextDepartures } from '@/domain/departures';
-import { DEPARTURES_CONFIG, FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 import { Card } from '@/components/ui/card';
 import { LineBadge } from '@/components/LineBadge';
-
 import { badgeColumnStyle } from '@/lib/lineBadge';
-import { safeHexColor } from '@/lib/color';
 import { lineColorAt } from '@/domain/stops';
 import { FavoriteStopSection } from './FavoriteStopSection';
 import { FavoriteLineRow } from './FavoriteLineRow';
 import { FavoritesSkeleton } from './FavoritesSkeleton';
 import { SortableFavorite } from './SortableFavorite';
-import { FavoriteReorderRow } from './FavoriteReorderRow';
 import { StopLead } from './StopLead';
 import type { TFunction } from 'i18next';
 import type { BoardStop, FavoriteLine, PinnedStop } from '@/types';
 import { EmptyState } from '@/components/EmptyState';
+import type React from 'react';
+import { RowSeparator } from '@/components/DetailPanel/DepartureBoard/RowSeparator';
+import { DragHandleButton, type FavoriteDragHandle } from './DragHandleButton';
+
+interface FavoriteReorderRowProps {
+    /** The line badge or platform circle that leads the row. */
+    lead: React.ReactNode;
+    title: string;
+    subtitle?: string;
+    isFirst: boolean;
+    dragHandle?: FavoriteDragHandle;
+}
+
+/** A favourite in reorder mode: what it is, and its drag handle on the right, as in an iOS list being edited. */
+const FavoriteReorderRow = ({ lead, title, subtitle, isFirst, dragHandle }: FavoriteReorderRowProps) => (
+    <>
+    {!isFirst && <RowSeparator />}
+    <div className="flex items-center gap-3 py-2.5">
+        <span className="flex w-(--badge-col) shrink-0">{lead}</span>
+        <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate type-headsign text-foreground" data-testid="favorite-reorder-title">{title}</span>
+            {subtitle && <span className="truncate type-note text-muted-foreground">{subtitle}</span>}
+        </span>
+        {dragHandle && <DragHandleButton handle={dragHandle} />}
+    </div>
+    </>
+);
 
 export const FavoritesPanel = () => {
     const { t } = useTranslation();
@@ -83,7 +107,7 @@ export const FavoritesPanel = () => {
                                 <SortableFavorite key={`${fav.stopId}|${fav.line}|${fav.headsign}`} value={fav} sortable={isReordering && lines.length > 1} onMove={moveLine}>
                                     {(handle) => isReordering ? (
                                         <FavoriteReorderRow
-                                            lead={<LineBadge name={fav.line} routeColor={safeHexColor(lineColorAt(lineStops.get(fav.stopId), fav.line)) || FALLBACK_ROUTE_COLOR} size="lg" />}
+                                            lead={<LineBadge name={fav.line} routeColor={lineColorAt(lineStops.get(fav.stopId), fav.line)} size="lg" />}
                                             title={fav.headsign}
                                             subtitle={stopName(lineStops.get(fav.stopId), t)}
                                             isFirst={idx === 0}

@@ -5,7 +5,7 @@ import { rememberPlace } from '@/hooks/data/useGeocoding';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useViewportStore } from '@/state/viewportStore';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
-import { MAP_CAMERA } from '@/config/constants';
+import { MAP_CAMERA } from '@/config/map';
 import type { ShownHistoryItem } from '@/types';
 
 /**

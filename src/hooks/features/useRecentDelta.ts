@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { DEPARTURES_CONFIG } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 
 /**
  * Whether a delay change just arrived: true from a new non-zero `delta` until DELAY_DELTA_VISIBLE_MS after

@@ -15,7 +15,7 @@ import { Card } from '@/components/ui/card';
 import { useUiStore } from '@/state/uiStore';
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 import { SITE } from '@shared/site';
-import { CodeBlock } from '@/components/CodeBlock';
+import { CodeBlock, CodeBlockContent } from '@/components/ui/code-block';
 
 const CLAUDE_CODE_COMMAND = `claude mcp add --transport sse departs ${SITE.MCP_URL}`;
 const CURSOR_CONFIG = JSON.stringify({ mcpServers: { departs: { command: "npx", args: ["-y", "mcp-remote", SITE.MCP_URL] } } }, null, 2);
@@ -30,7 +30,7 @@ const McpRow = ({ icon: Icon, title, children }: { icon: LucideIcon; title: stri
 
 const McpCode = ({ children }: { children: React.ReactNode }) => (
     <div className="px-3.5 pb-3.5">
-        <CodeBlock className="select-all">{children}</CodeBlock>
+        <CodeBlock><CodeBlockContent className="select-all">{children}</CodeBlockContent></CodeBlock>
     </div>
 );
 

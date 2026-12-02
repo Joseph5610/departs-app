@@ -5,7 +5,6 @@ import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/componen
 import { LineBadge } from '@/components/LineBadge';
 import { StopModeIcon } from '@/components/StopModeIcon';
 import { LineBadges } from '@/components/LineBadges';
-import { FALLBACK_ROUTE_COLOR } from '@/config/constants';
 import type { Departure } from '@/types';
 import { WalkDistance } from '@/components/WalkDistance';
 import { MinutesUntil } from '@/components/MinutesUntil';
@@ -46,7 +45,7 @@ export const NearbyStopRow = ({ nearby, location, departures }: NearbyStopRowPro
             <ItemActions className="shrink-0 flex-col items-end gap-0.5">
                 {next && (
                     <span className="flex items-center gap-1.5 type-headsign tabular-nums text-foreground">
-                        <LineBadge name={String(next.line)} routeColor={next.route_color || FALLBACK_ROUTE_COLOR} size="row" />
+                        <LineBadge name={String(next.line)} routeColor={next.route_color} size="row" />
                         <MinutesUntil timestamp={next.timestamp} />
                     </span>
                 )}

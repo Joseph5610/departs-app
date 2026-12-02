@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { MY_TRIP_CONFIG } from '@/config/constants';
+import { MY_TRIP_CONFIG } from '@/config/transit';
 import { useRideStore } from '@/state/rideStore';
 import { registrationChange } from '@/domain/rides';
 import { RIDE_PROTOCOL, tripNotificationTag } from '@shared/rides';

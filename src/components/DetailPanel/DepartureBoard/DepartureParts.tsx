@@ -11,11 +11,11 @@ import type { TripMark } from '@/hooks/derived/useTripMark';
 import { useRecentDelta } from '@/hooks/features/useRecentDelta';
 import { useFlash } from '@/hooks/features/useFlash';
 import { useLiveStatusLabel } from '@/hooks/derived/useLiveStatusLabel';
-import { DEPARTURES_CONFIG, FALLBACK_ROUTE_COLOR } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 import { LineBadge } from '@/components/LineBadge';
 import { formatDelay } from '@/domain/delay';
 import type { Departure } from '@/types';
-import { Countdown } from './Countdown';
+import { Countdown } from '@/components/Countdown';
 import { LiveIndicator } from './LiveIndicator';
 
 /** The label a marked departure carries; the user's own trip has its filled bell instead. */
@@ -119,7 +119,7 @@ const NOTE_TEXT = "min-w-0";
 /** A line named inside a note, as its badge, so "waits for 910" never reads as a count. */
 const NoteBadge = ({ name, color }: { name: string; color: string }) => (
     <span className="mx-0.5 inline-flex align-middle">
-        <LineBadge name={name} routeColor={color || FALLBACK_ROUTE_COLOR} size="row" />
+        <LineBadge name={name} routeColor={color} size="row" />
     </span>
 );
 

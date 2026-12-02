@@ -18,9 +18,13 @@ export const firstTransferSequence = (stops: StopTimeFeature[], current: number 
     return first ? Number(first.properties.stop_sequence) : null;
 };
 
-/** Stops the vehicle has already left; none before the trip starts. */
-export const pastStopsCount = (stops: StopTimeFeature[], current: number | null): number =>
-    current === null ? 0 : stops.filter((s) => Number(s.properties.stop_sequence) < current).length;
+/** The stops the vehicle has already left and those still ahead; all are ahead before the trip starts. */
+export const splitTimeline = (stops: StopTimeFeature[], current: number | null): { past: StopTimeFeature[]; upcoming: StopTimeFeature[] } => {
+    const past: StopTimeFeature[] = [];
+    const upcoming: StopTimeFeature[] = [];
+    for (const stop of stops) (current !== null && Number(stop.properties.stop_sequence) < current ? past : upcoming).push(stop);
+    return { past, upcoming };
+};
 
 /** The stop's expected and scheduled time; the vehicle's live delay overrides the backend's realtime time for upcoming stops. */
 export const stopDisplayTimes = (stop: StopTimeFeature, isPast: boolean, isCurrent: boolean, isLastStop: boolean, delay: number | null | undefined) => {

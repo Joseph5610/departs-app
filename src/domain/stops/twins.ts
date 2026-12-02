@@ -36,6 +36,10 @@ export function indexStops<T extends Placed>(stops: readonly T[], radiusM: numbe
     return { radiusM, cells };
 }
 
+/** `indexStops` over the stops a rider can board at, leaving out alight-only ones. */
+export const indexBoardable = <T extends Placed & { alightOnly?: boolean }>(stops: readonly T[], radiusM: number): StopGrid<T> =>
+    indexStops(stops.filter(stop => !stop.alightOnly), radiusM);
+
 /** The indexed stop nearest `point` within the grid's radius, optionally only one with the given name key. */
 export function stopNear<T extends Placed>(grid: StopGrid<T>, point: [number, number], nameKey?: string): T | undefined {
     const [x, y] = cellOf(point, grid.radiusM);
@@ -78,7 +82,8 @@ export function boardableStopId(stop: StopTimeFeature, model: StopModel | null, 
     if (known && !known.alightOnly) return known.id;
     const station = known?.kind === 'platform' ? model?.stationsById.get(known.station) : undefined;
     if (station && !station.alightOnly) return station.id;
-    const point = (stop.geometry?.coordinates ?? known?.pos) as [number, number] | undefined;
+    const coordinates = stop.geometry?.coordinates;
+    const point: [number, number] | undefined = coordinates ? [coordinates[0], coordinates[1]] : known?.pos;
     const nameKey = stopNameKey(stop.properties.stop_name);
     const boardable = point && (stopNear(stations, point, nameKey) ?? stopNear(platforms, point, nameKey));
     return boardable ? boardable.id : known?.id ?? stopId;

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { MetroExitsFile } from '@/types';
 import { useCityConfig } from './useCities';
-import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/constants';
+import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
 import { apiFetch } from '@/lib/apiClient';
 import { createDevicePersister, deviceCacheStaleTime } from '@/lib/deviceCache';
 import { queryKeys } from '@/lib/queryKeys';

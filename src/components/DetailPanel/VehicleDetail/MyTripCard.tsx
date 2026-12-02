@@ -6,6 +6,7 @@ import { JourneyRow, type JourneyLeg } from '@/components/JourneyRow';
 import type { MyTrip } from '@/types';
 import { SectionHeading } from '@/components/SectionHeading';
 import { CloseIcon } from '@/components/CloseIcon';
+import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { MetroExitHint } from '@/components/MetroExitHint';
 import type { MetroExitAdvice } from '@/domain/rides';
 
@@ -42,9 +43,11 @@ export const MyTripCard = ({ trip, exit, lastStopName, metroExit, onOpen, onEnd 
         <Card size="none" className="overflow-hidden" data-testid="my-trip-card">
             <div className="flex h-10 items-center justify-between gap-2 pl-4 pr-2.5">
                 <SectionHeading>{t('myTrip.title')}</SectionHeading>
-                <Button variant="secondary" size="icon-xs" onClick={onEnd} aria-label={t('myTrip.end')} title={t('myTrip.end')} className="text-muted-foreground hover:text-foreground">
-                    <CloseIcon />
-                </Button>
+                <ButtonTooltip label={t('myTrip.end')}>
+                    <Button variant="secondary" size="icon-xs" onClick={onEnd} aria-label={t('myTrip.end')} className="text-muted-foreground hover:text-foreground">
+                        <CloseIcon />
+                    </Button>
+                </ButtonTooltip>
             </div>
             <JourneyRow
                 leg="board"

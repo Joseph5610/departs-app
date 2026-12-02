@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/apiClient';
 import { fetchStaticIndex } from '@/lib/staticIndex';
-import { EXTERNAL_URLS, INDOOR_MAP, QUERY_TIMING_MS } from '@/config/constants';
+import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
+import { INDOOR_MAP } from '@/config/map';
 import { queryKeys } from '@/lib/queryKeys';
 import type { IndoorPlan, PlatformsIndex } from '@/types';
 

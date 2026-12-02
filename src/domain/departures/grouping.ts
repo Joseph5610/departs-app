@@ -1,5 +1,5 @@
 import type { StopLine, Departure, FavoriteLine, RouteType } from '@/types';
-import { DEPARTURES_CONFIG } from '@/config/constants';
+import { DEPARTURES_CONFIG } from '@/config/transit';
 import { routeTypeRank } from '@/domain/routes/routeType';
 import { boardingKey } from './platforms';
 import { getOrCreate, mapStable } from '@/lib/memoize';
@@ -128,11 +128,12 @@ export const platformSections = (groups: DepartureLineGroup[], departureSort: 'l
             getOrCreate(byPlatform, platform, (): DepartureLineGroup[] => []).push(part);
         }
     }
-    const sections = [...byPlatform].map(([key, groups]): PlatformSection => {
-        const dep = groups[0]!.subGroups[0]!.departures[0]!;
+    const sections = [...byPlatform].flatMap(([key, groups]): PlatformSection[] => {
+        const dep = groups[0]?.subGroups[0]?.departures[0];
+        if (!dep) return [];
         const sorted = favoritesFirst(groups.sort(departureSort === 'line' ? byModeThenLine : byFirstTime), favorites);
-        if (dep.type === 'metro') return { key, platform: null, direction: null, metroLine: String(dep.line).toUpperCase(), metroColor: dep.route_color ?? null, groups: sorted };
-        return { key, platform: dep.platform ?? null, direction: dep.platform ? null : dep.platformDirection ?? null, metroLine: null, metroColor: null, groups: sorted };
+        if (dep.type === 'metro') return [{ key, platform: null, direction: null, metroLine: String(dep.line).toUpperCase(), metroColor: dep.route_color ?? null, groups: sorted }];
+        return [{ key, platform: dep.platform ?? null, direction: dep.platform ? null : dep.platformDirection ?? null, metroLine: null, metroColor: null, groups: sorted }];
     });
     const rank = (s: PlatformSection) => (s.metroLine ? 0 : s.platform ? 1 : s.direction ? 2 : 3);
     const label = (s: PlatformSection) => s.metroLine ?? s.platform ?? s.direction ?? '';

@@ -6,7 +6,7 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { CitySelectionList } from './CitySelectionList';
 import { cn } from '@/lib/cn';
 import { useSelectCity } from '@/hooks/features/useSelectCity';
@@ -31,24 +31,19 @@ export const CitySwitcher = ({ className }: { className?: string }) => {
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <Tooltip>
-                <TooltipTrigger render={
-                    <DialogTrigger render={
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={t('map.controls.switchCity')}
-                            className={cn("h-11 w-11 shrink-0", className)}
-                            data-testid="map-city-switcher-btn"
-                        >
-                            <Earth size={20} strokeWidth={1.5} />
-                        </Button>
-                    } />
+            <ButtonTooltip label={t('map.controls.switchCity')} side="bottom" sideOffset={8}>
+                <DialogTrigger render={
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t('map.controls.switchCity')}
+                        className={cn("h-11 w-11 shrink-0", className)}
+                        data-testid="map-city-switcher-btn"
+                    >
+                        <Earth size={20} strokeWidth={1.5} />
+                    </Button>
                 } />
-                <TooltipContent side="bottom" sideOffset={8}>
-                    <p className="type-note">{t('map.controls.switchCity')}</p>
-                </TooltipContent>
-            </Tooltip>
+            </ButtonTooltip>
             <DialogContent size="sm">
                 <DialogHeader>
                     <DialogTitle className="type-title">{t('map.controls.switchCity')}</DialogTitle>

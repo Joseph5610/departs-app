@@ -9,7 +9,7 @@ import { useWakeLock } from '@/hooks/features/useWakeLock';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
-import { BOARD_CONFIG } from '@/config/constants';
+import { BOARD_CONFIG } from '@/config/ui';
 import { boardWalkParam } from '@/lib/routes';
 import { catchableDepartures, departureKey, offeredWalkMins } from '@/domain/departures';
 import { EmptyState } from '@/components/EmptyState';
@@ -43,7 +43,8 @@ const BoardPage = ({ city, stopId }: { city: string; stopId: string }) => {
     useLayoutEffect(() => {
         const list = listRef.current;
         if (!list) return;
-        for (const row of Array.from(list.children) as HTMLElement[]) {
+        for (const row of list.children) {
+            if (!(row instanceof HTMLElement)) continue;
             row.style.visibility = row.offsetTop + row.offsetHeight <= list.clientHeight ? '' : 'hidden';
         }
     });

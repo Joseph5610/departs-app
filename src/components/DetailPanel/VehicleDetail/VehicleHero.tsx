@@ -2,6 +2,7 @@ import { Children, Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Info, MapPin, MapPinOff, History } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { secondsSince } from '@/domain/time';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -12,8 +13,9 @@ import { SignalMark } from '@/components/SignalMark';
 import type { VehicleHeroProps } from './types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { TripEndedNotice } from './TripEndedNotice';
-import { FALLBACK_ROUTE_COLOR } from '@/config/constants';
-import { getDelayStatus } from '@/domain/delay';
+import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
+import { delayMinutes, getDelayStatus } from '@/domain/delay';
+import { DELAY_TONE } from '@/config/ui';
 import { safeHexColor } from '@/lib/color';
 import { getRouteTypeI18nKey } from '@/domain/routes';
 import { delaySourceOf, fleetRegisterUrl, vehicleIdentifiers, vehicleNotice, type DelaySource } from '@/domain/vehicles';
@@ -186,24 +188,19 @@ const DelayBadge = ({ delay, delaySource }: { delay: number | null; delaySource:
         );
     }
 
-    const delayMinutes = Math.round(Math.abs(delay) / 60);
+    const minutes = delayMinutes(delay);
     const delayStatus = getDelayStatus(delay);
-    const isLate = delayStatus === 'late';
-    const isEarly = delayStatus === 'early';
     return (
         <Badge
             variant="hero"
-            className={cn(
-                "gap-1.5",
-                isLate ? "text-destructive" : isEarly ? "text-tint-sky" : "text-tint-mint"
-            )}
+            className={cn("gap-1.5", DELAY_TONE[delayStatus])}
         >
             <SignalMark />
             {delaySource === 'estimated' && `${t('map.vehicleDetails.estimatedPrefix')} `}
-            {isLate
-                ? t('map.vehicleDetails.delayLabel', { minutes: delayMinutes || 1 })
-                : isEarly
-                    ? t('map.vehicleDetails.earlyLabel', { minutes: delayMinutes || 1 })
+            {delayStatus === 'late'
+                ? t('map.vehicleDetails.delayLabel', { minutes })
+                : delayStatus === 'early'
+                    ? t('map.vehicleDetails.earlyLabel', { minutes })
                     : t('map.vehicleDetails.onTime')}
         </Badge>
     );
@@ -213,9 +210,8 @@ const DelayBadge = ({ delay, delaySource }: { delay: number | null; delaySource:
 const LiveDataAgeBadge = ({ originTimestamp, delaySource }: { originTimestamp: string; delaySource: DelaySource }) => {
     const { t } = useTranslation();
     const now = useNow();
-    const originMs = Date.parse(originTimestamp);
-    if (Number.isNaN(originMs)) return null;
-    const liveDataAgeSeconds = Math.max(0, Math.floor((now - originMs) / 1000));
+    const liveDataAgeSeconds = secondsSince(originTimestamp, now);
+    if (Number.isNaN(liveDataAgeSeconds)) return null;
     return (
         <TapHint side="bottom" className="rounded-full" hint={t(`map.vehicleDetails.delaySource.${delaySource}`)}>
             <Badge variant="hero" className="gap-1.5 text-muted-foreground">
