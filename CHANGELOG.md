@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.100.9] - 2026-12-03
+
+### Fixed
+
+- On Android the mobile sheet no longer drops back to its old height for a moment when a drag up is released.
+
 ## [0.100.8] - 2026-11-28
 
 ### Changed
