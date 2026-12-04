@@ -32,6 +32,10 @@ describe('fleetRegisterUrl', () => {
         expect(fleetRegisterUrl('presov', 'DPMP', '428')).toBe('https://seznam-autobusu.cz/seznam?prov=1&dopravce=DP+mesta+Pre%C5%A1ov&evc=428&zapujcka=2');
     });
 
+    it('links a Zlín vehicle the fleet register names DSZO for', () => {
+        expect(fleetRegisterUrl('idzk', 'DSZO', '228')).toBe('https://seznam-autobusu.cz/seznam?prov=1&dopravce=DSZO&evc=228&zapujcka=2');
+    });
+
     // Prague's operator names the contract holder, not the subcontractor who owns the vehicle.
     it('searches a Prague number of any other carrier across Czech carriers', () => {
         expect(fleetRegisterUrl('prague', 'ČSAD POLKOST', '8273')).toBe('https://seznam-autobusu.cz/seznam?prov=1&operatorCountryId=1&evc=8273&zapujcka=2');

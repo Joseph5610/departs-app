@@ -9,13 +9,13 @@ const NONE: readonly string[] = [];
 
 /**
  * The other networks with stops in the map view (Kladno: DÚK beside PID; Karlovy Vary: PID's long
- * lines), to be shown beside the selected city's. Empty zoomed out too far for vehicles.
+ * lines), to be shown beside the selected city's, at any zoom the selected city's own stops show.
  */
 export const useNetworksInView = (): readonly string[] => {
     const cities = useVisibleCities();
     const coverages = useNetworkCoverage();
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const bounds = useViewportStore(s => s.debouncedBounds);
+    const bounds = useViewportStore(s => s.viewBox);
 
     // Keyed by the slugs, so the list keeps its identity while the same networks stay in view.
     const key = useMemo(() => {

@@ -1,6 +1,6 @@
 import type { Map } from 'maplibre-gl';
 import { MAP_ICONS } from '@/config/mapLayers';
-import { provideStopBadges } from './stopBadges';
+import { provideStopBadges, type ModeColorsOf } from './stopBadges';
 import { addAlertMarkers } from './alertMarkers';
 
 const ICON_SIZE_PX = 64;
@@ -135,7 +135,7 @@ const drawIndoorTickets = (ctx: CanvasRenderingContext2D) => {
     ctx.globalCompositeOperation = 'source-over';
 };
 
-export const addAllIcons = (map: Map) => {
+export const addAllIcons = (map: Map, modeColorsOf: ModeColorsOf) => {
     registerIcon(map, MAP_ICONS.VEHICLE_ARROW, true, drawArrow);
     registerIcon(map, MAP_ICONS.POS_MACHINE, false, drawPosMachine);
     registerIcon(map, MAP_ICONS.POS_INFO, false, drawPosInfo);
@@ -144,5 +144,5 @@ export const addAllIcons = (map: Map) => {
     registerIcon(map, MAP_ICONS.INDOOR_TOILETS, true, drawIndoorToilets);
     registerIcon(map, MAP_ICONS.INDOOR_TICKETS, true, drawIndoorTickets);
     addAlertMarkers(map);
-    provideStopBadges(map);
+    provideStopBadges(map, modeColorsOf);
 };

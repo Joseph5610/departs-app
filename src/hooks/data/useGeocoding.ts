@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import '@/lib/zodConfig';
 import { z } from 'zod/mini';
 
-import { useCityConfig } from './useCities';
 import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
 import { GEOCODING_CONFIG } from '@/config/search';
 import { apiFetch } from '@/lib/apiClient';
@@ -109,24 +108,24 @@ export const useRememberedPlace = (id: string | null): GeocodingResult | null =>
 const NO_RESULTS: GeocodingResult[] = [];
 
 /**
- * Queries the Photon geocoding API (powered by OSM) for address/POI results in the selected city.
+ * Queries the Photon geocoding API (powered by OSM) for address/POI results within `bbox`
+ * (`west,south,east,north`): the selected city's and its neighbours' in view.
  *
- * - Hard-bounded to the city region via the `bbox` parameter.
  * - Uses the user location as a soft relevance bias if available.
  * - Fires once typing pauses, for queries of at least `GEOCODING_CONFIG.MIN_QUERY_LENGTH` characters.
  */
 export const useGeocoding = (
     query: string,
-    userLocation: [number, number] | null
+    userLocation: [number, number] | null,
+    bbox: string
 ): GeocodingResult[] => {
     const { i18n } = useTranslation();
     const debouncedQuery = useDebouncedValue(query.trim(), GEOCODING_CONFIG.DEBOUNCE_MS);
-    const cityBounds = useCityConfig().bounds.join(',');
 
     const url = useMemo(() => {
         if (debouncedQuery.length < GEOCODING_CONFIG.MIN_QUERY_LENGTH) return null;
-        return buildPhotonUrl(debouncedQuery, userLocation, i18n.resolvedLanguage, cityBounds);
-    }, [debouncedQuery, userLocation, i18n.resolvedLanguage, cityBounds]);
+        return buildPhotonUrl(debouncedQuery, userLocation, i18n.resolvedLanguage, bbox);
+    }, [debouncedQuery, userLocation, i18n.resolvedLanguage, bbox]);
 
     const { data } = useQuery({
         queryKey: queryKeys.geocoding(url),

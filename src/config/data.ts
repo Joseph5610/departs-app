@@ -82,7 +82,7 @@ export const LIVE_VEHICLES_CONFIG = {
 /** Static data (cities, stops, route colors, fleet, points of sale) kept on the device (IndexedDB) across launches. */
 export const DEVICE_CACHE = {
     /** Bump to discard every device's cached static data. */
-    VERSION: 'v56',
+    VERSION: 'v57',
     /** The `stops.json` format the app reads (departs-data `STOPS_FILE_VERSION`). */
     STOPS_FILE_VERSION: 1,
     /** Entries older than this are dropped instead of shown while refreshing. */

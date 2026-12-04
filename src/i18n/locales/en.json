@@ -138,7 +138,8 @@
       "prague": "Prague & Central Bohemia",
       "brno": "Brno & South Moravia",
       "presov": "MHD Prešov",
-      "duk": "Ústí nad Labem Region"
+      "duk": "Ústí nad Labem Region",
+      "idzk": "Zlín Region"
     },
     "controls": {
       "myLocation": "My Location",
@@ -147,7 +148,6 @@
       "zoomOut": "Zoom Out",
       "resetBearing": "Reset bearing to north",
       "switchCity": "Switch City",
-      "switchedCity": "Switched to {{city}}",
       "floor": "Floor",
       "floorUp": "Floor up",
       "floorDown": "Floor down"
@@ -233,7 +233,8 @@
       "onTime": "On time",
       "delayStatsTooltip": "Average delay based on {{count}} vehicles",
       "openInMaps": "Open in Maps",
-      "otherNetworkBoard": "{{network}} departures here",
+      "onlyNetwork": "Only {{network}} departures",
+      "networkFilters": "Networks",
       "atStop": "You are at the stop",
       "addToFavorites": "Add to favorites",
       "removeFromFavorites": "Remove from favorites",
@@ -402,6 +403,7 @@
     "providerKordis": "Brno IDS JMK (Kordis)",
     "providerDpmp": "Prešov MHD (DPMP)",
     "providerDuk": "Ústecký kraj DÚK (Portabo)",
+    "providerIdzk": "Zlínský kraj IDZK",
     "dataFreshness": "Data freshness",
     "nextRefreshIn": "next in {{seconds}}s",
     "secondsAgo": "{{seconds}}s ago",

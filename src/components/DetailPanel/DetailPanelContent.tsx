@@ -88,8 +88,8 @@ export const DetailPanelContent = memo(() => {
                         <DepartureBoard
                             key={selectedStop.id}
                             selectedStop={selectedStop}
-                            onDepartureClick={(tripId, vehicleId) => {
-                                navigate(paths.trip(selectedCity, tripId, vehicleId));
+                            onDepartureClick={(tripId, vehicleId, departure) => {
+                                navigate(paths.trip(departure?.city ?? selectedCity, tripId, vehicleId));
                             }}
                         />
                     )}

@@ -1,7 +1,4 @@
-import { createElement, useEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
-import { Building2 } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { useCityConfig, useVisibleCities } from '@/hooks/data/useCities';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
@@ -17,45 +14,21 @@ const viewBox = (map: { getBounds(): { getWest(): number; getSouth(): number; ge
 };
 
 /**
- * 1. Automatically switches the active city in preferencesStore when the selected network has
- *    (almost) no stops left in view and another has; where networks share ground, the selected one stays.
+ * 1. Quietly switches the active city in preferencesStore when the selected network has (almost) no
+ *    stops left in view and another has; where networks share ground, the selected one stays.
  * 2. Automatically flies the map to the selected city's center if the selectedCity 
  *    changes (e.g. via URL) and the map is currently outside its bounds.
  */
 export const useAutoCitySwitch = () => {
-    const { t } = useTranslation();
     const cities = useVisibleCities();
     const coverages = useNetworkCoverage();
     const cityConfig = useCityConfig();
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const hasSeenWelcome = usePreferencesStore(s => s.hasSeenWelcome);
     
     const mapRef = useMapMetadataStore(s => s.mapRef);
     const mapLoaded = useMapMetadataStore(s => s.mapLoaded);
 
-    const prevCity = useRef(selectedCity);
     /** A city the map switched to itself, already in view: it must not be flown to. */
     const autoSwitchedTo = useRef<string | null>(null);
-    const initialWelcomeSeen = useRef(hasSeenWelcome);
-    const isFirstChange = useRef(true);
-
-    useEffect(() => {
-        if (prevCity.current !== selectedCity) {
-            const wasFirstChange = isFirstChange.current;
-            isFirstChange.current = false;
-            
-            const initiallyNotSeen = !initialWelcomeSeen.current;
-            
-            if (!(initiallyNotSeen && wasFirstChange)) {
-                if (cityConfig.name) {
-                    toast(t('map.controls.switchedCity', { city: cityConfig.name }), {
-                        icon: createElement(Building2, { className: "w-4 h-4 text-primary" })
-                    });
-                }
-            }
-            prevCity.current = selectedCity;
-        }
-    }, [selectedCity, cityConfig.name, t]);
 
     useEffect(() => {
         if (!mapLoaded || !mapRef.current || cities.length === 0) {
@@ -95,7 +68,7 @@ export const useAutoCitySwitch = () => {
         return () => {
             map.off('moveend', handleMoveEnd);
         };
-    }, [mapLoaded, mapRef, cities, coverages, t]);
+    }, [mapLoaded, mapRef, cities, coverages]);
 
     // State -> map sync: fly to a city selected elsewhere (a link, the switcher) when the map shows none of it.
     const coveragesRef = useRef(coverages);

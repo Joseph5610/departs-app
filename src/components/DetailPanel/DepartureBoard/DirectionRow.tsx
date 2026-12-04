@@ -41,6 +41,8 @@ interface DirectionRowProps {
     onDepartureClick: DepartureClickHandler;
     /** A line under the next departure, e.g. a link to the stop a pinned line leaves from. */
     note?: React.ReactNode;
+    /** The selected network on a board it shares with a neighbour, named on its own rows. */
+    ownNetwork?: string;
 }
 
 /**
@@ -51,7 +53,7 @@ interface DirectionRowProps {
  */
 export const DirectionRow = memo(({
     groupId, line, headsign, departures, routeColor, startsLine, isFirst,
-    isExpanded, isFiltered, onToggleGroup, boardStopId, inPlatformSection, timeZone, highlightedTripId, onDepartureClick, note,
+    isExpanded, isFiltered, onToggleGroup, boardStopId, inPlatformSection, timeZone, highlightedTripId, onDepartureClick, note, ownNetwork,
 }: DirectionRowProps) => {
     const { t } = useTranslation();
     const pin = usePinLine(boardStopId, line, headsign);
@@ -76,7 +78,9 @@ export const DirectionRow = memo(({
                 isHighlighted={!!next.tripId && next.tripId === highlightedTripId}
                 onDepartureClick={onDepartureClick}
                 hidesBadge={!startsLine}
-                action={{ onTrigger: pin.toggle, isActive: pin.isPinned, label: pin.label, swipeLabel: pin.swipeLabel }}
+                network={next.city ?? ownNetwork}
+                // A pinned line belongs to the selected network; a neighbour's line on a shared board is not pinned from it.
+                action={next.city ? undefined : { onTrigger: pin.toggle, isActive: pin.isPinned, label: pin.label, swipeLabel: pin.swipeLabel }}
             >
                 {(showsChips || showsRows || hasMore || note) && (
                     <>

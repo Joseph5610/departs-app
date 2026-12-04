@@ -38,7 +38,7 @@ export class VehicleDetailService implements VehicleDetailUseCase {
             throw new ApiError(ERROR_MESSAGES.VEHICLE_NOT_FOUND, 404);
         }
 
-        let detail = mapVehicleDetail(tripId, vehicleId, stations, route);
+        let detail = mapVehicleDetail(tripId, vehicleId, stations, route, routeId);
 
         if (this.enricher) {
             detail = await this.enricher.enrich(detail, ctx);

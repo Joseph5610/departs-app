@@ -11,6 +11,7 @@ export const FLEET_REGISTER = {
         ['prague', { 'DP PRAHA': 'Dopravní podnik hl. m. Prahy' }],
         ['brno', { DPMB: 'DPMB' }],
         ['presov', { DPMP: 'DP mesta Prešov' }],
+        ['idzk', { DSZO: 'DSZO' }],
     ] satisfies [CitySlug, Record<string, string>][]),
     /**
      * By city, the site's carrier country (`operatorCountryId`) for vehicles of any other carrier: their
@@ -18,5 +19,6 @@ export const FLEET_REGISTER = {
      */
     COUNTRY_IDS: new Map<string, number>([
         ['prague', 1],
+        ['idzk', 1],
     ] satisfies [CitySlug, number][]),
 };

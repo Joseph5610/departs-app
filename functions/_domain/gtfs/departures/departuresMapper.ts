@@ -4,6 +4,7 @@ import { mapContinuation } from "../../../_feeds/gtfs/continuations";
 import type { GtfsRoute } from "../../../_feeds/gtfs/gtfsData";
 import { normalizeRouteType } from "../../../_core/utils/routeTypes";
 import { GTFS_CONFIG } from "../../../_feeds/gtfs/config";
+import type { TripDelay, TripDelays } from "../../../_core/gtfsRtDecode";
 
 /** Live vehicles by the trip they serve, for joining them to departures. */
 export function indexVehiclesByTrip(rtVehicles: AppVehicleCollection | null): Map<string, AppVehicleProperties> {
@@ -13,6 +14,17 @@ export function indexVehiclesByTrip(rtVehicles: AppVehicleCollection | null): Ma
         if (props.gtfs_trip_id && props.vehicle_id) byTrip.set(props.gtfs_trip_id, props);
     }
     return byTrip;
+}
+
+/**
+ * A departure's live delay: the TripUpdate's at that platform, else the live vehicle's, else the
+ * TripUpdate's for the whole trip (a trip not yet out, whose vehicle is not on the map).
+ */
+export function departureDelay(platformStopId: string, vehicle: AppVehicleProperties | undefined, tripDelay: TripDelay | undefined): number | null {
+    const atStop = tripDelay?.stops?.get(platformStopId);
+    if (atStop !== undefined) return atStop;
+    if (typeof vehicle?.delay === 'number') return vehicle.delay;
+    return tripDelay?.delay ?? null;
 }
 
 /** One timetable row: the stop the client asked for, the platform it leaves from, and the row itself. */
@@ -30,7 +42,9 @@ export interface DepartureSource {
 export function mapDepartures(
     deps: DepartureSource[], 
     routes: Record<string, GtfsRoute>, 
-    rtVehicles: AppVehicleCollection | null
+    rtVehicles: AppVehicleCollection | null,
+    /** Live delays from the network's TripUpdates, where it publishes them. */
+    tripDelays?: TripDelays
 ): AppDeparture[] {
     const now = Date.now();
     
@@ -43,13 +57,7 @@ export function mapDepartures(
 
     const sortableDeps = filtered.map(d => {
         const [trip_id, , , timestamp_ms] = d.tuple;
-        let delaySecs: number | null = null;
-        if (rtVehicles) {
-            const rtProps = tripIndex.get(trip_id);
-            if (rtProps && typeof rtProps.delay === 'number') {
-                delaySecs = rtProps.delay;
-            }
-        }
+        const delaySecs = departureDelay(d.platformStopId ?? d.stopId, tripIndex.get(trip_id), tripDelays?.get(trip_id));
         const rtTimestampMs = timestamp_ms + ((delaySecs || 0) * 1000);
         return { d, rtTimestampMs, delaySecs };
     });
@@ -93,13 +101,14 @@ export function mapDepartures(
             tripId: trip_id,
             vehicleId: vId,
             line: route ? String(route.name) : route_id,
-            type: normalizeRouteType(route ? route.type : 'unknown'), 
+            type: normalizeRouteType(route ? route.type : 'unknown'),
+            ...(route ? { route_id } : {}),
             directionId: '0', 
             headsign: headsign,
             scheduled: new Date(timestamp_ms).toISOString(),
             timestamp: new Date(rtTimestampMs).toISOString(),
             delay: delaySecs,
-            isCanceled: false,
+            isCanceled: tripDelays?.get(trip_id)?.canceled ?? false,
             stopId: stopId,
             ...(platformStopId && platformStopId !== stopId ? { platformStopId } : {}),
             is_air_conditioned: isAirConditioned,
@@ -126,6 +135,7 @@ function mapFeeders(
         return {
             line: route ? String(route.name) : routeId,
             type: normalizeRouteType(route ? route.type : 'unknown'),
+            ...(route ? { route_id: routeId } : {}),
             trip_id: feederTripId,
             base_hold_s: Math.round((arrivalMs + minTransferS * 1000 - scheduledMs) / 1000),
             max_wait_s: maxWaitS,

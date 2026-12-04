@@ -4,7 +4,7 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [0.101.0] - 2026-12-04
+## [0.102.0] - 2026-12-04
 
 ### Changed
 
@@ -13,6 +13,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - A trip's detail no longer shows the times of an older timetable's trip with the same id after a Brno timetable update.
+
+## [0.101.0] - 2026-12-04
+
+### Added
+
+- Zlínský kraj (IDZK) as a beta city in the city switcher: timetables, live vehicle positions, delays and cancellations from GTFS-RT TripUpdates, and service alerts from the IDZK open data hub, and Zlín trolleybus and bus models from a fleet register.
+- A stop shared with a neighbouring network shows both networks' departures on one board, a trip both list shown once, with a chip to show one network only, each departure under the platform both networks' stops share on the spot.
+- Search also finds the stops and places of the neighbouring networks in view, each stop named with its network and opening there.
+
+### Fixed
+
+- A neighbouring network's station that shares a platform with the selected network's is no longer labelled twice on the map, whatever each network calls it.
+- Lines sharing a number across a network's towns (IDZK's town lines) show their own colour on the board and the map, joined by GTFS route id.
+- A neighbouring network's stops and vehicles also show zoomed out, like the selected network's.
+- Trains whose feed names no vehicle (IDZK) open their trip when tapped on the map.
+- Long headsigns without spaces (`Morkovice-Slížany,Morkovice,žel.st.`) wrap instead of running into the countdown.
+- A stop no longer shows an empty board for hours after its platform was once requested without its station.
+- IDZK trains the feed gives no colour wear the train colour, not the bus colour.
+- Alerts caused by construction or maintenance are listed as exclusions, not incidents.
+
+### Changed
+
+- Each network's mode colours (stop badges, network lines) come from its published data, the same ones its uncoloured lines take.
+- The city switcher names each city's transport network under it.
+- On a shared board each network's line of one number has its own chip and filters alone.
+- Moving the map into another network's area switches to it without a notice, as one seamless map.
 
 ## [0.100.10] - 2026-12-04
 

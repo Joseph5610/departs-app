@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from './useCities';
+import { useModeColors, useModeColorsOf } from './useNetworkCoverage';
 import { QUERY_TIMING_MS } from '@/config/data';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 import { ROUTE_TYPE_ORDER } from '@/config/transit';
@@ -22,6 +23,10 @@ const routesFileSchema = z.record(z.string(), z.object({
 }));
 
 const routesPersister = createDevicePersister((data) => routesFileSchema.parse(data));
+
+/** The colours a city's unlisted lines take by mode: its mode colours where it colours them, else none. */
+export const unlistedLineColors = (city: string, modeColors: RouteTypeColors | undefined): RouteTypeColors =>
+    (FRONTEND_CITIES_CONFIG[city]?.colorsUnlistedLines && modeColors) || NO_TYPE_COLORS;
 
 /** Per routes file, so every observer of a city gets the same lookups, which downstream `memoizeLast` pipelines key on. */
 const built = new WeakMap<Record<string, RouteInfo>, { typeColors: RouteTypeColors; metadata: RouteMetadata }>();
@@ -50,7 +55,8 @@ export const routesQueryOptions = (city: string) => queryOptions({
 export function useRouteMetadata(city?: string | null): RouteMetadata {
     const ownCity = usePreferencesStore(s => s.selectedCity);
     const selectedCity = city === undefined ? ownCity : city;
-    const typeColors = useCityConfig(selectedCity ?? undefined).routeTypeColors ?? NO_TYPE_COLORS;
+    const modeColors = useModeColors(selectedCity ?? '');
+    const typeColors = useCityConfig(selectedCity ?? undefined).colorsUnlistedLines ? modeColors : NO_TYPE_COLORS;
 
     const { data } = useQuery({ ...routesQueryOptions(selectedCity ?? ''), enabled: !!selectedCity });
 
@@ -63,12 +69,13 @@ export function useRouteMetadataOf(cities: readonly string[]): ReadonlyMap<strin
         queries: cities.map(city => routesQueryOptions(city)),
         combine: results => results.map(result => result.data),
     });
+    const modeColors = useModeColorsOf(cities);
     return useMemo(() => {
         const metadata = new Map<string, RouteMetadata>();
         cities.forEach((city, index) => {
             const file = files[index];
-            if (file) metadata.set(city, buildRouteMetadata(file, FRONTEND_CITIES_CONFIG[city]?.routeTypeColors ?? NO_TYPE_COLORS));
+            if (file) metadata.set(city, buildRouteMetadata(file, unlistedLineColors(city, modeColors[index])));
         });
         return metadata;
-    }, [cities, files]);
+    }, [cities, files, modeColors]);
 }

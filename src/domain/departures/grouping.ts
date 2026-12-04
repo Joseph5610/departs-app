@@ -15,6 +15,8 @@ export interface DepartureLineGroup {
     lineGroupId: string;
     line: string | number;
     type: RouteType;
+    /** The neighbouring network the line belongs to, on a board showing two (`Departure.city`). */
+    city?: string;
     subGroups: DepartureSubGroup[];
     firstTime: number;
 }
@@ -60,7 +62,7 @@ const toLineGroup = (line: string, { ids, byHeadsign }: Direction): DepartureLin
         }))
         .sort(byFirstTime);
     const first = subGroups[0].departures[0];
-    return { lineGroupId, line: first.line, type: first.type, subGroups, firstTime: subGroups[0].firstTime };
+    return { lineGroupId, line: first.line, type: first.type, ...(first.city ? { city: first.city } : {}), subGroups, firstTime: subGroups[0].firstTime };
 };
 
 const byModeThenLine = (a: DepartureLineGroup, b: DepartureLineGroup) => {
@@ -79,7 +81,9 @@ const byModeThenLine = (a: DepartureLineGroup, b: DepartureLineGroup) => {
 export const groupDepartures = (departures: Departure[], departureSort: 'line' | 'departure'): DepartureLineGroup[] => {
     const byLine = new Map<string, Map<string, Map<string, Departure[]>>>();
     for (const dep of departures) {
-        const directions = getOrCreate(byLine, String(dep.line).toUpperCase(), () => new Map<string, Map<string, Departure[]>>());
+        // Two networks at one stop may both run a line `4`; each keeps its own rows.
+        const line = dep.city ? `${dep.city}:${String(dep.line).toUpperCase()}` : String(dep.line).toUpperCase();
+        const directions = getOrCreate(byLine, line, () => new Map<string, Map<string, Departure[]>>());
         const headsigns = getOrCreate(directions, String(dep.directionId ?? ''), () => new Map<string, Departure[]>());
         getOrCreate(headsigns, dep.headsign, (): Departure[] => []).push(dep);
     }
@@ -173,7 +177,8 @@ export const favoritesFirst = (groups: DepartureLineGroup[], favorites: Readonly
         const favSubs: DepartureSubGroup[] = [];
         const otherSubs: DepartureSubGroup[] = [];
         for (const sub of group.subGroups) {
-            (favorites.has(favoriteKey(group.line, sub.headsign)) ? favSubs : otherSubs).push(sub);
+            // A pinned line is the selected network's; a neighbour's line of its name and headsign is not it.
+            (!group.city && favorites.has(favoriteKey(group.line, sub.headsign)) ? favSubs : otherSubs).push(sub);
         }
         if (favSubs.length === 0) rest.push(group);
         else pinned.push({ ...group, subGroups: [...favSubs, ...otherSubs] });

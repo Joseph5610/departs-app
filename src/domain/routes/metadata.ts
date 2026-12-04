@@ -30,10 +30,15 @@ export type RouteTypeColors = Partial<Record<RouteType, string>>;
 /** A route join by key: a `Map` or anything that answers `get` and knows how many routes it lists. */
 export type RouteLookup = Pick<ReadonlyMap<string, RouteInfo>, 'get' | 'size'>;
 
-/** The `type|name` join, answering a line the routes file does not list with its mode's colour where the city has one. */
-const byShortNameWithTypeColors = (routes: Map<string, RouteInfo>, typeColors: RouteTypeColors): RouteLookup => ({
+/**
+ * The `type|name` join, answering a line the routes file does not list with its mode's colour where the
+ * city has one. A name several routes share in different colours (IDZK's town lines `4`) answers nothing,
+ * so the colour the backend joined by route id stands.
+ */
+const byShortNameWithTypeColors = (routes: Map<string, RouteInfo>, ambiguous: ReadonlySet<string>, typeColors: RouteTypeColors): RouteLookup => ({
     size: routes.size,
     get: (key) => {
+        if (ambiguous.has(key)) return undefined;
         const route = routes.get(key);
         if (route) return route;
         const split = key.indexOf(ROUTE_JOIN_SEPARATOR);
@@ -54,11 +59,15 @@ export const indexRouteMetadata = (data: Record<string, RouteInfo>, typeColors: 
     const byShortName = new Map<string, RouteInfo>();
     const byName = new Map<string, RouteInfo>();
     const byKordisNumeric = new Map<string, RouteInfo>();
+    const ambiguous = new Set<string>();
     for (const [id, route] of byId) {
-        byShortName.set(routeJoinKey(route.type, route.name), route);
+        const key = routeJoinKey(route.type, route.name);
+        const listed = byShortName.get(key);
+        if (listed && listed.route_color !== route.route_color) ambiguous.add(key);
+        byShortName.set(key, route);
         byName.set(route.name.toUpperCase(), route);
         const numeric = kordisNumericId(id);
         if (numeric) byKordisNumeric.set(numeric, route);
     }
-    return { byId, byShortName: byShortNameWithTypeColors(byShortName, typeColors), byName, byKordisNumeric };
+    return { byId, byShortName: byShortNameWithTypeColors(byShortName, ambiguous, typeColors), byName, byKordisNumeric };
 };

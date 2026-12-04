@@ -2,6 +2,10 @@ import type { CityFacts } from '../../shared/cities';
 
 interface FeedConfig {
     realtimeUrl?: string;
+    /** A GTFS-RT feed of the alerts alone, where they are not in `realtimeUrl`'s. */
+    alertsUrl?: string;
+    /** A GTFS-RT TripUpdates feed, whose delays the vehicles and departures take. */
+    tripUpdatesUrl?: string;
     hasTripAliases?: boolean;
     [key: string]: string | boolean | undefined;
 }

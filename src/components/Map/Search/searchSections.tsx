@@ -49,8 +49,8 @@ const historyIcons: Partial<Record<SearchHistoryItem['type'], LucideIcon>> = { s
 export const searchSections = ({ search: s, stops, hidesHistory = false, t, historyLines }: SearchSectionsInput): SearchSection[] => {
     const isEmptyQuery = s.query === '';
     const stopRow = (prefix: 'fav' | 'res') => (stop: Stop): SearchRow => ({
-        key: stop.id,
-        icon: s.pinnedStopIds.has(stop.id)
+        key: stop.city ? `${stop.city}:${stop.id}` : stop.id,
+        icon: !stop.city && s.pinnedStopIds.has(stop.id)
             ? <Star size={20} fill="currentColor" strokeWidth={1.5} className="text-favorite" />
             : <StopModeIcon lines={stop.lines} size={20} />,
         title: stop.name,
