@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stopModel } from '@/test/factories';
-import { favoriteStopsIn, historyWithStops, lineColorAt, mapStopsOf, mapStopsWithOverlay, pinnedStops, pinsOf } from './collections';
+import { favoriteStopsIn, historyWithStops, lineColorAt, mapStopsOf, mapStopsWithOverlay, pinnedStops, pinsOf, searchableStops } from './collections';
 
 const pin = (stopId: string, city = 'brno') => ({ city, stopId });
 
@@ -102,6 +102,14 @@ describe('mapStopsWithOverlay', () => {
         const shown = mapStopsWithOverlay(brno, [idzk], []);
         expect(ids(shown.stations)).toEqual(['U16557', 'U16509', 'ST100']);
         expect(ids(shown.platforms)).toEqual(['U16557Z1', 'U16509Z3', 'P99', 'P100']);
+    });
+
+    it('searches the neighbour\'s stops but those standing where ours do', () => {
+        expect(ids(searchableStops(brno, [idzk]))).toEqual(['U16557', 'U16509', 'U16557Z1', 'U16509Z3', 'ST100', 'P99', 'P100']);
+    });
+
+    it('searches the selected network\'s own stops alone without a neighbour in view', () => {
+        expect(ids(searchableStops(brno, []))).toEqual(['U16557', 'U16509', 'U16557Z1', 'U16509Z3']);
     });
 
     it('keeps the selected network\'s own stops whole', () => {

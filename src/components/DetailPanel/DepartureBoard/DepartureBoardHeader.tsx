@@ -13,7 +13,7 @@ import { cn } from '@/lib/cn';
 import { LineBadge } from '@/components/LineBadge';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { NavigatePill } from '@/components/DetailPanel/NavigatePill';
-import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
+import { networkLabelOf } from '@/domain/cities';
 import { Pressable } from '@/components/Pressable';
 import { FilterChip } from '@/components/FilterChip';
 import { ChipStrip } from '@/components/ChipStrip';
@@ -82,7 +82,7 @@ export const DepartureBoardHeader = memo(() => {
                         {sharedBoard && (
                             <div role="group" aria-label={t('map.departures.networkFilters')} className="flex items-center gap-1.5">
                                 {networks.map(city => {
-                                    const label = FRONTEND_CITIES_CONFIG[city]?.networkLabel ?? city;
+                                    const label = networkLabelOf(city);
                                     return (
                                         <ButtonTooltip key={city} label={t('map.departures.onlyNetwork', { network: label })}>
                                             <FilterChip size="badge" icon={Network} label={label} isActive={boardNetwork === city} onClick={() => toggleBoardNetwork(city)} testId={`filter-network-${city}`} />
