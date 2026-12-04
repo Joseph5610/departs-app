@@ -17,19 +17,17 @@ export interface StaticBuild {
 
 interface KnownBuild {
     build: StaticBuild;
-    id: string | null;
+    id: string;
     checkedAt: number;
 }
 
 /** Each dataset's build as last read from its `current.json`. Holds settled values only. */
 const known = new Map<string, KnownBuild>();
 
-const keyOf = (dataset: string, id: string | null): string => (id === null ? dataset : `${dataset}@${id}`);
-
-function toStaticBuild(dataset: string, id: string | null): StaticBuild {
-    const ttl = id === null ? STATIC_DATA_CONFIG.LEGACY_FILE_TTL_S : STATIC_DATA_CONFIG.BUILD_FILE_TTL_S;
+function toStaticBuild(dataset: string, id: string): StaticBuild {
+    const ttl = STATIC_DATA_CONFIG.BUILD_FILE_TTL_S;
     return {
-        key: keyOf(dataset, id),
+        key: `${dataset}@${id}`,
         async fetch(path) {
             const res = await appClient.fetch(staticDataUrl(dataset, id, path), {
                 cacheTtl: ttl,
@@ -43,17 +41,24 @@ function toStaticBuild(dataset: string, id: string | null): StaticBuild {
     };
 }
 
-/** The build `current.json` names: null for the unversioned layout, undefined when it cannot be read. */
-async function readBuildId(dataset: string, nowMs: number): Promise<string | null | undefined> {
+/** Stands in for a dataset whose build is not known yet: every file reads as unavailable, so nothing is fetched or held under a build. */
+const unavailableBuild = (dataset: string): StaticBuild => ({
+    key: dataset,
+    fetch: async () => new Response(null, { status: 503 }),
+});
+
+/** The build `current.json` names; null when it cannot be read. */
+async function readBuildId(dataset: string, nowMs: number): Promise<string | null> {
     try {
         const res = await appClient.fetch(dataBuildUrl(dataset, nowMs));
-        // Data published before builds has no current.json; drop this once every dataset has one.
-        if (res.status === 404) return null;
-        if (!res.ok) return undefined;
-        return readDataBuild(await res.json()) ?? undefined;
+        if (!res.ok) {
+            console.error(`Failed to read the current build of ${dataset}: ${res.status}`);
+            return null;
+        }
+        return readDataBuild(await res.json());
     } catch (e) {
         console.error(`Failed to read the current build of ${dataset}:`, e);
-        return undefined;
+        return null;
     }
 }
 
@@ -64,13 +69,13 @@ export async function currentBuild(dataset: string): Promise<StaticBuild> {
     if (held && now - held.checkedAt < DATA_BUILD_CHECK_MS) return held.build;
 
     const id = await readBuildId(dataset, now);
-    if (id === undefined) {
+    if (id === null) {
         if (held) {
             held.checkedAt = now;
             return held.build;
         }
-        // Nothing known to fall back on: this request reads the unversioned layout, the next one asks again.
-        return toStaticBuild(dataset, null);
+        // Nothing known to fall back on: this request goes without static data, the next one asks again.
+        return unavailableBuild(dataset);
     }
     if (held?.id === id) {
         held.checkedAt = now;

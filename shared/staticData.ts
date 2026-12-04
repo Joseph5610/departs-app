@@ -18,6 +18,6 @@ export function readDataBuild(file: unknown): string | null {
     return typeof file.build === 'string' && /^[0-9a-z]+$/.test(file.build) ? file.build : null;
 }
 
-/** A file of a dataset's build; a null build is the unversioned layout data published before builds. */
-export const staticDataUrl = (dataset: string, build: string | null, path: string): string =>
-    build === null ? `${SITE.STATIC_DATA_URL}/${dataset}/${path}` : `${SITE.STATIC_DATA_URL}/${dataset}/${build}/${path}`;
+/** A file of a dataset's build. */
+export const staticDataUrl = (dataset: string, build: string, path: string): string =>
+    `${SITE.STATIC_DATA_URL}/${dataset}/${build}/${path}`;

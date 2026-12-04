@@ -71,8 +71,7 @@ export async function getGtfsRoutes(city: CityConfig): Promise<GtfsRoutesData> {
 /**
  * Trip ids of older timetable exports -> the current trip, one table per export, newest first
  * (`feed_index/trip_alias_generations.json`), for networks whose realtime feed still uses them (`hasTripAliases`);
- * empty for the rest. Only vehicle matching reads it. Falls back to the single merged `trip_alias_runs.json` that
- * builds before the per-export tables wrote.
+ * empty for the rest. Only vehicle matching reads it.
  */
 export async function getGtfsTripAliases(city: CityConfig): Promise<readonly TripRuns[]> {
     if (!city.feed?.hasTripAliases) return [];
@@ -82,10 +81,7 @@ export async function getGtfsTripAliases(city: CityConfig): Promise<readonly Tri
         'feed_index/trip_alias_generations.json',
         (text) => (JSON.parse(text) as TripRunsFile[]).map((file) => new TripRuns(file)),
     );
-    if (generations) return generations;
-
-    const merged = await getStaticFile(build, 'feed_index/trip_alias_runs.json', (text) => new TripRuns(JSON.parse(text) as TripRunsFile));
-    return merged ? [merged] : [];
+    return generations ?? [];
 }
 
 /**
