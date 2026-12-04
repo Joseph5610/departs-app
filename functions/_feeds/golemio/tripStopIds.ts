@@ -38,8 +38,8 @@ export async function getTripStopIds(env: Env, tripId: string): Promise<Map<numb
 
     try {
         const res = await golemioClient.fetch(`/v2/gtfs/trips/${tripId}`, env, {
-            cacheTtl: UPSTREAM_TTL_S.SCHEDULE_DATA,
-            cf: { cacheTtl: UPSTREAM_TTL_S.SCHEDULE_DATA },
+            cacheTtl: UPSTREAM_TTL_S.GOLEMIO_TRIPS,
+            cf: { cacheTtl: UPSTREAM_TTL_S.GOLEMIO_TRIPS },
             searchParams: { includeStopTimes: 'true' }
         });
         if (!res.ok) {

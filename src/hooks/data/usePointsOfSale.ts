@@ -2,11 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { pointOfSaleSchema, type PointOfSale } from '@/types';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from './useCities';
-import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
-import { apiFetch } from '@/lib/apiClient';
+import { QUERY_TIMING_MS } from '@/config/data';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { createDevicePersister, deviceCacheStaleTime } from '@/lib/deviceCache';
 import { queryKeys } from '@/lib/queryKeys';
+import { fetchStaticData } from './useDataBuild';
 
 /** Validates each entry on its own, so one malformed point of sale is dropped instead of the whole list. */
 const parsePointsOfSale = (json: unknown): PointOfSale[] => {
@@ -31,11 +31,9 @@ export function usePointsOfSale(preload = false) {
     const hasPointsOfSale = Boolean(cityConfig.hasPointsOfSale);
     const isEnabled = (showPointsOfSale || preload || Boolean(posId)) && hasPointsOfSale;
 
-    const dataUrl = `${EXTERNAL_URLS.STATIC_DATA}/${selectedCity}/points-of-sale.json`;
-
     return useQuery<PointOfSale[]>({
         queryKey: queryKeys.pointsOfSale(selectedCity),
-        queryFn: async () => parsePointsOfSale(await apiFetch<unknown>(dataUrl)),
+        queryFn: async ({ client, signal }) => parsePointsOfSale(await fetchStaticData<unknown>(client, selectedCity, 'points-of-sale.json', signal)),
         enabled: isEnabled,
         staleTime: deviceCacheStaleTime(QUERY_TIMING_MS.POINTS_OF_SALE_STALE),
         gcTime: QUERY_TIMING_MS.POINTS_OF_SALE_GC,

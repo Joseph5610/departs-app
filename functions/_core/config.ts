@@ -7,11 +7,12 @@
  */
 import { SITE } from '../../shared/site';
 
-/** Where the departs-data static files live (per-city folders). */
+/** The departs-data static files (`shared/staticData.ts`), as the server fetches them. */
 export const STATIC_DATA_CONFIG = {
-    BASE_URL: SITE.STATIC_DATA_URL,
-    /** Bump when departs-data renames or moves stops or routes (`departure_buckets/`, `schedule/`, `routes.json`, the stop search index): drops every cached copy at once. */
-    INDEX_CACHE_GENERATION: 6,
+    /** A build's files never change under its path, so edge copies are kept this long. */
+    BUILD_FILE_TTL_S: 30 * 86400,
+    /** Files of the unversioned layout, which a publish overwrote in place. */
+    LEGACY_FILE_TTL_S: 3600,
 };
 
 /**
@@ -35,16 +36,12 @@ export const CACHE_TTL = {
 };
 
 /**
- * Cloudflare edge TTLs for upstream fetches of static and schedule data (in seconds).
+ * Cloudflare edge TTLs for upstream fetches of schedule data (in seconds).
  * Live upstream feeds reuse the matching `CACHE_TTL` entry instead.
  */
 export const UPSTREAM_TTL_S = {
-    /** Per-station GTFS departure buckets. */
-    DEPARTURE_BUCKETS: 3600,
-    /** Golemio stop pages, trip windows and the fleet register. */
-    SCHEDULE_DATA: 7200,
-    /** Routes, stop enrichment and trip stops. */
-    STATIC_DATA: 86400,
+    /** Golemio trip details. */
+    GOLEMIO_TRIPS: 7200,
 };
 
 /**

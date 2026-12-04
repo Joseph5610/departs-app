@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { E2E_BUILD, mockDataBuilds } from './staticData';
 
 type Pos = [number, number];
 
@@ -15,8 +16,8 @@ export interface StopsFixture {
     routes?: Record<string, Route>;
 }
 
-export const STOPS_FILE_URL = /\/[^/]+\/stops\.json(\?|$)/;
-const ROUTES_FILE_URL = /\/[^/]+\/routes\.json(\?|$)/;
+export const STOPS_FILE_URL = new RegExp(`/[^/]+/${E2E_BUILD}/stops\\.json$`);
+const ROUTES_FILE_URL = new RegExp(`/[^/]+/${E2E_BUILD}/routes\\.json$`);
 
 export const METRO_C: Record<string, Route> = { L993: { name: 'C', type: 'metro', route_color: 'C0115E' } };
 
@@ -35,6 +36,7 @@ export const singlePlatformStations = (stops: Array<{ id: string; name: string; 
 
 /** Serves `stops` as the city's `stops.json`, with its `routes.json`. */
 export async function mockStops(page: Page, { stations, platforms, entrances = [], routes = {} }: StopsFixture): Promise<void> {
+    await mockDataBuilds(page);
     const json = (body: unknown) => ({ headers: { 'Access-Control-Allow-Origin': '*' }, status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     await page.route(STOPS_FILE_URL, route => route.fulfill(json({ version: 1, stations, platforms, entrances })));
     await page.route(ROUTES_FILE_URL, route => route.fulfill(json(routes)));

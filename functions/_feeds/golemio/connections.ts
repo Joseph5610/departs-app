@@ -1,9 +1,8 @@
 import { GOLEMIO_CONFIG } from "./config";
-import { UPSTREAM_TTL_S } from "../../_core/config";
 import { MEMORY_CACHE_TTL } from "../../_core/feed/cacheManager";
 import { LruCache } from "../../_core/feed/LruCache";
+import { currentBuild, type StaticBuild } from "../../_core/staticData";
 import { bucketOf } from "../../../shared/buckets";
-import { appClient } from '../../_core/ApiClient';
 
 /** `[to_trip_id, line, route_type, headsign, departure_time, min_transfer_s, max_wait_s, dayFlags]` */
 type OnwardRow = [string, string, string, string, string, number, number, number];
@@ -29,17 +28,18 @@ export interface LiveConnections {
 const buckets = new LruCache<LiveConnections>({ maxEntries: GOLEMIO_CONFIG.CONNECTION_BUCKETS_CACHED, ttlMs: MEMORY_CACHE_TTL.TWO_HOURS_MS });
 
 /** One bucket file; null when it cannot be read. Only parsed files are kept, never a read under way. */
-async function getBucket(bucketId: string): Promise<LiveConnections | null> {
-    const held = buckets.get(bucketId);
+async function getBucket(build: StaticBuild, bucketId: string): Promise<LiveConnections | null> {
+    const key = `${build.key}:${bucketId}`;
+    const held = buckets.get(key);
     if (held) return held;
     try {
-        const res = await appClient.fetch(`${GOLEMIO_CONFIG.CONNECTION_BUCKETS_URL}/${bucketId}.json`, { cf: { cacheTtl: UPSTREAM_TTL_S.STATIC_DATA } });
+        const res = await build.fetch(`${GOLEMIO_CONFIG.CONNECTION_BUCKETS_DIR}/${bucketId}.json`);
         if (!res.ok) {
             console.error(`Failed to fetch Prague connection bucket ${bucketId}:`, res.status);
             return null;
         }
         const bucket = JSON.parse(await res.text()) as LiveConnections;
-        buckets.set(bucketId, bucket);
+        buckets.set(key, bucket);
         return bucket;
     } catch (e) {
         console.error(`Failed to load Prague connection bucket ${bucketId}:`, e);
@@ -56,7 +56,8 @@ export async function getLiveConnections(tripIds: Iterable<string | undefined>):
     const bucketIds = new Set<string>();
     for (const tripId of tripIds) if (tripId) bucketIds.add(bucketOf(tripId, GOLEMIO_CONFIG.CONNECTION_BUCKET_COUNT));
 
-    const files = (await Promise.all(Array.from(bucketIds, getBucket))).filter((file): file is LiveConnections => file !== null);
+    const build = await currentBuild('prague');
+    const files = (await Promise.all(Array.from(bucketIds, (bucketId) => getBucket(build, bucketId)))).filter((file): file is LiveConnections => file !== null);
     if (files.length === 0) return null;
     if (files.length === 1) return files[0];
     return { days: files[0].days, trips: Object.assign({}, ...files.map(file => file.trips)) };

@@ -1,8 +1,7 @@
 import * as z from 'zod/mini';
 import type { CityConfig } from '../../_core/cityConfig';
-import { appClient } from '../../_core/ApiClient';
-import { UPSTREAM_TTL_S, STATIC_DATA_CONFIG } from '../../_core/config';
 import { LruCache } from '../../_core/feed/LruCache';
+import { currentBuild } from '../../_core/staticData';
 import { MEMORY_CACHE_TTL } from '../../_core/feed/cacheManager';
 import type { Schedule } from '../gtfs/schedule';
 import { tripBucketId } from '../gtfs/config';
@@ -110,14 +109,13 @@ function decode(stops: unknown[], raw: unknown): TripTrack | null {
  */
 async function loadHour(city: CityConfig, hour: number): Promise<HourTracks> {
     const name = String(hour).padStart(2, '0');
-    const cacheKey = `${city.slug}:${name}`;
+    const build = await currentBuild(city.slug);
+    const cacheKey = `${build.key}:${name}`;
     const cached = hourFiles.get(cacheKey);
     if (cached) return cached;
     if (failedHours.get(cacheKey)) return NO_TRACKS;
 
-    const res = await appClient.fetch(`${STATIC_DATA_CONFIG.BASE_URL}/${city.slug}/tracks/${name}.json`, {
-        cf: { cacheTtl: UPSTREAM_TTL_S.SCHEDULE_DATA }
-    }).catch(() => null);
+    const res = await build.fetch(`tracks/${name}.json`).catch(() => null);
     if (!res || !res.ok) {
         console.warn(`[DUK] No trip tracks for hour ${name}: ${res?.status ?? 'fetch failed'}`);
         failedHours.set(cacheKey, true);

@@ -9,11 +9,11 @@ Caching > Cache Rules. Functions set their own `Cache-Control` per endpoint; the
 | # | Name | Match | Settings |
 | - | ---- | ----- | -------- |
 | 1 | api cache | URI Path starts with `/api` | Eligible for cache; Edge TTL: **Use cache-control header if present** (respect origin). Leave Browser TTL alone. |
-| 2 | data cache (only for self-hosted data on your zone) | Hostname equals `data.<domain>` | Eligible for cache; Edge TTL **override, 5 h** (18000 s); Browser TTL **override, 5 h**; Serve stale content while revalidating **on**. |
+| 2 | data cache (only for self-hosted data on your zone) | Hostname equals `data.<domain>` | Eligible for cache; Edge TTL **override, 30 days**, with status code `404` **no store**; Browser TTL **override, 30 days**. |
 | 3 | sitemap | URI Path wildcard `/sitemap.xml` | Eligible for cache; Edge TTL and Browser TTL **respect origin**; Serve stale content while revalidating **on**. |
 
 - Rule 1 must respect origin: TTLs differ per endpoint (10 s for live feeds, longer for static data), and uncacheable answers use `max-age=0` or `no-store`. `/api/admin/*` sends `private, no-store`, so it is never cached despite matching.
-- Rule 2's 5 h TTL bounds how long a data rebuild takes to reach users. It overrides the origin because GitHub Pages sends only a 10-minute `max-age`.
+- Rule 2 can keep data for good because every build is published under its own path (`<city>/<build>/…`) and never changes there; the app finds the current build in `<city>/current.json`, which it asks for under a URL that changes every minute, so a rebuild reaches users within a minute. A `404` must not be stored: it is how a reader learns that its build was replaced.
 - Turn on **Tiered Cache** with Smart Topology (Caching > Tiered Cache), so cache misses across data centers collapse into one upstream fetch.
 
 **Check:** run `curl -sI https://<domain>/api/cities` twice; the second response has `cf-cache-status: HIT`.

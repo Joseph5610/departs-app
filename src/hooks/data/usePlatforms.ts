@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { apiFetch } from '@/lib/apiClient';
-import { fetchStaticIndex } from '@/lib/staticIndex';
-import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
+import { QUERY_TIMING_MS } from '@/config/data';
 import { INDOOR_MAP } from '@/config/map';
 import { queryKeys } from '@/lib/queryKeys';
 import type { IndoorPlan, PlatformsIndex } from '@/types';
+import { fetchStaticData } from './useDataBuild';
 
 const NO_CITIES: PlatformsIndex = { version: 1, cities: {} };
 
@@ -15,7 +14,10 @@ const NO_CITIES: PlatformsIndex = { version: 1, cities: {} };
 export function usePlatforms(city: string, enabled: boolean) {
     const { data: index } = useQuery<PlatformsIndex>({
         queryKey: queryKeys.platformsIndex(),
-        queryFn: ({ signal }) => fetchStaticIndex('platforms/index.json', 1, NO_CITIES, signal),
+        queryFn: async ({ client, signal }) => {
+            const platforms = await fetchStaticData<PlatformsIndex>(client, 'platforms', 'index.json', signal);
+            return platforms.version === NO_CITIES.version ? platforms : NO_CITIES;
+        },
         enabled,
         staleTime: INDOOR_MAP.INDEX_REFRESH_MS,
         gcTime: QUERY_TIMING_MS.STATIC_METADATA_GC,
@@ -24,7 +26,7 @@ export function usePlatforms(city: string, enabled: boolean) {
     const version = index?.cities[city]?.v;
     return useQuery<IndoorPlan>({
         queryKey: queryKeys.platforms(city, version),
-        queryFn: ({ signal }) => apiFetch<IndoorPlan>(`${EXTERNAL_URLS.STATIC_DATA}/platforms/${city}.json?v=${version}`, { signal }),
+        queryFn: ({ client, signal }) => fetchStaticData<IndoorPlan>(client, 'platforms', `${city}.json`, signal),
         enabled: enabled && version !== undefined,
         staleTime: QUERY_TIMING_MS.STATIC_METADATA_STALE,
         gcTime: QUERY_TIMING_MS.STATIC_METADATA_GC,

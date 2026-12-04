@@ -4,6 +4,16 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.101.0] - 2026-12-04
+
+### Changed
+
+- Static data is read from versioned builds named by each network's `current.json`, so a timetable publish reaches the app within a minute and never mixes files of two builds.
+
+### Fixed
+
+- A trip's detail no longer shows the times of an older timetable's trip with the same id after a Brno timetable update.
+
 ## [0.100.10] - 2026-12-04
 
 ### Fixed

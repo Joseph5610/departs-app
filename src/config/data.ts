@@ -1,4 +1,3 @@
-import { SITE } from '@shared/site';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from './durations';
 
 export const API_BASE_URL = '/api';
@@ -16,7 +15,6 @@ export const EXTERNAL_URLS = {
         },
     },
     GEOCODER_API: 'https://photon.komoot.io/api/',
-    STATIC_DATA: SITE.STATIC_DATA_URL,
     SOURCE_REPO: 'https://github.com/joseph5610/departs-app',
     WALKING_DIRECTIONS: {
         apple: (lat: number, lon: number) => `maps://?daddr=${lat},${lon}&dirflg=w`,
@@ -83,7 +81,7 @@ export const LIVE_VEHICLES_CONFIG = {
 
 /** Static data (cities, stops, route colors, fleet, points of sale) kept on the device (IndexedDB) across launches. */
 export const DEVICE_CACHE = {
-    /** Bump to discard every device's cached static data; also sent as `?v=` on stops and fleet files so browsers skip their HTTP-cached copy. */
+    /** Bump to discard every device's cached static data. */
     VERSION: 'v56',
     /** The `stops.json` format the app reads (departs-data `STOPS_FILE_VERSION`). */
     STOPS_FILE_VERSION: 1,

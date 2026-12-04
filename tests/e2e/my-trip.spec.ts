@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { hlavniNadrazi, mockStops } from '../fixtures/stops';
+import { E2E_BUILD } from '../fixtures/staticData';
 
 const MIN = 60_000;
 
@@ -105,7 +106,7 @@ test.describe('My trip', () => {
 
     test('shows which metro car is nearest the way out at the exit, on the trip card and in the sheet', async ({ page }) => {
         await mockTrip(page);
-        await page.route('**/prague/metro_exits.json', route => route.fulfill({
+        await page.route(`**/prague/${E2E_BUILD}/metro_exits.json`, route => route.fulfill({
             status: 200,
             contentType: 'application/json',
             body: JSON.stringify({ U2222: { exits: [['E1 (C)', 'Křižíkova', [2, 3, 4]], ['E6', null, [5]]], stepFree: ['E2 (B)', [1, 2]] } }),

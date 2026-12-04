@@ -1,5 +1,3 @@
-import { STATIC_DATA_CONFIG } from '../../_core/config';
-
 /** Golemio-specific constants. Kept out of shared apiUtils intentionally. */
 export const GOLEMIO_CONFIG = {
     BASE_URL: 'https://api.golemio.cz',
@@ -9,8 +7,8 @@ export const GOLEMIO_CONFIG = {
     /** Stop groups one request may hold: each platform is its own group up to this, so a station is not cut at 24 departures. */
     MAX_STOP_GROUPS: 60,
     DEPARTURE_MINUTES_AFTER: 120,
-    /** Held connections and through-running built from the PID GTFS, hashed by trip id into `<bucket>.json` files. */
-    CONNECTION_BUCKETS_URL: `${STATIC_DATA_CONFIG.BASE_URL}/prague/connection_buckets`,
+    /** Held connections and through-running built from the PID GTFS, hashed by trip id into `<bucket>.json` files of the Prague data. */
+    CONNECTION_BUCKETS_DIR: 'connection_buckets',
     /** Must match departs-data's `CONNECTION_BUCKET_COUNT`. */
     CONNECTION_BUCKET_COUNT: 256,
     /** Parsed buckets kept per isolate; each is a few KB. */

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { E2E_BUILD, mockDataBuilds } from './staticData';
 
 /** Hlavní nádraží, where the indoor fixture's plan lies. */
 export const HLAVAK_CAMERA = { lat: 50.0833, lng: 14.4352 };
@@ -16,10 +17,11 @@ const room = (level: number, offset: number) => ({
 
 /** Serves a floor plan of Hlavní nádraží on `levels` (0 and -1 by default) as `indoor/` on the static data CDN. */
 export async function mockIndoor(page: Page, levels: number[] = [-1, 0]): Promise<void> {
-    await page.route(/\/indoor\/index\.json(\?|$)/, route => route.fulfill({
+    await mockDataBuilds(page);
+    await page.route(new RegExp(`/indoor/${E2E_BUILD}/index\\.json$`), route => route.fulfill({
         json: { version: 4, stations: { [STATION]: { name: 'Hlavní nádraží', levels, bbox: [14.4350, 50.0831, 14.4358, 50.0835], v: 'fixture1' } } },
     }));
-    await page.route(new RegExp(`/indoor/${STATION}\\.json\\?v=fixture1$`), route => route.fulfill({
+    await page.route(new RegExp(`/indoor/${E2E_BUILD}/${STATION}\\.json$`), route => route.fulfill({
         json: { type: 'FeatureCollection', features: [room(0, 0), room(-1, 0.0002)] },
     }));
 }

@@ -1,14 +1,13 @@
 import type { CityConfig } from '../../_core/cityConfig';
-import { appClient } from '../../_core/ApiClient';
-import { UPSTREAM_TTL_S, STATIC_DATA_CONFIG } from '../../_core/config';
 import { MEMORY_CACHE_TTL } from '../../_core/feed/cacheManager';
 import { LruCache } from '../../_core/feed/LruCache';
+import { currentBuild, type StaticBuild } from '../../_core/staticData';
 import { departuresBucketId, GTFS_CONFIG } from './config';
 import type { GtfsDepartureTuple } from './types';
 import { parseStopRequest } from '../../../shared/stopIds';
 
 /**
- * Departure rows by `${citySlug}:${stopId}`.
+ * Departure rows by `${build.key}:${stopId}`.
  *
  * The rows carry absolute timestamps and are rebuilt daily, so they are static within a request
  * window; only the realtime overlay is time-sensitive. Holding them keeps the 10s departure poll
@@ -29,48 +28,46 @@ const NO_PARENTS: ReadonlyMap<string, string> = new Map();
 
 type DepartureBucket = Record<string, GtfsDepartureTuple[]> & { [BUCKET_STATIONS_KEY]?: Record<string, string[]> };
 
-/** Each station's platforms by `${citySlug}:${stationId}`, read from the buckets' `$stations`; `[]` marks an id that is no station. */
+/** Each station's platforms by `${build.key}:${stationId}`, read from the buckets' `$stations`; `[]` marks an id that is no station. */
 const stationPlatforms = new LruCache<string[]>({
     maxEntries: GTFS_CONFIG.STATION_PLATFORMS_CACHE_MAX_ENTRIES,
     ttlMs: MEMORY_CACHE_TTL.TWO_HOURS_MS
 });
 
 /** A departure bucket, its station lists kept for `getStationPlatforms`; null when it cannot be read. */
-async function fetchBucket(city: CityConfig, bucketId: string): Promise<DepartureBucket | null> {
+async function fetchBucket(build: StaticBuild, bucketId: string): Promise<DepartureBucket | null> {
     try {
-        const res = await appClient.fetch(`${STATIC_DATA_CONFIG.BASE_URL}/${city.slug}/departure_buckets/${bucketId}.json?g=${STATIC_DATA_CONFIG.INDEX_CACHE_GENERATION}`, {
-            cacheTtl: UPSTREAM_TTL_S.DEPARTURE_BUCKETS,
-            cf: { cacheTtl: UPSTREAM_TTL_S.DEPARTURE_BUCKETS }
-        });
+        const res = await build.fetch(`departure_buckets/${bucketId}.json`);
         if (!res.ok) return null;
         const bucket = JSON.parse(await res.text()) as DepartureBucket;
-        for (const [station, platforms] of Object.entries(bucket[BUCKET_STATIONS_KEY] ?? {})) stationPlatforms.set(`${city.slug}:${station}`, platforms);
+        for (const [station, platforms] of Object.entries(bucket[BUCKET_STATIONS_KEY] ?? {})) stationPlatforms.set(`${build.key}:${station}`, platforms);
         return bucket;
     } catch (e) {
-        console.error(`Failed to load departures bucket ${bucketId} for ${city.slug}:`, e);
+        console.error(`Failed to load departures bucket ${bucketId} of ${build.key}:`, e);
         return null;
     }
 }
 
 /** The platforms of each of `ids` that is a station, from the departure buckets the stations hash into. */
 export async function getStationPlatforms(city: CityConfig, ids: string[]): Promise<Map<string, string[]>> {
+    const build = await currentBuild(city.slug);
     const found = new Map<string, string[]>();
     const missing: string[] = [];
     for (const id of ids) {
-        const held = stationPlatforms.get(`${city.slug}:${id}`);
+        const held = stationPlatforms.get(`${build.key}:${id}`);
         if (held === undefined) missing.push(id);
         else if (held.length) found.set(id, held);
     }
     const bucketIds = new Set(missing.map(id => departuresBucketId(id, NO_PARENTS)));
     await Promise.all(Array.from(bucketIds, async (bucketId) => {
-        const bucket = await fetchBucket(city, bucketId);
+        const bucket = await fetchBucket(build, bucketId);
         // A bucket with a station list names every station hashed into it, so an id it lacks is no station.
         if (!bucket?.[BUCKET_STATIONS_KEY]) return;
         for (const id of missing) {
             if (departuresBucketId(id, NO_PARENTS) !== bucketId) continue;
             const platforms = bucket[BUCKET_STATIONS_KEY][id];
             if (platforms) found.set(id, platforms);
-            else stationPlatforms.set(`${city.slug}:${id}`, []);
+            else stationPlatforms.set(`${build.key}:${id}`, []);
         }
     }));
     return found;
@@ -104,11 +101,12 @@ export async function getStopRelations(city: CityConfig, values: string[]): Prom
  * each platform among them, whose bucket holds its rows.
  */
 export async function getDepartureRows(city: CityConfig, stopIds: string[], parentOf: ReadonlyMap<string, string>): Promise<Map<string, GtfsDepartureTuple[]>> {
+    const build = await currentBuild(city.slug);
     const rows = new Map<string, GtfsDepartureTuple[]>();
     const missing: string[] = [];
 
     for (const id of stopIds) {
-        const held = rowsByStop.get(`${city.slug}:${id}`);
+        const held = rowsByStop.get(`${build.key}:${id}`);
         if (held !== undefined) rows.set(id, held);
         else missing.push(id);
     }
@@ -123,11 +121,11 @@ export async function getDepartureRows(city: CityConfig, stopIds: string[], pare
     }
 
     await Promise.all(Array.from(byBucket, async ([bucketId, ids]) => {
-        const bucket = await fetchBucket(city, bucketId);
+        const bucket = await fetchBucket(build, bucketId);
         if (!bucket) return;
         for (const id of ids) {
             const tuples = bucket[id] ?? [];
-            rowsByStop.set(`${city.slug}:${id}`, tuples);
+            rowsByStop.set(`${build.key}:${id}`, tuples);
             rows.set(id, tuples);
         }
     }));

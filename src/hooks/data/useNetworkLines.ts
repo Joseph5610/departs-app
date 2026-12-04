@@ -3,10 +3,10 @@ import { z } from 'zod/mini';
 import { useQuery } from '@tanstack/react-query';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from './useCities';
-import { apiFetch } from '@/lib/apiClient';
-import { DEVICE_CACHE, EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
+import { QUERY_TIMING_MS } from '@/config/data';
 import { createDevicePersister, deviceCacheStaleTime } from '@/lib/deviceCache';
 import { queryKeys } from '@/lib/queryKeys';
+import { fetchStaticData } from './useDataBuild';
 import type { NetworkLineCollection } from '@/types';
 
 /** Checks only the collection's shape; departs-data validates every feature before publishing it. */
@@ -28,7 +28,7 @@ export function useNetworkLines(): NetworkLineCollection | null {
 
     const { data } = useQuery({
         queryKey: queryKeys.networkLines(selectedCity),
-        queryFn: ({ signal }) => apiFetch<NetworkLineCollection>(`${EXTERNAL_URLS.STATIC_DATA}/${selectedCity}/network.json?v=${DEVICE_CACHE.VERSION}`, { signal }),
+        queryFn: ({ client, signal }) => fetchStaticData<NetworkLineCollection>(client, selectedCity, 'network.json', signal),
         enabled: hasNetworkLines && show,
         staleTime: deviceCacheStaleTime(QUERY_TIMING_MS.STATIC_METADATA_STALE),
         gcTime: QUERY_TIMING_MS.STATIC_METADATA_GC,

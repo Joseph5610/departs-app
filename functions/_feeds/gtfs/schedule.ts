@@ -1,7 +1,6 @@
 import type { CityConfig } from '../../_core/cityConfig';
-import { UPSTREAM_TTL_S, STATIC_DATA_CONFIG } from '../../_core/config';
-import { appClient } from '../../_core/ApiClient';
 import { MEMORY_CACHE_TTL, getOrFetch } from '../../_core/feed/cacheManager';
+import { currentBuild } from '../../_core/staticData';
 import { isFields } from '../../_core/utils/fields';
 import { DAY_MINS, type LocalClock } from '../../_core/utils/time';
 import { GTFS_CONFIG } from './config';
@@ -24,12 +23,13 @@ const isSchedule = (v: unknown): v is Schedule =>
 /** The trips a vehicle may be matched to at `clock`, from the hour's schedule file; null when it cannot be read. */
 export async function getSchedule(city: CityConfig, clock: LocalClock): Promise<Schedule | null> {
     const hour = String(Math.floor(clock.mins / 60)).padStart(2, '0');
+    const build = await currentBuild(city.slug);
     return getOrFetch<Schedule | null>(
-        `schedule_${city.slug}_${hour}`,
+        `${build.key}/schedule/${hour}`,
         MEMORY_CACHE_TTL.TWO_HOURS_MS,
         async () => {
             try {
-                const res = await appClient.fetch(`${STATIC_DATA_CONFIG.BASE_URL}/${city.slug}/schedule/${hour}.json?g=${STATIC_DATA_CONFIG.INDEX_CACHE_GENERATION}`, { cacheTtl: UPSTREAM_TTL_S.SCHEDULE_DATA, cf: { cacheTtl: UPSTREAM_TTL_S.SCHEDULE_DATA } });
+                const res = await build.fetch(`schedule/${hour}.json`);
                 if (!res.ok) {
                     console.error(`Failed to fetch schedule/${hour}.json for ${city.slug}: ${res.status}`);
                     return null;
