@@ -54,6 +54,7 @@ export const CitySwitcher = ({ className }: { className?: string }) => {
                         cities={cities}
                         selectedCitySlug={selectedCity || ''}
                         onSelect={handleSelectCity}
+                        density="compact"
                     />
                 </ScrollArea>
             </DialogContent>

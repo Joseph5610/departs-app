@@ -13,7 +13,7 @@ interface CitySelectionListProps {
     cities: CityFacts[];
     selectedCitySlug: string;
     onSelect: (city: CityFacts) => void;
-    /** `compact` trims the cards for screens where the list shares space (the welcome modal). */
+    /** `compact` trims the cards for screens where the list shares space (the welcome modal, the city switcher). */
     density?: 'comfortable' | 'compact';
 }
 
@@ -98,7 +98,7 @@ export const CitySelectionList = ({
                         )}
                     </div>
                     {subtitle && (
-                        <span className="type-row text-muted-foreground">
+                        <span className="type-meta text-muted-foreground">
                             {subtitle}
                         </span>
                     )}
