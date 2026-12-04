@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- Zlínský kraj (IDZK) as a hidden beta city: timetables, live vehicle positions, delays and cancellations from GTFS-RT TripUpdates, and service alerts from the IDZK open data hub, and Zlín trolleybus and bus models from a fleet register.
+- Zlínský kraj (IDZK) as a beta city in the city switcher: timetables, live vehicle positions, delays and cancellations from GTFS-RT TripUpdates, and service alerts from the IDZK open data hub, and Zlín trolleybus and bus models from a fleet register.
 - A stop shared with a neighbouring network shows both networks' departures on one board, a trip both list shown once, with a chip to show one network only, each departure under the platform both networks' stops share on the spot.
 - Search also finds the stops and places of the neighbouring networks in view, each stop named with its network and opening there.
 

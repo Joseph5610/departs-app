@@ -40,3 +40,15 @@ test.describe('Zlínský kraj (IDZK) Backend API tests', () => {
         expect(Array.isArray((await res.json()).alerts)).toBe(true);
     });
 });
+
+test.describe('Zlínský kraj (IDZK) in the app', () => {
+    test('is offered in the city switcher without a beta link', async ({ page }) => {
+        await page.addInitScript(() => {
+            window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'brno' }, version: 0 }));
+        });
+        await page.goto('/brno');
+        await page.getByTestId('map-city-switcher-btn').click();
+        await expect(page.getByRole('button', { name: /Zlín/ })).toBeVisible({ timeout: 15000 });
+        await expect(page.getByText('Integrovaná doprava Zlínského kraje')).toBeVisible();
+    });
+});

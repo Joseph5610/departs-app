@@ -49,7 +49,7 @@ export const useSelectionStore = create<SelectionStore>((set) => ({
             
         clearLineFilter: () => set({ selectedLine: null }),
 
-        toggleBoardNetwork: (city) => set((state) => ({ boardNetwork: state.boardNetwork === city ? null : city })),
+        toggleBoardNetwork: (city) => set((state) => ({ boardNetwork: state.boardNetwork === city ? null : city, selectedLine: null })),
 
         presetLineFilter: (line) => set({ pendingLine: line }),
 
