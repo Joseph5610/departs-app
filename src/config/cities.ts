@@ -161,7 +161,7 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
     idzk: {
         ...CITY_FACTS.idzk,
         networkLabel: 'IDZK',
-        modeColors: { train: '#6B4BA0', trolleybus: '#EB2432', bus: '#102D69' },
+        modeColors: { train: '#6B4BA0', trolleybus: '#D9660B', bus: '#102D69' },
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: false,
