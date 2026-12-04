@@ -91,6 +91,21 @@ export const CITY_FACTS = {
             stops: [],
         },
     },
+    idzk: {
+        slug: 'idzk',
+        name: 'Zlínský kraj',
+        country: 'CZ',
+        timezone: 'Europe/Prague',
+        center: [17.6666, 49.2265],
+        bounds: [17.14, 48.86, 18.43, 49.57],
+        isBeta: true,
+        isHidden: true,
+        hasAlerts: true,
+        filters: {
+            vehicles: ['bus', 'trolleybus', 'train'],
+            stops: [],
+        },
+    },
 } satisfies Record<string, CityFacts>;
 
 export type CitySlug = keyof typeof CITY_FACTS;

@@ -141,7 +141,8 @@
       "prague": "Praha a Stredočeský kraj",
       "brno": "Brno a Juhomoravský kraj",
       "presov": "MHD Prešov",
-      "duk": "Ústecký kraj"
+      "duk": "Ústecký kraj",
+      "idzk": "Zlínsky kraj"
     },
     "controls": {
       "myLocation": "Moja poloha",
@@ -415,6 +416,7 @@
     "providerKordis": "Brno IDS JMK (Kordis)",
     "providerDpmp": "Prešov MHD (DPMP)",
     "providerDuk": "Ústecký kraj DÚK (Portabo)",
+    "providerIdzk": "Zlínsky kraj IDZK",
     "dataFreshness": "Vek dát",
     "nextRefreshIn": "ďalšie za {{seconds}}s",
     "secondsAgo": "pred {{seconds}}s",

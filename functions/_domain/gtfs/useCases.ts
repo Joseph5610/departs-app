@@ -10,7 +10,7 @@ import { GtfsRtVehicleSource } from './vehicles/GtfsRtVehicleSource';
 import { EdgeFleetSource } from '../vehicles/EdgeFleetSource';
 import { createGtfsAlertsMapper, type AlertsMapper } from './alerts/alertsMapper';
 import { decodeAlertEntity } from '../../_core/gtfsRtDecode';
-import { getGtfsRtFeed } from '../../_feeds/gtfs/gtfsRtFeed';
+import { getGtfsRtAlertEntities, getGtfsRtFeed } from '../../_feeds/gtfs/gtfsRtFeed';
 
 /**
  * What a city built on the GTFS stack does differently. Everything omitted is the GTFS default: a
@@ -40,8 +40,8 @@ export function gtfsUseCases(config: CityConfig, overrides: GtfsOverrides = {}):
         infotexts: noInfotexts,
         debugFeed: overrides.debugFeed ?? {
             async getRawFeed(_ctx, type) {
-                const feed = await getGtfsRtFeed(config);
-                return type === 'alerts' ? feed.alertEntities.map(decodeAlertEntity) : feed.entity;
+                if (type === 'alerts') return (await getGtfsRtAlertEntities(config)).map(decodeAlertEntity);
+                return (await getGtfsRtFeed(config)).entity;
             },
         },
     };

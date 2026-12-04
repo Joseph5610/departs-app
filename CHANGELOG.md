@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.101.0] - 2026-12-04
+
+### Added
+
+- Zlínský kraj (IDZK) as a hidden beta city: timetables, live vehicle positions and service alerts from the IDZK open data hub.
+
 ## [0.100.10] - 2026-12-04
 
 ### Fixed

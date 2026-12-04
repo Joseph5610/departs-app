@@ -138,7 +138,8 @@
       "prague": "Prague & Central Bohemia",
       "brno": "Brno & South Moravia",
       "presov": "MHD Prešov",
-      "duk": "Ústí nad Labem Region"
+      "duk": "Ústí nad Labem Region",
+      "idzk": "Zlín Region"
     },
     "controls": {
       "myLocation": "My Location",
@@ -402,6 +403,7 @@
     "providerKordis": "Brno IDS JMK (Kordis)",
     "providerDpmp": "Prešov MHD (DPMP)",
     "providerDuk": "Ústecký kraj DÚK (Portabo)",
+    "providerIdzk": "Zlínský kraj IDZK",
     "dataFreshness": "Data freshness",
     "nextRefreshIn": "next in {{seconds}}s",
     "secondsAgo": "{{seconds}}s ago",
