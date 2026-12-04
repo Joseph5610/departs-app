@@ -39,6 +39,22 @@ describe('decodeTripUpdates', () => {
         expect(delays.get('t1')).toEqual({ delay: 120, stops: new Map([['A', 0], ['B', 120]]) });
     });
 
+    // IDZK sends 0 for the stops it predicts nothing for; read as on time, a late train looked punctual ahead.
+    it('leaves out the zeros that end an update after a delay', () => {
+        const delays = decodeTripUpdates(feed(tripUpdate('t1', [
+            ...bytes(2, stopUpdate('A', { arrival: 840, departure: 840 })),
+            ...bytes(2, stopUpdate('B', { arrival: 720, departure: 0 })),
+            ...bytes(2, stopUpdate('C', { arrival: 0, departure: 0 })),
+            ...int(5, 840),
+        ])));
+        expect(delays.get('t1')).toEqual({ delay: 840, stops: new Map([['A', 840]]) });
+    });
+
+    it('keeps a trip on time at every stop', () => {
+        const delays = decodeTripUpdates(feed(tripUpdate('t1', [...bytes(2, stopUpdate('A', { departure: 0 })), ...bytes(2, stopUpdate('B', { departure: 0 })), ...int(5, 0)])));
+        expect(delays.get('t1')).toEqual({ delay: 0, stops: new Map([['A', 0], ['B', 0]]) });
+    });
+
     it('reads negative delays', () => {
         const delays = decodeTripUpdates(feed(tripUpdate('t1', [...bytes(2, stopUpdate('A', { departure: -90 })), ...int(5, -90)])));
         expect(delays.get('t1')).toEqual({ delay: -90, stops: new Map([['A', -90]]) });

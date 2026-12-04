@@ -27,7 +27,7 @@ const BUCKET_STATIONS_KEY = '$stations';
 
 const NO_PARENTS: ReadonlyMap<string, string> = new Map();
 
-type DepartureBucket = Record<string, GtfsDepartureTuple[]> & { [BUCKET_STATIONS_KEY]?: Record<string, string[]> };
+export type DepartureBucket = Record<string, GtfsDepartureTuple[]> & { [BUCKET_STATIONS_KEY]?: Record<string, string[]> };
 
 /** Each station's platforms by `${citySlug}:${stationId}`, read from the buckets' `$stations`; `[]` marks an id that is no station. */
 const stationPlatforms = new LruCache<string[]>({
@@ -125,12 +125,21 @@ export async function getDepartureRows(city: CityConfig, stopIds: string[], pare
     await Promise.all(Array.from(byBucket, async ([bucketId, ids]) => {
         const bucket = await fetchBucket(city, bucketId);
         if (!bucket) return;
-        for (const id of ids) {
-            const tuples = bucket[id] ?? [];
-            rowsByStop.set(`${city.slug}:${id}`, tuples);
-            rows.set(id, tuples);
+        for (const [id, tuples] of rowsInBucket(bucket, ids)) {
+            if (tuples) rowsByStop.set(`${city.slug}:${id}`, tuples);
+            rows.set(id, tuples ?? []);
         }
     }));
 
     return rows;
+}
+
+/**
+ * Each stop's rows in `bucket`: `[]` for a platform the bucket files without departures, undefined for an id
+ * it does not file at all (a platform asked without its station, read from the wrong bucket), never to be held.
+ */
+export function rowsInBucket(bucket: DepartureBucket, ids: string[]): Map<string, GtfsDepartureTuple[] | undefined> {
+    const stationLists = bucket[BUCKET_STATIONS_KEY];
+    const filed = stationLists ? new Set(Object.values(stationLists).flat()) : undefined;
+    return new Map(ids.map(id => [id, bucket[id] ?? (!filed || filed.has(id) ? [] : undefined)]));
 }

@@ -253,7 +253,7 @@ function readEventDelay(r: Reader, end: number): number | null {
 }
 
 /** One `StopTimeUpdate` into `stops`, unless it is skipped or has no data; returns the delay it recorded. */
-function readStopTimeUpdate(r: Reader, end: number, stops: Map<string, number>): number | null {
+function readStopTimeUpdate(r: Reader, end: number, stops: [string, number][]): number | null {
     let stopId = '';
     let arrival: number | null = null;
     let departure: number | null = null;
@@ -269,8 +269,15 @@ function readStopTimeUpdate(r: Reader, end: number, stops: Map<string, number>):
     }
     const delay = departure ?? arrival;
     if (relationship !== STOP_SCHEDULED || delay === null) return null;
-    if (stopId) stops.set(stopId, delay);
+    if (stopId) stops.push([stopId, delay]);
     return delay;
+}
+
+/** The stops' delays, less the zeros ending an update after a delay: IDZK sends 0 for stops it predicts nothing for. */
+function predictedStops(stops: [string, number][]): Map<string, number> {
+    let end = stops.length;
+    while (end > 0 && stops[end - 1]![1] === 0) end--;
+    return new Map(end > 0 ? stops.slice(0, end) : stops);
 }
 
 /** One `TripUpdate` into `delays`, under its trip id; an update naming no trip is left out. */
@@ -278,7 +285,7 @@ function readTripUpdate(r: Reader, end: number, delays: TripDelays): void {
     let trip: GtfsRt.ITripDescriptor = {};
     let tripDelay: number | null = null;
     let firstStopDelay: number | null = null;
-    const stops = new Map<string, number>();
+    const stops: [string, number][] = [];
     while (r.pos < end) {
         const tag = r.varint();
         const field = tag >>> 3;
@@ -292,7 +299,7 @@ function readTripUpdate(r: Reader, end: number, delays: TripDelays): void {
     }
     if (!trip.tripId) return;
     const delay: TripDelay = { delay: tripDelay ?? firstStopDelay };
-    if (stops.size > 0) delay.stops = stops;
+    if (stops.length > 0) delay.stops = predictedStops(stops);
     if (trip.scheduleRelationship === TRIP_CANCELED || trip.scheduleRelationship === TRIP_DELETED) delay.canceled = true;
     delays.set(trip.tripId, delay);
 }
