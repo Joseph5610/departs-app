@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- Zlínský kraj (IDZK) as a hidden beta city: timetables, live vehicle positions and service alerts from the IDZK open data hub.
+- Zlínský kraj (IDZK) as a hidden beta city: timetables, live vehicle positions, delays and cancellations from GTFS-RT TripUpdates, and service alerts from the IDZK open data hub.
 
 ## [0.100.10] - 2026-12-04
 

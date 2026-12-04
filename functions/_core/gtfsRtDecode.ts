@@ -216,3 +216,118 @@ export function decodeAlertEntity(bytes: Uint8Array): GtfsRt.IFeedEntity {
 export function decodeAlertFeed(bytes: Uint8Array): GtfsRt.IFeedEntity[] {
     return decodeGtfsRtFeed(bytes, { vehicles: false }).alertEntities.map(decodeAlertEntity);
 }
+
+/** A trip's live delay from a GTFS-RT TripUpdate. */
+export interface TripDelay {
+    /** The trip's current deviation in seconds: `TripUpdate.delay`, else its first stop update's; null when it states none. */
+    delay: number | null;
+    /** The delay at each stop the update lists, by stop id: the departure's, else the arrival's. */
+    stops?: Map<string, number>;
+    /** The trip will not run (`CANCELED`, `DELETED`). */
+    canceled?: true;
+}
+
+/** Live delays by trip id. */
+export type TripDelays = Map<string, TripDelay>;
+
+const TRIP_CANCELED = 3;
+const TRIP_DELETED = 7;
+const STOP_SCHEDULED = 0;
+
+/** A `StopTimeEvent`'s delay; null when it gives an absolute time only. */
+function readEventDelay(r: Reader, end: number): number | null {
+    let delay: number | null = null;
+    while (r.pos < end) {
+        const tag = r.varint();
+        if (tag === ((1 << 3) | WIRE_VARINT)) delay = r.int32();
+        else r.skip(tag & 7);
+    }
+    return delay;
+}
+
+function readTripIdAndState(r: Reader, end: number): { tripId: string; canceled: boolean } {
+    let tripId = '';
+    let canceled = false;
+    while (r.pos < end) {
+        const tag = r.varint();
+        const field = tag >>> 3;
+        if (field === 1) tripId = r.string();
+        else if (field === 4) {
+            const relationship = r.varint();
+            canceled = relationship === TRIP_CANCELED || relationship === TRIP_DELETED;
+        }
+        else r.skip(tag & 7);
+    }
+    return { tripId, canceled };
+}
+
+/** One `StopTimeUpdate` into `stops`, unless it is skipped or has no data; returns the delay it recorded. */
+function readStopTimeUpdate(r: Reader, end: number, stops: Map<string, number>): number | null {
+    let stopId = '';
+    let arrival: number | null = null;
+    let departure: number | null = null;
+    let relationship = STOP_SCHEDULED;
+    while (r.pos < end) {
+        const tag = r.varint();
+        const field = tag >>> 3;
+        if (field === 2) arrival = readEventDelay(r, r.end());
+        else if (field === 3) departure = readEventDelay(r, r.end());
+        else if (field === 4) stopId = r.string();
+        else if (field === 5) relationship = r.varint();
+        else r.skip(tag & 7);
+    }
+    const delay = departure ?? arrival;
+    if (relationship !== STOP_SCHEDULED || delay === null) return null;
+    if (stopId) stops.set(stopId, delay);
+    return delay;
+}
+
+function readTripUpdate(r: Reader, end: number): { tripId: string; trip: TripDelay } {
+    let tripId = '';
+    let canceled = false;
+    let tripDelay: number | null = null;
+    let firstStopDelay: number | null = null;
+    const stops = new Map<string, number>();
+    while (r.pos < end) {
+        const tag = r.varint();
+        const field = tag >>> 3;
+        if (field === 1) ({ tripId, canceled } = readTripIdAndState(r, r.end()));
+        else if (field === 2) {
+            const delay = readStopTimeUpdate(r, r.end(), stops);
+            firstStopDelay ??= delay;
+        }
+        else if (field === 5) tripDelay = r.int32();
+        else r.skip(tag & 7);
+    }
+    const trip: TripDelay = { delay: tripDelay ?? firstStopDelay };
+    if (stops.size > 0) trip.stops = stops;
+    if (canceled) trip.canceled = true;
+    return { tripId, trip };
+}
+
+/**
+ * The delays of a GTFS-RT TripUpdates feed by trip id, decoded to nothing but delays and cancellations.
+ * Other entities are skipped unread; an update naming no trip is left out.
+ */
+export function decodeTripUpdates(bytes: Uint8Array): TripDelays {
+    const delays: TripDelays = new Map();
+    const r = new Reader(bytes);
+    while (r.pos < bytes.length) {
+        const tag = r.varint();
+        if (tag >>> 3 !== 2 || (tag & 7) !== WIRE_BYTES) {
+            r.skip(tag & 7);
+            continue;
+        }
+        const entityEnd = r.end();
+        while (r.pos < entityEnd) {
+            const entityTag = r.varint();
+            if (entityTag >>> 3 !== 3 || (entityTag & 7) !== WIRE_BYTES) {
+                r.skip(entityTag & 7);
+                continue;
+            }
+            const { tripId, trip } = readTripUpdate(r, r.end());
+            if (tripId) delays.set(tripId, trip);
+        }
+    }
+    return delays;
+}

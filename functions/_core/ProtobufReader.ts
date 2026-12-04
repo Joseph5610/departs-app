@@ -34,6 +34,19 @@ export class ProtobufReader {
         return result;
     }
 
+    /** An `int32`, which encodes a negative value as a ten-byte varint: only its low 32 bits are kept. */
+    int32(): number {
+        let result = 0;
+        let shift = 0;
+        let byte: number;
+        do {
+            byte = this.buf[this.pos++];
+            if (shift < 32) result |= (byte & 0x7f) << shift;
+            shift += 7;
+        } while (byte & 0x80);
+        return result | 0;
+    }
+
     float(): number {
         const value = this.view.getFloat32(this.pos, true);
         this.pos += 4;

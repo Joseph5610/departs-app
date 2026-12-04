@@ -6,6 +6,7 @@ import type { Snapshot } from '../../../_core/feed/source';
 import { VehicleIndex, type VehicleMapping } from '../index/VehicleIndex';
 import { GtfsVehicleMapping } from '../index/GtfsVehicleMapping';
 import { getSchedule } from '../../../_feeds/gtfs/schedule';
+import { getGtfsRtTripDelays } from '../../../_feeds/gtfs/gtfsRtTripUpdates';
 import { getLocalClock } from '../../../_core/utils/time';
 import type { FleetBuild, NetworkVehicles } from '../../vehicles/vehicleSource';
 
@@ -26,15 +27,16 @@ export class GtfsRtVehicleSource implements NetworkVehicles {
     private async index(feed?: Snapshot<GtfsRtFeed>): Promise<VehicleIndex | null> {
         try {
             const clock = getLocalClock(this.city.timezone);
-            const [snapshot, routes, schedule] = await Promise.all([
+            const [snapshot, routes, schedule, delays] = await Promise.all([
                 feed ?? getGtfsRtSnapshot(this.city),
                 getGtfsRoutes(this.city),
                 getSchedule(this.city, clock),
+                getGtfsRtTripDelays(this.city),
             ]);
             // Mapping against no schedule would blank the map.
             if (!schedule) return null;
             const tripAliases = await getGtfsTripAliases(this.city, schedule);
-            return new VehicleIndex(snapshot, routes, this.mapping, { schedule, tripAliases, clock });
+            return new VehicleIndex(snapshot, routes, this.mapping, { schedule, tripAliases, clock }, delays);
         } catch (e) {
             console.error(`GTFS-RT index unavailable for ${this.city.slug}:`, e instanceof Error ? e.message : e);
             return null;
@@ -47,7 +49,8 @@ export class GtfsRtVehicleSource implements NetworkVehicles {
      */
     async buildFleet(storedEtag?: string): Promise<FleetBuild | 'unchanged' | null> {
         let feed: Snapshot<GtfsRtFeed> | undefined;
-        if (storedEtag) {
+        // With TripUpdates the delays change while the positions may not, so the fleet is rebuilt each time.
+        if (storedEtag && !this.city.feed?.tripUpdatesUrl) {
             // An unreadable feed falls through to `index()`, whose source keeps serving the last good read.
             const changed = await getGtfsRtSnapshotIfChanged(this.city, storedEtag).catch(() => undefined);
             if (changed === null) return 'unchanged';

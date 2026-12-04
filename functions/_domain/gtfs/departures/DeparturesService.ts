@@ -7,6 +7,7 @@ import { ApiError } from '../../../_core/errors';
 import { ERROR_MESSAGES } from '../../../_core/config';
 import { departuresQuerySchema, parseSearchParams } from '../../../_core/schemas';
 import { getDepartureRows } from '../../../_feeds/gtfs/departureRows';
+import { getGtfsRtTripDelays } from '../../../_feeds/gtfs/gtfsRtTripUpdates';
 import { resolveStopTargets } from '../index/stopTargets';
 import type { VehiclesService } from '../../vehicles/VehiclesService';
 import type { DepartureSource } from './departuresMapper';
@@ -80,10 +81,13 @@ export class DeparturesService implements DeparturesUseCase {
                 return { departures: [] };
             }
 
-            const { routes } = await getGtfsRoutes(this.city);
-            const rtVehicles = await boardVehicles(this.vehiclesService, collectTripIds(allDeps), ctx.waitUntil);
+            const [{ routes }, rtVehicles, tripDelays] = await Promise.all([
+                getGtfsRoutes(this.city),
+                boardVehicles(this.vehiclesService, collectTripIds(allDeps), ctx.waitUntil),
+                getGtfsRtTripDelays(this.city).catch(() => undefined),
+            ]);
 
-            return { departures: mapDepartures(allDeps, routes, rtVehicles) };
+            return { departures: mapDepartures(allDeps, routes, rtVehicles, tripDelays) };
         } catch (e) {
             if (e instanceof ApiError) throw e;
             console.error('Error loading static departures:', e);
