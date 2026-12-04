@@ -1,7 +1,7 @@
-import type { Departure, DepartureFeeder, VehicleFeature, FleetLookup, RouteInfo } from '@/types';
+import type { Departure, DepartureFeeder, VehicleFeature, FleetLookup, RouteInfo, StoredEnrichmentPatch } from '@/types';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { brandFrom, withLineBranding } from '@/domain/routes/branding';
-import { applyEnrichment, liveOf, type PatchIndex } from '@/domain/realtime/patches';
+import { applyEnrichment, freshPatchFor, liveOf, type PatchIndex } from '@/domain/realtime/patches';
 import { mapStable } from '@/lib/memoize';
 import type { RouteLookup } from '@/domain/routes/metadata';
 
@@ -37,6 +37,16 @@ function withFleetMetadata(departures: Departure[], fleet: FleetLookup | undefin
 }
 
 /**
+ * A push patch's delay change on the departure, when newer than the one its fetches found; one older than
+ * the board's data by more than its visible time stays off, so opening a board does not replay it.
+ */
+function withPushedDelayChange(dep: Departure, patch: StoredEnrichmentPatch | undefined, baseTimestamp: number): Departure {
+    const changedAt = patch?.delayChangedAt;
+    if (changedAt === undefined || changedAt <= (dep.lastDelayUpdate ?? 0) || changedAt < baseTimestamp - DEPARTURES_CONFIG.DELAY_DELTA_VISIBLE_MS) return dep;
+    return { ...dep, delayDelta: patch?.delayDelta, lastDelayUpdate: changedAt };
+}
+
+/**
  * Applies push patches to departures and drops those whose expected time is past the grace period.
  * `tripIndex` supplies the vehicle ID from the live stream when the departures response lacks it.
  */
@@ -51,7 +61,8 @@ function withLivePatches(
     return departures
         .map((dep) => {
             const vehicleId = dep.vehicleId || (dep.tripId ? liveOf(dep.tripId, tripIndex)?.vehicle_id : undefined) || undefined;
-            const enriched = applyEnrichment(dep, dep.tripId, vehicleId, byTripId, byVehicleId, baseTimestamp);
+            const patched = applyEnrichment(dep, dep.tripId, vehicleId, byTripId, byVehicleId, baseTimestamp);
+            const enriched = withPushedDelayChange(patched, freshPatchFor(dep.tripId, vehicleId, byTripId, byVehicleId, baseTimestamp), baseTimestamp);
             return vehicleId && !enriched.vehicleId ? { ...enriched, vehicleId } : enriched;
         })
         .filter((dep) => Date.parse(dep.timestamp) >= cutoff);

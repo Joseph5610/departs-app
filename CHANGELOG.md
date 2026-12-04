@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.100.10] - 2026-12-04
+
+### Fixed
+
+- In Brno the departure board again shows the trend arrow and the +/− change when a vehicle's delay changes.
+
 ## [0.100.9] - 2026-12-03
 
 ### Fixed

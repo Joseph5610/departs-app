@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { EnrichmentPatch, StoredEnrichmentPatch } from '@/types';
 import { ENRICHMENT_CONFIG } from '@/config/data';
+import { toStoredPatch } from '@/domain/realtime';
 
 interface EnrichmentState {
     byTripId: Map<string, StoredEnrichmentPatch>;
@@ -31,7 +32,8 @@ export const useEnrichmentStore = create<EnrichmentState>((set) => {
                 let changed = false;
 
                 for (const patch of patches) {
-                    const storedPatch: StoredEnrichmentPatch = { ...patch, receivedAt: now };
+                    const previous = (patch.tripId && nextByTripId.get(patch.tripId)) || (patch.vehicleId && nextByVehicleId.get(patch.vehicleId)) || undefined;
+                    const storedPatch = toStoredPatch(patch, previous, now);
                     if (patch.tripId) {
                         nextByTripId.set(patch.tripId, storedPatch);
                         changed = true;

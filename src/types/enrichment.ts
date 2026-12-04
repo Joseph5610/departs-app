@@ -21,6 +21,9 @@ export interface StoredEnrichmentPatch extends EnrichmentPatch {
     receivedAt: number; // Date.now() when the client received the message
     /** The app's own estimate rather than a message from the network's stream. */
     isEstimate?: boolean;
+    /** How much `delay` moved against the patch it replaced, and when that change arrived (client clock). */
+    delayDelta?: number;
+    delayChangedAt?: number;
 }
 
 type EnrichmentNormalizer<T = unknown> = (rawMsg: T) => EnrichmentPatch | null;

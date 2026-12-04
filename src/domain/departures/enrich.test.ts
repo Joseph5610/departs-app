@@ -31,6 +31,28 @@ describe('enrichLiveDepartures', () => {
         expect(result).toMatchObject({ delay: 120, timestamp: at(7 * MIN), is_enriched: true });
     });
 
+    // The push stream's own delay change must reach the board, where fetches never saw a delay.
+    it('carries a pushed delay change newer than the fetched one onto the departure', () => {
+        const pushed = patch({ tripId: 'trip-1', delay: 120, delayDelta: 60, delayChangedAt: NOW });
+        const [result] = enrich([departure({ delay: null, lastDelayUpdate: NOW - MIN })], { byTripId: new Map([['trip-1', pushed]]) });
+
+        expect(result).toMatchObject({ delay: 120, delayDelta: 60, lastDelayUpdate: NOW });
+    });
+
+    it('leaves out a pushed delay change older than its visible time', () => {
+        const pushed = patch({ tripId: 'trip-1', delay: 120, delayDelta: 60, delayChangedAt: NOW - MIN });
+        const [result] = enrich([departure({ delay: null })], { byTripId: new Map([['trip-1', pushed]]) });
+
+        expect(result.delayDelta).toBeUndefined();
+    });
+
+    it('keeps the fetched delay change when it is newer than the pushed one', () => {
+        const pushed = patch({ tripId: 'trip-1', delay: 120, delayDelta: 60, delayChangedAt: NOW - 1000 });
+        const [result] = enrich([departure({ delayDelta: -30, lastDelayUpdate: NOW })], { byTripId: new Map([['trip-1', pushed]]) });
+
+        expect(result).toMatchObject({ delayDelta: -30, lastDelayUpdate: NOW });
+    });
+
     it('ignores a push patch older than the silence TTL', () => {
         const stale = patch({ tripId: 'trip-1', delay: 120, receivedAt: NOW - 5 * MIN });
         const [result] = enrich([departure()], { byTripId: new Map([['trip-1', stale]]) });

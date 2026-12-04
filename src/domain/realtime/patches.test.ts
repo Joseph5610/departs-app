@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NOW, patch, stopTime, vehicleDetail } from '@/test/factories';
-import { applyEnrichment } from './patches';
+import { applyEnrichment, toStoredPatch } from './patches';
 
 describe('applyEnrichment', () => {
     // An estimate is not a message from the network's stream, so the detail must not present it as live.
@@ -38,5 +38,25 @@ describe('applyEnrichment', () => {
 
         expect(applyEnrichment(unplaced, unplaced.gtfs_trip_id, null, byTripId(unplaced.gtfs_trip_id), new Map(), NOW).stop_times).toBe(stop_times);
         expect(applyEnrichment(fallback, fallback.gtfs_trip_id, null, byTripId(fallback.gtfs_trip_id), new Map(), NOW).stop_times).toBe(stop_times);
+    });
+});
+
+describe('toStoredPatch', () => {
+    it('records how far the delay moved against the patch it replaces', () => {
+        const stored = toStoredPatch({ tripId: 't', dataTimestamp: NOW, delay: 120 }, patch({ tripId: 't', delay: 60 }), NOW + 5000);
+
+        expect(stored).toMatchObject({ delay: 120, receivedAt: NOW + 5000, delayDelta: 60, delayChangedAt: NOW + 5000 });
+    });
+
+    it('keeps the last change while the delay holds', () => {
+        const previous = patch({ tripId: 't', delay: 120, delayDelta: 60, delayChangedAt: NOW });
+
+        expect(toStoredPatch({ tripId: 't', dataTimestamp: NOW, delay: 120 }, previous, NOW + 5000)).toMatchObject({ delayDelta: 60, delayChangedAt: NOW });
+    });
+
+    it('records no change for the first delay heard', () => {
+        const stored = toStoredPatch({ tripId: 't', dataTimestamp: NOW, delay: 120 }, undefined, NOW);
+
+        expect(stored.delayChangedAt).toBeUndefined();
     });
 });
