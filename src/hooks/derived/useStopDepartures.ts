@@ -1,0 +1,87 @@
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import type { Departure } from '@/types';
+import { useRouteParams } from '@/hooks/useRouteParams';
+import { useSelectionStore } from '@/state/selectionStore';
+import { usePreferencesStore } from '@/state/preferencesStore';
+import { boardNetworks, computeDelayStats as computeBoardDelayStats, departuresOfNetwork, enrichLiveDepartures, favoriteKeysAt, favoritesFirst as pinFavoriteLines, filterDepartures as filterBoardDepartures, groupDepartures as groupBoardDepartures, withNetworkDepartures, withStopPlatforms } from '@/domain/departures';
+import { memoizeLast } from '@/lib/memoize';
+import { canonicalStopId, opensStop } from '@/domain/stops';
+import { departuresQueryOptions, useLiveDepartures, useNetworkDepartures } from '@/hooks/data/useDepartures';
+import { useResolvedStop, useStops } from '@/hooks/data/useStops';
+import { useStopTwin } from './useStopTwin';
+
+const enrichStopDepartures = memoizeLast(enrichLiveDepartures);
+const platformsOf = memoizeLast(withStopPlatforms);
+const withTwinDepartures = memoizeLast(withNetworkDepartures);
+const networksOf = memoizeLast(boardNetworks);
+const ofNetwork = memoizeLast(departuresOfNetwork);
+const filterDepartures = memoizeLast(filterBoardDepartures);
+const groupDepartures = memoizeLast(groupBoardDepartures);
+const computeDelayStats = memoizeLast(computeBoardDelayStats);
+const favoritesFirst = memoizeLast(pinFavoriteLines);
+
+const NO_FAVORITES: ReadonlySet<string> = new Set();
+
+const NO_DEPARTURES: Departure[] = [];
+
+/**
+ * The selected stop's board: its departures and those of a neighbouring network at the same place
+ * (`useStopTwin`), enriched, filtered and grouped. The derived values are shared between the components
+ * that use it (board, header, title) rather than recomputed by each.
+ */
+export const useStopDepartures = () => {
+    const { stopId } = useRouteParams();
+    const selectedLine = useSelectionStore(s => s.selectedLine);
+    const pickedNetwork = useSelectionStore(s => s.boardNetwork);
+    const requireAirConditioned = usePreferencesStore(s => s.requireAirConditioned);
+    const requireWheelchairAccessible = usePreferencesStore(s => s.requireWheelchairAccessible);
+    const departureSort = usePreferencesStore(s => s.departureSort);
+    const selectedCity = usePreferencesStore(s => s.selectedCity);
+    const refreshMs = usePreferencesStore(s => s.refreshIntervalS) * 1000;
+    const departuresId = useResolvedStop(stopId)?.departuresId ?? null;
+
+    const query = useQuery(departuresQueryOptions(selectedCity, departuresId, refreshMs));
+    const twin = useStopTwin();
+    const twinDepartures = useNetworkDepartures(twin?.city ?? null, twin?.departuresId ?? null);
+
+    const dataUpdatedAt = query.dataUpdatedAt || 0;
+    const { model } = useStops();
+    const ownDepartures = useLiveDepartures(platformsOf(query.data?.departures ?? NO_DEPARTURES, model), dataUpdatedAt, enrichStopDepartures);
+    const allDepartures = withTwinDepartures(ownDepartures, twinDepartures, twin?.city ?? null);
+    const networks = networksOf(allDepartures, selectedCity);
+    const boardNetwork = pickedNetwork && networks.includes(pickedNetwork) ? pickedNetwork : null;
+    const liveDepartures = ofNetwork(allDepartures, boardNetwork, selectedCity);
+    const { filtered, hiddenByVehicleFilters, hasAirConditioningData, hasAccessibilityData, hasRequestStop } = filterDepartures(liveDepartures, selectedLine, requireAirConditioned, requireWheelchairAccessible);
+    const favoriteLines = usePreferencesStore(s => s.favoriteLines);
+    const favoriteKeys = useMemo(() => {
+        const boardId = stopId && canonicalStopId(model, stopId);
+        const keys = boardId ? favoriteKeysAt(favoriteLines, selectedCity, id => opensStop(model, id, boardId)) : [];
+        return keys.length > 0 ? new Set(keys) : NO_FAVORITES;
+    }, [favoriteLines, selectedCity, stopId, model]);
+    const groupedDepartures = favoritesFirst(groupDepartures(filtered, departureSort), favoriteKeys);
+    const delayStats = computeDelayStats(filtered, dataUpdatedAt);
+    const isFiltered = !!selectedLine || !!boardNetwork || (requireAirConditioned && hasAirConditioningData) || (requireWheelchairAccessible && hasAccessibilityData);
+
+    const { data, isLoading, isError, error, refetch } = query;
+
+    return useMemo(() => ({
+        data,
+        liveDepartures,
+        networks,
+        boardNetwork,
+        isLoading,
+        isError,
+        error,
+        refetch,
+        groupedDepartures,
+        favoriteKeys,
+        delayStats,
+        isFiltered,
+        selectedLine,
+        hasAirConditioningData,
+        hasAccessibilityData,
+        hasRequestStop,
+        hiddenByVehicleFilters,
+    }), [data, liveDepartures, networks, boardNetwork, isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, delayStats, isFiltered, selectedLine, hasAirConditioningData, hasAccessibilityData, hasRequestStop, hiddenByVehicleFilters]);
+};

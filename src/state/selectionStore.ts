@@ -3,6 +3,8 @@ import { create } from 'zustand';
 interface SelectionState {
     isFollowing: boolean;
     selectedLine: string | null;
+    /** The one network whose departures a board shared by two shows (its city slug); null shows both. */
+    boardNetwork: string | null;
     /** Line filter the next opened stop starts with, then cleared; a pinned line's card sets it. */
     pendingLine: string | null;
     /** The trip the opened stop was reached from, highlighted on its board. */
@@ -16,6 +18,7 @@ interface SelectionActions {
     setIsFollowing: (isFollowing: boolean) => void;
     toggleLineFilter: (line: string | null) => void;
     clearLineFilter: () => void;
+    toggleBoardNetwork: (city: string) => void;
     presetLineFilter: (line: string) => void;
     presetTripHighlight: (tripId: string) => void;
     setBoardingStop: (tripId: string, stopId: string | null) => void;
@@ -30,6 +33,7 @@ export interface SelectionStore extends SelectionState {
 export const useSelectionStore = create<SelectionStore>((set) => ({
     isFollowing: false,
     selectedLine: null,
+    boardNetwork: null,
     pendingLine: null,
     highlightedTripId: null,
     pendingTripId: null,
@@ -45,6 +49,8 @@ export const useSelectionStore = create<SelectionStore>((set) => ({
             
         clearLineFilter: () => set({ selectedLine: null }),
 
+        toggleBoardNetwork: (city) => set((state) => ({ boardNetwork: state.boardNetwork === city ? null : city })),
+
         presetLineFilter: (line) => set({ pendingLine: line }),
 
         presetTripHighlight: (tripId) => set({ pendingTripId: tripId }),
@@ -53,6 +59,7 @@ export const useSelectionStore = create<SelectionStore>((set) => ({
 
         resetStopSelection: () => set((state) => ({
             selectedLine: state.pendingLine,
+            boardNetwork: null,
             pendingLine: null,
             highlightedTripId: state.pendingTripId,
             pendingTripId: null,

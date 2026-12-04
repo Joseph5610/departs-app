@@ -11,7 +11,7 @@ import { SITE } from '../../shared/site';
 export const STATIC_DATA_CONFIG = {
     BASE_URL: SITE.STATIC_DATA_URL,
     /** Bump when departs-data renames or moves stops or routes (`departure_buckets/`, `schedule/`, `routes.json`, the stop search index): drops every cached copy at once. */
-    INDEX_CACHE_GENERATION: 6,
+    INDEX_CACHE_GENERATION: 7,
 };
 
 /**

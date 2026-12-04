@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { useDepartures } from '@/hooks/data/useDepartures';
+import { useStopDepartures } from '@/hooks/derived/useStopDepartures';
 import { RequestStopMark } from '@/components/RequestStopMark';
 
 interface StopTitleProps {
@@ -7,7 +7,7 @@ interface StopTitleProps {
 }
 
 export const StopTitle = memo(({ title }: StopTitleProps) => {
-    const { hasRequestStop } = useDepartures();
+    const { hasRequestStop } = useStopDepartures();
 
     if (!hasRequestStop) return <span className="block truncate">{title}</span>;
 

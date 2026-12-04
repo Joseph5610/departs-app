@@ -2,7 +2,7 @@ import { memo, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Train, MoonStar } from 'lucide-react';
 import type { DepartureClickHandler, Platform, SelectedStop } from '@/types';
-import { useDepartures } from '@/hooks/data/useDepartures';
+import { useStopDepartures } from '@/hooks/derived/useStopDepartures';
 import { InfoTexts } from './InfoTexts';
 import { VehicleFilterNotice } from './VehicleFilterNotice';
 import { DirectionRow } from './DirectionRow';
@@ -42,7 +42,7 @@ interface DepartureBoardProps {
  */
 export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoardProps) => {
     const { t } = useTranslation();
-    const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, hiddenByVehicleFilters } = useDepartures();
+    const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, hiddenByVehicleFilters } = useStopDepartures();
     const lineRules = useLineRules();
     const { timezone } = useCityConfig();
     const highlightedTripId = useSelectionStore(s => s.highlightedTripId);

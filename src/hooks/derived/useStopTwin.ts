@@ -3,13 +3,15 @@ import type { StopModel } from '@/types';
 import { useOverlayNetworks } from '@/hooks/data/useOverlayNetworks';
 import { useNetworksInView } from './useNetworksInView';
 import { useSelectedStop } from './useSelectedStop';
-import { indexBoardable, stopTwin } from '@/domain/stops';
+import { indexBoardable, selectStop, stopTwin } from '@/domain/stops';
 import { memoizeLast } from '@/lib/memoize';
 import { SHARED_GROUND } from '@/config/map';
 
 export interface StopTwin {
     city: string;
     stopId: string;
+    /** The id its network's departures API is asked for (`SelectedStop.departuresId`). */
+    departuresId: string | null;
 }
 
 const platformGrid = memoizeLast((networks: readonly StopModel[]) =>
@@ -29,6 +31,8 @@ export const useStopTwin = (): StopTwin | null => {
     return useMemo(() => {
         if (!stop?.board) return null;
         const twin = stopTwin(stop.board, platformGrid(overlay), stationGrid(overlay));
-        return twin?.city ? { city: twin.city, stopId: twin.id } : null;
+        if (!twin?.city) return null;
+        const model = overlay.find(network => network.city === twin.city) ?? null;
+        return { city: twin.city, stopId: twin.id, departuresId: selectStop(twin.id, model).departuresId };
     }, [stop, overlay]);
 };

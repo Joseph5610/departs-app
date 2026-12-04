@@ -76,7 +76,8 @@ export const DirectionRow = memo(({
                 isHighlighted={!!next.tripId && next.tripId === highlightedTripId}
                 onDepartureClick={onDepartureClick}
                 hidesBadge={!startsLine}
-                action={{ onTrigger: pin.toggle, isActive: pin.isPinned, label: pin.label, swipeLabel: pin.swipeLabel }}
+                // A pinned line belongs to the selected network; a neighbour's line on a shared board is not pinned from it.
+                action={next.city ? undefined : { onTrigger: pin.toggle, isActive: pin.isPinned, label: pin.label, swipeLabel: pin.swipeLabel }}
             >
                 {(showsChips || showsRows || hasMore || note) && (
                     <>

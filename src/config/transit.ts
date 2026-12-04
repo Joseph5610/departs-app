@@ -131,6 +131,10 @@ export const MY_TRIP_CONFIG = {
 };
 
 export const DEPARTURES_CONFIG = {
+    /** Two networks' departures of one mode this close in scheduled time may be one trip (`withNetworkDepartures`). */
+    SAME_TRIP_WINDOW_MS: 60_000,
+    /** Headsign words this long or longer tell two networks' spellings of one place apart from abbreviations (`St. Město u U.H.`). */
+    SAME_TRIP_WORD_CHARS: 4,
     /** How often an empty metro board re-checks the metro's closed hours. */
     METRO_CLOSED_CHECK_MS: 60_000,
     /** Lines a station board's platform section lists before its "more lines" button. */
