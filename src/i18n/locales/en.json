@@ -484,6 +484,8 @@
     "network": "Check your internet connection",
     "timeout": "The request timed out",
     "upstream": "The data source is currently unavailable",
+    "tripNotFoundTitle": "Trip not found",
+    "tripNotFound": "This trip no longer runs or we have no data on it.",
     "notFoundTitle": "Stop not found",
     "notFound": "This stop does not exist or is no longer in service.",
     "crash": {

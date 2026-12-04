@@ -497,6 +497,8 @@
     "network": "Zkontrolujte připojení k internetu",
     "timeout": "Požadavek vypršel",
     "upstream": "Zdroj dát je momentálně nedostupný",
+    "tripNotFoundTitle": "Spoj nenalezen",
+    "tripNotFound": "Tento spoj už nejede nebo o něm nemáme údaje.",
     "notFoundTitle": "Zastávka se nenašla",
     "notFound": "Tato zastávka neexistuje nebo již neobsluhuje spoje.",
     "crash": {
