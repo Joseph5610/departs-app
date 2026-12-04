@@ -13,6 +13,8 @@ const toggleVariants = cva(
         chip: "h-control-sm rounded-full pr-2.75 pl-2.25",
         /** A square icon filter, as tall as a line badge. */
         icon: "size-6 rounded-badge",
+        /** A labelled filter as tall as a line badge, for a strip of them. */
+        badge: "h-6 rounded-badge px-2",
       },
     },
     defaultVariants: {

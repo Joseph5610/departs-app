@@ -42,7 +42,10 @@ interface DepartureBoardProps {
  */
 export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoardProps) => {
     const { t } = useTranslation();
-    const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, hiddenByVehicleFilters } = useStopDepartures();
+    const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, hiddenByVehicleFilters, networks } = useStopDepartures();
+    const selectedCity = usePreferencesStore(s => s.selectedCity);
+    // On a board two networks share, every row names its network, the selected one included.
+    const ownNetwork = networks.length > 1 ? selectedCity : undefined;
     const lineRules = useLineRules();
     const { timezone } = useCityConfig();
     const highlightedTripId = useSelectionStore(s => s.highlightedTripId);
@@ -99,8 +102,8 @@ export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoar
     const badgeColumn = useMemo(() => badgeColumnStyle(groupedDepartures.map(group => String(group.line))), [groupedDepartures]);
 
     const rowProps = useMemo(
-        () => ({ isFiltered, expandedGroups, onToggleGroup, boardStopId, timeZone: timezone, highlightedTripId, onDepartureClick }),
-        [isFiltered, expandedGroups, onToggleGroup, boardStopId, timezone, highlightedTripId, onDepartureClick]);
+        () => ({ isFiltered, expandedGroups, onToggleGroup, boardStopId, timeZone: timezone, highlightedTripId, onDepartureClick, ownNetwork }),
+        [isFiltered, expandedGroups, onToggleGroup, boardStopId, timezone, highlightedTripId, onDepartureClick, ownNetwork]);
 
     if (isLoading && groupedDepartures.length === 0) {
         return <DepartureBoardSkeleton sections={onStation} />;
@@ -173,10 +176,11 @@ interface DirectionRowsProps {
     timeZone: string;
     highlightedTripId: string | null;
     onDepartureClick: DepartureClickHandler;
+    ownNetwork?: string;
 }
 
 /** The board's rows, one per line and headsign, a line's headsigns following each other without a divider. */
-const DirectionRows = ({ groups, inPlatformSection, isFiltered, expandedGroups, onToggleGroup, boardStopId, timeZone, highlightedTripId, onDepartureClick }: DirectionRowsProps) =>
+const DirectionRows = ({ groups, inPlatformSection, isFiltered, expandedGroups, onToggleGroup, boardStopId, timeZone, highlightedTripId, onDepartureClick, ownNetwork }: DirectionRowsProps) =>
     groups.map((lineGroup, groupIdx) => lineGroup.subGroups.map((subGroup, subIdx) => {
         const first = subGroup.departures[0];
         return (
@@ -197,6 +201,7 @@ const DirectionRows = ({ groups, inPlatformSection, isFiltered, expandedGroups, 
                 timeZone={timeZone}
                 highlightedTripId={highlightedTripId}
                 onDepartureClick={onDepartureClick}
+                ownNetwork={ownNetwork}
             />
         );
     }));

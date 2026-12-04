@@ -1,6 +1,6 @@
 import React, { useMemo, memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Activity, Snowflake, Accessibility } from 'lucide-react';
+import { Activity, Snowflake, Accessibility, Network } from 'lucide-react';
 import { useSelectionStore } from '@/state/selectionStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
@@ -85,7 +85,7 @@ export const DepartureBoardHeader = memo(() => {
                                     const label = FRONTEND_CITIES_CONFIG[city]?.networkLabel ?? city;
                                     return (
                                         <ButtonTooltip key={city} label={t('map.departures.onlyNetwork', { network: label })}>
-                                            <FilterChip label={label} isActive={boardNetwork === city} onClick={() => toggleBoardNetwork(city)} testId={`filter-network-${city}`} />
+                                            <FilterChip size="badge" icon={Network} label={label} isActive={boardNetwork === city} onClick={() => toggleBoardNetwork(city)} testId={`filter-network-${city}`} />
                                         </ButtonTooltip>
                                     );
                                 })}

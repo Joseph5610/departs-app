@@ -34,6 +34,8 @@ interface NextDepartureRowProps {
     children?: React.ReactNode;
     /** Overrides the row's test id, `departure-item-<tripId>` by default. */
     testId?: string;
+    /** The network named on the time line, on a board two networks share. */
+    network?: string;
 }
 
 const activateOnKey = (e: React.KeyboardEvent<HTMLElement>) => {
@@ -47,7 +49,7 @@ const activateOnKey = (e: React.KeyboardEvent<HTMLElement>) => {
  * amenities and notes. A div with the button role, as a button's inner box breaks the row's subgrid.
  */
 export const NextDepartureRow = memo(({
-    departure: dep, line, headsign, routeColor, track, platform, timeZone, isHighlighted, onDepartureClick, hidesBadge, action, children, testId,
+    departure: dep, line, headsign, routeColor, track, platform, timeZone, isHighlighted, onDepartureClick, hidesBadge, action, children, testId, network,
 }: NextDepartureRowProps) => {
     const { t } = useTranslation();
     const { forHeadsign } = useInterchanges();
@@ -79,7 +81,7 @@ export const NextDepartureRow = memo(({
                 <ExpectedTime departure={dep} timeZone={timeZone} />
                 {track && <><span aria-hidden="true">·</span><span className="whitespace-nowrap">{t('map.departures.trackCode', { code: track })}</span></>}
                 {platform && <><span aria-hidden="true">·</span><span className="whitespace-nowrap">{t('map.departures.platformCode', { code: platform })}</span></>}
-                {dep.city && <><span aria-hidden="true">·</span><span className="whitespace-nowrap">{FRONTEND_CITIES_CONFIG[dep.city]?.networkLabel ?? dep.city}</span></>}
+                {network && <><span aria-hidden="true">·</span><span className="whitespace-nowrap">{FRONTEND_CITIES_CONFIG[network]?.networkLabel ?? network}</span></>}
                 <MyTripChip departure={dep} />
             </RowTimeLine>
             <span className="col-start-3 row-start-2 mt-0.5 flex h-4.5 items-center justify-self-end"><Amenities departure={dep} /></span>
