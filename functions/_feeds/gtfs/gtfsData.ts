@@ -47,7 +47,7 @@ export function getRoutesByName(routes: Record<string, GtfsRoute>): Record<strin
 export async function getGtfsRoutes(city: CityConfig): Promise<GtfsRoutesData> {
     const build = await currentBuild(city.slug);
 
-    return getOrFetch(`routes_${build.key}`, MEMORY_CACHE_TTL.TWO_HOURS_MS, async () => {
+    return getOrFetch(`${build.key}/routes`, MEMORY_CACHE_TTL.TWO_HOURS_MS, async () => {
         try {
             const rRes = await build.fetch('routes.json');
 

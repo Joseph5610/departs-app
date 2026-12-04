@@ -1,5 +1,6 @@
 import { appClient } from './ApiClient';
 import { STATIC_DATA_CONFIG } from './config';
+import { dropCachedPrefix } from './feed/cacheManager';
 import { DATA_BUILD_CHECK_MS, dataBuildUrl, readDataBuild, staticDataUrl } from '../../shared/staticData';
 
 /**
@@ -8,9 +9,9 @@ import { DATA_BUILD_CHECK_MS, dataBuildUrl, readDataBuild, staticDataUrl } from 
  * another build's file under the same key.
  */
 export interface StaticBuild {
-    /** Prefix of a cache key for anything read or derived from this build's files, e.g. `brno@a1b2c3d4e5f6`. */
+    /** Prefix of a cache key for anything read or derived from this build's files, e.g. `brno@a1b2c3d4e5f6`; `getOrFetch` keys start with `<key>/`. */
     readonly key: string;
-    /** One of the build's files; a 404 means a newer build replaced this one, which the next `currentBuild` reads. */
+    /** One of the build's files; a 404 has `current.json` read again soon, in case a newer build replaced this one. */
     fetch(path: string): Promise<Response>;
 }
 
@@ -23,32 +24,36 @@ interface KnownBuild {
 /** Each dataset's build as last read from its `current.json`. Holds settled values only. */
 const known = new Map<string, KnownBuild>();
 
+const keyOf = (dataset: string, id: string | null): string => (id === null ? dataset : `${dataset}@${id}`);
+
 function toStaticBuild(dataset: string, id: string | null): StaticBuild {
     const ttl = id === null ? STATIC_DATA_CONFIG.LEGACY_FILE_TTL_S : STATIC_DATA_CONFIG.BUILD_FILE_TTL_S;
     return {
-        key: id === null ? dataset : `${dataset}@${id}`,
+        key: keyOf(dataset, id),
         async fetch(path) {
             const res = await appClient.fetch(staticDataUrl(dataset, id, path), {
                 cacheTtl: ttl,
                 cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': ttl, '300-599': 0 } },
             });
-            if (res.status === 404 && known.get(dataset)?.id === id) known.delete(dataset);
+            // A build may simply lack the file, so a 404 hastens the next check without forcing one per request.
+            const held = known.get(dataset);
+            if (res.status === 404 && held?.id === id && Date.now() - held.checkedAt >= STATIC_DATA_CONFIG.BUILD_RECHECK_MS) held.checkedAt = 0;
             return res;
         },
     };
 }
 
-/** The build `current.json` names; null for the unversioned layout, `previous` when it cannot be read. */
-async function readBuildId(dataset: string, nowMs: number, previous: string | null): Promise<string | null> {
+/** The build `current.json` names: null for the unversioned layout, undefined when it cannot be read. */
+async function readBuildId(dataset: string, nowMs: number): Promise<string | null | undefined> {
     try {
         const res = await appClient.fetch(dataBuildUrl(dataset, nowMs));
         // Data published before builds has no current.json; drop this once every dataset has one.
         if (res.status === 404) return null;
-        if (!res.ok) return previous;
-        return readDataBuild(await res.json()) ?? previous;
+        if (!res.ok) return undefined;
+        return readDataBuild(await res.json()) ?? undefined;
     } catch (e) {
         console.error(`Failed to read the current build of ${dataset}:`, e);
-        return previous;
+        return undefined;
     }
 }
 
@@ -58,8 +63,23 @@ export async function currentBuild(dataset: string): Promise<StaticBuild> {
     const held = known.get(dataset);
     if (held && now - held.checkedAt < DATA_BUILD_CHECK_MS) return held.build;
 
-    const id = await readBuildId(dataset, now, held?.id ?? null);
-    const build = held && held.id === id ? held.build : toStaticBuild(dataset, id);
+    const id = await readBuildId(dataset, now);
+    if (id === undefined) {
+        if (held) {
+            held.checkedAt = now;
+            return held.build;
+        }
+        // Nothing known to fall back on: this request reads the unversioned layout, the next one asks again.
+        return toStaticBuild(dataset, null);
+    }
+    if (held?.id === id) {
+        held.checkedAt = now;
+        return held.build;
+    }
+
+    // Nothing reads the replaced build again, so what was read from it leaves memory.
+    if (held) dropCachedPrefix(`${held.build.key}/`);
+    const build = toStaticBuild(dataset, id);
     known.set(dataset, { build, id, checkedAt: now });
     return build;
 }

@@ -19,13 +19,23 @@ export const dataBuildQueryOptions = (dataset: string) => queryOptions({
     staleTime: DATA_BUILD_CHECK_MS,
 });
 
+/** Reads `path` of `build`; a 404 has the dataset's build read again, as a newer build may have replaced it. */
+export async function fetchBuildFile<T>(client: QueryClient, dataset: string, build: string | null, path: string, signal?: AbortSignal): Promise<T> {
+    try {
+        return await apiFetch<T>(staticDataUrl(dataset, build, path), { signal });
+    } catch (error) {
+        if (build !== null && isAppError(error) && error.status === 404) void client.invalidateQueries({ queryKey: queryKeys.dataBuild(dataset) });
+        throw error;
+    }
+}
+
 /**
  * Reads `path` of the dataset's current build. A build's files never change, so whatever copy a cache
  * holds of this URL is the one published; how long the query keeps its data is up to the query.
  */
 export async function fetchStaticData<T>(client: QueryClient, dataset: string, path: string, signal?: AbortSignal): Promise<T> {
     const build = await client.fetchQuery(dataBuildQueryOptions(dataset));
-    return apiFetch<T>(staticDataUrl(dataset, build, path), { signal });
+    return fetchBuildFile<T>(client, dataset, build, path, signal);
 }
 
 /**

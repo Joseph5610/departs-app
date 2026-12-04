@@ -4,12 +4,10 @@ import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from './useCities';
-import { apiFetch } from '@/lib/apiClient';
 import { bucketOf } from '@shared/buckets';
 import { createTimetablePersister } from '@/lib/deviceCache';
 import { QUERY_TIMING_MS, TRIP_SHAPES_CONFIG } from '@/config/data';
-import { staticDataUrl } from '@shared/staticData';
-import { useDataBuild } from './useDataBuild';
+import { fetchBuildFile, useDataBuild } from './useDataBuild';
 import type { TripShape } from '@/domain/routes';
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -48,7 +46,7 @@ export function useTripShape(tripId: string | null | undefined): TripShapeResult
 
     const { data: shapeId, isLoading: isLoadingId } = useQuery({
         queryKey: queryKeys.tripShapeIds(selectedCity, build, tripBucket),
-        queryFn: async ({ signal }) => tripShapeBucketSchema.parse(await apiFetch<unknown>(staticDataUrl(selectedCity, build ?? null, `trip_shape_buckets/${tripBucket}.json`), { signal })),
+        queryFn: async ({ client, signal }) => tripShapeBucketSchema.parse(await fetchBuildFile<unknown>(client, selectedCity, build ?? null, `trip_shape_buckets/${tripBucket}.json`, signal)),
         enabled: hasTripShapes && !!tripBucket && build !== undefined,
         select: selectShapeId,
         staleTime: QUERY_TIMING_MS.TRIP_SHAPES_STALE,
@@ -70,7 +68,7 @@ export function useTripShape(tripId: string | null | undefined): TripShapeResult
 
     const { data: shape, isLoading: isLoadingShape } = useQuery({
         queryKey: queryKeys.tripShapeGeometry(selectedCity, build, shapeBucket),
-        queryFn: ({ signal }) => apiFetch<Record<string, unknown>>(staticDataUrl(selectedCity, build ?? null, `shape_buckets/${shapeBucket}.json`), { signal }),
+        queryFn: ({ client, signal }) => fetchBuildFile<Record<string, unknown>>(client, selectedCity, build ?? null, `shape_buckets/${shapeBucket}.json`, signal),
         enabled: hasTripShapes && !!shapeBucket && build !== undefined,
         select: selectShape,
         staleTime: QUERY_TIMING_MS.TRIP_SHAPES_STALE,

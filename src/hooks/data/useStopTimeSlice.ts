@@ -1,11 +1,9 @@
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { apiFetch } from '@/lib/apiClient';
+import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import { secondsOfDayIn } from '@/domain/time';
 import { DELAY_ESTIMATE_CONFIG } from '@/config/transit';
 import { QUERY_TIMING_MS } from '@/config/data';
-import { staticDataUrl } from '@shared/staticData';
-import { useDataBuild } from './useDataBuild';
+import { fetchBuildFile, useDataBuild } from './useDataBuild';
 import type { StopTimeSlice } from '@/types';
 
 /**
@@ -17,11 +15,12 @@ export function useStopTimeSlice(city: string, timeZone: string, enabled: boolea
     const build = useDataBuild(city, enabled);
     const { data } = useQuery({
         queryKey: queryKeys.stopTimeSlice(city, build, hour),
-        queryFn: ({ signal }) => apiFetch<StopTimeSlice>(staticDataUrl(city, build ?? null, `stop_times/${hour}.json`), { signal }),
+        queryFn: ({ client, signal }) => fetchBuildFile<StopTimeSlice>(client, city, build ?? null, `stop_times/${hour}.json`, signal),
         enabled: enabled && !!city && atMs > 0 && build !== undefined,
         staleTime: QUERY_TIMING_MS.TRIP_SHAPES_STALE,
         gcTime: QUERY_TIMING_MS.TRIP_SHAPES_GC,
-        placeholderData: keepPreviousData,
+        // The previous hour's slice stands in; another build's names trips by other ids.
+        placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === build ? previous : undefined),
         refetchInterval: (query) => (query.state.status === 'error' ? DELAY_ESTIMATE_CONFIG.SLICE_RETRY_MS : false),
     });
     return enabled ? data ?? null : null;

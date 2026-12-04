@@ -79,3 +79,10 @@ export async function getOrFetch<T>(
         if (refreshStartedAt.get(key) === now) refreshStartedAt.delete(key);
     }
 }
+
+/** Drops every value whose key starts with `prefix`, e.g. everything read from a replaced build. */
+export function dropCachedPrefix(prefix: string): void {
+    for (const key of memoryCache.keys()) {
+        if (key.startsWith(prefix)) memoryCache.delete(key);
+    }
+}

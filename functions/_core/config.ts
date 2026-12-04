@@ -13,6 +13,8 @@ export const STATIC_DATA_CONFIG = {
     BUILD_FILE_TTL_S: 30 * 86400,
     /** Files of the unversioned layout, which a publish overwrote in place. */
     LEGACY_FILE_TTL_S: 3600,
+    /** A file missing from a build has `current.json` read again, but not sooner than this after the last read. */
+    BUILD_RECHECK_MS: 10_000,
 };
 
 /**
