@@ -99,6 +99,13 @@ const SystemStatusDetails = () => {
                     color: 'text-tint-amber bg-tint-amber/10',
                     icon: <AlertTriangle className="w-5 h-5 text-tint-amber" strokeWidth={1.5} />
                 };
+            case 'partial':
+                return {
+                    label: t('liveStatus.partial'),
+                    description: t('liveStatus.partialDesc', { sources: status.missingSources.map(key => t(`liveStatus.sources.${key}`)).join(', ') }),
+                    color: 'text-tint-amber bg-tint-amber/10',
+                    icon: <AlertTriangle className="w-5 h-5 text-tint-amber" strokeWidth={1.5} />
+                };
             case 'refreshing':
                 return {
                     label: t('liveStatus.refreshing'),

@@ -92,6 +92,8 @@ export interface AppVehicleCollection {
     features: AppVehicleFeature[];
     status?: 'ok' | 'stale' | 'upstream_offline';
     last_updated?: string;
+    /** Upstream sources down now, whose vehicles the collection lacks (`liveStatus.sources.<key>`). */
+    missing_sources?: string[];
 }
 
 export interface AppVehicleProperties {

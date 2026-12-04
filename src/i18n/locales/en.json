@@ -390,6 +390,9 @@
     "shareTrip": "Share trip"
   },
   "liveStatus": {
+    "partial": "Partly live",
+    "partialDesc": "Not sending live data right now: {{sources}}. Their vehicles are missing from the map and their departures follow the timetable.",
+    "sources": {"usti_city": "Ústí nad Labem city transport", "duk_regional": "DÚK regional lines"},
     "refreshing": "Refreshing",
     "live": "Live",
     "offline": "Offline",
@@ -423,7 +426,6 @@
   "toasts": {
     "geoNotSupported": "Your browser does not support geolocation.",
     "geoError": "Could not retrieve location. Please check browser permissions.",
-    "vehicleNotFound": "Vehicle not found. It probably has not started yet.",
     "favoritesLimitReached": "Maximum limit of 20 favorite stops reached."
   },
   "alerts": {
