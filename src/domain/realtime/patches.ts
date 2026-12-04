@@ -1,4 +1,4 @@
-import type { StoredEnrichmentPatch, VehicleCollection, VehicleDetail, VehicleFeature, VehicleProperties } from '@/types';
+import type { EnrichmentPatch, StoredEnrichmentPatch, VehicleCollection, VehicleDetail, VehicleFeature, VehicleProperties } from '@/types';
 import { ENRICHMENT_CONFIG } from '@/config/data';
 import { mapStable } from '@/lib/memoize';
 import { addSecondsToTime } from '@shared/time';
@@ -11,7 +11,37 @@ const META_KEYS = new Set<keyof StoredEnrichmentPatch>([
     'dataTimestamp',
     'receivedAt',
     'isEstimate',
+    'delayDelta',
+    'delayChangedAt',
 ]);
+
+/**
+ * A patch as stored over `previous` (the one it replaces for the same trip or vehicle): records the delay
+ * change, or keeps the last one while the delay holds.
+ */
+export function toStoredPatch(patch: EnrichmentPatch, previous: StoredEnrichmentPatch | undefined, receivedAt: number): StoredEnrichmentPatch {
+    const stored: StoredEnrichmentPatch = { ...patch, receivedAt };
+    if (typeof patch.delay === 'number' && typeof previous?.delay === 'number' && patch.delay !== previous.delay) {
+        return { ...stored, delayDelta: patch.delay - previous.delay, delayChangedAt: receivedAt };
+    }
+    if (previous?.delayChangedAt !== undefined && (patch.delay == null || patch.delay === previous.delay)) {
+        return { ...stored, delayDelta: previous.delayDelta, delayChangedAt: previous.delayChangedAt };
+    }
+    return stored;
+}
+
+/** The push patch for a trip, or else its vehicle, heard within the silence TTL. */
+export function freshPatchFor(
+    tripId: string | undefined | null,
+    vehicleId: string | undefined | null,
+    byTripId: PatchIndex,
+    byVehicleId: PatchIndex,
+    baseTimestamp: number,
+): StoredEnrichmentPatch | undefined {
+    const patch = (tripId && byTripId.get(tripId)) || (vehicleId && byVehicleId.get(vehicleId)) || undefined;
+    if (!patch || (baseTimestamp || Date.now()) - patch.receivedAt > ENRICHMENT_CONFIG.SILENCE_TTL_MS) return undefined;
+    return patch;
+}
 
 /** Realtime times of the stops from `fromSequence` on, moved to the timetable plus `delay`, as the backend derives them. */
 function shiftUpcomingStops(stopTimes: NonNullable<VehicleDetail['stop_times']>, fromSequence: number, delay: number): NonNullable<VehicleDetail['stop_times']> {
@@ -38,8 +68,8 @@ export function applyEnrichment<T extends object>(
     byVehicleId: PatchIndex,
     baseTimestamp: number,
 ): T {
-    const patch = (tripId && byTripId.get(tripId)) || (vehicleId && byVehicleId.get(vehicleId)) || undefined;
-    if (!patch || (baseTimestamp || Date.now()) - patch.receivedAt > ENRICHMENT_CONFIG.SILENCE_TTL_MS) return base;
+    const patch = freshPatchFor(tripId, vehicleId, byTripId, byVehicleId, baseTimestamp);
+    if (!patch) return base;
 
     const enriched = { ...base };
     const mut = enriched as Record<string, unknown>;
