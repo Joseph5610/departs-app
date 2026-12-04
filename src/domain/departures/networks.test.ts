@@ -120,6 +120,12 @@ describe('withSharedPlatforms', () => {
         expect(result[0]?.platform).toBe('B');
     });
 
+    it('names a departure from a platform\'s alias like one from the platform', () => {
+        const result = withSharedPlatforms([departure({ city: 'idzk', platformStopId: 'P1b', platform: '1' })], [[platform('A', { code: 'B' }), platform('P1', { code: '1', city: 'idzk', aliases: ['P1b'] })]]);
+
+        expect(result[0]?.platform).toBe('B');
+    });
+
     it('keeps the platform the board\'s own feed sends', () => {
         const own = [departure({ platformStopId: 'U1Z1', platform: '5' })];
         expect(withSharedPlatforms(own, pairs)).toBe(own);

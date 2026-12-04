@@ -41,8 +41,9 @@ export const withSharedPlatforms = (departures: Departure[], pairs: ReadonlyArra
         const direction = own.direction ?? other.direction;
         const name: PlatformName | null = code ? { platform: code } : direction ? { platformDirection: direction } : null;
         if (!name) continue;
-        names.set(platformKeyOf(own.city, own.id), name);
-        names.set(platformKeyOf(other.city, other.id), name);
+        for (const platform of [own, other]) {
+            for (const id of [platform.id, ...(platform.aliases ?? [])]) names.set(platformKeyOf(platform.city, id), name);
+        }
     }
     return mapStable(departures, dep => {
         const platformId = dep.platformStopId ?? dep.stopId;
