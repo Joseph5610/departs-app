@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Long headsigns without spaces (`Morkovice-Slížany,Morkovice,žel.st.`) wrap instead of running into the countdown.
 - A stop no longer shows an empty board for hours after its platform was once requested without its station.
 - IDZK trains the feed gives no colour wear the train colour, not the bus colour.
+- Alerts caused by construction or maintenance are listed as exclusions, not incidents.
 
 ### Changed
 

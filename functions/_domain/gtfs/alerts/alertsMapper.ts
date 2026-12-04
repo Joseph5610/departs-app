@@ -31,10 +31,12 @@ function defaultParseContent(rawHeader?: string | null, rawDesc?: string | null)
     return { title: parseTitle(rawHeader), description: parseDescription(rawDesc) };
 }
 
+const PLANNED_EFFECTS = new Set(['4', '9', 'DETOUR', 'STOP_MOVED']);
+const PLANNED_CAUSES = new Set(['9', '10', 'MAINTENANCE', 'CONSTRUCTION']);
+
+/** An exclusion (planned works) rather than an incident: a detour or moved stop, or anything caused by maintenance or construction. */
 export function defaultParseIsDetour(alert: GtfsRt.IAlert): boolean {
-    return String(alert.effect) === '4' ||
-        String(alert.effect) === '9' ||
-        String(alert.effect) === 'DETOUR';
+    return PLANNED_EFFECTS.has(String(alert.effect)) || PLANNED_CAUSES.has(String(alert.cause));
 }
 
 /**
