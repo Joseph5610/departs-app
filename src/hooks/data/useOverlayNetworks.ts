@@ -44,8 +44,8 @@ export const useOverlayNetworks = (cities: readonly string[]) => {
     const perNetwork = cities.map((city, i) => {
         const p = pipelineOf(city);
         const routeData = routes[i]?.data;
-        const byShortName = routeData ? buildRouteMetadata(routeData, FRONTEND_CITIES_CONFIG[city]?.routeTypeColors ?? NO_TYPE_COLORS).byShortName : NO_ROUTES;
-        const branded = p.brand(vehicles[i]?.data, byShortName);
+        const metadata = routeData ? buildRouteMetadata(routeData, FRONTEND_CITIES_CONFIG[city]?.routeTypeColors ?? NO_TYPE_COLORS) : null;
+        const branded = p.brand(vehicles[i]?.data, metadata?.byShortName ?? NO_ROUTES, metadata?.byId);
         return {
             vehicles: p.tagVehicles(p.view(branded, bounds, routeFilter, routeTypeFilter), city),
             stops: p.tagStops(stops[i]?.data, city),

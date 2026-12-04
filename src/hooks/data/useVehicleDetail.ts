@@ -21,7 +21,7 @@ const fetchVehicleDetail = async (city: string, vehicleId: string | null, tripId
 export const useTripDetail = (city: string, tripId: string | null, vehicleId: string | null) => {
     const refreshMs = usePreferencesStore(s => s.refreshIntervalS) * 1000;
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const { byShortName } = useRouteMetadata();
+    const { byShortName, byId } = useRouteMetadata();
     const { dataUpdatedAt: fleetUpdatedAt, isError: isFleetFailing } = useQuery({
         ...networkVehiclesReaderOptions(city),
         enabled: !!city && city === selectedCity,
@@ -44,10 +44,10 @@ export const useTripDetail = (city: string, tripId: string | null, vehicleId: st
     });
 
     // The routes join is the selected city's, so another city's trip keeps the backend's colours.
-    const brandWith = city === selectedCity ? byShortName : null;
+    const isOwnCity = city === selectedCity;
     const data = useMemo(
-        () => (query.data && brandWith ? enrichVehicleDetailRouteMetadata(query.data, brandWith) : query.data),
-        [query.data, brandWith]
+        () => (query.data && isOwnCity ? enrichVehicleDetailRouteMetadata(query.data, byShortName, byId) : query.data),
+        [query.data, isOwnCity, byShortName, byId]
     );
 
     return { ...query, data };

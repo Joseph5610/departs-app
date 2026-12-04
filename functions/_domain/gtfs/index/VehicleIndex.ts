@@ -124,6 +124,7 @@ export class VehicleIndex {
         // The feed's only progress signal (no stop sequence, no delay): a detail places the vehicle on its trip from it.
         const stopId = this.stopIdOf(entity);
         if (stopId) feature.properties.last_stop_id = stopId;
+        feature.properties.route_id = routeId;
         return feature;
     }
 

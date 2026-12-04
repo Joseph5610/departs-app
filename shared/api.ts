@@ -95,6 +95,8 @@ export interface AppVehicleCollection {
 export interface AppVehicleProperties {
     vehicle_id?: string | null;
     gtfs_trip_id: string;
+    /** The GTFS route, where line names repeat across a network's towns (IDZK) and only the id tells its colour. */
+    route_id?: string;
     route_short_name: string;
     route_type: AppRouteType;
     trip_headsign?: string;
@@ -143,6 +145,8 @@ export interface AppDeparture {
     delay: number | null;
     line: string;
     type: AppRouteType;
+    /** The GTFS route, where line names repeat across a network's towns (IDZK) and only the id tells its colour. */
+    route_id?: string;
     directionId: string;
     headsign: string;
     isCanceled: boolean;
