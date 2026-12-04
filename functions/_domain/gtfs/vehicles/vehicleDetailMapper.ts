@@ -10,7 +10,8 @@ export function mapVehicleDetail(
     tripId: string,
     vehicleId: string | null,
     stations: Station[],
-    route: GtfsRoute | null
+    route: GtfsRoute | null,
+    routeId?: string
 ): AppVehicleDetail {
     const lineName = route?.name || undefined;
     const rType = normalizeRouteType(route ? route.type : '3');
@@ -24,6 +25,8 @@ export function mapVehicleDetail(
         gtfs_trip_id: tripId,
         route_short_name: lineName || '',
         route_type: rType,
+        // The app's colour join: a line name repeats across a network's towns (IDZK's `3`).
+        ...(route && routeId ? { route_id: routeId } : {}),
         trip_headsign: headsign,
         bearing: null,
         delay: null,
