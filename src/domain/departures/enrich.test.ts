@@ -38,6 +38,17 @@ describe('enrichLiveDepartures', () => {
         expect(result?.route_color).toBe('#E95000');
     });
 
+    it('colours a trip the departure waits for by its route id too', () => {
+        const kromeriz: RouteInfo = { name: '4', type: 'bus', route_color: '#E95000' };
+        const vsetin: RouteInfo = { name: '4', type: 'bus', route_color: '#57B32B' };
+        const [result] = enrich([departure({ connections: [feeder({ line: '4', type: 'bus', route_id: 'mhd_kromeriz_775004' })] })], {
+            routes: [vsetin],
+            byId: new Map([['mhd_kromeriz_775004', kromeriz]]),
+        });
+
+        expect(result?.connections?.[0]?.route_color).toBe('#E95000');
+    });
+
     it('applies a fresh push delay and moves the countdown timestamp with it', () => {
         const [result] = enrich([departure()], { byTripId: new Map([['trip-1', patch({ tripId: 'trip-1', delay: 120 })]]) });
 

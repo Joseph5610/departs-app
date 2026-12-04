@@ -135,6 +135,7 @@ function mapFeeders(
         return {
             line: route ? String(route.name) : routeId,
             type: normalizeRouteType(route ? route.type : 'unknown'),
+            ...(route ? { route_id: routeId } : {}),
             trip_id: feederTripId,
             base_hold_s: Math.round((arrivalMs + minTransferS * 1000 - scheduledMs) / 1000),
             max_wait_s: maxWaitS,

@@ -12,7 +12,7 @@ function withRouteMetadata(departures: Departure[], byShortName: RouteLookup, by
     return mapStable(departures, (dep) => {
         const route = brandFrom(dep.line, dep.type, byShortName, dep.route_id, byId);
         const connections = dep.connections && mapStable(dep.connections, (c) => {
-            const r = brandFrom(c.line, c.type, byShortName);
+            const r = brandFrom(c.line, c.type, byShortName, c.route_id, byId);
             return r ? { ...c, route_color: r.route_color } : c;
         });
         const continues_as = dep.continues_as && withLineBranding(dep.continues_as, byId, byShortName);
