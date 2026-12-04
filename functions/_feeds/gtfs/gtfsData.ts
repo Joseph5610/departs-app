@@ -1,9 +1,7 @@
 import type { CityConfig } from '../../_core/cityConfig';
-import { appClient } from '../../_core/ApiClient';
-import { UPSTREAM_TTL_S, STATIC_DATA_CONFIG } from '../../_core/config';
 import { MEMORY_CACHE_TTL, getOrFetch } from '../../_core/feed/cacheManager';
+import { currentBuild, type StaticBuild } from '../../_core/staticData';
 import { TripRuns, type TripRunsFile } from './TripRuns';
-import type { Schedule } from './schedule';
 
 export interface GtfsRoute {
     name: string;
@@ -47,22 +45,21 @@ export function getRoutesByName(routes: Record<string, GtfsRoute>): Record<strin
  * @param city The city to fetch routes for
  */
 export async function getGtfsRoutes(city: CityConfig): Promise<GtfsRoutesData> {
-    const citySlug = city.slug;
-    const cacheKey = `gtfs_data_${citySlug}`;
+    const build = await currentBuild(city.slug);
 
-    return getOrFetch(cacheKey, MEMORY_CACHE_TTL.TWO_HOURS_MS, async () => {
+    return getOrFetch(`${build.key}/routes`, MEMORY_CACHE_TTL.TWO_HOURS_MS, async () => {
         try {
-            const rRes = await appClient.fetch(`${STATIC_DATA_CONFIG.BASE_URL}/${citySlug}/routes.json?g=${STATIC_DATA_CONFIG.INDEX_CACHE_GENERATION}`, { cacheTtl: UPSTREAM_TTL_S.STATIC_DATA });
+            const rRes = await build.fetch('routes.json');
 
             if (!rRes.ok) {
-                console.error(`Error fetching GTFS static data for ${citySlug}. Routes: ${rRes.status}`);
+                console.error(`Error fetching GTFS static data for ${city.slug}. Routes: ${rRes.status}`);
                 return { routes: {} };
             }
 
             const routes = await rRes.json() as Record<string, GtfsRoute>;
             return { routes };
         } catch (e) {
-            console.error(`Failed to parse or fetch GTFS static data for ${citySlug}:`, e);
+            console.error(`Failed to parse or fetch GTFS static data for ${city.slug}:`, e);
             return { routes: {} };
         }
     },
@@ -76,47 +73,38 @@ export async function getGtfsRoutes(city: CityConfig): Promise<GtfsRoutesData> {
  * (`feed_index/trip_alias_generations.json`), for networks whose realtime feed still uses them (`hasTripAliases`);
  * empty for the rest. Only vehicle matching reads it. Falls back to the single merged `trip_alias_runs.json` that
  * builds before the per-export tables wrote.
- *
- * Every publish renumbers the trips, so the tables are read for the build `schedule` came from (its first service
- * day) and kept no longer than the schedule: one from another publish maps the feed onto unrelated trips.
  */
-export async function getGtfsTripAliases(city: CityConfig, schedule: Schedule): Promise<readonly TripRuns[]> {
+export async function getGtfsTripAliases(city: CityConfig): Promise<readonly TripRuns[]> {
     if (!city.feed?.hasTripAliases) return [];
-    const build = schedule.days[0] ?? '';
+    const build = await currentBuild(city.slug);
     const generations = await getStaticFile(
-        city,
-        `feed_index/trip_alias_generations.json?build=${build}`,
+        build,
+        'feed_index/trip_alias_generations.json',
         (text) => (JSON.parse(text) as TripRunsFile[]).map((file) => new TripRuns(file)),
-        UPSTREAM_TTL_S.SCHEDULE_DATA,
     );
     if (generations) return generations;
 
-    const merged = await getStaticFile(
-        city,
-        `feed_index/trip_alias_runs.json?build=${build}`,
-        (text) => new TripRuns(JSON.parse(text) as TripRunsFile),
-        UPSTREAM_TTL_S.SCHEDULE_DATA,
-    );
+    const merged = await getStaticFile(build, 'feed_index/trip_alias_runs.json', (text) => new TripRuns(JSON.parse(text) as TripRunsFile));
     return merged ? [merged] : [];
 }
 
 /**
- * A static data file read by `parse`, cached per city; null when it is unreadable or empty, and then
+ * A static data file read by `parse`, cached per build; null when it is unreadable or empty, and then
  * fetched again soon. Emptiness is judged from the text: asking a parsed table of thousands of keys
  * whether it has any costs as much as listing them all.
  */
-async function getStaticFile<T>(city: CityConfig, file: string, parse: (text: string) => T, cacheTtl: number = UPSTREAM_TTL_S.STATIC_DATA): Promise<T | null> {
-    return getOrFetch(`gtfs_${file}_${city.slug}`, MEMORY_CACHE_TTL.TWO_HOURS_MS, async () => {
+async function getStaticFile<T>(build: StaticBuild, file: string, parse: (text: string) => T): Promise<T | null> {
+    return getOrFetch(`${build.key}/${file}`, MEMORY_CACHE_TTL.TWO_HOURS_MS, async () => {
         try {
-            const res = await appClient.fetch(`${STATIC_DATA_CONFIG.BASE_URL}/${city.slug}/${file}`, { cacheTtl });
+            const res = await build.fetch(file);
             if (!res.ok) {
-                console.error(`Error fetching ${file} for ${city.slug}: ${res.status}`);
+                console.error(`Error fetching ${build.key}/${file}: ${res.status}`);
                 return null;
             }
             const text = await res.text();
             return text.trim() === '{}' ? null : parse(text);
         } catch (e) {
-            console.error(`Failed to parse or fetch ${file} for ${city.slug}:`, e);
+            console.error(`Failed to parse or fetch ${build.key}/${file}:`, e);
             return null;
         }
     }, (data) => data === null);

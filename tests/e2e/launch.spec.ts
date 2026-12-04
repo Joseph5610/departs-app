@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
+import { E2E_BUILD, mockDataBuilds } from '../fixtures/staticData';
 
 const BRNO = { latitude: 49.1951, longitude: 16.6068 };
 const CELL = 0.01;
@@ -18,7 +19,8 @@ const open = async (browser: Browser, path: string, { located = true }: { locate
     await page.addInitScript(() => {
         window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague' }, version: 0 }));
     });
-    await page.route(/\/(prague|brno)\/coverage\.json(\?|$)/, route => route.fulfill({
+    await mockDataBuilds(page);
+    await page.route(new RegExp(`/(prague|brno)/${E2E_BUILD}/coverage\\.json$`), route => route.fulfill({
         status: 200,
         contentType: 'application/json',
         headers: { 'Access-Control-Allow-Origin': '*' },

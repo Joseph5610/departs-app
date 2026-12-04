@@ -1,15 +1,15 @@
 import '@/lib/zodConfig';
 import { z } from 'zod/mini';
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
-import { apiFetch } from '@/lib/apiClient';
 import { memoizeLast } from '@/lib/memoize';
 import { createDevicePersister, deviceCacheStaleTime } from '@/lib/deviceCache';
-import { DEVICE_CACHE, EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
+import { QUERY_TIMING_MS } from '@/config/data';
 import { STOP_BADGE } from '@/config/mapLayers';
 import { networkModeColors } from '@/domain/routes';
 import type { NetworkCoverage, RouteType } from '@/types';
 import { useVisibleCities } from './useCities';
 import { queryKeys } from '@/lib/queryKeys';
+import { fetchStaticData } from './useDataBuild';
 
 const coverageSchema = z.object({
     cell: z.number().check(z.positive()),
@@ -22,7 +22,7 @@ const coveragePersister = createDevicePersister((data): NetworkCoverage => cover
 /** A network's `coverage.json`, kept on the device; a few kilobytes. */
 export const coverageQueryOptions = (city: string) => queryOptions({
     queryKey: queryKeys.coverage(city),
-    queryFn: async () => coverageSchema.parse(await apiFetch<unknown>(`${EXTERNAL_URLS.STATIC_DATA}/${city}/coverage.json?v=${DEVICE_CACHE.VERSION}`)),
+    queryFn: async ({ client, signal }) => coverageSchema.parse(await fetchStaticData<unknown>(client, city, 'coverage.json', signal)),
     staleTime: deviceCacheStaleTime(QUERY_TIMING_MS.STATIC_METADATA_STALE),
     gcTime: QUERY_TIMING_MS.STATIC_METADATA_GC,
     persister: coveragePersister,

@@ -1,12 +1,12 @@
 import * as z from 'zod/mini';
 import type { CityConfig } from '../_core/cityConfig';
 import type { AppRouteType } from '../_core/types';
-import { appClient } from '../_core/ApiClient';
 import { ApiError } from '../_core/errors';
 import { EARTH_RADIUS_M, distanceMeters } from '../../shared/geo';
-import { ERROR_MESSAGES, STOP_SEARCH_CONFIG, STATIC_DATA_CONFIG } from '../_core/config';
+import { ERROR_MESSAGES, STOP_SEARCH_CONFIG } from '../_core/config';
 import { MEMORY_CACHE_TTL, getOrFetch } from '../_core/feed/cacheManager';
 import { LruCache } from '../_core/feed/LruCache';
+import { currentBuild, type StaticBuild } from '../_core/staticData';
 import { foldDiacritics } from '../../shared/text';
 import { isFields } from '../_core/utils/fields';
 
@@ -168,29 +168,26 @@ export class StopSearch {
     }
 }
 
-function staticDataUrl(city: CityConfig): string {
-    return `${STATIC_DATA_CONFIG.BASE_URL}/${city.slug}`;
-}
-
-/** A file's URL under the cache generation, so a data rebuild that shifts its rows never meets a cached copy of another file. */
-const generationUrl = (city: CityConfig, file: string): string =>
-    `${staticDataUrl(city)}/${file}?g=${STATIC_DATA_CONFIG.INDEX_CACHE_GENERATION}`;
-
-async function fetchFile(url: string): Promise<Response> {
-    // Follows the file's own Cache-Control, so a data rebuild shows up within minutes.
-    const res = await appClient.fetch(url, { cf: { cacheEverything: true } });
+async function fetchFile(build: StaticBuild, file: string): Promise<Response> {
+    const res = await build.fetch(file);
     if (!res.ok) throw new ApiError(`${ERROR_MESSAGES.STOPS_DATA_UNAVAILABLE} (upstream ${res.status})`, 502);
     return res;
 }
 
-/** The city's stop search index, read once per isolate every two hours. */
-export function getStopSearch(city: CityConfig): Promise<StopSearch> {
-    return getOrFetch(`stop_search_${city.slug}`, MEMORY_CACHE_TTL.TWO_HOURS_MS, async () => {
+/** The build each search index was read from, whose detail blocks its row indexes point into. */
+const searchBuilds = new WeakMap<StopSearch, StaticBuild>();
+
+/** The city's stop search index, read once per build and isolate. */
+export async function getStopSearch(city: CityConfig): Promise<StopSearch> {
+    const build = await currentBuild(city.slug);
+    return getOrFetch(`${build.key}/stop_search`, MEMORY_CACHE_TTL.TWO_HOURS_MS, async () => {
         const [text, bin] = await Promise.all([
-            fetchFile(generationUrl(city, 'stop_search.txt')).then(res => res.text()),
-            fetchFile(generationUrl(city, 'stop_search.bin')).then(res => res.arrayBuffer()),
+            fetchFile(build, 'stop_search.txt').then(res => res.text()),
+            fetchFile(build, 'stop_search.bin').then(res => res.arrayBuffer()),
         ]);
-        return new StopSearch(text, bin);
+        const search = new StopSearch(text, bin);
+        searchBuilds.set(search, build);
+        return search;
     });
 }
 
@@ -199,12 +196,12 @@ const detailBlocks = new LruCache<StopDetailsBlock>({
     ttlMs: MEMORY_CACHE_TTL.TWO_HOURS_MS,
 });
 
-async function detailsBlock(city: CityConfig, blockId: number): Promise<StopDetailsBlock> {
-    const key = `${city.slug}:${blockId}`;
+async function detailsBlock(build: StaticBuild, blockId: number): Promise<StopDetailsBlock> {
+    const key = `${build.key}:${blockId}`;
     const held = detailBlocks.get(key);
     if (held) return held;
 
-    const res = await fetchFile(generationUrl(city, `stop_details/${blockId}.json`));
+    const res = await fetchFile(build, `stop_details/${blockId}.json`);
     const parsed = stopDetailsBlockSchema.safeParse(await res.json());
     if (!parsed.success) throw new ApiError(ERROR_MESSAGES.DATA_STRUCTURE_CHANGED, 502);
     detailBlocks.set(key, parsed.data);
@@ -214,8 +211,9 @@ async function detailsBlock(city: CityConfig, blockId: number): Promise<StopDeta
 /** The given stops, read from only the detail blocks that hold them. */
 export async function stopsAt(city: CityConfig, search: StopSearch, indexes: number[]): Promise<Map<number, SearchedStop>> {
     const blockIds = new Set(indexes.map(i => Math.floor(i / STOP_SEARCH_CONFIG.DETAILS_BLOCK)));
+    const build = searchBuilds.get(search) ?? await currentBuild(city.slug);
     const blocks = new Map<number, StopDetailsBlock>();
-    await Promise.all([...blockIds].map(async (id) => { blocks.set(id, await detailsBlock(city, id)); }));
+    await Promise.all([...blockIds].map(async (id) => { blocks.set(id, await detailsBlock(build, id)); }));
 
     const stops = new Map<number, SearchedStop>();
     for (const index of indexes) {
@@ -238,6 +236,6 @@ export async function stopsAt(city: CityConfig, search: StopSearch, indexes: num
 
 /** The city's sitemap stop ids, one URL-encoded id per line; empty when the file cannot be read. */
 export async function getSitemapStopIds(city: CityConfig): Promise<string> {
-    const res = await fetchFile(generationUrl(city, 'sitemap_stops.txt'));
+    const res = await fetchFile(await currentBuild(city.slug), 'sitemap_stops.txt');
     return res.text();
 }

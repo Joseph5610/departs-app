@@ -3,14 +3,14 @@ import { z } from 'zod/mini';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { RouteInfo, SelectedStop, StopModel, StopsFile, AppError } from '@/types';
 import { useMemo } from 'react';
-import { apiFetch } from '@/lib/apiClient';
 import { getOrCreate } from '@/lib/memoize';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { EXTERNAL_URLS, QUERY_TIMING_MS, DEVICE_CACHE } from '@/config/data';
+import { QUERY_TIMING_MS, DEVICE_CACHE } from '@/config/data';
 import { createDevicePersister, deviceCacheStaleTime } from '@/lib/deviceCache';
 import { buildStopModel, selectStop } from '@/domain/stops';
 import { queryKeys } from '@/lib/queryKeys';
 import { routesQueryOptions } from './useRouteMetadata';
+import { fetchStaticData } from './useDataBuild';
 
 /** A city's stop files as fetched, kept on the device; what the app builds from them is derived on every load. */
 interface StopFiles {
@@ -37,7 +37,7 @@ export const stopsQueryOptions = (city: string) => queryOptions<StopFiles, AppEr
     queryKey: queryKeys.stops(city, DEVICE_CACHE.VERSION),
     queryFn: async ({ client, signal }) => {
         const [file, routes] = await Promise.all([
-            apiFetch<StopsFile>(`${EXTERNAL_URLS.STATIC_DATA}/${city}/stops.json?v=${DEVICE_CACHE.VERSION}`, { signal }),
+            fetchStaticData<StopsFile>(client, city, 'stops.json', signal),
             client.query({ ...routesQueryOptions(city), staleTime: 'static' }),
         ]);
         if (file.version !== DEVICE_CACHE.STOPS_FILE_VERSION) throw new Error(`Unsupported stops.json version for ${city}`);

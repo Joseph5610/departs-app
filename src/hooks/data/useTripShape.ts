@@ -4,10 +4,10 @@ import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from './useCities';
-import { apiFetch } from '@/lib/apiClient';
 import { bucketOf } from '@shared/buckets';
 import { createTimetablePersister } from '@/lib/deviceCache';
-import { EXTERNAL_URLS, QUERY_TIMING_MS, TRIP_SHAPES_CONFIG } from '@/config/data';
+import { QUERY_TIMING_MS, TRIP_SHAPES_CONFIG } from '@/config/data';
+import { fetchBuildFile, useDataBuild } from './useDataBuild';
 import type { TripShape } from '@/domain/routes';
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -39,15 +39,15 @@ export function useTripShape(tripId: string | null | undefined): TripShapeResult
     const selectedCity = usePreferencesStore(s => s.selectedCity);
     const cityConfig = useCityConfig();
     const hasTripShapes = Boolean(cityConfig.hasTripShapes);
-    const baseUrl = `${EXTERNAL_URLS.STATIC_DATA}/${selectedCity}`;
+    const build = useDataBuild(selectedCity, hasTripShapes);
 
     const tripBucket = tripId ? bucketOf(tripId, TRIP_SHAPES_CONFIG.TRIP_BUCKET_COUNT) : undefined;
     const selectShapeId = useCallback((bucket: Record<string, string>) => (tripId ? bucket[tripId] ?? null : null), [tripId]);
 
     const { data: shapeId, isLoading: isLoadingId } = useQuery({
-        queryKey: queryKeys.tripShapeIds(selectedCity, tripBucket),
-        queryFn: async ({ signal }) => tripShapeBucketSchema.parse(await apiFetch<unknown>(`${baseUrl}/trip_shape_buckets/${tripBucket}.json`, { signal })),
-        enabled: hasTripShapes && !!tripBucket,
+        queryKey: queryKeys.tripShapeIds(selectedCity, build, tripBucket),
+        queryFn: async ({ client, signal }) => tripShapeBucketSchema.parse(await fetchBuildFile<unknown>(client, selectedCity, build ?? null, `trip_shape_buckets/${tripBucket}.json`, signal)),
+        enabled: hasTripShapes && !!tripBucket && build !== undefined,
         select: selectShapeId,
         staleTime: QUERY_TIMING_MS.TRIP_SHAPES_STALE,
         gcTime: QUERY_TIMING_MS.TRIP_SHAPES_STALE,
@@ -67,9 +67,9 @@ export function useTripShape(tripId: string | null | undefined): TripShapeResult
     }, [shapeId]);
 
     const { data: shape, isLoading: isLoadingShape } = useQuery({
-        queryKey: queryKeys.tripShapeGeometry(selectedCity, shapeBucket),
-        queryFn: ({ signal }) => apiFetch<Record<string, unknown>>(`${baseUrl}/shape_buckets/${shapeBucket}.json`, { signal }),
-        enabled: hasTripShapes && !!shapeBucket,
+        queryKey: queryKeys.tripShapeGeometry(selectedCity, build, shapeBucket),
+        queryFn: ({ client, signal }) => fetchBuildFile<Record<string, unknown>>(client, selectedCity, build ?? null, `shape_buckets/${shapeBucket}.json`, signal),
+        enabled: hasTripShapes && !!shapeBucket && build !== undefined,
         select: selectShape,
         staleTime: QUERY_TIMING_MS.TRIP_SHAPES_STALE,
         gcTime: QUERY_TIMING_MS.TRIP_SHAPES_GC,

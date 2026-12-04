@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { E2E_BUILD, mockDataBuilds } from './staticData';
 
 type Pos = [number, number];
 
@@ -15,8 +16,8 @@ export interface StopsFixture {
     routes?: Record<string, Route>;
 }
 
-export const STOPS_FILE_URL = /\/[^/]+\/stops\.json(\?|$)/;
-const ROUTES_FILE_URL = /\/[^/]+\/routes\.json(\?|$)/;
+export const STOPS_FILE_URL = new RegExp(`/[^/]+/${E2E_BUILD}/stops\\.json$`);
+const ROUTES_FILE_URL = new RegExp(`/[^/]+/${E2E_BUILD}/routes\\.json$`);
 
 export const METRO_C: Record<string, Route> = { L993: { name: 'C', type: 'metro', route_color: 'C0115E' } };
 
@@ -35,6 +36,7 @@ export const singlePlatformStations = (stops: Array<{ id: string; name: string; 
 
 /** Serves `stops` as the city's `stops.json`, with its `routes.json`. */
 export async function mockStops(page: Page, { stations, platforms, entrances = [], routes = {} }: StopsFixture): Promise<void> {
+    await mockDataBuilds(page);
     const json = (body: unknown) => ({ headers: { 'Access-Control-Allow-Origin': '*' }, status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     await page.route(STOPS_FILE_URL, route => route.fulfill(json({ version: 1, stations, platforms, entrances })));
     await page.route(ROUTES_FILE_URL, route => route.fulfill(json(routes)));
@@ -44,8 +46,9 @@ const json = (body: unknown) => ({ headers: { 'Access-Control-Allow-Origin': '*'
 
 /** Serves `stops` as `city`'s own `stops.json` and `routes.json`, beside other cities' (register after `mockStops`, which serves every city). */
 export async function mockCityStops(page: Page, city: string, { stations, platforms, entrances = [], routes = {} }: StopsFixture): Promise<void> {
-    await page.route(new RegExp(`/${city}/stops\\.json(\\?|$)`), route => route.fulfill(json({ version: 1, stations, platforms, entrances })));
-    await page.route(new RegExp(`/${city}/routes\\.json(\\?|$)`), route => route.fulfill(json(routes)));
+    await mockDataBuilds(page);
+    await page.route(new RegExp(`/${city}/${E2E_BUILD}/stops\\.json$`), route => route.fulfill(json({ version: 1, stations, platforms, entrances })));
+    await page.route(new RegExp(`/${city}/${E2E_BUILD}/routes\\.json$`), route => route.fulfill(json(routes)));
 }
 
 const COVERAGE_CELL = 0.05;
@@ -53,5 +56,6 @@ const COVERAGE_CELL = 0.05;
 /** Serves `city`'s `coverage.json` with stops in the one cell holding `pos`, so the map counts the network as in view there. */
 export async function mockCoverage(page: Page, city: string, [lng, lat]: Pos): Promise<void> {
     const cells = { [`${Math.floor(lng / COVERAGE_CELL)}|${Math.floor(lat / COVERAGE_CELL)}`]: 50 };
-    await page.route(new RegExp(`/${city}/coverage\\.json(\\?|$)`), route => route.fulfill(json({ cell: COVERAGE_CELL, cells })));
+    await mockDataBuilds(page);
+    await page.route(new RegExp(`/${city}/${E2E_BUILD}/coverage\\.json$`), route => route.fulfill(json({ cell: COVERAGE_CELL, cells })));
 }

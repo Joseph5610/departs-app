@@ -3,6 +3,7 @@
  * cannot drift from the query that writes it. Persisted queries keep their strings: changing one drops the device cache.
  */
 export const queryKeys = {
+    dataBuild: (dataset: string) => ['data-build', dataset] as const,
     coverage: (city: string) => ['coverage', city] as const,
     stops: (city: string, version: number | string) => ['stops', city, version] as const,
     routeMetadata: (city: string) => ['route-metadata', city] as const,
@@ -18,12 +19,12 @@ export const queryKeys = {
     alerts: (city: string) => ['alerts', city] as const,
     infotexts: (city: string) => ['infotexts', city] as const,
     geocoding: (url: string | null) => ['geocoding', url] as const,
-    stopTimeSlice: (city: string, hour: string) => ['stop-time-slice', city, hour] as const,
-    tripShapeIds: (city: string, bucket: string | undefined) => ['trip-shape-ids', city, bucket] as const,
+    stopTimeSlice: (city: string, build: string | null | undefined, hour: string) => ['stop-time-slice', city, build, hour] as const,
+    tripShapeIds: (city: string, build: string | null | undefined, bucket: string | undefined) => ['trip-shape-ids', city, build, bucket] as const,
     networkLines: (city: string) => ['network-lines', city] as const,
     indoorIndex: () => ['indoor-index'] as const,
     platformsIndex: () => ['platforms-index'] as const,
     platforms: (city: string, version: string | undefined) => ['platforms', city, version] as const,
     indoorPlan: (station: string | null, version: string | undefined) => ['indoor-plan', station, version] as const,
-    tripShapeGeometry: (city: string, bucket: string | undefined) => ['trip-shape-geometry', city, bucket] as const,
+    tripShapeGeometry: (city: string, build: string | null | undefined, bucket: string | undefined) => ['trip-shape-geometry', city, build, bucket] as const,
 };

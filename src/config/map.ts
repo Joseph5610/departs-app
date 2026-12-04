@@ -4,7 +4,7 @@ export const INDOOR_MAP = {
     MIN_ZOOM: 16,
     /** Street level: a station's plan opens there, or on the floor nearest it. */
     DEFAULT_LEVEL: 0,
-    /** The index URL changes this often, so a CDN copy cached for hours is never read past a republish by more than this. */
+    /** The station and platform indexes are read again this often. */
     INDEX_REFRESH_MS: 5 * 60_000,
 };
 

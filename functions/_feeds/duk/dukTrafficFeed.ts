@@ -4,7 +4,7 @@ import { createSource, type Snapshot } from '../../_core/feed/source';
 import { appClient } from '../../_core/ApiClient';
 import type { CityConfig } from '../../_core/cityConfig';
 import { ApiError } from '../../_core/errors';
-import { UPSTREAM_TTL_S, STATIC_DATA_CONFIG } from '../../_core/config';
+import { currentBuild, type StaticBuild } from '../../_core/staticData';
 import { bool, isFields, num, str, type Fields } from '../../_core/utils/fields';
 import { DUK_CONFIG } from './config';
 
@@ -173,10 +173,8 @@ export async function getDukTrafficFeed(city: CityConfig): Promise<DukVehicleRep
 const stationNamesFileSchema = z.lazy(() => z.custom<Fields>(isFields));
 
 /** The names as departs-data publishes them, a fraction of the size of Portabo's stop list; null before that file is rolled out. */
-async function readPublishedStationNames(city: CityConfig): Promise<Map<number, string> | null> {
-    const res = await appClient.fetch(`${STATIC_DATA_CONFIG.BASE_URL}/${city.slug}/${DUK_CONFIG.STATION_NAMES_FILE}`, {
-        cf: { cacheTtl: UPSTREAM_TTL_S.SCHEDULE_DATA }
-    }).catch(() => null);
+async function readPublishedStationNames(build: StaticBuild): Promise<Map<number, string> | null> {
+    const res = await build.fetch(DUK_CONFIG.STATION_NAMES_FILE).catch(() => null);
     if (!res || !res.ok) return null;
     const parsed = stationNamesFileSchema.safeParse(await res.json().catch(() => null));
     if (!parsed.success) return null;
@@ -213,10 +211,11 @@ export async function getDukStationNames(city: CityConfig): Promise<Map<number, 
     const baseUrl = city.feed?.baseUrl;
     if (!baseUrl) return new Map();
 
+    const build = await currentBuild(city.slug);
     return getOrFetch<Map<number, string>>(
-        `duk_station_names_${city.slug}`,
+        `${build.key}/station_names`,
         DUK_CONFIG.STATION_NAMES_TTL_MS,
-        async () => await readPublishedStationNames(city) ?? readPortaboStationNames(city, `${baseUrl}/GetStations`),
+        async () => await readPublishedStationNames(build) ?? readPortaboStationNames(city, `${baseUrl}/GetStations`),
         (names) => !names || names.size === 0
     );
 }

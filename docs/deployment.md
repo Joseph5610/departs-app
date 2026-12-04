@@ -34,7 +34,7 @@ Scheduled GitHub Actions in `departs-data` download each network's timetables, c
 
 **Self-host** if you need your own schedule, networks or availability. Fork the [`departs-data` repository](https://github.com/Joseph5610/departs-data): its GitHub Actions build the data on a schedule and publish it to GitHub Pages. You can also run the build scripts yourself and host the output on any static host. With a domain on Cloudflare, serve the data through a proxied `data.<domain>` to get the edge caching from the [Edge settings](./edge-settings.md#cache-rules).
 
-**Check:** `curl -sI <data URL>/<city>/stops.json` returns `200` for each network you build, where `<city>` is the folder name the build publishes (e.g. `prague`).
+**Check:** `curl -s <data URL>/<city>/current.json` names a build, and `curl -sI <data URL>/<city>/<build>/stops.json` returns `200`, for each network you build, where `<city>` is the folder name the build publishes (e.g. `prague`).
 
 ## 2. Fork the app and set your site
 
@@ -96,7 +96,7 @@ Add one **Allow** policy listing the team members' emails.
 ## Ongoing operation
 
 - **App:** every push to `master` deploys production; every other branch and pull request gets a preview deployment behind Access.
-- **Data (self-hosted):** the workflows rebuild on schedule. To refresh a network immediately, run its workflow by hand; users see the change within the data cache TTL.
+- **Data (self-hosted):** the workflows rebuild on schedule. To refresh a network immediately, run its workflow by hand; users see the change within a minute.
 - **Adding an API route:** if it is outside `/api/*`, extend the [Cache Rule and the rate limit](./edge-settings.md) to cover it.
 
 ## Next steps

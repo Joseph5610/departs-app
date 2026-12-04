@@ -72,6 +72,7 @@ The map runs at 60 fps; React renders are too slow for high-frequency updates.
 ## 4. Code rules
 
 - API calls use `apiFetch` (`@/lib/apiClient`), never raw `fetch()`.
+- `departs-data` files are read from the build `<dataset>/current.json` names (`shared/staticData.ts`): in `functions/` through `currentBuild`, whose `key` prefixes every cache of what was read; in the app through `fetchStaticData`, or `useDataBuild` in the query key where the file names trips. Never a hand-built URL, `?v=` or cache generation.
 - Never `eslint-disable`; solve lint and type errors properly.
 - No classes of static members only (ESLint); classes are for state or an interface implementation.
 - Lookups over large collections (stops, vehicles, departures, routes) go through a `Map` or `Record` built once, never a `find` / `filter` / `some` / `includes` inside a loop.
