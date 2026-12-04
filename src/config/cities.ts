@@ -44,6 +44,8 @@ export interface CityConfig extends CityFacts {
     colorsUnlistedLines?: true;
     /** Short network name, as riders know it (on the stop panel's link to the same stop in this network). */
     networkLabel: string;
+    /** The network's full name, under the city's in the city switcher. */
+    networkName: string;
 }
 
 export interface LineRules {
@@ -66,6 +68,7 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
     prague: {
         ...CITY_FACTS.prague,
         networkLabel: 'PID',
+        networkName: 'Pražská integrovaná doprava',
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: true,
@@ -82,6 +85,7 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
     brno: {
         ...CITY_FACTS.brno,
         networkLabel: 'IDS JMK',
+        networkName: 'IDS Jihomoravského kraje',
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: false,
@@ -128,6 +132,7 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
     presov: {
         ...CITY_FACTS.presov,
         networkLabel: 'DPMP',
+        networkName: 'MHD Prešov',
         hasTripShapes: true,
         hasNetworkLines: true,
         vehicleMetadata: { file: 'dpmp-vehicles.json' },
@@ -142,6 +147,7 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
     duk: {
         ...CITY_FACTS.duk,
         networkLabel: 'DÚK',
+        networkName: 'Doprava Ústeckého kraje',
         hasInfotexts: false,
         dataProvider: { nameKey: 'liveStatus.providerDuk', url: 'https://tabule.portabo.cz' },
         attributions: [
@@ -156,6 +162,7 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
     idzk: {
         ...CITY_FACTS.idzk,
         networkLabel: 'IDZK',
+        networkName: 'Integrovaná doprava Zlínského kraje',
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: false,

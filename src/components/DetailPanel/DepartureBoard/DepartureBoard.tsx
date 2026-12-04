@@ -10,7 +10,7 @@ import { DepartureBoardSkeleton } from './DepartureBoardSkeleton';
 import { ErrorState } from '@/components/ErrorState';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
-import { groupsHidingTrips, isMetroClosed, sectionGroupId, sectionPreview, sectionsHidingTrips, stationBoardSections, type DepartureLineGroup, type PlatformSection } from '@/domain/departures';
+import { groupsHidingTrips, isMetroClosed, lineOfFilter, sectionGroupId, sectionPreview, sectionsHidingTrips, stationBoardSections, type DepartureLineGroup, type PlatformSection } from '@/domain/departures';
 import { Button } from '@/components/ui/button';
 import { isStationBoard, sectionStopId, servesMode } from '@/domain/stops';
 import { useOpenStop } from '@/hooks/features/useOpenStop';
@@ -119,7 +119,7 @@ export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoar
                 <MetroClosedOr show={!isFiltered && !!board && servesMode(board, 'metro')} timeZone={timezone} closedHours={lineRules.metroClosedHours}>
                     <EmptyState
                         icon={Train}
-                        title={selectedLine ? t('map.departures.noUpcomingForLine', { line: selectedLine }) : t('map.departures.noUpcoming')}
+                        title={selectedLine ? t('map.departures.noUpcomingForLine', { line: lineOfFilter(selectedLine) }) : t('map.departures.noUpcoming')}
                         description={t('map.departures.noUpcomingDescription')}
                     />
                 </MetroClosedOr>

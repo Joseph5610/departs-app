@@ -69,6 +69,18 @@ test.describe('A stop two networks share', () => {
         await expect(page.getByTestId('departure-item-idzk-r18')).toBeVisible();
     });
 
+    test('filters by a neighbour\'s line through its own chip', async ({ page }) => {
+        await openSharedBoard(page);
+        await expect(page.getByTestId('departure-item-brno-s5')).toBeVisible({ timeout: 30000 });
+
+        await page.getByTestId('line-chip-idzk:R18').click();
+        await expect(page.getByTestId('departure-item-brno-s5')).toHaveCount(0);
+        await expect(page.getByTestId('departure-item-idzk-r18')).toBeVisible();
+
+        await page.getByTestId('line-chip-idzk:R18').click();
+        await expect(page.getByTestId('departure-item-brno-s5')).toBeVisible();
+    });
+
     test('opens a neighbour\'s departure as a trip of its own network', async ({ page }) => {
         await openSharedBoard(page);
 

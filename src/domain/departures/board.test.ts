@@ -70,6 +70,13 @@ describe('favoritesFirst', () => {
 });
 
 describe('filterDepartures', () => {
+    it('filters a neighbouring network\'s line apart from the board\'s own line of its name', () => {
+        const deps = [departure({ tripId: 'own', line: '4' }), departure({ tripId: 'duk', line: '4', city: 'duk' })];
+
+        expect(filterDepartures(deps, '4', false, false).filtered.map(d => d.tripId)).toEqual(['own']);
+        expect(filterDepartures(deps, 'duk:4', false, false).filtered.map(d => d.tripId)).toEqual(['duk']);
+    });
+
     it('counts only what the vehicle filters hide, not the line filter', () => {
         const deps = [
             departure({ tripId: 'a', line: '9', is_air_conditioned: true }),

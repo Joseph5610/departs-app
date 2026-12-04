@@ -7,7 +7,7 @@ import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { useStopDepartures } from '@/hooks/derived/useStopDepartures';
 import { useCityConfig, useLineRules } from '@/hooks/data/useCities';
-import { departureLines, lineChips } from '@/domain/departures';
+import { departureLines, lineChips, lineFilterKey, type LineChip } from '@/domain/departures';
 import { useRouteMetadata } from '@/hooks/data/useRouteMetadata';
 import { cn } from '@/lib/cn';
 import { LineBadge } from '@/components/LineBadge';
@@ -40,13 +40,15 @@ export const DepartureBoardHeader = memo(() => {
     const sharedBoard = networks.length > 1;
     const lineRules = useLineRules();
     const { byShortName } = useRouteMetadata();
+    const { byShortName: neighbourRoutes } = useRouteMetadata(networks[1] ?? null);
 
     const showHeader = !!selectedStop && !tripId && !isError;
 
     const uniqueLines = useMemo(() => {
-        const source = lineChipsFromDepartures || sharedBoard ? departureLines(liveDepartures, byShortName) : selectedStop?.board?.lines;
+        const routesOf = (city?: string) => (city ? neighbourRoutes : byShortName);
+        const source: LineChip[] | undefined = lineChipsFromDepartures || sharedBoard ? departureLines(liveDepartures, routesOf) : selectedStop?.board?.lines;
         return source ? lineChips(source, lineRules) : [];
-    }, [selectedStop, lineRules, lineChipsFromDepartures, sharedBoard, liveDepartures, byShortName]);
+    }, [selectedStop, lineRules, lineChipsFromDepartures, sharedBoard, liveDepartures, byShortName, neighbourRoutes]);
 
     const hasVehicleFilters = hasAirConditioningData || hasAccessibilityData;
 
@@ -120,13 +122,16 @@ export const DepartureBoardHeader = memo(() => {
                                 {uniqueLines.map((line) => {
                                     const name = String(line.name || '');
                                     if (!name) return null;
-                                    const isActive = selectedLine === name;
+                                    const key = lineFilterKey(name, line.city);
+                                    const isActive = selectedLine === key;
                                     const isDimmed = !!selectedLine && !isActive;
                                     return (
                                         <Pressable
-                                            key={name}
-                                            onClick={() => toggleLineFilter(name)}
+                                            key={key}
+                                            onClick={() => toggleLineFilter(key)}
                                             aria-pressed={isActive}
+                                            aria-label={line.city ? `${name} · ${networkLabelOf(line.city)}` : undefined}
+                                            data-testid={`line-chip-${key}`}
                                             className={cn(
                                                 "hit-target flex select-none rounded-badge",
                                                 isDimmed && "opacity-30",

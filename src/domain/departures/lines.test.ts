@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import type { RouteType } from '@/types';
 import { DEFAULT_LINE_RULES } from '@/config/cities';
 import { departure, feeder } from '@/test/factories';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { departureLines, distinctLines, lineChips, summarizeFeeders } from './lines';
 import { visibleInGroup } from './grouping';
 
-const chip = (name: string, type: string, night?: boolean) => ({ name, type, route_color: '', night });
+const chip = (name: string, type: RouteType, night?: boolean) => ({ name, type, route_color: '', night });
 
 describe('lineChips', () => {
     // Night lines go after their mode's day lines; S/R lines count as trains.
@@ -21,8 +22,20 @@ describe('lineChips', () => {
     // A board built from departures tells its night lines from the routes file, by mode and name.
     it('flags a departure\'s line as night when its route is', () => {
         const routes = new Map([['bus|N89', { name: 'N89', type: 'bus' as const, route_color: '', night: true as const }]]);
-        const lines = departureLines([departure({ line: 'N89', type: 'bus' }), departure({ line: 'N89', type: 'tram' })], routes);
+        const lines = departureLines([departure({ line: 'N89', type: 'bus' }), departure({ line: 'N89', type: 'tram' })], () => routes);
         expect(lines.map(l => l.night)).toEqual([true, undefined]);
+    });
+
+    // Kladno: PID and DÚK may both run a bus `4` past one stop, each in its own colour.
+    it('gives each network\'s line of one name a chip of its own', () => {
+        const none = new Map();
+        const lines = departureLines([
+            departure({ line: '4', type: 'bus', route_color: '#007DA8' }),
+            departure({ line: '4', type: 'bus', route_color: '#5E9E1F', city: 'duk' }),
+            departure({ line: '4', type: 'bus', route_color: '#007DA8' }),
+        ], () => none);
+
+        expect(lineChips(lines, DEFAULT_LINE_RULES).map(chip => [chip.name, chip.city, chip.route_color])).toEqual([['4', undefined, '#007DA8'], ['4', 'duk', '#5E9E1F']]);
     });
 });
 

@@ -7,6 +7,7 @@ import { SectionHeading } from '@/components/SectionHeading';
 import { Badge } from '@/components/ui/badge';
 import type { CityFacts } from '@shared/cities';
 import { groupCitiesByCountry } from '@/domain/cities';
+import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 
 interface CitySelectionListProps {
     cities: CityFacts[];
@@ -39,7 +40,7 @@ export const CitySelectionList = ({
 
     const renderCity = (city: CityFacts) => {
         const isSelected = selectedCitySlug === city.slug;
-        const subtitle = t(`map.regions.${city.slug}`, { defaultValue: '' });
+        const subtitle = FRONTEND_CITIES_CONFIG[city.slug]?.networkName ?? '';
 
         return (
             <Button
