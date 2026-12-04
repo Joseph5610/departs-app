@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - Each network's mode colours (stop badges, network lines) come from its published data, the same ones its uncoloured lines take.
+- Moving the map into another network's area switches to it without a notice, as one seamless map.
 
 ## [0.100.10] - 2026-12-04
 

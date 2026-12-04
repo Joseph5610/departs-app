@@ -36,7 +36,8 @@ export const useOverlayNetworks = (cities: readonly string[]) => {
     const routeTypeFilter = usePreferencesStore(s => s.routeTypeFilter);
     const refreshMs = usePreferencesStore(s => s.refreshIntervalS) * 1000;
 
-    const vehicles = useQueries({ queries: cities.map(city => networkVehiclesQueryOptions(city, refreshMs)) });
+    // No bounds zoomed out too far for vehicles: their fleets are not polled, while their stops still show.
+    const vehicles = useQueries({ queries: cities.map(city => ({ ...networkVehiclesQueryOptions(city, refreshMs), enabled: !!bounds })) });
     const stops = useQueries({ queries: cities.map(city => stopsQueryOptions(city)) });
     const routes = useQueries({ queries: cities.map(city => routesQueryOptions(city)) });
     const modeColors = useModeColorsOf(cities);

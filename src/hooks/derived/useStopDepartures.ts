@@ -43,7 +43,7 @@ export const useStopDepartures = () => {
 
     const query = useQuery(departuresQueryOptions(selectedCity, departuresId, refreshMs));
     const twin = useStopTwin();
-    const twinDepartures = useNetworkDepartures(twin?.city ?? null, twin?.departuresId ?? null);
+    const { departures: twinDepartures, isLoading: isTwinLoading } = useNetworkDepartures(twin?.city ?? null, twin?.departuresId ?? null);
 
     const dataUpdatedAt = query.dataUpdatedAt || 0;
     const { model } = useStops();
@@ -61,15 +61,20 @@ export const useStopDepartures = () => {
     }, [favoriteLines, selectedCity, stopId, model]);
     const groupedDepartures = favoritesFirst(groupDepartures(filtered, departureSort), favoriteKeys);
     const delayStats = computeDelayStats(filtered, dataUpdatedAt);
-    const isFiltered = !!selectedLine || !!boardNetwork || (requireAirConditioned && hasAirConditioningData) || (requireWheelchairAccessible && hasAccessibilityData);
+    const isFiltered = !!selectedLine || (requireAirConditioned && hasAirConditioningData) || (requireWheelchairAccessible && hasAccessibilityData);
 
-    const { data, isLoading, isError, error, refetch } = query;
+    const { data, isError, error, refetch } = query;
+    // The board waits for its neighbour's departures too, rather than reflowing when they arrive.
+    const isLoading = query.isLoading || isTwinLoading;
+    /** The selected network on a board it shares with a neighbour, named on its own rows. */
+    const ownNetwork = networks.length > 1 ? selectedCity : undefined;
 
     return useMemo(() => ({
         data,
         liveDepartures,
         networks,
         boardNetwork,
+        ownNetwork,
         isLoading,
         isError,
         error,
@@ -83,5 +88,5 @@ export const useStopDepartures = () => {
         hasAccessibilityData,
         hasRequestStop,
         hiddenByVehicleFilters,
-    }), [data, liveDepartures, networks, boardNetwork, isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, delayStats, isFiltered, selectedLine, hasAirConditioningData, hasAccessibilityData, hasRequestStop, hiddenByVehicleFilters]);
+    }), [data, liveDepartures, networks, boardNetwork, ownNetwork, isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, delayStats, isFiltered, selectedLine, hasAirConditioningData, hasAccessibilityData, hasRequestStop, hiddenByVehicleFilters]);
 };

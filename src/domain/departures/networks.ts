@@ -18,20 +18,22 @@ const sharesWord = (a: Set<string>, b: Set<string>): boolean => {
 /**
  * How sure it is that two networks' departures of one mode, at about one time, are one trip; lower is surer,
  * null when they are not. The networks spell headsigns their own way (`Hlavní nádraží`, `Brno hl. n.`) and a
- * train's line too (`Sp5`, `S5`), so a train matches on either; a bus, whose line both networks number alike, on its line.
+ * train's line too (`Sp5`, `S5`), so a train matches on either; a bus, whose line both networks number alike,
+ * on both, as two towns' buses of one number leave a stop at once to different places.
  */
 const sameTripRank = (own: Departure, other: Departure, ownWords: Set<string>, otherWords: Set<string>): number | null => {
     const sameLine = String(own.line).toUpperCase() === String(other.line).toUpperCase();
     const sameWord = sharesWord(ownWords, otherWords);
     if (sameLine && sameWord) return 0;
-    if (sameWord && own.type === 'train') return 1;
+    if (own.type !== 'train') return null;
+    if (sameWord) return 1;
     return sameLine ? 2 : null;
 };
 
 /**
  * The board's departures with those of a neighbouring network at the same place (`city`), in expected-time
  * order, each of the neighbour's tagged with its network. A trip both networks list (a train across the
- * border) shows once: the board's own, unless only the neighbour's carries a live delay. Each departure
+ * border) shows once: the board's own, with the neighbour's live delay where only that carries one. Each departure
  * pairs with at most one of the other network's, surest pairs first.
  */
 export const withNetworkDepartures = (own: Departure[], other: Departure[], city: string | null): Departure[] => {
@@ -75,7 +77,8 @@ export const withNetworkDepartures = (own: Departure[], other: Departure[], city
         const twin = pairedOwn.get(dep);
         if (!twin || dep.delay !== null || twin.delay === null) return dep;
         replacedAny = true;
-        return tag(twin);
+        // The board's own row stays, in its own line and spelling, with the neighbour's live delay.
+        return { ...dep, delay: twin.delay, timestamp: twin.timestamp };
     });
     if (added.length === 0 && !replacedAny) return own;
     return sortByExpectedTime([...merged, ...added]);

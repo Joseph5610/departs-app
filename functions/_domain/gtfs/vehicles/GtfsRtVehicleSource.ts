@@ -49,8 +49,8 @@ export class GtfsRtVehicleSource implements NetworkVehicles {
      */
     async buildFleet(storedEtag?: string): Promise<FleetBuild | 'unchanged' | null> {
         let feed: Snapshot<GtfsRtFeed> | undefined;
-        // With TripUpdates the delays change while the positions may not, so the fleet is rebuilt each time.
-        if (storedEtag && !this.city.feed?.tripUpdatesUrl) {
+        // A network's TripUpdates are published together with its positions, so unchanged positions mean unchanged delays.
+        if (storedEtag) {
             // An unreadable feed falls through to `index()`, whose source keeps serving the last good read.
             const changed = await getGtfsRtSnapshotIfChanged(this.city, storedEtag).catch(() => undefined);
             if (changed === null) return 'unchanged';

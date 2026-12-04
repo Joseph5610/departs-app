@@ -30,16 +30,25 @@ describe('withNetworkDepartures', () => {
         expect(withNetworkDepartures(own, other, 'idzk')).toBe(own);
     });
 
-    it('takes the neighbour\'s copy where only it carries a live delay', () => {
-        const result = withNetworkDepartures([train('brno', { delay: null })], [train('idzk', { delay: 120 })], 'idzk');
+    it('takes the neighbour\'s live delay where only its copy carries one, keeping the board\'s own row', () => {
+        const result = withNetworkDepartures([train('brno', { delay: null })], [train('idzk', { line: 'Sp5', delay: 120, timestamp: at(12 * MIN) })], 'idzk');
 
-        expect(result).toMatchObject([{ tripId: 'idzk', city: 'idzk', delay: 120 }]);
+        expect(result).toEqual([expect.objectContaining({ tripId: 'brno', line: 'S91', delay: 120, timestamp: at(12 * MIN) })]);
+        expect(result[0]?.city).toBeUndefined();
     });
 
     it('keeps the neighbour\'s trains that leave at other times or on other lines elsewhere', () => {
         const other = [train('later', { scheduled: at(15 * MIN), timestamp: at(15 * MIN) }), train('praha', { line: 'R18', headsign: 'Praha hl. n.' })];
 
         expect(withNetworkDepartures([train('brno')], other, 'idzk').map(d => d.tripId)).toEqual(['brno', 'praha', 'later']);
+    });
+
+    // Two towns' buses `4` may leave one stop at once, each to its own end.
+    it('keeps two networks\' buses of one line to different places apart', () => {
+        const own = [departure({ tripId: 'brno', type: 'bus', line: '4', headsign: 'Bystřice pod Hostýnem' })];
+        const other = [departure({ tripId: 'idzk', type: 'bus', line: '4', headsign: 'Kroměříž, nádraží' })];
+
+        expect(withNetworkDepartures(own, other, 'idzk')).toHaveLength(2);
     });
 
     it('pairs buses only on their line', () => {

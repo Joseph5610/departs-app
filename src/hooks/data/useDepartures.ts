@@ -63,11 +63,12 @@ const NO_PATCHES: PatchIndex = new Map();
  * A neighbouring network's departures at the place of the selected stop (`city`, its `departuresId`), branded
  * from that network's routes. Its vehicles and push patches are not followed: the departures carry its own delays.
  */
-export const useNetworkDepartures = (city: string | null, departuresId: string | null): Departure[] => {
+export const useNetworkDepartures = (city: string | null, departuresId: string | null): { departures: Departure[]; isLoading: boolean } => {
     const refreshMs = usePreferencesStore(s => s.refreshIntervalS) * 1000;
     const query = useQuery({ ...departuresQueryOptions(city ?? '', departuresId, refreshMs), enabled: !!city && !!departuresId });
     const { byShortName, byId } = useRouteMetadata(city);
-    return enrichNetworkDepartures(query.data?.departures ?? NO_DEPARTURES, NO_TRIPS, NO_PATCHES, NO_PATCHES, byShortName, byId, query.dataUpdatedAt || 0);
+    const departures = enrichNetworkDepartures(query.data?.departures ?? NO_DEPARTURES, NO_TRIPS, NO_PATCHES, NO_PATCHES, byShortName, byId, query.dataUpdatedAt || 0);
+    return { departures, isLoading: query.isLoading };
 };
 const enrichBoardDepartures = memoizeLast(enrichLiveDepartures);
 const sortByTime = memoizeLast(sortByExpectedTime);

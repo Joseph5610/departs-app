@@ -56,6 +56,17 @@ describe('favoritesFirst', () => {
             ['9', ['Spojovací']],
         ]);
     });
+
+    it('leaves a neighbouring network\'s line of a pinned name where it is', () => {
+        const groups = groupDepartures([
+            departure({ tripId: 'x', line: '9', headsign: 'Spojovací', scheduled: at(1 * MIN), timestamp: at(1 * MIN) }),
+            departure({ tripId: 'y', line: '22', headsign: 'Bílá Hora', city: 'duk' }),
+        ], 'departure');
+
+        const pinned = favoritesFirst(groups, new Set([favoriteKey('22', 'Bílá Hora')]));
+
+        expect(pinned.map((g) => g.line)).toEqual(['9', '22']);
+    });
 });
 
 describe('filterDepartures', () => {

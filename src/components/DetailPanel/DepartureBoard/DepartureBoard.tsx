@@ -42,10 +42,7 @@ interface DepartureBoardProps {
  */
 export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoardProps) => {
     const { t } = useTranslation();
-    const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, hiddenByVehicleFilters, networks } = useStopDepartures();
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
-    // On a board two networks share, every row names its network, the selected one included.
-    const ownNetwork = networks.length > 1 ? selectedCity : undefined;
+    const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, hiddenByVehicleFilters, ownNetwork } = useStopDepartures();
     const lineRules = useLineRules();
     const { timezone } = useCityConfig();
     const highlightedTripId = useSelectionStore(s => s.highlightedTripId);

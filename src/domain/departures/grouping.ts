@@ -177,7 +177,8 @@ export const favoritesFirst = (groups: DepartureLineGroup[], favorites: Readonly
         const favSubs: DepartureSubGroup[] = [];
         const otherSubs: DepartureSubGroup[] = [];
         for (const sub of group.subGroups) {
-            (favorites.has(favoriteKey(group.line, sub.headsign)) ? favSubs : otherSubs).push(sub);
+            // A pinned line is the selected network's; a neighbour's line of its name and headsign is not it.
+            (!group.city && favorites.has(favoriteKey(group.line, sub.headsign)) ? favSubs : otherSubs).push(sub);
         }
         if (favSubs.length === 0) rest.push(group);
         else pinned.push({ ...group, subGroups: [...favSubs, ...otherSubs] });
