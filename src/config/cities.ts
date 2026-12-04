@@ -165,6 +165,7 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: false,
+        vehicleMetadata: { file: 'vehicles.json' },
         dataProvider: { nameKey: 'liveStatus.providerIdzk', url: 'https://datahub.idzk.cz/' },
         attributions: [
             { creator: 'Koordinátor veřejné dopravy Zlínského kraje, s.r.o. (KOVED)', title: 'IDZK timetables, vehicle positions and service alerts (GTFS, GTFS-RT)', url: 'https://datahub.idzk.cz/', license: 'ccBy4' },
