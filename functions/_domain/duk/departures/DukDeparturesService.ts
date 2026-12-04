@@ -14,6 +14,7 @@ import { getDukStationBoard, type DukBoardDeparture } from '../../../_feeds/duk/
 import { DUK_CONFIG } from '../../../_feeds/duk/config';
 import { getStationPlatforms, getStopRelations, type StopRelation } from '../../../_feeds/gtfs/departureRows';
 import { platformCode, stationOfRequest, toStopRequest, type StopRequest } from './stopRequests';
+import { stationBoard } from './stationBoard';
 import { checkRequestedStops } from '../../gtfs/index/stopTargets';
 import { nameKey } from '../../../../shared/text';
 
@@ -140,8 +141,12 @@ export class DukDeparturesService implements DeparturesUseCase {
      */
     private async getBoard(request: StopRequest, ctx: CityRequestContext): Promise<DukBoardDeparture[] | null> {
         const schedule = (task: Promise<unknown>) => ctx.waitUntil(task);
-        const posts = request.posts ?? [DUK_CONFIG.WHOLE_STATION_POST, String(DUK_CONFIG.VIRTUAL_POST)];
-        const boards = await Promise.all(posts.map(post => getDukStationBoard(this.city, request.node, post, schedule)));
+        const read = (post: string) => getDukStationBoard(this.city, request.node, post, schedule);
+        if (!request.posts) {
+            const [whole, virtual] = await Promise.all([read(DUK_CONFIG.WHOLE_STATION_POST), read(String(DUK_CONFIG.VIRTUAL_POST))]);
+            return whole && virtual ? stationBoard(whole, virtual) : null;
+        }
+        const boards = await Promise.all(request.posts.map(read));
         if (boards.some(board => board === null)) return null;
         return boards.flatMap(board => board ?? []).sort((a, b) => a.scheduledMs - b.scheduledMs);
     }
