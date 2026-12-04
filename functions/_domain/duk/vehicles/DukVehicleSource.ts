@@ -15,6 +15,7 @@ import { formatTime, getLocalClock, type LocalClock } from '../../../_core/utils
 import { timeToSeconds, wrapDaySeconds } from '../../../../shared/time';
 import { getDukStationNames, getDukTrafficFeed, getDukTrafficSnapshot, type DukVehicleReport } from '../../../_feeds/duk/dukTrafficFeed';
 import { TripTrackLookup, type TripTrack } from '../../../_feeds/duk/dukTripTracks';
+import { getDukMissingSources } from '../../../_feeds/duk/dukHealth';
 import { DUK_STATE_MAPPING } from '../dukConstants';
 import { DukTripMatcher, type TripMatch } from './DukTripMatcher';
 import { DUK_CONFIG } from '../../../_feeds/duk/config';
@@ -70,10 +71,11 @@ export class DukVehicleSource implements NetworkVehicles {
     private async build(snapshot: Snapshot<DukVehicleReport[]>): Promise<AppVehicleCollection> {
         const reports = snapshot.data;
         const ctx = getLocalClock(this.city.timezone);
-        const [routes, schedule, stationNames] = await Promise.all([
+        const [routes, schedule, stationNames, missingSources] = await Promise.all([
             getGtfsRoutes(this.city),
             getSchedule(this.city, ctx),
             getDukStationNames(this.city),
+            getDukMissingSources(this.city),
         ]);
 
         const tracks = await TripTrackLookup.create(this.city, schedule, ctx.mins);
@@ -95,7 +97,12 @@ export class DukVehicleSource implements NetworkVehicles {
         }));
         const features = mapped.filter((f): f is AppVehicleFeature => f !== null);
 
-        return { type: 'FeatureCollection', features, last_updated: new Date(nowMs).toISOString() };
+        return {
+            type: 'FeatureCollection',
+            features,
+            last_updated: new Date(nowMs).toISOString(),
+            ...(missingSources.length > 0 ? { missing_sources: missingSources } : {}),
+        };
     }
 
     /**

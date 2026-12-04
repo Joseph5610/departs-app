@@ -55,10 +55,10 @@ export const DUK_CONFIG = {
     BOARD_FRESH_MS: 10_000,
     /** Past this the board is dropped and the next reader waits for a fresh one. */
     BOARD_MAX_STALE_MS: 120_000,
-    /** Portabo answers a busy station in about 3s; beyond this it is stuck, not slow. */
-    BOARD_TIMEOUT_MS: 6_000,
-    /** A request waits this long for Portabo's board, then fails; under the app's 10 s request timeout. */
-    BOARD_ANSWER_DEADLINE_MS: 5_000,
+    /** As the other upstreams (ApiClient's default); under the app's 10 s request timeout. */
+    BOARD_TIMEOUT_MS: 8_500,
+    /** A request waits this long for Portabo's board, then fails; a retry still finishes in the background. */
+    BOARD_ANSWER_DEADLINE_MS: 8_500,
     /** Portabo's catch-all platform, which carries no platform of its own. */
     VIRTUAL_POST: 999,
     /** Code of the platform (the virtual post) a node's city lines are published at; mirrors CITY_POST_CODE in departs-data. */
@@ -81,6 +81,11 @@ export const DUK_CONFIG = {
     TRAIN_TRIP_LINE: 'rail',
     /** Joins the numbers a train runs under in its trip id; mirrors RAIL_TRIP_NUMBER_SEPARATOR in departs-data. */
     TRIP_NUMBER_SEPARATOR: '_',
+    /** Portabo's health check, relative to the feed's base URL. */
+    HEALTH_PATH: '../_health',
+    HEALTH_TTL_MS: 15_000,
+    /** Health check sources whose vehicles are known, as the key the app names them by; others are ignored. */
+    HEALTH_SOURCES: { 'DPMUL-API': 'usti_city', 'DUK-API': 'duk_regional' } as Record<string, string>,
     /** Portabo `Traction` codes; 0 means unknown and defers to the timetable. */
     TRACTION_ROUTE_TYPES: new Map<number, string>([[1, 'tram'], [2, 'trolleybus'], [3, 'bus'], [5, 'train'], [6, 'ferry']]),
 } as const;

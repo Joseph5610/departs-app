@@ -403,6 +403,9 @@
     "shareTrip": "Sdílet cestu"
   },
   "liveStatus": {
+    "partial": "Částečně live",
+    "partialDesc": "Živá data teď neposílá: {{sources}}. Jejich vozidla na mapě chybí a jejich odjezdy jsou jen podle jízdního řádu.",
+    "sources": {"usti_city": "MHD Ústí nad Labem", "duk_regional": "regionální linky DÚK"},
     "refreshing": "Aktualizace",
     "live": "Živě",
     "offline": "Offline",
@@ -436,7 +439,6 @@
   "toasts": {
     "geoNotSupported": "Váš prohlížeč nepodporuje geolokaci.",
     "geoError": "Nepodařilo se získat polohu. Zkontrolujte prosím oprávnění prohlížeče.",
-    "vehicleNotFound": "Vozidlo nebylo nalezeno. Pravděpodobně ještě nevyjelo.",
     "favoritesLimitReached": "Dosažen maximální limit 20 oblíbených zastávek."
   },
   "alerts": {
