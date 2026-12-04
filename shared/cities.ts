@@ -93,7 +93,7 @@ export const CITY_FACTS = {
     },
     idzk: {
         slug: 'idzk',
-        name: 'Zlínský kraj',
+        name: 'Zlín',
         country: 'CZ',
         timezone: 'Europe/Prague',
         center: [17.6666, 49.2265],
