@@ -18,5 +18,6 @@ export const FLEET_REGISTER = {
      */
     COUNTRY_IDS: new Map<string, number>([
         ['prague', 1],
+        ['idzk', 1],
     ] satisfies [CitySlug, number][]),
 };
