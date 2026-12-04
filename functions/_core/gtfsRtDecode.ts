@@ -14,6 +14,8 @@ import { ProtobufReader as Reader, WIRE_BYTES, WIRE_VARINT } from './ProtobufRea
 export interface GtfsRtFeed {
     entity: GtfsRt.IFeedEntity[];
     alertEntities: Uint8Array[];
+    /** Trip updates' delays, when decoded with `tripUpdates: true`. */
+    tripDelays?: TripDelays;
     /** The upstream's ETag for this publication, when it sends one: a conditional re-read tells whether it is still current. */
     etag?: string;
 }
@@ -24,6 +26,7 @@ function readTrip(r: Reader, end: number): GtfsRt.ITripDescriptor {
         const tag = r.varint();
         const field = tag >>> 3;
         if (field === 1) trip.tripId = r.string();
+        else if (field === 4) trip.scheduleRelationship = r.varint();
         else r.skip(tag & 7);
     }
     return trip;
@@ -92,10 +95,12 @@ export function feedHeaderTimestamp(bytes: Uint8Array): number | undefined {
  * Decodes the vehicle positions of a GTFS-RT FeedMessage, several times faster than the generated
  * decoder since it builds only the fields read downstream: every string it skips is an allocation a
  * cold isolate would otherwise pay for in GC. Alert entities are returned undecoded; with `vehicles: false`,
- * for the alerts path, vehicle entities are skipped unread.
+ * for the alerts path, vehicle entities are skipped unread. Trip updates are read, to their delays, only
+ * with `tripUpdates: true`.
  */
-export function decodeGtfsRtFeed(bytes: Uint8Array, { vehicles = true }: { vehicles?: boolean } = {}): GtfsRtFeed {
+export function decodeGtfsRtFeed(bytes: Uint8Array, { vehicles = true, tripUpdates = false }: { vehicles?: boolean; tripUpdates?: boolean } = {}): GtfsRtFeed {
     const feed: GtfsRtFeed = { entity: [], alertEntities: [] };
+    const tripDelays: TripDelays | undefined = tripUpdates ? new Map() : undefined;
     const r = new Reader(bytes);
 
     while (r.pos < bytes.length) {
@@ -115,6 +120,7 @@ export function decodeGtfsRtFeed(bytes: Uint8Array, { vehicles = true }: { vehic
             if (vehicles && field === 1) entity.id = r.string();
             else if (vehicles && field === 2) entity.isDeleted = r.varint() !== 0;
             else if (vehicles && field === 4) entity.vehicle = readVehicle(r, r.end());
+            else if (tripDelays && field === 3) readTripUpdate(r, r.end(), tripDelays);
             else {
                 if (field === 5) isAlert = true;
                 r.skip(entityTag & 7);
@@ -125,6 +131,7 @@ export function decodeGtfsRtFeed(bytes: Uint8Array, { vehicles = true }: { vehic
         else if (entity.vehicle) feed.entity.push(entity);
     }
 
+    if (tripDelays) feed.tripDelays = tripDelays;
     return feed;
 }
 
@@ -245,22 +252,6 @@ function readEventDelay(r: Reader, end: number): number | null {
     return delay;
 }
 
-function readTripIdAndState(r: Reader, end: number): { tripId: string; canceled: boolean } {
-    let tripId = '';
-    let canceled = false;
-    while (r.pos < end) {
-        const tag = r.varint();
-        const field = tag >>> 3;
-        if (field === 1) tripId = r.string();
-        else if (field === 4) {
-            const relationship = r.varint();
-            canceled = relationship === TRIP_CANCELED || relationship === TRIP_DELETED;
-        }
-        else r.skip(tag & 7);
-    }
-    return { tripId, canceled };
-}
-
 /** One `StopTimeUpdate` into `stops`, unless it is skipped or has no data; returns the delay it recorded. */
 function readStopTimeUpdate(r: Reader, end: number, stops: Map<string, number>): number | null {
     let stopId = '';
@@ -282,16 +273,16 @@ function readStopTimeUpdate(r: Reader, end: number, stops: Map<string, number>):
     return delay;
 }
 
-function readTripUpdate(r: Reader, end: number): { tripId: string; trip: TripDelay } {
-    let tripId = '';
-    let canceled = false;
+/** One `TripUpdate` into `delays`, under its trip id; an update naming no trip is left out. */
+function readTripUpdate(r: Reader, end: number, delays: TripDelays): void {
+    let trip: GtfsRt.ITripDescriptor = {};
     let tripDelay: number | null = null;
     let firstStopDelay: number | null = null;
     const stops = new Map<string, number>();
     while (r.pos < end) {
         const tag = r.varint();
         const field = tag >>> 3;
-        if (field === 1) ({ tripId, canceled } = readTripIdAndState(r, r.end()));
+        if (field === 1) trip = readTrip(r, r.end());
         else if (field === 2) {
             const delay = readStopTimeUpdate(r, r.end(), stops);
             firstStopDelay ??= delay;
@@ -299,35 +290,14 @@ function readTripUpdate(r: Reader, end: number): { tripId: string; trip: TripDel
         else if (field === 5) tripDelay = r.int32();
         else r.skip(tag & 7);
     }
-    const trip: TripDelay = { delay: tripDelay ?? firstStopDelay };
-    if (stops.size > 0) trip.stops = stops;
-    if (canceled) trip.canceled = true;
-    return { tripId, trip };
+    if (!trip.tripId) return;
+    const delay: TripDelay = { delay: tripDelay ?? firstStopDelay };
+    if (stops.size > 0) delay.stops = stops;
+    if (trip.scheduleRelationship === TRIP_CANCELED || trip.scheduleRelationship === TRIP_DELETED) delay.canceled = true;
+    delays.set(trip.tripId, delay);
 }
 
-/**
- * The delays of a GTFS-RT TripUpdates feed by trip id, decoded to nothing but delays and cancellations.
- * Other entities are skipped unread; an update naming no trip is left out.
- */
+/** The delays of a GTFS-RT TripUpdates feed by trip id; vehicle and alert entities are skipped unread. */
 export function decodeTripUpdates(bytes: Uint8Array): TripDelays {
-    const delays: TripDelays = new Map();
-    const r = new Reader(bytes);
-    while (r.pos < bytes.length) {
-        const tag = r.varint();
-        if (tag >>> 3 !== 2 || (tag & 7) !== WIRE_BYTES) {
-            r.skip(tag & 7);
-            continue;
-        }
-        const entityEnd = r.end();
-        while (r.pos < entityEnd) {
-            const entityTag = r.varint();
-            if (entityTag >>> 3 !== 3 || (entityTag & 7) !== WIRE_BYTES) {
-                r.skip(entityTag & 7);
-                continue;
-            }
-            const { tripId, trip } = readTripUpdate(r, r.end());
-            if (tripId) delays.set(tripId, trip);
-        }
-    }
-    return delays;
+    return decodeGtfsRtFeed(bytes, { vehicles: false, tripUpdates: true }).tripDelays!;
 }

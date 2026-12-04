@@ -38,9 +38,13 @@ function realtimeUrlOf(city: CityConfig): string {
     return rtUrl;
 }
 
-/** Every read of the feed. Uncached: the stored fleet is the shared copy, and a cached feed (KORDIS sends max-age=86400) would be re-stamped as current. */
+/** Every read of a GTFS-RT feed. Uncached: the stored fleet is the shared copy, and a cached feed (KORDIS sends max-age=86400) would be re-stamped as current. */
+export function fetchGtfsRt(url: string, headers?: HeadersInit): Promise<Response> {
+    return appClient.fetch(url, { cache: 'no-store', headers });
+}
+
 function fetchFeed(city: CityConfig, headers?: HeadersInit): Promise<Response> {
-    return appClient.fetch(realtimeUrlOf(city), { cache: 'no-store', headers });
+    return fetchGtfsRt(realtimeUrlOf(city), headers);
 }
 
 function sourceFor(city: CityConfig) {
@@ -105,7 +109,7 @@ export async function getGtfsRtFeed(city: CityConfig): Promise<GtfsRtFeed> {
 export async function getGtfsRtAlertEntities(city: CityConfig): Promise<Uint8Array[]> {
     const alertsUrl = city.feed?.alertsUrl;
     if (typeof alertsUrl === 'string') {
-        const res = await appClient.fetch(alertsUrl, { cache: 'no-store' });
+        const res = await fetchGtfsRt(alertsUrl);
         if (!res.ok) throw new ApiError(`GTFS-RT alerts fetch failed for city: ${city.slug}`, 502);
         return decodeGtfsRtFeed(new Uint8Array(await res.arrayBuffer()), { vehicles: false }).alertEntities;
     }

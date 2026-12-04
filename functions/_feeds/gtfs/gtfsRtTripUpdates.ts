@@ -1,8 +1,8 @@
 import { createSource, type Snapshot } from '../../_core/feed/source';
-import { appClient } from '../../_core/ApiClient';
 import type { CityConfig } from '../../_core/cityConfig';
 import { CACHE_TTL } from '../../_core/config';
 import { decodeTripUpdates, type TripDelays } from '../../_core/gtfsRtDecode';
+import { fetchGtfsRt } from './gtfsRtFeed';
 
 const sources = new Map<string, () => Promise<Snapshot<TripDelays> | null>>();
 
@@ -17,7 +17,7 @@ function sourceFor(city: CityConfig, url: string) {
         isEmpty: (delays) => delays.size === 0,
         read: async () => {
             try {
-                const res = await appClient.fetch(url, { cache: 'no-store' });
+                const res = await fetchGtfsRt(url);
                 if (!res.ok) {
                     console.warn(`[GTFS-RT] TripUpdates fetch failed for ${city.slug}: ${res.status}`);
                     return null;
