@@ -18,6 +18,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Trains whose feed names no vehicle (IDZK) open their trip when tapped on the map.
 - Long headsigns without spaces (`Morkovice-Slížany,Morkovice,žel.st.`) wrap instead of running into the countdown.
 - A stop no longer shows an empty board for hours after its platform was once requested without its station.
+- IDZK trains the feed gives no colour wear the train colour, not the bus colour.
+
+### Changed
+
+- Each network's mode colours (stop badges, network lines) come from its published data, the same ones its uncoloured lines take.
 
 ## [0.100.10] - 2026-12-04
 

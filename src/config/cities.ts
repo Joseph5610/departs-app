@@ -1,6 +1,6 @@
 import '@/lib/zodConfig';
 import { z } from 'zod/mini';
-import type { EnrichmentChannelAdapter, RouteType } from '@/types';
+import type { EnrichmentChannelAdapter } from '@/types';
 import type { DataAttribution } from './attributions';
 import { CITY_FACTS, type CityFacts } from '@shared/cities';
 
@@ -40,12 +40,10 @@ export interface CityConfig extends CityFacts {
     debugFeedLabels: { vehicles: string; alerts: string };
     /** Local line conventions; cities without them get DEFAULT_LINE_RULES. */
     lineRules?: Partial<LineRules>;
-    /** Colour by mode for lines the city's routes.json does not list (DÚK: trains come from the live feed only). */
-    routeTypeColors?: Partial<Record<RouteType, string>>;
+    /** Lines the city's routes.json does not list take their mode's colour (DÚK: trains come from the live feed only). */
+    colorsUnlistedLines?: true;
     /** Short network name, as riders know it (on the stop panel's link to the same stop in this network). */
     networkLabel: string;
-    /** Colour of each mode's tile in the map's stop badges; a mode left out takes `STOP_BADGE.MODE_COLORS`. */
-    modeColors?: Partial<Record<RouteType, string>>;
 }
 
 export interface LineRules {
@@ -68,7 +66,6 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
     prague: {
         ...CITY_FACTS.prague,
         networkLabel: 'PID',
-        modeColors: { train: '#251E62', tram: '#7A0603', trolleybus: '#80166F', bus: '#007DA8', ferry: '#00B3CB', funicular: '#B2B943' },
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: true,
@@ -85,7 +82,6 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
     brno: {
         ...CITY_FACTS.brno,
         networkLabel: 'IDS JMK',
-        modeColors: { tram: '#D40000', trolleybus: '#008033', bus: '#2C82C8', ferry: '#00224B' },
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: false,
@@ -146,7 +142,6 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
     duk: {
         ...CITY_FACTS.duk,
         networkLabel: 'DÚK',
-        modeColors: { train: '#004B90', tram: '#CF003D', trolleybus: '#00829B', bus: '#5E9E1F', funicular: '#C9A100' },
         hasInfotexts: false,
         dataProvider: { nameKey: 'liveStatus.providerDuk', url: 'https://tabule.portabo.cz' },
         attributions: [
@@ -155,13 +150,12 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
             { creator: 'Spojenka', title: 'Train timetables (Data jízdních řádů, GTFS)', url: 'https://www.spojenka.cz/jrdata', license: 'nonCommercial' },
         ],
         lineChipsFromDepartures: true,
-        routeTypeColors: { train: '#004B90' },
+        colorsUnlistedLines: true,
         debugFeedLabels: { vehicles: 'Portabo GetTraffic -> JSON', alerts: 'No alerts source' },
     },
     idzk: {
         ...CITY_FACTS.idzk,
         networkLabel: 'IDZK',
-        modeColors: { train: '#6B4BA0', trolleybus: '#D9660B', bus: '#102D69' },
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: false,
