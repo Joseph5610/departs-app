@@ -23,19 +23,21 @@ export const mapStopsOf = (model: StopModel | null | undefined, stopTypeFilter: 
 
 /**
  * The stops the map draws: the selected network's, then each other network's where the selected one has none
- * on the same spot (a platform within a few metres, a station of the same name nearby).
+ * on the same spot (`withoutTwins`).
  */
 export const mapStopsWithOverlay = (model: StopModel | null, overlay: readonly StopModel[], stopTypeFilter: readonly string[]) => {
     const own = mapStopsOf(model, stopTypeFilter);
     if (overlay.length === 0) return own;
-    const platformGrid = indexStops(own.platforms, SHARED_GROUND.TWIN_STOP_RADIUS_M);
-    const stationGrid = indexStops(own.stations, SHARED_GROUND.TWIN_STATION_RADIUS_M);
+    const grids = {
+        platforms: indexStops(own.platforms, SHARED_GROUND.TWIN_STOP_RADIUS_M),
+        stations: indexStops(own.stations, SHARED_GROUND.TWIN_STATION_RADIUS_M),
+    };
     const stations: Station[] = [...own.stations];
     const platforms: Array<Platform | Entrance> = [...own.platforms];
     for (const network of overlay) {
-        const other = mapStopsOf(network, stopTypeFilter);
-        stations.push(...withoutTwins(other.stations, stationGrid, true));
-        platforms.push(...withoutTwins(other.platforms, platformGrid, false));
+        const other = withoutTwins(mapStopsOf(network, stopTypeFilter), grids);
+        stations.push(...other.stations);
+        platforms.push(...other.platforms);
     }
     return { stations, platforms };
 };

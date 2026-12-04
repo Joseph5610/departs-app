@@ -10,6 +10,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Zlínský kraj (IDZK) as a hidden beta city: timetables, live vehicle positions, delays and cancellations from GTFS-RT TripUpdates, and service alerts from the IDZK open data hub.
 
+### Fixed
+
+- A neighbouring network's station that shares a platform with the selected network's is no longer labelled twice on the map, whatever each network calls it.
+- Long headsigns without spaces (`Morkovice-Slížany,Morkovice,žel.st.`) wrap instead of running into the countdown.
+
 ## [0.100.10] - 2026-12-04
 
 ### Fixed

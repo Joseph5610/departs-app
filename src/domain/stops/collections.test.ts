@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stopModel } from '@/test/factories';
-import { favoriteStopsIn, historyWithStops, lineColorAt, mapStopsOf, pinnedStops, pinsOf } from './collections';
+import { favoriteStopsIn, historyWithStops, lineColorAt, mapStopsOf, mapStopsWithOverlay, pinnedStops, pinsOf } from './collections';
 
 const pin = (stopId: string, city = 'brno') => ({ city, stopId });
 
@@ -82,5 +82,31 @@ describe('historyWithStops', () => {
 
     it('returns the history itself when no stop resolves', () => {
         expect(historyWithStops(history, null, 'brno')).toBe(history);
+    });
+});
+
+describe('mapStopsWithOverlay', () => {
+    // Nesovice: Brno (IDS JMK) and IDZK name one place apart and their platforms lie metres from each other.
+    const brno = stopModel([
+        { id: 'U16557', name: 'Nesovice, čerpací stanice', pos: [17.08019, 49.14958], platforms: [{ id: 'U16557Z1', pos: [17.08022, 49.14951], routes: ['B67'] }] },
+        { id: 'U16509', name: 'Nesovice, železniční stanice', pos: [17.07952, 49.14914], platforms: [{ id: 'U16509Z3', pos: [17.07943, 49.1491], routes: ['B67'] }] },
+    ]);
+    const idzk = stopModel([
+        { id: 'ST23024', name: 'Nesovice,čerp.st.', pos: [17.0802, 49.14958], platforms: [{ id: '1133932', pos: [17.08016, 49.14952], routes: ['B67'] }] },
+        { id: 'ST99', name: 'Nesovice, železniční stanice', pos: [17.0796, 49.1492], platforms: [{ id: 'P99', pos: [17.0790, 49.1496], routes: ['B67'] }] },
+        { id: 'ST100', name: 'Nesovice, Kotáry', pos: [17.09239, 49.14914], platforms: [{ id: 'P100', pos: [17.09251, 49.14912], routes: ['B67'] }] },
+    ]);
+    const ids = (stops: readonly { id: string }[]) => stops.map(s => s.id);
+
+    it('leaves out a neighbour\'s station that shares a platform with ours, whatever its name', () => {
+        const shown = mapStopsWithOverlay(brno, [idzk], []);
+        expect(ids(shown.stations)).toEqual(['U16557', 'U16509', 'ST100']);
+        expect(ids(shown.platforms)).toEqual(['U16557Z1', 'U16509Z3', 'P99', 'P100']);
+    });
+
+    it('keeps the selected network\'s own stops whole', () => {
+        const shown = mapStopsWithOverlay(idzk, [brno], []);
+        expect(ids(shown.stations)).toEqual(['ST23024', 'ST99', 'ST100']);
+        expect(ids(shown.platforms)).toEqual(['1133932', 'P99', 'P100', 'U16509Z3']);
     });
 });
