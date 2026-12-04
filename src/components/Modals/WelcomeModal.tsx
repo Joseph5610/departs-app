@@ -108,7 +108,6 @@ export const WelcomeModal = memo(() => {
                             cities={cities}
                             selectedCitySlug={activeCitySlug}
                             onSelect={(c) => setUserChosenSlug(c.slug)}
-                            density="compact"
                         />
                     </div>
                     <Button
