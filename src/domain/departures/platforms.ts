@@ -1,4 +1,4 @@
-import type { Departure, StopModel } from '@/types';
+import type { Departure, Platform, StopModel } from '@/types';
 import { mapStable } from '@/lib/memoize';
 
 /** Marks a boarding key that names a platform by its direction, so it never equals a platform code. */
@@ -22,3 +22,34 @@ export const withStopPlatforms = (departures: Departure[], model: StopModel | nu
         if (stop.direction) return { ...dep, platformDirection: stop.direction };
         return dep;
     });
+
+type PlatformName = Pick<Departure, 'platform' | 'platformDirection'>;
+
+const platformKeyOf = (city: string | undefined, platformId: string) => `${city ?? ''}|${platformId}`;
+
+/**
+ * Two networks' departures at a stop they share, named by one platform scheme: each pair of platforms
+ * standing on one spot (`pairs`, the board's own first) takes the board's code, else the neighbour's,
+ * else a direction. A neighbour's departure joins its platform's name; the board's own keeps any platform
+ * its feed sends.
+ */
+export const withSharedPlatforms = (departures: Departure[], pairs: ReadonlyArray<readonly [Platform, Platform]>): Departure[] => {
+    if (pairs.length === 0) return departures;
+    const names = new Map<string, PlatformName>();
+    for (const [own, other] of pairs) {
+        const code = own.code ?? other.code;
+        const direction = own.direction ?? other.direction;
+        const name: PlatformName | null = code ? { platform: code } : direction ? { platformDirection: direction } : null;
+        if (!name) continue;
+        names.set(platformKeyOf(own.city, own.id), name);
+        names.set(platformKeyOf(other.city, other.id), name);
+    }
+    return mapStable(departures, dep => {
+        const platformId = dep.platformStopId ?? dep.stopId;
+        const name = platformId ? names.get(platformKeyOf(dep.city, platformId)) : undefined;
+        if (!name || (!dep.city && dep.platform)) return dep;
+        if (dep.platform === name.platform && dep.platformDirection === name.platformDirection) return dep;
+        const { platform: _platform, platformDirection: _direction, ...rest } = dep;
+        return { ...rest, ...name };
+    });
+};

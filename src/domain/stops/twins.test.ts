@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stopModel, stopTime } from '@/test/factories';
-import { boardableStopId, indexStops, stopTwin } from './twins';
+import { boardableStopId, indexStops, platformTwins, stopTwin } from './twins';
 
 const AT: [number, number] = [14.42, 50.08];
 const NEAR: [number, number] = [14.4205, 50.0801];
@@ -58,5 +58,17 @@ describe('stopTwin', () => {
 
     it('finds none where no platform is shared and the names differ', () => {
         expect(stopTwin(board({ ...brno.platforms[0]!, lines: [] }, [brno.platforms[0]!], 'platform'), ...grids)).toBeUndefined();
+    });
+});
+
+describe('platformTwins', () => {
+    it('pairs each platform with the other network\'s on the same spot, leaving out one with none', () => {
+        const brno = stopModel([{ id: 'U16509', name: 'Nesovice, železniční stanice', pos: [17.07952, 49.14914], platforms: [
+            { id: 'U16509Z3', pos: [17.07943, 49.1491], routes: ['B67'] },
+            { id: 'U16509Z10', pos: [17.08019, 49.14932], routes: ['B67'] },
+        ] }]);
+        const idzk = stopModel([{ id: 'STCZ35265', name: 'Nesovice', pos: [17.08021, 49.14926], platforms: [{ id: 'VLAK-CZ35265', routes: ['B67'] }] }]);
+
+        expect(platformTwins(brno.platforms, indexStops(idzk.platforms, 15)).map(([own, other]) => [own.id, other.id])).toEqual([['U16509Z10', 'VLAK-CZ35265']]);
     });
 });

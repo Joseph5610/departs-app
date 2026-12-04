@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { Departure } from '@/types';
+import type { Departure, Platform } from '@/types';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { useSelectionStore } from '@/state/selectionStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { boardNetworks, computeDelayStats as computeBoardDelayStats, departuresOfNetwork, enrichLiveDepartures, favoriteKeysAt, favoritesFirst as pinFavoriteLines, filterDepartures as filterBoardDepartures, groupDepartures as groupBoardDepartures, withNetworkDepartures, withStopPlatforms } from '@/domain/departures';
+import { boardNetworks, computeDelayStats as computeBoardDelayStats, departuresOfNetwork, enrichLiveDepartures, favoriteKeysAt, favoritesFirst as pinFavoriteLines, filterDepartures as filterBoardDepartures, groupDepartures as groupBoardDepartures, withNetworkDepartures, withSharedPlatforms, withStopPlatforms } from '@/domain/departures';
 import { memoizeLast } from '@/lib/memoize';
 import { canonicalStopId, opensStop } from '@/domain/stops';
 import { departuresQueryOptions, useLiveDepartures, useNetworkDepartures } from '@/hooks/data/useDepartures';
@@ -13,6 +13,9 @@ import { useStopTwin } from './useStopTwin';
 
 const enrichStopDepartures = memoizeLast(enrichLiveDepartures);
 const platformsOf = memoizeLast(withStopPlatforms);
+const twinPlatformsOf = memoizeLast(withStopPlatforms);
+const sharedPlatforms = memoizeLast(withSharedPlatforms);
+const NO_PAIRS: ReadonlyArray<readonly [Platform, Platform]> = [];
 const withTwinDepartures = memoizeLast(withNetworkDepartures);
 const networksOf = memoizeLast(boardNetworks);
 const ofNetwork = memoizeLast(departuresOfNetwork);
@@ -48,7 +51,8 @@ export const useStopDepartures = () => {
     const dataUpdatedAt = query.dataUpdatedAt || 0;
     const { model } = useStops();
     const ownDepartures = useLiveDepartures(platformsOf(query.data?.departures ?? NO_DEPARTURES, model), dataUpdatedAt, enrichStopDepartures);
-    const allDepartures = withTwinDepartures(ownDepartures, twinDepartures, twin?.city ?? null);
+    // Both networks' departures under the platforms the board's network names, where the two stand on one spot.
+    const allDepartures = sharedPlatforms(withTwinDepartures(ownDepartures, twinPlatformsOf(twinDepartures, twin?.model), twin?.city ?? null), twin?.platforms ?? NO_PAIRS);
     const networks = networksOf(allDepartures, selectedCity);
     const boardNetwork = pickedNetwork && networks.includes(pickedNetwork) ? pickedNetwork : null;
     const liveDepartures = ofNetwork(allDepartures, boardNetwork, selectedCity);

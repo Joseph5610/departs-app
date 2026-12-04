@@ -121,3 +121,11 @@ export function boardableStopId(stop: StopTimeFeature, model: StopModel | null, 
     const boardable = point && (stopNear(stations, point, nameKey) ?? stopNear(platforms, point, nameKey));
     return boardable ? boardable.id : known?.id ?? stopId;
 }
+
+/** Each of `platforms` with the other network's platform standing on it (within the grid's radius), where one does. */
+export function platformTwins(platforms: readonly Platform[], grid: StopGrid<Platform>): Array<readonly [Platform, Platform]> {
+    return platforms.flatMap(own => {
+        const twin = stopNear(grid, own.pos);
+        return twin ? [[own, twin] as const] : [];
+    });
+}

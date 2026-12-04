@@ -4,7 +4,7 @@ type Pos = [number, number];
 
 interface Route { name: string; type: string; route_color: string }
 interface Station { id: string; name: string; pos: Pos }
-interface Platform { id: string; aliases?: string[]; station: string; pos: Pos; code?: string; zones?: string[]; routes: string[] }
+interface Platform { id: string; aliases?: string[]; station: string; pos: Pos; code?: string; direction?: string; zones?: string[]; routes: string[] }
 interface Entrance { id: string; station: string; name: string; pos: Pos }
 
 /** A city's `stops.json`, and the `routes.json` entries its platforms name. */

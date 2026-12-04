@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MIN, at, departure } from '@/test/factories';
+import type { Platform } from '@/types';
 import { boardNetworks, departuresOfNetwork, withNetworkDepartures } from './networks';
+import { withSharedPlatforms } from './platforms';
 import { groupDepartures } from './grouping';
+
+const platform = (id: string, overrides: Partial<Platform> = {}): Platform =>
+    ({ kind: 'platform', id, station: 'S', name: 'Brankovice,křiž.', pos: [17.13, 49.15], lines: [], ...overrides });
 
 const train = (tripId: string, overrides: Parameters<typeof departure>[0] = {}) =>
     departure({ tripId, type: 'train', line: 'S91', headsign: 'Brno,hl.n.', scheduled: at(10 * MIN), timestamp: at(10 * MIN), ...overrides });
@@ -90,4 +95,38 @@ it('groups two networks\' lines of one name apart', () => {
     const groups = groupDepartures([departure({ line: '4', tripId: 'a' }), departure({ line: '4', tripId: 'b', city: 'idzk' })], 'line');
 
     expect(groups.map(g => [g.line, g.city])).toEqual([['4', undefined], ['4', 'idzk']]);
+});
+
+describe('withSharedPlatforms', () => {
+    // Brankovice,křiž.: IDZK codes its platforms 1 and 2; IDS JMK's poles on the same spots carry only a direction.
+    const ids1 = platform('U1Z1', { direction: 'Brankovice, železniční stanice' });
+    const ids2 = platform('U1Z2', { direction: 'Malínky' });
+    const idzk1 = platform('P1', { code: '1', city: 'idzk' });
+    const idzk2 = platform('P2', { code: '2', city: 'idzk' });
+    const pairs = [[ids1, idzk1], [ids2, idzk2]] as const;
+
+    it('names both networks\' departures by the platform code either network gives the spot', () => {
+        const result = withSharedPlatforms([
+            departure({ tripId: 'ids', platformStopId: 'U1Z1', platformDirection: 'Brankovice, železniční stanice' }),
+            departure({ tripId: 'idzk', city: 'idzk', platformStopId: 'P2', platform: '2' }),
+        ], pairs);
+
+        expect(result.map(d => [d.tripId, d.platform, d.platformDirection])).toEqual([['ids', '1', undefined], ['idzk', '2', undefined]]);
+    });
+
+    it('puts the neighbour\'s departures under the board\'s own code where both networks code the spot', () => {
+        const result = withSharedPlatforms([departure({ city: 'idzk', platformStopId: 'P1', platform: '1' })], [[platform('A', { code: 'B' }), idzk1]]);
+
+        expect(result[0]?.platform).toBe('B');
+    });
+
+    it('keeps the platform the board\'s own feed sends', () => {
+        const own = [departure({ platformStopId: 'U1Z1', platform: '5' })];
+        expect(withSharedPlatforms(own, pairs)).toBe(own);
+    });
+
+    it('leaves departures from platforms with no twin as they are', () => {
+        const other = [departure({ city: 'idzk', platformStopId: 'P9', platform: '9' })];
+        expect(withSharedPlatforms(other, pairs)).toBe(other);
+    });
 });
