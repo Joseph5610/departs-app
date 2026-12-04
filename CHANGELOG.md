@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - A neighbouring network's station that shares a platform with the selected network's is no longer labelled twice on the map, whatever each network calls it.
+- Lines sharing a number across a network's towns (IDZK's town lines) show their own colour on the board and the map, joined by GTFS route id.
+- Trains whose feed names no vehicle (IDZK) open their trip when tapped on the map.
 - Long headsigns without spaces (`Morkovice-Slížany,Morkovice,žel.st.`) wrap instead of running into the countdown.
 
 ## [0.100.10] - 2026-12-04

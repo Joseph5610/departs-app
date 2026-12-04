@@ -238,11 +238,12 @@ const MapInner = () => {
 
                     if (VEHICLE_CLICK_LAYERS.includes(f.layer.id)) {
                         const props = f.properties;
-                        if (!props?.vehicle_id || !props?.gtfs_trip_id) {
+                        // The trip opens the vehicle: a feed may name no vehicle (IDZK's trains).
+                        if (!props?.gtfs_trip_id) {
                             return;
                         }
                         setIsFollowing(true);
-                        navigate(paths.trip(props.city_slug ?? selectedCity, props.gtfs_trip_id, props.vehicle_id));
+                        navigate(paths.trip(props.city_slug ?? selectedCity, props.gtfs_trip_id, props.vehicle_id || null));
                         return;
                     }
 
