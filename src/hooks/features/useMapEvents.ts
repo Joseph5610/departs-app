@@ -7,6 +7,14 @@ import { addAllIcons } from '@/lib/map/icons';
 import { snapBoundsToTiles } from '@/lib/map/view';
 import { VEHICLE_BOUNDS_GRID, MAP_DATA } from '@/config/map';
 
+const round = (num: number) => Math.round(num * 1000) / 1000;
+
+/** The map's view as `south,west,north,east`, at any zoom. */
+const viewBoxOf = (map: Map): string => {
+    const b = map.getBounds();
+    return `${round(b.getSouth())},${round(b.getWest())},${round(b.getNorth())},${round(b.getEast())}`;
+};
+
 /**
  * Hook to manage MapLibre events and sync them with global stores.
  * Used by the Map component to decouple event logic from the UI.
@@ -33,8 +41,7 @@ export const useMapEvents = () => {
                 .join(',');
         }
 
-        const round = (num: number) => Math.round(num * 1000) / 1000;
-        return `${round(b.getSouth())},${round(b.getWest())},${round(b.getNorth())},${round(b.getEast())}`;
+        return viewBoxOf(map);
     }, []);
 
     const onMove = useCallback((evt: { viewState: { zoom: number }; target: Map; originalEvent?: unknown }) => {
@@ -51,6 +58,7 @@ export const useMapEvents = () => {
 
         if (debounceRef.current) clearTimeout(debounceRef.current);
         debounceRef.current = setTimeout(() => {
+            vpActions.setViewBox(viewBoxOf(evt.target));
             vpActions.setDebouncedBounds(currentBounds);
             vpActions.setBounds(currentBounds);
         }, MAP_DATA.BOUNDS_DEBOUNCE_MS);
@@ -66,6 +74,7 @@ export const useMapEvents = () => {
         if (debounceRef.current) clearTimeout(debounceRef.current);
         vpActions.setBounds(currentBounds);
         vpActions.setDebouncedBounds(currentBounds);
+        vpActions.setViewBox(viewBoxOf(evt.target));
         if (isFollowing) return;
 
         const { latitude, longitude, zoom } = evt.viewState;
@@ -92,6 +101,7 @@ export const useMapEvents = () => {
         addAllIcons(map);
         setMapLoaded(true);
 
+        vpActions.setViewBox(viewBoxOf(map));
         const initialBounds = getRoundedBounds(map);
         if (initialBounds) {
             vpActions.setBounds(initialBounds);

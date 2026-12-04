@@ -9,6 +9,8 @@ import type { IndoorFloorPick } from '@/domain/indoor';
 interface ViewportState {
     bounds: string | null;
     debouncedBounds: string | null;
+    /** The view as `south,west,north,east` at any zoom, settled after a move: which networks are in it (`debouncedBounds` is null zoomed out). */
+    viewBox: string | null;
     routeFilter: string[] | null;
     selectedPlaceId: string | null;
     /** Where the map was last left, coarsened, to reopen there; kept on the device only. */
@@ -23,6 +25,7 @@ interface ViewportState {
 interface ViewportActions {
     setBounds: (bounds: string | null) => void;
     setDebouncedBounds: (bounds: string | null) => void;
+    setViewBox: (box: string | null) => void;
     setRouteFilter: (filter: string[] | null) => void;
     setSelectedPlaceId: (id: string | null) => void;
     saveCamera: (camera: Camera, at: number) => void;
@@ -48,6 +51,7 @@ export const useViewportStore = create<ViewportStore>()(
         (set) => ({
             bounds: null,
             debouncedBounds: null,
+            viewBox: null,
             routeFilter: null,
             selectedPlaceId: null,
             savedCamera: null,
@@ -58,6 +62,7 @@ export const useViewportStore = create<ViewportStore>()(
             actions: {
                 setBounds: (bounds) => set({ bounds }),
                 setDebouncedBounds: (debouncedBounds) => set({ debouncedBounds }),
+                setViewBox: (viewBox) => set({ viewBox }),
                 setRouteFilter: (routeFilter) => set({ routeFilter }),
                 setSelectedPlaceId: (selectedPlaceId) => set({ selectedPlaceId }),
                 saveCamera: ({ lat, lng, zoom }, at) => set({ savedCamera: { lat: coarsen(lat), lng: coarsen(lng), zoom: Math.round(zoom * 10) / 10 }, savedCameraAt: at }),
