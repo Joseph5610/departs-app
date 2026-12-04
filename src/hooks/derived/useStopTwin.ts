@@ -3,7 +3,7 @@ import type { StopModel } from '@/types';
 import { useOverlayNetworks } from '@/hooks/data/useOverlayNetworks';
 import { useNetworksInView } from './useNetworksInView';
 import { useSelectedStop } from './useSelectedStop';
-import { indexBoardable, stopNameKey, stopNear } from '@/domain/stops';
+import { indexBoardable, stopTwin } from '@/domain/stops';
 import { memoizeLast } from '@/lib/memoize';
 import { SHARED_GROUND } from '@/config/map';
 
@@ -18,8 +18,8 @@ const stationGrid = memoizeLast((networks: readonly StopModel[]) =>
     indexBoardable(networks.flatMap(n => n.stations), SHARED_GROUND.TWIN_STATION_RADIUS_M));
 
 /**
- * The same place in another network shown on the map: its platform where one stands on the selected
- * stop, else its station of the same name nearby. The map draws only the selected network's stop there.
+ * The same place in another network shown on the map (`stopTwin`), where the map draws only the selected
+ * network's stop.
  */
 export const useStopTwin = (): StopTwin | null => {
     const stop = useSelectedStop();
@@ -28,8 +28,7 @@ export const useStopTwin = (): StopTwin | null => {
 
     return useMemo(() => {
         if (!stop?.board) return null;
-        const { pos, name } = stop.board;
-        const twin = stopNear(platformGrid(overlay), pos) ?? stopNear(stationGrid(overlay), pos, stopNameKey(name));
+        const twin = stopTwin(stop.board, platformGrid(overlay), stationGrid(overlay));
         return twin?.city ? { city: twin.city, stopId: twin.id } : null;
     }, [stop, overlay]);
 };

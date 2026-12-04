@@ -29,7 +29,7 @@ export const mapStopsWithOverlay = (model: StopModel | null, overlay: readonly S
     const own = mapStopsOf(model, stopTypeFilter);
     if (overlay.length === 0) return own;
     const grids = {
-        platforms: indexStops(own.platforms, SHARED_GROUND.TWIN_STOP_RADIUS_M),
+        platforms: indexStops(own.platforms.filter(p => p.kind === 'platform'), SHARED_GROUND.TWIN_STOP_RADIUS_M),
         stations: indexStops(own.stations, SHARED_GROUND.TWIN_STATION_RADIUS_M),
     };
     const stations: Station[] = [...own.stations];

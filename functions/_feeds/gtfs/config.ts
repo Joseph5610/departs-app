@@ -24,6 +24,9 @@ export const GTFS_CONFIG = {
     /** Stale threshold for live vehicles */
     VEHICLES_STALE_THRESHOLD_MS: 10 * 60 * 1000, // 10 minutes
 
+    /** TripUpdates delays older than this are dropped rather than shown as live, when the feed stops answering. */
+    TRIP_UPDATES_MAX_AGE_MS: 5 * 60 * 1000,
+
     /**
      * When a vehicle may be matched to a trip: from `BEFORE_MINS` before its start to `AFTER_MINS` after
      * its end. A vehicle matched before the start waits for it (`before_track`), however early. Mirrors departs-data `SCHEDULE_MATCH_WINDOW`, which writes each trip to the `schedule/<HH>.json`

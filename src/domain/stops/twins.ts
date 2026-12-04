@@ -1,4 +1,4 @@
-import type { StopModel, StopTimeFeature } from '@/types';
+import type { BoardStop, Platform, Station, StopModel, StopTimeFeature } from '@/types';
 import { DEG } from '@/lib/geo';
 import { nameKey } from '@shared/text';
 import { EARTH_RADIUS_M } from '@shared/geo';
@@ -89,6 +89,19 @@ export function withoutTwins<S extends Placed & { id: string }, P extends Placed
         stations: stations.length === other.stations.length ? other.stations : stations,
         platforms: platforms.length === other.platforms.length ? other.platforms : platforms,
     };
+}
+
+/**
+ * The other network's stop at the place of `board`, as `withoutTwins` tells it: for a platform, the platform
+ * on it; for a station, the station of a platform on one of its own, else a station of the same name nearby.
+ */
+export function stopTwin(board: BoardStop, platforms: StopGrid<Platform>, stations: StopGrid<Station>): { id: string; city?: string } | undefined {
+    if (board.kind === 'platform') return stopNear(platforms, board.pos);
+    for (const own of board.platforms) {
+        const twin = stopNear(platforms, own.pos);
+        if (twin) return { id: twin.station, city: twin.city };
+    }
+    return stopNear(stations, board.pos, stopNameKey(board.name));
 }
 
 /**
