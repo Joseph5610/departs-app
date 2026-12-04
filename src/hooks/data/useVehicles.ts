@@ -105,7 +105,7 @@ export const useVehicles = () => {
     const selectedCity = usePreferencesStore(s => s.selectedCity);
     const refreshMs = usePreferencesStore(s => s.refreshIntervalS) * 1000;
 
-    const { byShortName } = useRouteMetadata();
+    const { byShortName, byId } = useRouteMetadata();
 
     // Not tied to the map view: the stats views read the same fleet while the map is elsewhere.
     const query = useQuery({
@@ -114,7 +114,7 @@ export const useVehicles = () => {
     });
     const { byTripId, byVehicleId } = usePatchesFor(query.data, query.dataUpdatedAt);
 
-    const brandedVehicles = brandNetworkVehicles(query.data, byShortName);
+    const brandedVehicles = brandNetworkVehicles(query.data, byShortName, byId);
     const networkVehicles = enrichNetworkVehicles(brandedVehicles, byTripId, byVehicleId, query.dataUpdatedAt || 0);
     const screenVehicles = selectScreenVehicles(networkVehicles, bounds, routeFilter, routeTypeFilter);
     // Whole fleet, so off-screen vehicles resolve for the selection, departure boards and connections.

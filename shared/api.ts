@@ -78,6 +78,8 @@ export interface AppStopConnection {
 export interface AppDepartureFeeder {
     line: string;
     type: AppRouteType;
+    /** The GTFS route, where line names repeat across a network's towns (IDZK) and only the id tells its colour. */
+    route_id?: string;
     /** Join key for the frontend's own live delay lookup - the feeder's actual `hold_s`/`will_miss` are computed there. */
     trip_id: string;
     /** Hold this departure would need if the feeder arrives exactly on schedule; add the feeder's live delay for the real expected hold. */
@@ -95,6 +97,8 @@ export interface AppVehicleCollection {
 export interface AppVehicleProperties {
     vehicle_id?: string | null;
     gtfs_trip_id: string;
+    /** The GTFS route, where line names repeat across a network's towns (IDZK) and only the id tells its colour. */
+    route_id?: string;
     route_short_name: string;
     route_type: AppRouteType;
     trip_headsign?: string;
@@ -143,6 +147,8 @@ export interface AppDeparture {
     delay: number | null;
     line: string;
     type: AppRouteType;
+    /** The GTFS route, where line names repeat across a network's towns (IDZK) and only the id tells its colour. */
+    route_id?: string;
     directionId: string;
     headsign: string;
     isCanceled: boolean;

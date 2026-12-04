@@ -1,4 +1,6 @@
 import type { StopModel } from '@/types';
+import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
+import type { Box } from './coverage';
 
 /** A neighbouring network's vehicles or stops, each tagged with its `city_slug` so opening one moves the selection there. */
 export const tagCity = <T extends { features: { properties: object }[] }>(collection: T | null | undefined, city: string): T | null =>
@@ -18,3 +20,14 @@ export const stopsInCity = (model: StopModel | null | undefined, city: string): 
     stations: model.stations.map(s => ({ ...s, city })),
     platforms: model.platforms.map(p => ({ ...p, city })),
 } : null;
+
+/** A network's name as riders know it (`IDS JMK`, `IDZK`), its slug where it has none. */
+export const networkLabelOf = (city: string): string => FRONTEND_CITIES_CONFIG[city]?.networkLabel ?? city;
+
+/** The box framing every one of `boxes`, each `[west, south, east, north]`. */
+export const unionBounds = (boxes: readonly Box[]): Box => [
+    Math.min(...boxes.map(b => b[0])),
+    Math.min(...boxes.map(b => b[1])),
+    Math.max(...boxes.map(b => b[2])),
+    Math.max(...boxes.map(b => b[3])),
+];

@@ -18,7 +18,7 @@ const open = async (browser: Browser, path: string, { located = true }: { locate
     await page.addInitScript(() => {
         window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague' }, version: 0 }));
     });
-    await page.route(/\/(prague|brno)\/coverage\.json$/, route => route.fulfill({
+    await page.route(/\/(prague|brno)\/coverage\.json(\?|$)/, route => route.fulfill({
         status: 200,
         contentType: 'application/json',
         headers: { 'Access-Control-Allow-Origin': '*' },

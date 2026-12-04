@@ -1,17 +1,28 @@
 import type { Map } from 'maplibre-gl';
 import { useCallback, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSelectionStore } from '@/state/selectionStore';
 import { useViewportStore } from '@/state/viewportStore';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { addAllIcons } from '@/lib/map/icons';
+import { coverageQueryOptions, modeColorsOf } from '@/hooks/data/useNetworkCoverage';
 import { snapBoundsToTiles } from '@/lib/map/view';
 import { VEHICLE_BOUNDS_GRID, MAP_DATA } from '@/config/map';
+
+const round = (num: number) => Math.round(num * 1000) / 1000;
+
+/** The map's view as `south,west,north,east`, at any zoom. */
+const viewBoxOf = (map: Map): string => {
+    const b = map.getBounds();
+    return `${round(b.getSouth())},${round(b.getWest())},${round(b.getNorth())},${round(b.getEast())}`;
+};
 
 /**
  * Hook to manage MapLibre events and sync them with global stores.
  * Used by the Map component to decouple event logic from the UI.
  */
 export const useMapEvents = () => {
+    const queryClient = useQueryClient();
     const { setMapLoaded, setLabelLayerId } = useMapMetadataStore(s => s.actions);
 
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -33,8 +44,7 @@ export const useMapEvents = () => {
                 .join(',');
         }
 
-        const round = (num: number) => Math.round(num * 1000) / 1000;
-        return `${round(b.getSouth())},${round(b.getWest())},${round(b.getNorth())},${round(b.getEast())}`;
+        return viewBoxOf(map);
     }, []);
 
     const onMove = useCallback((evt: { viewState: { zoom: number }; target: Map; originalEvent?: unknown }) => {
@@ -51,6 +61,7 @@ export const useMapEvents = () => {
 
         if (debounceRef.current) clearTimeout(debounceRef.current);
         debounceRef.current = setTimeout(() => {
+            vpActions.setViewBox(viewBoxOf(evt.target));
             vpActions.setDebouncedBounds(currentBounds);
             vpActions.setBounds(currentBounds);
         }, MAP_DATA.BOUNDS_DEBOUNCE_MS);
@@ -66,6 +77,7 @@ export const useMapEvents = () => {
         if (debounceRef.current) clearTimeout(debounceRef.current);
         vpActions.setBounds(currentBounds);
         vpActions.setDebouncedBounds(currentBounds);
+        vpActions.setViewBox(viewBoxOf(evt.target));
         if (isFollowing) return;
 
         const { latitude, longitude, zoom } = evt.viewState;
@@ -89,15 +101,16 @@ export const useMapEvents = () => {
             const firstLabelLayer = layers.find(layer => layer.type === 'symbol' && layer.layout?.['text-field']);
             if (firstLabelLayer) setLabelLayerId(firstLabelLayer.id);
         }
-        addAllIcons(map);
+        addAllIcons(map, city => modeColorsOf(queryClient.getQueryData(coverageQueryOptions(city).queryKey)));
         setMapLoaded(true);
 
+        vpActions.setViewBox(viewBoxOf(map));
         const initialBounds = getRoundedBounds(map);
         if (initialBounds) {
             vpActions.setBounds(initialBounds);
             vpActions.setDebouncedBounds(initialBounds);
         }
-    }, [vpActions, getRoundedBounds, setLabelLayerId, setMapLoaded]);
+    }, [vpActions, getRoundedBounds, setLabelLayerId, setMapLoaded, queryClient]);
 
     return { onMove, onMoveEnd, onLoad, onDragStart };
 };

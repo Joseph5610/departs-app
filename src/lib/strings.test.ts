@@ -18,4 +18,9 @@ describe('splitLastWord', () => {
         expect(splitLastWord('Nádraží Holešovice')).toEqual(['Nádraží ', 'Holešovice']);
         expect(splitLastWord('Háje')).toEqual(['', 'Háje']);
     });
+
+    // A CIS name has no spaces; only its last part may stay unbroken, or the row overflows.
+    it('splits a name without spaces after its last comma break', () => {
+        expect(splitLastWord(wrappableName('Morkovice-Slížany,Morkovice,žel.st.'))).toEqual(['Morkovice-Slížany,\u200BMorkovice,\u200B', 'žel.st.']);
+    });
 });

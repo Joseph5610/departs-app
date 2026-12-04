@@ -37,7 +37,7 @@ export const clusterModeColor = (colors: Record<RouteType, string>): ExpressionS
 };
 
 /** A stop glow's colour, muted for `theme`: a cluster's by its leading mode, a lone station's by its own. */
-export const stopGlowColor = (modeColors: Record<RouteType, string>, theme: 'dark' | 'light'): ExpressionSpecification => {
+export const stopGlowColor = (modeColors: Readonly<Record<RouteType, string>>, theme: 'dark' | 'light'): ExpressionSpecification => {
     const { mix, target } = STOP_GLOW.muted;
     const mute = (color: string) => mixHex(color, target[theme], mix[theme]);
     const colors: Record<RouteType, string> = {

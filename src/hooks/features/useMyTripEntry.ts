@@ -7,9 +7,11 @@ import type { Departure } from '@/types';
 /** Opening a board departure's My trip sheet from its stop, and whether the user already takes it; null without a trip. */
 export const useMyTripEntry = (dep: Departure) => {
     const { t } = useTranslation();
-    const city = usePreferencesStore(s => s.selectedCity);
+    const selectedCity = usePreferencesStore(s => s.selectedCity);
+    // A neighbouring network's departure on a shared board is that network's trip.
+    const city = dep.city ?? selectedCity;
     const { openMyTrip } = useUiStore(s => s.actions);
-    const isSet = useRideStore(s => !!dep.tripId && s.trips.some(trip => trip.tripId === dep.tripId));
+    const isSet = useRideStore(s => !!dep.tripId && s.trips.some(trip => trip.tripId === dep.tripId && trip.city === city));
     const stopId = dep.platformStopId ?? dep.stopId;
     if (!dep.tripId || !stopId) return null;
     const tripId = dep.tripId;

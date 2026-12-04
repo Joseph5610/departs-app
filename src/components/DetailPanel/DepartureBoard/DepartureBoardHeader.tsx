@@ -1,23 +1,21 @@
 import React, { useMemo, memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Activity, Snowflake, ArrowLeftRight, Accessibility } from 'lucide-react';
+import { Activity, Snowflake, Accessibility, Network } from 'lucide-react';
 import { useSelectionStore } from '@/state/selectionStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useRouteParams } from '@/hooks/useRouteParams';
-import { useDepartures } from '@/hooks/data/useDepartures';
+import { useStopDepartures } from '@/hooks/derived/useStopDepartures';
 import { useCityConfig, useLineRules } from '@/hooks/data/useCities';
-import { departureLines, lineChips } from '@/domain/departures';
+import { departureLines, lineChips, lineFilterKey, type LineChip } from '@/domain/departures';
 import { useRouteMetadata } from '@/hooks/data/useRouteMetadata';
 import { cn } from '@/lib/cn';
 import { LineBadge } from '@/components/LineBadge';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { NavigatePill } from '@/components/DetailPanel/NavigatePill';
-import { useStopTwin } from '@/hooks/derived/useStopTwin';
-import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
-import { navigate } from '@/lib/history';
-import { paths } from '@/lib/routes';
+import { networkLabelOf } from '@/domain/cities';
 import { Pressable } from '@/components/Pressable';
+import { FilterChip } from '@/components/FilterChip';
 import { ChipStrip } from '@/components/ChipStrip';
 import { Toggle } from '@/components/ui/toggle';
 import { TapHint } from '@/components/TapHint';
@@ -31,25 +29,26 @@ export const DepartureBoardHeader = memo(() => {
     const { toggleRequireAirConditioned, toggleRequireWheelchairAccessible } = usePreferencesStore(s => s.actions);
 
     const selectedLine = useSelectionStore(s => s.selectedLine);
-    const { toggleLineFilter } = useSelectionStore(s => s.actions);
+    const { toggleLineFilter, toggleBoardNetwork } = useSelectionStore(s => s.actions);
 
     const selectedStop = useSelectedStop();
     const { tripId } = useRouteParams();
 
-    const { liveDepartures, delayStats, isError, hasAirConditioningData, hasAccessibilityData } = useDepartures();
+    const { liveDepartures, networks, boardNetwork, delayStats, isError, hasAirConditioningData, hasAccessibilityData } = useStopDepartures();
 
     const { lineChipsFromDepartures } = useCityConfig();
-    const twin = useStopTwin();
-    const twinLabel = twin ? FRONTEND_CITIES_CONFIG[twin.city]?.networkLabel : undefined;
+    const sharedBoard = networks.length > 1;
     const lineRules = useLineRules();
     const { byShortName } = useRouteMetadata();
+    const { byShortName: neighbourRoutes } = useRouteMetadata(networks[1] ?? null);
 
     const showHeader = !!selectedStop && !tripId && !isError;
 
     const uniqueLines = useMemo(() => {
-        const source = lineChipsFromDepartures ? departureLines(liveDepartures, byShortName) : selectedStop?.board?.lines;
+        const routesOf = (city?: string) => (city ? neighbourRoutes : byShortName);
+        const source: LineChip[] | undefined = lineChipsFromDepartures || sharedBoard ? departureLines(liveDepartures, routesOf) : selectedStop?.board?.lines;
         return source ? lineChips(source, lineRules) : [];
-    }, [selectedStop, lineRules, lineChipsFromDepartures, liveDepartures, byShortName]);
+    }, [selectedStop, lineRules, lineChipsFromDepartures, sharedBoard, liveDepartures, byShortName, neighbourRoutes]);
 
     const hasVehicleFilters = hasAirConditioningData || hasAccessibilityData;
 
@@ -76,24 +75,24 @@ export const DepartureBoardHeader = memo(() => {
                         </TapHint>
                     )}
 
-                    {twin && twinLabel && (
-                        <ButtonTooltip label={t('map.departures.otherNetworkBoard', { network: twinLabel })}>
-                        <Pressable
-                            onClick={() => navigate(paths.stop(twin.city, twin.stopId))}
-                            aria-label={t('map.departures.otherNetworkBoard', { network: twinLabel })}
-                            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-badge font-medium text-foreground transition-colors hover:text-tint-mint"
-                        >
-                            <ArrowLeftRight size={14} strokeWidth={1.5} className="text-muted-foreground" />
-                            {twinLabel}
-                        </Pressable>
-                        </ButtonTooltip>
-                    )}
                 </div>
             </div>
 
-            {(uniqueLines.length > 0 || hasVehicleFilters) && (
+            {(uniqueLines.length > 0 || hasVehicleFilters || sharedBoard) && (
                 // One scrolling strip: the vehicle filters lead, then the line chips.
                 <ChipStrip bleed>
+                        {sharedBoard && (
+                            <div role="group" aria-label={t('map.departures.networkFilters')} className="flex items-center gap-1.5">
+                                {networks.map(city => {
+                                    const label = networkLabelOf(city);
+                                    return (
+                                        <ButtonTooltip key={city} label={t('map.departures.onlyNetwork', { network: label })}>
+                                            <FilterChip size="badge" icon={Network} label={label} isActive={boardNetwork === city} onClick={() => toggleBoardNetwork(city)} testId={`filter-network-${city}`} />
+                                        </ButtonTooltip>
+                                    );
+                                })}
+                            </div>
+                        )}
                         {hasVehicleFilters && (
                             <div role="group" aria-label={t('map.departures.vehicleFilters')} className="flex items-center gap-1.5">
                                 {hasAirConditioningData && (
@@ -123,13 +122,16 @@ export const DepartureBoardHeader = memo(() => {
                                 {uniqueLines.map((line) => {
                                     const name = String(line.name || '');
                                     if (!name) return null;
-                                    const isActive = selectedLine === name;
+                                    const key = lineFilterKey(name, line.city);
+                                    const isActive = selectedLine === key;
                                     const isDimmed = !!selectedLine && !isActive;
                                     return (
                                         <Pressable
-                                            key={name}
-                                            onClick={() => toggleLineFilter(name)}
+                                            key={key}
+                                            onClick={() => toggleLineFilter(key)}
                                             aria-pressed={isActive}
+                                            aria-label={line.city ? `${name} · ${networkLabelOf(line.city)}` : undefined}
+                                            data-testid={`line-chip-${key}`}
                                             className={cn(
                                                 "hit-target flex select-none rounded-badge",
                                                 isDimmed && "opacity-30",

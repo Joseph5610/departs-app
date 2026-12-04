@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { LineBadgeData } from '@/domain/routes';
+import { networkLabelOf } from '@/domain/cities';
 import type { PosSearchResult } from '@/domain/pointsOfSale';
 import type { ShownHistoryItem, Stop, VehicleFeature } from '@/types';
 
@@ -16,9 +17,11 @@ export const historyItemSubtitle = (item: ShownHistoryItem, t: TFunction): strin
     item.type === 'line' ? t('search.lineOnMap', { count: item.lines.length }) :
     undefined;
 
-/** The second line under a stop result: its platform, when it has one. */
-export const stopResultSubtitle = (stop: Stop, t: TFunction): string | undefined =>
-    stop.kind === 'platform' && stop.code ? t('search.platform', { code: stop.code }) : undefined;
+/** The second line under a stop result: its platform, when it has one, and a neighbouring network's name. */
+export const stopResultSubtitle = (stop: Stop, t: TFunction): string | undefined => {
+    const parts = [stop.kind === 'platform' && stop.code ? t('search.platform', { code: stop.code }) : null, stop.city ? networkLabelOf(stop.city) : null].filter(Boolean);
+    return parts.length > 0 ? parts.join(' · ') : undefined;
+};
 
 /** The second line under a point of sale: its kind and address. */
 export const posResultSubtitle = ({ pos }: PosSearchResult, t: TFunction): string =>

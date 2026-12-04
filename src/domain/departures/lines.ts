@@ -1,24 +1,33 @@
 import type { LineRules } from '@/config/cities';
 import { ROUTE_TYPE_ORDER } from '@/config/transit';
 import { lineLabel, routeJoinKey, routeTypeRank, type RouteLookup } from '@/domain/routes';
-import type { Departure, DepartureFeeder } from '@/types';
+import type { Departure, DepartureFeeder, RouteType } from '@/types';
 
-interface LineChip {
+export interface LineChip {
     name: string;
-    type: string;
+    type: RouteType;
     route_color: string;
     night?: boolean;
+    /** The neighbouring network running it, on a board showing two (`Departure.city`). */
+    city?: string;
 }
 
+/** The line filter's value for a line: its name, prefixed with a neighbouring network's slug, so two networks' `4` filter apart. */
+export const lineFilterKey = (line: string, city?: string): string => (city ? `${city}:${line}` : line);
+
+/** The line name a filter value names, for showing it. */
+export const lineOfFilter = (key: string): string => key.slice(key.indexOf(':') + 1);
+
 /**
- * A stop's line filter chips, one per line name: metro, then trains (by type or the city's train
+ * A stop's line filter chips, one per line name and network: metro, then trains (by type or the city's train
  * prefixes), then the other modes in mode order with night lines after the day lines of their mode.
  */
 export const lineChips = <T extends LineChip>(lines: T[], rules: LineRules): T[] => {
     const seen = new Set<string>();
     const unique = lines.filter(line => {
-        if (seen.has(line.name)) return false;
-        seen.add(line.name);
+        const key = lineFilterKey(line.name, line.city);
+        if (seen.has(key)) return false;
+        seen.add(key);
         return true;
     });
 
@@ -38,9 +47,18 @@ export const lineChips = <T extends LineChip>(lines: T[], rules: LineRules): T[]
     });
 };
 
-/** A board's departures as line chips, each night line flagged as the routes file marks it. */
-export const departureLines = (departures: readonly Departure[], routes: RouteLookup): LineChip[] =>
-    departures.map(dep => ({ name: dep.line, type: dep.type, route_color: dep.route_color ?? '', night: routes.get(routeJoinKey(dep.type, dep.line))?.night }));
+/**
+ * A board's departures as line chips, each night line flagged as its network's routes file marks it
+ * (`routesOf`, by a neighbour's slug or undefined for the board's own).
+ */
+export const departureLines = (departures: readonly Departure[], routesOf: (city?: string) => RouteLookup): LineChip[] =>
+    departures.map(dep => ({
+        name: dep.line,
+        type: dep.type,
+        route_color: dep.route_color ?? '',
+        night: routesOf(dep.city).get(routeJoinKey(dep.type, dep.line))?.night,
+        ...(dep.city ? { city: dep.city } : {}),
+    }));
 
 /** `[line, colour]` per distinct line name, in first-seen order. */
 export const distinctLines = (items: ReadonlyArray<{ line?: string; route_id?: string; route_color?: string }>): Array<[string, string]> => {

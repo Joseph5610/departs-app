@@ -11,20 +11,21 @@ import type { RouteLookup } from '@/domain/routes/metadata';
 export function enrichVehicleRouteMetadata(
     collection: VehicleCollection | null | undefined,
     byShortName: RouteLookup,
+    byId?: ReadonlyMap<string, RouteInfo>,
 ): VehicleCollection | null {
     if (!collection) return null;
     if (!collection.features?.length || byShortName.size === 0) return collection;
 
     const features = mapStable(collection.features, (f) => {
-        const route = brandFrom(f.properties.route_short_name, f.properties.route_type, byShortName);
+        const route = brandFrom(f.properties.route_short_name, f.properties.route_type, byShortName, f.properties.route_id, byId);
         return route ? { ...f, properties: { ...f.properties, route_color: route.route_color } } : f;
     });
     return features === collection.features ? collection : { ...collection, features };
 }
 
 /** Overwrites a vehicle detail's own `route_color` from the routes join. */
-export function enrichVehicleDetailRouteMetadata(detail: VehicleDetail, byShortName: RouteLookup): VehicleDetail {
-    const route = brandFrom(detail.route_short_name, detail.route_type, byShortName);
+export function enrichVehicleDetailRouteMetadata(detail: VehicleDetail, byShortName: RouteLookup, byId?: ReadonlyMap<string, RouteInfo>): VehicleDetail {
+    const route = brandFrom(detail.route_short_name, detail.route_type, byShortName, detail.route_id, byId);
     return route ? { ...detail, route_color: route.route_color } : detail;
 }
 

@@ -49,7 +49,8 @@ import {
     STATION_CLUSTER_MAX_ZOOM,
 } from '@/config/mapLayers';
 import { STATION_CLUSTER_PROPERTIES, stopGlowColor, platformSortKey, stopBadgeImage } from '@/lib/map/stopExpressions';
-import { modeColorsOf } from '@/lib/map/stopBadges';
+import { useModeColors } from '@/hooks/data/useNetworkCoverage';
+import { useStopBadgeColors } from '@/hooks/features/useStopBadgeColors';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 import { safeHexColor } from '@/lib/color';
 import { AlertsLayer } from './AlertsLayer';
@@ -115,7 +116,9 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const { resolvedTheme } = useTheme();
     const haloColor = MAP_LABEL_HALO[resolvedTheme === 'dark' ? 'dark' : 'light'];
     const textColor = MAP_LABEL_TEXT[resolvedTheme === 'dark' ? 'dark' : 'light'];
-    const glowColor = useMemo(() => stopGlowColor(modeColorsOf(selectedCity), resolvedTheme === 'light' ? 'light' : 'dark'), [selectedCity, resolvedTheme]);
+    const modeColors = useModeColors(selectedCity);
+    useStopBadgeColors();
+    const glowColor = useMemo(() => stopGlowColor(modeColors, resolvedTheme === 'light' ? 'light' : 'dark'), [modeColors, resolvedTheme]);
 
     const routeColor = safeHexColor(routeShapeData?.features[0]?.properties?.route_color);
     const routeLine = useMemo(() => createRouteLine(routeColor, resolvedTheme === 'light' ? 'light' : 'dark'), [routeColor, resolvedTheme]);

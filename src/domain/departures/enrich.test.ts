@@ -10,21 +10,45 @@ interface Inputs {
     byTripId?: PatchIndex;
     byVehicleId?: PatchIndex;
     routes?: RouteInfo[];
+    byId?: Map<string, RouteInfo>;
 }
 
-const enrich = (departures: Departure[], { vehicles = [], byTripId = new Map(), byVehicleId = new Map(), routes = [] }: Inputs = {}) =>
+const enrich = (departures: Departure[], { vehicles = [], byTripId = new Map(), byVehicleId = new Map(), routes = [], byId = new Map() }: Inputs = {}) =>
     enrichLiveDepartures(
         departures,
         indexBy(vehicles, (v) => v.properties.gtfs_trip_id),
         byTripId,
         byVehicleId,
         new Map(routes.map((r) => [routeJoinKey(r.type, r.name), r])),
-        new Map(),
+        byId,
         NOW,
     );
 
 // The live pipeline every fetched departure goes through before the board shows it.
 describe('enrichLiveDepartures', () => {
+    // IDZK: Kroměříž and Vsetín both run a bus `4`; the departure's route id tells whose colour it wears.
+    it('colours a departure by its route id over its line name', () => {
+        const kromeriz: RouteInfo = { name: '4', type: 'bus', route_color: '#E95000' };
+        const vsetin: RouteInfo = { name: '4', type: 'bus', route_color: '#57B32B' };
+        const [result] = enrich([departure({ line: '4', type: 'bus', route_id: 'mhd_kromeriz_775004' })], {
+            routes: [vsetin],
+            byId: new Map([['mhd_kromeriz_775004', kromeriz], ['mhd_vsetin_945604', vsetin]]),
+        });
+
+        expect(result?.route_color).toBe('#E95000');
+    });
+
+    it('colours a trip the departure waits for by its route id too', () => {
+        const kromeriz: RouteInfo = { name: '4', type: 'bus', route_color: '#E95000' };
+        const vsetin: RouteInfo = { name: '4', type: 'bus', route_color: '#57B32B' };
+        const [result] = enrich([departure({ connections: [feeder({ line: '4', type: 'bus', route_id: 'mhd_kromeriz_775004' })] })], {
+            routes: [vsetin],
+            byId: new Map([['mhd_kromeriz_775004', kromeriz]]),
+        });
+
+        expect(result?.connections?.[0]?.route_color).toBe('#E95000');
+    });
+
     it('applies a fresh push delay and moves the countdown timestamp with it', () => {
         const [result] = enrich([departure()], { byTripId: new Map([['trip-1', patch({ tripId: 'trip-1', delay: 120 })]]) });
 

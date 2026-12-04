@@ -1,5 +1,5 @@
 import type * as GtfsRt from '../../../_core/gtfsRtTypes';
-import type { GtfsRtFeed } from '../../../_core/gtfsRtDecode';
+import type { GtfsRtFeed, TripDelays } from '../../../_core/gtfsRtDecode';
 import type { AppVehicleCollection, AppVehicleFeature } from '../../../_core/types';
 import { deriveAsync, type Snapshot } from '../../../_core/feed/source';
 import { mapVehicle } from '../vehicles/vehiclesMapper';
@@ -39,6 +39,8 @@ export interface VehicleMapping {
 }
 
 const collections = new WeakMap<object, AppVehicleCollection>();
+/** The same per TripUpdates read, for networks whose delays come from one: a new read rebuilds the fleet. */
+const collectionsByDelays = new WeakMap<TripDelays, WeakMap<object, AppVehicleCollection>>();
 
 /** Each build's licence plates by `vehicle_id`, where the plate differs from it: shown only on a detail, never in the fleet answer. */
 const platesByBuild = new WeakMap<AppVehicleCollection, Record<string, string>>();
@@ -49,7 +51,9 @@ export class VehicleIndex {
         private readonly snapshot: Snapshot<GtfsRtFeed>,
         private readonly routes: GtfsRoutesData,
         private readonly mapping: VehicleMapping,
-        private readonly schedule: MappingSchedule
+        private readonly schedule: MappingSchedule,
+        /** Live delays by trip from the network's TripUpdates, where it publishes them. */
+        private readonly delays?: TripDelays
     ) {}
 
     /** When the feed behind this index was read. */
@@ -69,9 +73,19 @@ export class VehicleIndex {
     /** Every vehicle in the network with its licence plates, built once per decoded feed and shared. */
     async allWithPlates(): Promise<{ collection: AppVehicleCollection; plates: Record<string, string> }> {
         // Keyed by the decoded feed, which is reused while upstream bytes are unchanged: an unchanged feed is not rebuilt.
-        const built = await deriveAsync(this.snapshot.data, collections, async () => this.buildAll());
+        const built = await deriveAsync(this.snapshot.data, this.collectionCache(), async () => this.buildAll());
         // Stamped with this read, not the build: a reused fleet would otherwise age past the stale threshold.
         return { collection: { ...built, last_updated: new Date(this.snapshot.fetchedAt).toISOString() }, plates: platesByBuild.get(built) ?? {} };
+    }
+
+    private collectionCache(): WeakMap<object, AppVehicleCollection> {
+        if (!this.delays) return collections;
+        let cache = collectionsByDelays.get(this.delays);
+        if (!cache) {
+            cache = new WeakMap();
+            collectionsByDelays.set(this.delays, cache);
+        }
+        return cache;
     }
 
     private buildAll(): AppVehicleCollection {
@@ -106,10 +120,11 @@ export class VehicleIndex {
         if (!route) return null;
 
         const label = vp.vehicle ? this.mapping.label(entity) : undefined;
-        const feature = mapVehicle(vp, tripId, route, new Date(lastUpdate).toISOString(), null, this.mapping.isBeforeTrack(tripId, this.schedule), label);
+        const feature = mapVehicle(vp, tripId, route, new Date(lastUpdate).toISOString(), this.delays?.get(tripId)?.delay ?? null, this.mapping.isBeforeTrack(tripId, this.schedule), label);
         // The feed's only progress signal (no stop sequence, no delay): a detail places the vehicle on its trip from it.
         const stopId = this.stopIdOf(entity);
         if (stopId) feature.properties.last_stop_id = stopId;
+        feature.properties.route_id = routeId;
         return feature;
     }
 

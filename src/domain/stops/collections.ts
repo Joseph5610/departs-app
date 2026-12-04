@@ -21,21 +21,26 @@ export const mapStopsOf = (model: StopModel | null | undefined, stopTypeFilter: 
     };
 };
 
+/** Where the selected network's stops stand, for `withoutTwins` to leave another network's out of. */
+const twinGrids = (own: { stations: readonly Station[]; platforms: ReadonlyArray<Platform | Entrance> }) => ({
+    platforms: indexStops(own.platforms.filter(p => p.kind === 'platform'), SHARED_GROUND.TWIN_STOP_RADIUS_M),
+    stations: indexStops(own.stations, SHARED_GROUND.TWIN_STATION_RADIUS_M),
+});
+
 /**
  * The stops the map draws: the selected network's, then each other network's where the selected one has none
- * on the same spot (a platform within a few metres, a station of the same name nearby).
+ * on the same spot (`withoutTwins`).
  */
 export const mapStopsWithOverlay = (model: StopModel | null, overlay: readonly StopModel[], stopTypeFilter: readonly string[]) => {
     const own = mapStopsOf(model, stopTypeFilter);
     if (overlay.length === 0) return own;
-    const platformGrid = indexStops(own.platforms, SHARED_GROUND.TWIN_STOP_RADIUS_M);
-    const stationGrid = indexStops(own.stations, SHARED_GROUND.TWIN_STATION_RADIUS_M);
+    const grids = twinGrids(own);
     const stations: Station[] = [...own.stations];
     const platforms: Array<Platform | Entrance> = [...own.platforms];
     for (const network of overlay) {
-        const other = mapStopsOf(network, stopTypeFilter);
-        stations.push(...withoutTwins(other.stations, stationGrid, true));
-        platforms.push(...withoutTwins(other.platforms, platformGrid, false));
+        const other = withoutTwins(mapStopsOf(network, stopTypeFilter), grids);
+        stations.push(...other.stations);
+        platforms.push(...other.platforms);
     }
     return { stations, platforms };
 };
@@ -105,3 +110,18 @@ export const historyWithStops = (history: SearchHistoryItem[], model: StopModel 
         const stop = resolveStop(model, item.stop_id);
         return stop ? { ...item, stop } : item;
     });
+
+/**
+ * The stops the search box finds: the selected network's stations and platforms, then each other
+ * network's (each carrying its `city`) less those standing where the selected network has its own.
+ */
+export const searchableStops = (model: StopModel | null, overlay: readonly StopModel[]): Stop[] => {
+    const own: Stop[] = model ? [...model.stations, ...model.platforms] : [];
+    if (overlay.length === 0 || !model) return own;
+    const grids = twinGrids(model);
+    for (const network of overlay) {
+        const other = withoutTwins(network, grids);
+        own.push(...other.stations, ...other.platforms);
+    }
+    return own;
+};

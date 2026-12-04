@@ -13,6 +13,8 @@ export interface Departure extends AppDeparture {
     route_color?: string;
     connections?: DepartureFeeder[];
     continues_as?: Continuation;
+    /** Set in the app on a neighbouring network's departure shown on this board (`withNetworkDepartures`). */
+    city?: string;
 }
 
 /** An arriving trip a departure waits for; `hold_s`/`will_miss` are computed in the app from its live delay (`withFeederHold`). */

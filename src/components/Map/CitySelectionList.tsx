@@ -7,22 +7,19 @@ import { SectionHeading } from '@/components/SectionHeading';
 import { Badge } from '@/components/ui/badge';
 import type { CityFacts } from '@shared/cities';
 import { groupCitiesByCountry } from '@/domain/cities';
+import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 
 interface CitySelectionListProps {
     cities: CityFacts[];
     selectedCitySlug: string;
     onSelect: (city: CityFacts) => void;
-    /** `compact` trims the cards for screens where the list shares space (the welcome modal). */
-    density?: 'comfortable' | 'compact';
 }
 
 export const CitySelectionList = ({
     cities,
     selectedCitySlug,
     onSelect,
-    density = 'comfortable',
 }: CitySelectionListProps) => {
-    const compact = density === 'compact';
     const { t, i18n } = useTranslation();
     const groups = useMemo(() => groupCitiesByCountry(cities), [cities]);
     const countryNames = useMemo(() => {
@@ -39,7 +36,7 @@ export const CitySelectionList = ({
 
     const renderCity = (city: CityFacts) => {
         const isSelected = selectedCitySlug === city.slug;
-        const subtitle = t(`map.regions.${city.slug}`, { defaultValue: '' });
+        const subtitle = FRONTEND_CITIES_CONFIG[city.slug]?.networkName ?? '';
 
         return (
             <Button
@@ -50,7 +47,7 @@ export const CitySelectionList = ({
                 className={cn(
                     "group relative h-auto w-full justify-start overflow-hidden rounded-surface whitespace-normal text-foreground focus-visible:ring-2 focus-visible:ring-primary/60",
                     isSelected && "ring-[1.5px] ring-inset ring-primary/70",
-                    compact ? "h-17 gap-3 px-4 py-3" : "h-20 gap-4 p-4",
+                    "h-17 gap-3 px-4 py-3",
                 )}
             >
                 <div
@@ -84,10 +81,7 @@ export const CitySelectionList = ({
 
                 <div className="relative flex flex-col items-start z-10">
                     <div className="flex items-center gap-2">
-                        <span className={cn(
-                            "text-foreground",
-                            compact ? "type-section" : "type-title"
-                        )}>
+                        <span className="type-section text-foreground">
                             {city.name}
                         </span>
                         {city.isBeta && (
@@ -97,7 +91,7 @@ export const CitySelectionList = ({
                         )}
                     </div>
                     {subtitle && (
-                        <span className="type-row text-muted-foreground">
+                        <span className="type-meta text-muted-foreground">
                             {subtitle}
                         </span>
                     )}
@@ -107,10 +101,10 @@ export const CitySelectionList = ({
     };
 
     return (
-        <div className={cn("flex flex-col", compact ? "gap-2" : "gap-2.5 p-2 -mx-2")}>
+        <div className="flex flex-col gap-2">
             {groups.length > 1
                 ? groups.map((group) => (
-                    <section key={group.country} className={cn("flex flex-col", compact ? "gap-2" : "gap-2.5")}>
+                    <section key={group.country} className="flex flex-col gap-2">
                         <SectionHeading>{countryNames?.of(group.country) ?? group.country}</SectionHeading>
                         {group.cities.map(renderCity)}
                     </section>

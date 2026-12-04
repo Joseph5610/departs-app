@@ -56,9 +56,27 @@ describe('favoritesFirst', () => {
             ['9', ['Spojovací']],
         ]);
     });
+
+    it('leaves a neighbouring network\'s line of a pinned name where it is', () => {
+        const groups = groupDepartures([
+            departure({ tripId: 'x', line: '9', headsign: 'Spojovací', scheduled: at(1 * MIN), timestamp: at(1 * MIN) }),
+            departure({ tripId: 'y', line: '22', headsign: 'Bílá Hora', city: 'duk' }),
+        ], 'departure');
+
+        const pinned = favoritesFirst(groups, new Set([favoriteKey('22', 'Bílá Hora')]));
+
+        expect(pinned.map((g) => g.line)).toEqual(['9', '22']);
+    });
 });
 
 describe('filterDepartures', () => {
+    it('filters a neighbouring network\'s line apart from the board\'s own line of its name', () => {
+        const deps = [departure({ tripId: 'own', line: '4' }), departure({ tripId: 'duk', line: '4', city: 'duk' })];
+
+        expect(filterDepartures(deps, '4', false, false).filtered.map(d => d.tripId)).toEqual(['own']);
+        expect(filterDepartures(deps, 'duk:4', false, false).filtered.map(d => d.tripId)).toEqual(['duk']);
+    });
+
     it('counts only what the vehicle filters hide, not the line filter', () => {
         const deps = [
             departure({ tripId: 'a', line: '9', is_air_conditioned: true }),

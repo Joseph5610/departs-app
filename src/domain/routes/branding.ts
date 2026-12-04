@@ -3,11 +3,18 @@ import { routeJoinKey } from './routeType';
 import type { RouteLookup } from './metadata';
 
 /**
- * The route of a `type|name` join key in `routes.json`. A miss leaves the caller's `route_color`
- * untouched. Keyed on type too: a line number can be reused across modes (DÚK trolleybus 70 vs bus 70).
+ * The route of an entry in `routes.json`: by its `route_id` where the API sends one, else by its `type|name`
+ * join key. A miss leaves the caller's `route_color` untouched. Keyed on type too: a line number can be
+ * reused across modes (DÚK trolleybus 70 vs bus 70).
  */
-export const brandFrom = (name: string | undefined, type: RouteType | undefined, byShortName: RouteLookup): RouteInfo | undefined =>
-    name ? byShortName.get(routeJoinKey(type, name)) : undefined;
+export const brandFrom = (
+    name: string | undefined,
+    type: RouteType | undefined,
+    byShortName: RouteLookup,
+    routeId?: string,
+    byId?: ReadonlyMap<string, RouteInfo>,
+): RouteInfo | undefined =>
+    (routeId ? byId?.get(routeId) : undefined) ?? (name ? byShortName.get(routeJoinKey(type, name)) : undefined);
 
 /**
  * Line, type and colour by `route_id` (GTFS, which sends no name/type) when present, else by name

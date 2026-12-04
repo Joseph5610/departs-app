@@ -3,12 +3,11 @@ import { useQueries } from '@tanstack/react-query';
 import type { StopModel, VehicleCollection, RouteInfo } from '@/types';
 import { useViewportStore } from '@/state/viewportStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 import { enrichVehicleRouteMetadata, filterVehiclesToView } from '@/domain/vehicles';
 import { getOrCreate, memoizeLast } from '@/lib/memoize';
 import { concatCollections, stopsInCity, tagCity } from '@/domain/cities';
-import { NO_TYPE_COLORS } from '@/domain/routes';
-import { buildRouteMetadata, routesQueryOptions } from './useRouteMetadata';
+import { buildRouteMetadata, routesQueryOptions, unlistedLineColors } from './useRouteMetadata';
+import { useModeColorsOf } from './useNetworkCoverage';
 import { networkVehiclesQueryOptions } from './useVehicles';
 import { stopsQueryOptions } from './useStops';
 
@@ -37,15 +36,17 @@ export const useOverlayNetworks = (cities: readonly string[]) => {
     const routeTypeFilter = usePreferencesStore(s => s.routeTypeFilter);
     const refreshMs = usePreferencesStore(s => s.refreshIntervalS) * 1000;
 
-    const vehicles = useQueries({ queries: cities.map(city => networkVehiclesQueryOptions(city, refreshMs)) });
+    // No bounds zoomed out too far for vehicles: their fleets are not polled, while their stops still show.
+    const vehicles = useQueries({ queries: cities.map(city => ({ ...networkVehiclesQueryOptions(city, refreshMs), enabled: !!bounds })) });
     const stops = useQueries({ queries: cities.map(city => stopsQueryOptions(city)) });
     const routes = useQueries({ queries: cities.map(city => routesQueryOptions(city)) });
+    const modeColors = useModeColorsOf(cities);
 
     const perNetwork = cities.map((city, i) => {
         const p = pipelineOf(city);
         const routeData = routes[i]?.data;
-        const byShortName = routeData ? buildRouteMetadata(routeData, FRONTEND_CITIES_CONFIG[city]?.routeTypeColors ?? NO_TYPE_COLORS).byShortName : NO_ROUTES;
-        const branded = p.brand(vehicles[i]?.data, byShortName);
+        const metadata = routeData ? buildRouteMetadata(routeData, unlistedLineColors(city, modeColors[i])) : null;
+        const branded = p.brand(vehicles[i]?.data, metadata?.byShortName ?? NO_ROUTES, metadata?.byId);
         return {
             vehicles: p.tagVehicles(p.view(branded, bounds, routeFilter, routeTypeFilter), city),
             stops: p.tagStops(stops[i]?.data, city),

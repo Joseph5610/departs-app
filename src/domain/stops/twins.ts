@@ -1,4 +1,4 @@
-import type { StopModel, StopTimeFeature } from '@/types';
+import type { BoardStop, Platform, Station, StopModel, StopTimeFeature } from '@/types';
 import { DEG } from '@/lib/geo';
 import { nameKey } from '@shared/text';
 import { EARTH_RADIUS_M } from '@shared/geo';
@@ -61,14 +61,47 @@ export function stopNear<T extends Placed>(grid: StopGrid<T>, point: [number, nu
     return best;
 }
 
+/** What `withoutTwins` reads of another network's stops. */
+interface NetworkStops<S extends Placed, P extends Placed> {
+    stations: readonly S[];
+    platforms: readonly P[];
+}
+
 /**
- * `other` without the stops the selected network already draws at the same place: platforms within
- * the grid's radius, or with `byName` stations of the same name. Returns `other` itself when none is left out.
+ * Another network's stops without those the selected network already draws at the same place: platforms
+ * within `own.platforms`' radius, and stations of the same name nearby or sharing such a platform (one
+ * place the networks name apart, `Nesovice,čerp.st.` and `Nesovice, čerpací stanice`). Keeps each list
+ * itself when none of it is left out.
  */
-export function withoutTwins<T extends Placed>(other: readonly T[], own: StopGrid, byName: boolean): readonly T[] {
-    if (!other.length || own.cells.size === 0) return other;
-    const kept = other.filter(f => !stopNear(own, f.pos, byName ? stopNameKey(f.name) : undefined));
-    return kept.length === other.length ? other : kept;
+export function withoutTwins<S extends Placed & { id: string }, P extends Placed & { kind: string; station: string }>(
+    other: NetworkStops<S, P>,
+    own: { stations: StopGrid; platforms: StopGrid },
+): NetworkStops<S, P> {
+    if (own.platforms.cells.size === 0 && own.stations.cells.size === 0) return other;
+    const shared = new Set<string>();
+    const platforms = other.platforms.filter(p => {
+        if (!stopNear(own.platforms, p.pos)) return true;
+        if (p.kind === 'platform') shared.add(p.station);
+        return false;
+    });
+    const stations = other.stations.filter(s => !shared.has(s.id) && !stopNear(own.stations, s.pos, stopNameKey(s.name)));
+    return {
+        stations: stations.length === other.stations.length ? other.stations : stations,
+        platforms: platforms.length === other.platforms.length ? other.platforms : platforms,
+    };
+}
+
+/**
+ * The other network's stop at the place of `board`, as `withoutTwins` tells it: for a platform, the platform
+ * on it; for a station, the station of a platform on one of its own, else a station of the same name nearby.
+ */
+export function stopTwin(board: BoardStop, platforms: StopGrid<Platform>, stations: StopGrid<Station>): { id: string; city?: string } | undefined {
+    if (board.kind === 'platform') return stopNear(platforms, board.pos);
+    for (const own of board.platforms) {
+        const twin = stopNear(platforms, own.pos);
+        if (twin) return { id: twin.station, city: twin.city };
+    }
+    return stopNear(stations, board.pos, stopNameKey(board.name));
 }
 
 /**
@@ -87,4 +120,12 @@ export function boardableStopId(stop: StopTimeFeature, model: StopModel | null, 
     const nameKey = stopNameKey(stop.properties.stop_name);
     const boardable = point && (stopNear(stations, point, nameKey) ?? stopNear(platforms, point, nameKey));
     return boardable ? boardable.id : known?.id ?? stopId;
+}
+
+/** Each of `platforms` with the other network's platform standing on it (within the grid's radius), where one does. */
+export function platformTwins(platforms: readonly Platform[], grid: StopGrid<Platform>): Array<readonly [Platform, Platform]> {
+    return platforms.flatMap(own => {
+        const twin = stopNear(grid, own.pos);
+        return twin ? [[own, twin] as const] : [];
+    });
 }

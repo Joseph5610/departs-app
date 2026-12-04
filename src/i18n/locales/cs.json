@@ -141,7 +141,8 @@
       "prague": "Praha a Středočeský kraj",
       "brno": "Brno a Jihomoravský kraj",
       "presov": "MHD Prešov",
-      "duk": "Ústecký kraj"
+      "duk": "Ústecký kraj",
+      "idzk": "Zlínský kraj"
     },
     "controls": {
       "myLocation": "Moje poloha",
@@ -150,7 +151,6 @@
       "zoomOut": "Oddálit",
       "resetBearing": "Vycentrovat na sever",
       "switchCity": "Změnit město",
-      "switchedCity": "Přepnuto na {{city}}",
       "floor": "Patro",
       "floorUp": "O patro výš",
       "floorDown": "O patro níž"
@@ -240,7 +240,8 @@
       "onTime": "Načas",
       "delayStatsTooltip": "Průměrné zpoždění na základě {{count}} spojů",
       "openInMaps": "Otevřít Mapy",
-      "otherNetworkBoard": "Odjezdy {{network}} zde",
+      "onlyNetwork": "Jen odjezdy {{network}}",
+      "networkFilters": "Sítě",
       "atStop": "Jste na zastávce",
       "addToFavorites": "Přidat do oblíbených",
       "removeFromFavorites": "Odebrat z oblíbených",
@@ -415,6 +416,7 @@
     "providerKordis": "Brno IDS JMK (Kordis)",
     "providerDpmp": "Prešov MHD (DPMP)",
     "providerDuk": "Ústecký kraj DÚK (Portabo)",
+    "providerIdzk": "Zlínský kraj IDZK",
     "dataFreshness": "Stáří dat",
     "nextRefreshIn": "další za {{seconds}}s",
     "secondsAgo": "před {{seconds}}s",

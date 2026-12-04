@@ -6,6 +6,8 @@ import { useStopSearch } from '@/hooks/derived/useStopSearch';
 import { usePosSearch } from '@/hooks/derived/usePosSearch';
 import { useGeocoding, useRememberedPlace, type GeocodingResult } from '@/hooks/data/useGeocoding';
 import { useStops } from '@/hooks/data/useStops';
+import { useOverlayNetworks } from '@/hooks/data/useOverlayNetworks';
+import { useNetworksInView } from '@/hooks/derived/useNetworksInView';
 import { useVehicles } from '@/hooks/data/useVehicles';
 import { useRouteMetadata } from '@/hooks/data/useRouteMetadata';
 import { useHistorySelect } from '@/hooks/features/useHistorySelect';
@@ -15,7 +17,9 @@ import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { useGeolocationStore } from '@/state/geolocationStore';
 import { useSelectionStore } from '@/state/selectionStore';
 import { lineBadges, parseLineQuery } from '@/domain/routes';
-import { favoriteStopsIn, historyWithStops, pinnedStops, searchStops, stopHistoryEntry } from '@/domain/stops';
+import { favoriteStopsIn, historyWithStops, pinnedStops, searchableStops, searchStops, stopHistoryEntry } from '@/domain/stops';
+import { unionBounds, type Box } from '@/domain/cities';
+import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 import { searchVehicles } from '@/domain/vehicles';
 import type { PosSearchResult } from '@/domain/pointsOfSale';
 import { MAP_CAMERA } from '@/config/map';
@@ -24,6 +28,14 @@ import type { SearchHistoryItem, Stop, VehicleFeature } from '@/types';
 
 /** What a pick did: opened a panel for it, or changed the map (a line filter or a place pin). */
 const shownHistory = memoizeLast(historyWithStops);
+const searchable = memoizeLast(searchableStops);
+/** The area places are searched in: the selected city's and its neighbours' in view, as Photon's `bbox`. */
+const boundsOf = (slug: string): Box[] => {
+    const bounds = FRONTEND_CITIES_CONFIG[slug]?.bounds;
+    return bounds ? [bounds] : [];
+};
+const searchArea = memoizeLast((city: string, neighbours: readonly string[]): string =>
+    unionBounds([city, ...neighbours].flatMap(boundsOf)).join(','));
 
 export type SearchPick = 'panel' | 'map';
 
@@ -48,8 +60,10 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
     const setIsFollowing = useSelectionStore(s => s.actions.setIsFollowing);
 
     const { model } = useStops();
-    const { query, setQuery, results: stopResults, searchIndex } = useStopSearch(model);
-    const geocodingResults = useGeocoding(query, userLocation);
+    const neighbours = useNetworksInView();
+    const overlay = useOverlayNetworks(neighbours).networks;
+    const { query, setQuery, results: stopResults, searchIndex } = useStopSearch(searchable(model, overlay));
+    const geocodingResults = useGeocoding(query, userLocation, searchArea(selectedCity, neighbours));
     const posResults = usePosSearch(query, isOpen);
 
     const pinnedStopList = useMemo(() => pinnedStops(model, favoriteStopsIn(favoriteStops, selectedCity)).flatMap(pin => pin.stop.stop ?? []), [model, favoriteStops, selectedCity]);
@@ -75,10 +89,12 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
         onPicked(pick);
     };
 
+    // A neighbour's stop opens in its own network.
     const selectStop = (stop: Stop) => {
+        const city = stop.city ?? selectedCity;
         flyToResult(stop.pos);
-        navigate(paths.stop(selectedCity, stop.id));
-        addToHistory(stopHistoryEntry(stop, selectedCity));
+        navigate(paths.stop(city, stop.id));
+        addToHistory(stopHistoryEntry(stop, city));
         finish('panel');
     };
 

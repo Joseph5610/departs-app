@@ -27,4 +27,16 @@ describe('indexRouteMetadata', () => {
         expect(byKordisNumeric.get('99')?.name).toBe('N99');
         expect(byName.get('N99')?.route_color).toBe('1E1E1E');
     });
+
+    // IDZK: Kroměříž and Vsetín both run a bus `4`, each in its own colour.
+    it('answers nothing for a name routes share in different colours', () => {
+        const { byShortName } = indexRouteMetadata({
+            ...routes,
+            mhd_kromeriz_775004: { name: '4', type: 'bus', route_color: '#E95000' },
+            mhd_vsetin_945604: { name: '4', type: 'bus', route_color: '#57B32B' },
+        }, { bus: '#102D69' });
+
+        expect(byShortName.get(routeJoinKey('bus', '4'))).toBeUndefined();
+        expect(byShortName.get(routeJoinKey('bus', '120'))?.route_color).toBe('007DA8');
+    });
 });

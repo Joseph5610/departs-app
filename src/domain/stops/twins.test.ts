@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stopModel, stopTime } from '@/test/factories';
-import { boardableStopId, indexStops } from './twins';
+import { boardableStopId, indexStops, platformTwins, stopTwin } from './twins';
 
 const AT: [number, number] = [14.42, 50.08];
 const NEAR: [number, number] = [14.4205, 50.0801];
@@ -34,5 +34,41 @@ describe('boardableStopId', () => {
     it('falls back to a nearby same-named stop where the whole station is arrival-only, or the list lacks the stop', () => {
         expect(open('T-arr', 'Smyčka')).toBe('U');
         expect(open('X1', 'Smyčka', NEAR)).toBe('U');
+    });
+});
+
+describe('stopTwin', () => {
+    // Nesovice: IDZK's train platform lies 7 m from Brno's, under a station each network names apart.
+    const brno = stopModel([{ id: 'U16509', name: 'Nesovice, železniční stanice', pos: [17.07952, 49.14914], platforms: [
+        { id: 'U16509Z3', pos: [17.07943, 49.1491], routes: ['B67'] },
+        { id: 'U16509Z10', pos: [17.08019, 49.14932], routes: ['B67'] },
+    ] }]);
+    const idzk = stopModel([{ id: 'STCZ35265', name: 'Nesovice', pos: [17.08021, 49.14926], platforms: [{ id: 'VLAK-CZ35265', routes: ['B67'] }] }]);
+    const grids = [indexStops(idzk.platforms, 15), indexStops(idzk.stations, 250)] as const;
+    const board = (stop: { id: string; name: string; pos: [number, number]; lines: [] }, platforms: typeof brno.platforms, kind: 'station' | 'platform') =>
+        ({ kind, id: stop.id, name: stop.name, pos: stop.pos, lines: [], platforms });
+
+    it('opens the station of a platform shared with one of the station\'s own, whatever it is called', () => {
+        expect(stopTwin(board({ ...brno.stations[0]!, lines: [] }, brno.platforms, 'station'), ...grids)?.id).toBe('STCZ35265');
+    });
+
+    it('opens the platform on a platform', () => {
+        expect(stopTwin(board({ ...brno.platforms[1]!, lines: [] }, [brno.platforms[1]!], 'platform'), ...grids)?.id).toBe('VLAK-CZ35265');
+    });
+
+    it('finds none where no platform is shared and the names differ', () => {
+        expect(stopTwin(board({ ...brno.platforms[0]!, lines: [] }, [brno.platforms[0]!], 'platform'), ...grids)).toBeUndefined();
+    });
+});
+
+describe('platformTwins', () => {
+    it('pairs each platform with the other network\'s on the same spot, leaving out one with none', () => {
+        const brno = stopModel([{ id: 'U16509', name: 'Nesovice, železniční stanice', pos: [17.07952, 49.14914], platforms: [
+            { id: 'U16509Z3', pos: [17.07943, 49.1491], routes: ['B67'] },
+            { id: 'U16509Z10', pos: [17.08019, 49.14932], routes: ['B67'] },
+        ] }]);
+        const idzk = stopModel([{ id: 'STCZ35265', name: 'Nesovice', pos: [17.08021, 49.14926], platforms: [{ id: 'VLAK-CZ35265', routes: ['B67'] }] }]);
+
+        expect(platformTwins(brno.platforms, indexStops(idzk.platforms, 15)).map(([own, other]) => [own.id, other.id])).toEqual([['U16509Z10', 'VLAK-CZ35265']]);
     });
 });
