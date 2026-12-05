@@ -3,9 +3,9 @@ import { calculateDistance, hasPosition } from '@/lib/geo';
 
 /** What makes a neighbouring network's vehicle the same as one of the selected network's. */
 export interface VehicleTwinRule {
-    /** Within this, a vehicle of the same line is the same one, whatever the two networks say of its delay. */
+    /** Within this, a vehicle of the same line heading the same way is the same one, whatever the two networks say of its delay. */
     nearM: number;
-    /** Within this, it is the same one if both delays are known and agree, and it heads the same way where both say. */
+    /** Within this, it is the same one if both delays are known and agree, and it heads the same way where both say (as within `nearM`). */
     radiusM: number;
     maxDelayGapS: number;
     maxBearingGapDeg: number;
@@ -28,12 +28,12 @@ const isSameVehicle = (a: TwinFields, aPos: [number, number], b: VehicleFeature,
     const at = b.geometry?.coordinates;
     if (!hasPosition(at)) return false;
     const distance = calculateDistance(aPos, at);
-    if (distance <= rule.nearM) return true;
     if (distance > rule.radiusM) return false;
-    const x = a.delay, y = b.properties.delay;
-    if (x == null || y == null || Math.abs(x - y) > rule.maxDelayGapS) return false;
     const p = a.bearing, q = b.properties.bearing;
-    return p == null || q == null || bearingGap(p, q) <= rule.maxBearingGapDeg;
+    if (p != null && q != null && bearingGap(p, q) > rule.maxBearingGapDeg) return false;
+    if (distance <= rule.nearM) return true;
+    const x = a.delay, y = b.properties.delay;
+    return x != null && y != null && Math.abs(x - y) <= rule.maxDelayGapS;
 };
 
 const byLine = (collection: VehicleCollection): Map<string, VehicleFeature[]> => {

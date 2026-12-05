@@ -16,7 +16,7 @@ export async function getDukMissingSources(city: CityConfig): Promise<string[]> 
     const baseUrl = city.feed?.baseUrl;
     if (!baseUrl) return [];
     return getOrFetch(`duk_health_${city.slug}`, DUK_CONFIG.HEALTH_TTL_MS, async () => {
-        const res = await appClient.fetch(new URL(DUK_CONFIG.HEALTH_PATH, `${baseUrl}/`).toString(), { headers: { Accept: 'application/json' } }).catch(() => null);
+        const res = await appClient.fetch(new URL(DUK_CONFIG.HEALTH_PATH, `${baseUrl}/`).toString(), { timeoutMs: DUK_CONFIG.HEALTH_TIMEOUT_MS, headers: { Accept: 'application/json' } }).catch(() => null);
         if (!res?.ok) return [];
         const parsed = healthSchema.safeParse(await res.json().catch(() => null));
         return parsed.success ? missingSources(parsed.data) : [];

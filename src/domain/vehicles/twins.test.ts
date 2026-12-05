@@ -28,6 +28,12 @@ describe('withoutTwinVehicles', () => {
         expect(withoutTwinVehicles(collection(bus('duk-1', '400', NEAR, 1800)), own, RULE)!.features).toEqual([]);
     });
 
+    // Two buses of one line passing each other are two vehicles.
+    it('keeps a vehicle of the same line close by heading the other way', () => {
+        const own = collection(bus('pid-1', '400', AT, 60, 0));
+        expect(withoutTwinVehicles(collection(bus('duk-1', '400', NEAR, 60, 180)), own, RULE)!.features.map(f => f.properties.gtfs_trip_id)).toEqual(['duk-1']);
+    });
+
     // One network's position can lag the other's by a kilometre.
     it('leaves out a lagging vehicle of the same line whose delay and heading agree', () => {
         const own = collection(bus('pid-1', '400', AT, 60, 0));

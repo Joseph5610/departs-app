@@ -146,9 +146,14 @@ export class DukDeparturesService implements DeparturesUseCase {
             const [whole, virtual] = await Promise.all([read(DUK_CONFIG.WHOLE_STATION_POST), read(String(DUK_CONFIG.VIRTUAL_POST))]);
             return whole && virtual ? stationBoard(whole, virtual) : null;
         }
-        const boards = await Promise.all(request.posts.map(read));
-        if (boards.some(board => board === null)) return null;
-        return boards.flatMap(board => board ?? []).sort((a, b) => a.scheduledMs - b.scheduledMs);
+        const virtualPost = String(DUK_CONFIG.VIRTUAL_POST);
+        const posts = request.posts.filter(post => post !== virtualPost);
+        const [boards, virtual] = await Promise.all([
+            Promise.all(posts.map(read)),
+            posts.length < request.posts.length ? read(virtualPost) : Promise.resolve([]),
+        ]);
+        if (virtual === null || boards.some(board => board === null)) return null;
+        return stationBoard(boards.flatMap(board => board ?? []), virtual);
     }
 
     private mapEntry(
