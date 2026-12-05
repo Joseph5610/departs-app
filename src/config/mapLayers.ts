@@ -223,10 +223,12 @@ export const PLATFORMS_MIN_ZOOM = MAP_TOKENS.zoom.platforms;
  * over it; both fade out over `glowToBadge` as the badges grow out of the lights.
  */
 export const STOP_HEAT = {
+    /** Below this zoom the networks are a few pixels wide and nothing is drawn: a heatmap pass per network stalls the map at world scale. */
+    fromZoom: 5,
     radius: { 5: 4, 8: 9, 11: 22, 13: 28 },
     intensity: { 5: 0.04, 8: 0.12, 11: 0.5, 13: 0.6 },
-    /** Haze opacity by zoom: full when zoomed out, receding as stations spread apart, gone at the badges. */
-    opacity: { 10: 1, 12: 0.4 },
+    /** Haze opacity by zoom: fading in from `fromZoom`, full when zoomed out, receding as stations spread apart, gone at the badges. */
+    opacity: { 5: 0, 6: 1, 10: 1, 12: 0.4 },
     /** Haze colour by density: alpha of the network's muted colour, then of its own, then of it lightened by `brighten`. */
     ramp: { sparse: [0.08, 0.18], mid: [0.3, 0.5], dense: [0.6, 0.75], peak: 0.95, brighten: 0.25 },
     lights: { radius: { 5: 0.6, 8: 1.1, 11: 2.2, 12: 3, 13: 4 }, blur: 0.3, opacity: { 5: 0.45, 10: 0.6, 12: 0.7 }, brighten: 0.2 },
@@ -272,6 +274,7 @@ export const stopHeat: HeatmapLayerSpecification = {
     id: MAP_LAYERS.STOP_HEAT,
     type: 'heatmap',
     source: MAP_SOURCES.STATIONS,
+    minzoom: STOP_HEAT.fromZoom,
     maxzoom: MAP_TOKENS.zoom.glowToBadge.to,
     paint: {
         'heatmap-radius': byZoom(1.5, STOP_HEAT.radius),
@@ -286,6 +289,7 @@ export const stopLights: CircleLayerSpecification = {
     id: MAP_LAYERS.STOP_LIGHTS,
     type: 'circle',
     source: MAP_SOURCES.STATIONS,
+    minzoom: STOP_HEAT.fromZoom,
     maxzoom: MAP_TOKENS.zoom.glowToBadge.to,
     paint: {
         'circle-radius': byZoom(1.5, STOP_HEAT.lights.radius),

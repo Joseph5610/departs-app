@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NetworkCoverage } from '@/types';
-import { findCityAt, isCityVisible, nearestCityCentreIn, pickCity, type Box } from './coverage';
+import { findCityAt, isCityVisible, stopsInBox, nearestCityCentreIn, pickCity, type Box } from './coverage';
 
 const city = (slug: string, center: [number, number]) => ({ slug, center, bounds: [center[0] - 1, center[1] - 1, center[0] + 1, center[1] + 1] as [number, number, number, number] });
 
@@ -14,6 +14,20 @@ const praha: Box = [14.1, 50.1, 14.9, 50.9];
 const usti: Box = [13.1, 50.1, 13.9, 50.9];
 
 // Kladno lies in both PID and DÚK; the selection only moves when the selected network nearly vanishes from view.
+describe('stopsInBox', () => {
+    const grid: NetworkCoverage = { cell: 0.01, cells: { '1442|5008': 30, '1443|5009': 12, '1700|4900': 5 } };
+
+    it('counts the stops of the cells a view covers, from a street up to the whole world', () => {
+        expect(stopsInBox(grid, [14.42, 50.08, 14.425, 50.085])).toBe(30);
+        expect(stopsInBox(grid, [14.4, 50.0, 14.5, 50.1])).toBe(42);
+        expect(stopsInBox(grid, [-180, -85, 180, 85])).toBe(47);
+    });
+
+    it('finds no stops in a view beside the network', () => {
+        expect(stopsInBox(grid, [0, 0, 10, 10])).toBe(0);
+    });
+});
+
 describe('pickCity', () => {
     it('keeps the selected network while it has a fair share of the stops in view', () => {
         expect(pickCity(cities, coverages, praha, 'duk')?.slug).toBe('duk');
