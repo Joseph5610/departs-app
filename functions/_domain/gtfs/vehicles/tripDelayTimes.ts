@@ -8,7 +8,10 @@ import { addSecondsToTime } from '../../../../shared/time';
  */
 export function applyTripDelay(detail: AppVehicleDetail, tripDelay: TripDelay): AppVehicleDetail {
     const features = detail.stop_times?.features;
-    if (tripDelay.delay !== null) detail.delay = tripDelay.delay;
+    if (tripDelay.delay !== null) {
+        detail.delay = tripDelay.delay;
+        detail.has_trip_update = true;
+    }
     if (tripDelay.canceled) detail.state_position = 'canceled';
     if (!features) return detail;
     for (const f of features) {

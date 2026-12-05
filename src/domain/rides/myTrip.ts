@@ -1,7 +1,7 @@
 import { MY_TRIP_CONFIG, RIDE_CONFIG } from '@/config/transit';
 import { formatTimetableClock } from '@/domain/time';
 import type { MyTrip, MyTripStatus, RideStatus, VehicleDetail } from '@/types';
-import { isBoardingOver, delayAtStop } from '@shared/rides';
+import { isBoardingOver, delayAtStop, hasLiveDelay } from '@shared/rides';
 import { reminderCountdown } from './boarding';
 import { deriveRide, exitArrival } from './status';
 
@@ -17,7 +17,7 @@ export const deriveMyTrip = (trip: MyTrip, detail: VehicleDetail | undefined, is
     const board = trip.board;
     if (board && (detail || isError)) {
         const stops = detail?.stop_times?.features ?? [];
-        const stopDelay = !detail || detail.is_static_fallback ? 0 : delayAtStop(stops, board.sequence, detail.delay);
+        const stopDelay = !detail || !hasLiveDelay(detail) ? 0 : delayAtStop(stops, board.sequence, detail.delay);
         const { expectedMs, minutes } = reminderCountdown(board.scheduledMs, stopDelay, now);
         // The clock ends boarding too: a live position can stall (a gap in the feed) and must not keep it open forever.
         const isBefore = !isBoardingOver(detail, board.sequence, expectedMs, now);

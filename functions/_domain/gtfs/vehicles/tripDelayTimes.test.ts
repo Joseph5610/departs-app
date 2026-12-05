@@ -20,7 +20,7 @@ describe('applyTripDelay', () => {
     // A train with a TripUpdate but no position must not read as arrived on its timetable.
     it('shifts every stop by the trip delay when the update lists no stops', () => {
         const d = applyTripDelay(detail(), { delay: 960 });
-        expect(d.delay).toBe(960);
+        expect(d).toMatchObject({ delay: 960, has_trip_update: true });
         expect(times(d)).toEqual([['14:27:00', '14:27:00'], ['14:38:00', '14:38:00']]);
     });
 
@@ -36,6 +36,7 @@ describe('applyTripDelay', () => {
     it('leaves the timetable as it is when the update states no delay', () => {
         const d = applyTripDelay(detail(), { delay: null });
         expect(d.delay).toBeUndefined();
+        expect(d.has_trip_update).toBeUndefined();
         expect(times(d)).toEqual([[undefined, undefined], [undefined, undefined]]);
     });
 });
