@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.103.0] - 2026-12-05
+
+### Changed
+
+- Zoomed out, stops are drawn as a soft haze in each network's colour with every station a faint point of light that grows into its badge, instead of clustered glows.
+
 ## [0.102.0] - 2026-12-04
 
 ### Changed

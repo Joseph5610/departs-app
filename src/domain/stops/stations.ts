@@ -1,6 +1,7 @@
 import type { BoardStop, Entrance, MapStopCollection, MapStopFeature, Platform, RouteType, Stop, StopLine, StopModel } from '@/types';
 import { routeTypeRank } from '@/domain/routes';
 import { isWithinLocalHours } from '@/domain/time';
+import { ROUTE_TYPE_ORDER } from '@/config/transit';
 import { resolveStop } from './model';
 
 type WithLines = { lines: readonly StopLine[] };
@@ -91,6 +92,22 @@ const toMapFeature = (stop: Stop | Entrance, hiddenNightLinesOf: HiddenNightLine
 /** Stops as one map source, each carrying its badge, without night lines where `hiddenNightLinesOf` hides them for its network. */
 export const toMapStops = (stops: readonly (Stop | Entrance)[], hiddenNightLinesOf: HiddenNightLinesOf = () => false): MapStopCollection =>
     ({ type: 'FeatureCollection', features: stops.map(stop => toMapFeature(stop, hiddenNightLinesOf)) });
+
+/** Each network among the map's stops, with the mode most of its stops lead with (the earlier mode on a tie), in order of first appearance; a stop without `city_slug` is `ownCity`'s. */
+export const leadingModeByNetwork = (stops: MapStopCollection, ownCity: string): { city: string; mode: RouteType }[] => {
+    const counts = new Map<string, number[]>();
+    for (const { properties } of stops.features) {
+        const city = properties.city_slug ?? ownCity;
+        let row = counts.get(city);
+        if (!row) counts.set(city, row = ROUTE_TYPE_ORDER.map(() => 0));
+        const rank = properties.mode_rank;
+        if (rank !== undefined && rank < row.length) row[rank]++;
+    }
+    return [...counts].map(([city, row]) => {
+        const top = Math.max(...row);
+        return { city, mode: top > 0 ? ROUTE_TYPE_ORDER[row.indexOf(top)] : 'unknown' };
+    });
+};
 
 /** A board section as `sectionStopId` reads it: its platform code or direction, and its departures' platforms. */
 export interface SectionPlatforms {
