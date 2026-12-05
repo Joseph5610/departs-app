@@ -40,7 +40,7 @@ export const VehicleHero = ({
     const delaySource = delaySourceOf(displayVehicle, hasEnrichment);
 
     const bgColor = safeHexColor(displayVehicle.route_color) ?? FALLBACK_ROUTE_COLOR;
-    const notice = vehicleNotice(displayVehicle.state_position, displayVehicle.isStaticFallback, hasEnded, displayVehicle.delay);
+    const notice = vehicleNotice(displayVehicle.state_position, displayVehicle.isStaticFallback, hasEnded, !!displayVehicle.has_trip_update);
 
     const typeKey = getRouteTypeI18nKey(displayVehicle.route_type);
     const vehicleTypeLabel = displayVehicle.vehicle_descriptor?.vehicle_type || (typeKey ? t(typeKey) : '---');
@@ -96,7 +96,7 @@ export const VehicleHero = ({
             
             <div className="relative z-10 flex flex-col gap-3 px-3.5 pb-3.5">
 
-                {!displayVehicle.isStaticFallback && (
+                {(!displayVehicle.isStaticFallback || displayVehicle.has_trip_update) && (
                     <div className="flex gap-2 flex-wrap items-center">
                         <DelayBadge delay={displayVehicle.delay} delaySource={delaySource} />
 

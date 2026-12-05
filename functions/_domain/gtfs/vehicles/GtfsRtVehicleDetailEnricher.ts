@@ -48,7 +48,7 @@ export class GtfsRtVehicleDetailEnricher implements VehicleDetailEnricher {
             return detail;
         }
 
-        const tripDelay = detail.gtfs_trip_id ? (await getGtfsRtTripDelays(this.vehiclesService.city))?.get(detail.gtfs_trip_id) : undefined;
+        const tripDelay = detail.gtfs_trip_id ? (await getGtfsRtTripDelays(this.vehiclesService.city).catch(() => undefined))?.get(detail.gtfs_trip_id) : undefined;
         return tripDelay ? applyTripDelay(detail, tripDelay) : detail;
     }
 

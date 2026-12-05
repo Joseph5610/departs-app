@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- A trip whose vehicle sends no position (IDZK trains) shows its reported delay in its detail too, instead of the timetable that called it ended while it still ran.
+- A trip whose vehicle sends no position (IDZK trains) shows its reported delay in its detail, My trips and alerts too, instead of the timetable that called it ended while it still ran.
 
 ## [0.102.0] - 2026-12-04
 
