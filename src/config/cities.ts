@@ -28,8 +28,8 @@ export interface CityConfig extends CityFacts {
     /** The feed reports no delay, so the app estimates it from `stop_times/<HH>.json` and the vehicle positions. */
     estimatesDelay?: boolean;
     hasInfotexts?: boolean;
-    /** Fleet register on the static data CDN (`<city>/<file>`) for vehicle detail; a vehicle it does not list keeps the backend's network operator. */
-    vehicleMetadata?: { file: string };
+    /** A fleet register on the static data CDN (`<city>/vehicles.json`) for vehicle detail; a vehicle it does not list keeps the backend's network operator. */
+    hasFleetRegister?: true;
     /** Realtime data provider shown in the system status modal. */
     dataProvider: { nameKey: string; url: string };
     /** Data sources credited on the licences page, in display order. */
@@ -90,7 +90,7 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
         hasNetworkLines: true,
         hasInfotexts: false,
         estimatesDelay: true,
-        vehicleMetadata: { file: 'vehicles.json' },
+        hasFleetRegister: true,
         dataProvider: { nameKey: 'liveStatus.providerKordis', url: 'https://data.brno.cz/datasets/379d2e9a7907460c8ca7fda1f3e84328' },
         attributions: [
             { creator: 'Statutární město Brno, KORDIS JMK', title: 'IDS JMK timetables (GTFS, GTFS-RT)', url: 'https://data.brno.cz/datasets/379d2e9a7907460c8ca7fda1f3e84328', license: 'ccBy4' },
@@ -135,7 +135,7 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
         networkName: 'MHD Prešov',
         hasTripShapes: true,
         hasNetworkLines: true,
-        vehicleMetadata: { file: 'dpmp-vehicles.json' },
+        hasFleetRegister: true,
         hasInfotexts: false,
         dataProvider: { nameKey: 'liveStatus.providerDpmp', url: 'https://www.arcgis.com/home/item.html?id=f1033ca6c2f4461d9aba285e1c7cb079' },
         attributions: [
@@ -166,7 +166,7 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: false,
-        vehicleMetadata: { file: 'vehicles.json' },
+        hasFleetRegister: true,
         dataProvider: { nameKey: 'liveStatus.providerIdzk', url: 'https://datahub.idzk.cz/' },
         attributions: [
             { creator: 'Koordinátor veřejné dopravy Zlínského kraje, s.r.o. (KOVED)', title: 'IDZK timetables, vehicle positions and service alerts (GTFS, GTFS-RT)', url: 'https://datahub.idzk.cz/', license: 'ccBy4' },

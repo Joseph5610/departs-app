@@ -36,12 +36,12 @@ const NO_RANGES: FleetRange[] = [];
  */
 export function useFleetLookup(): FleetLookup | undefined {
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const source = useCityConfig().vehicleMetadata;
+    const hasRegister = useCityConfig().hasFleetRegister;
 
     const { data: ranges } = useQuery({
-        queryKey: queryKeys.vehicleMetadata(selectedCity, source?.file),
-        queryFn: selectedCity && source
-            ? async ({ client, signal }) => fleetFileSchema.parse(await fetchStaticData<unknown>(client, selectedCity, source.file, signal))
+        queryKey: queryKeys.vehicleMetadata(selectedCity),
+        queryFn: selectedCity && hasRegister
+            ? async ({ client, signal }) => fleetFileSchema.parse(await fetchStaticData<unknown>(client, selectedCity, 'vehicles.json', signal))
             : skipToken,
         select: buildRanges,
         staleTime: deviceCacheStaleTime(QUERY_TIMING_MS.STATIC_METADATA_STALE),
@@ -49,5 +49,5 @@ export function useFleetLookup(): FleetLookup | undefined {
         persister: fleetPersister,
     });
 
-    return source ? buildLookup(ranges ?? NO_RANGES) : undefined;
+    return hasRegister ? buildLookup(ranges ?? NO_RANGES) : undefined;
 }
