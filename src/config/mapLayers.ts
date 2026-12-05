@@ -222,8 +222,10 @@ export const PLATFORMS_MIN_ZOOM = MAP_TOKENS.zoom.platforms;
  * over it; both fade out over `glowToBadge` as the badges grow out of the lights.
  */
 export const STOP_HEAT = {
-    radius: { 5: 4, 8: 9, 11: 22, 13: 40 },
-    intensity: { 5: 0.04, 8: 0.12, 11: 0.5, 13: 1 },
+    radius: { 5: 4, 8: 9, 11: 22, 13: 28 },
+    intensity: { 5: 0.04, 8: 0.12, 11: 0.5, 13: 0.6 },
+    /** Haze opacity by zoom: full when zoomed out, receding as stations spread apart, gone at the badges. */
+    opacity: { 10: 1, 12: 0.4 },
     /** Haze colour by density: alpha of the network's muted colour, then of its own, then of it lightened by `brighten`. */
     ramp: { sparse: [0.08, 0.18], mid: [0.3, 0.5], dense: [0.6, 0.75], peak: 0.95, brighten: 0.25 },
     lights: { radius: { 5: 0.6, 8: 1.1, 11: 2.2, 12: 3, 13: 4 }, blur: 0.3, opacity: { 5: 0.45, 10: 0.6, 12: 0.7 }, brighten: 0.2 },
@@ -273,7 +275,9 @@ export const stopHeat: HeatmapLayerSpecification = {
     paint: {
         'heatmap-radius': byZoom(1.5, STOP_HEAT.radius),
         'heatmap-intensity': byZoom(2, STOP_HEAT.intensity),
-        'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], MAP_TOKENS.zoom.glowToBadge.from, 1, MAP_TOKENS.zoom.glowToBadge.to, 0],
+        'heatmap-opacity': ['interpolate', ['linear'], ['zoom'],
+            ...Object.entries(STOP_HEAT.opacity).flatMap(([zoom, value]) => [Number(zoom), value]),
+            MAP_TOKENS.zoom.glowToBadge.to, 0],
     },
 };
 

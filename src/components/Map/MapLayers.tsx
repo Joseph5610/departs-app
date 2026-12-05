@@ -136,6 +136,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
         [resolvedTheme, hasRoute, routeLineName, networkColors]);
 
     const mapRef = useMapMetadataStore(s => s.mapRef);
+    const labelLayerId = useMapMetadataStore(s => s.labelLayerId);
     const { displayGeoJSON, selectedGeoJSON } = useVehicleAnimation(
         mapRef,
         mapLoaded,
@@ -209,16 +210,18 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
             <AlertsLayer mapLoaded={mapLoaded} />
 
             <Source id={MAP_SOURCES.STATIONS} type="geojson" data={filteredStationsData}>
+                {/* Haze and lights under the basemap's labels, the network and the vehicles; the badges stay on top. */}
                 {hazes.map(haze => (
                     <Layer
                         key={haze.city}
                         {...stopHeat}
+                        beforeId={labelLayerId ?? networkCasing.id}
                         id={`${stopHeat.id}-${haze.city}`}
                         filter={haze.filter}
                         paint={{ ...stopHeat.paint, 'heatmap-color': haze.color }}
                     />
                 ))}
-                <Layer {...stopLights} paint={{ ...stopLights.paint, 'circle-color': lightColor }} />
+                <Layer {...stopLights} beforeId={labelLayerId ?? networkCasing.id} paint={{ ...stopLights.paint, 'circle-color': lightColor }} />
                 <Layer
                     {...stationBadges}
                     layout={{ ...stationBadges.layout, 'icon-image': stationBadgeImage, 'text-field': stationText }}
