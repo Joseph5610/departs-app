@@ -38,6 +38,13 @@ describe('deriveMyTrip', () => {
         expect(deriveMyTrip(trip(), detail(2), false, NOW + 6 * MIN, TZ)).toMatchObject({ phase: 'boarding', isSoon: true });
     });
 
+    // A train with a TripUpdate but no position (IDZK) boards at its reported delay, not on the timetable.
+    it('counts down to the TripUpdate delay of a trip without a position', () => {
+        const late = detail(null, { is_static_fallback: true, has_trip_update: true, delay: 16 * 60 });
+        expect(deriveMyTrip(trip(), late, false, NOW, TZ)).toMatchObject({ phase: 'boarding', departureTime: '12:26', minutes: 26 });
+        expect(deriveMyTrip(trip(), { ...late, has_trip_update: undefined }, false, NOW, TZ)).toMatchObject({ departureTime: '12:10' });
+    });
+
     it('becomes the ride once the vehicle left the boarding stop', () => {
         expect(deriveMyTrip(trip(), detail(3), false, NOW + 10 * MIN, TZ)).toMatchObject({ phase: 'riding', ride: { phase: 'riding' } });
     });

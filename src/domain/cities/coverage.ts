@@ -13,13 +13,45 @@ export type Box = [number, number, number, number];
 export const overlapsBounds = ({ bounds: [minLng, minLat, maxLng, maxLat] }: CityExtent, [west, south, east, north]: Box): boolean =>
     west <= maxLng && east >= minLng && south <= maxLat && north >= minLat;
 
+interface ParsedCoverage {
+    cells: { x: number; y: number; count: number }[];
+    extent: [number, number, number, number];
+}
+
+const parsed = new WeakMap<NetworkCoverage, ParsedCoverage>();
+
+const parseCoverage = (coverage: NetworkCoverage): ParsedCoverage => {
+    const cached = parsed.get(coverage);
+    if (cached) return cached;
+    const cells = Object.entries(coverage.cells).map(([key, count]) => {
+        const [x, y] = key.split('|').map(Number);
+        return { x, y, count };
+    });
+    const extent: ParsedCoverage['extent'] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const { x, y } of cells) {
+        extent[0] = Math.min(extent[0], x); extent[1] = Math.min(extent[1], y);
+        extent[2] = Math.max(extent[2], x); extent[3] = Math.max(extent[3], y);
+    }
+    const result = { cells, extent };
+    parsed.set(coverage, result);
+    return result;
+};
+
 /** How many stops a network has in `box`, from its coverage grid. */
-export const stopsInBox = ({ cell, cells }: NetworkCoverage, [west, south, east, north]: Box): number => {
+export const stopsInBox = (coverage: NetworkCoverage, [west, south, east, north]: Box): number => {
+    const { cell, cells } = coverage;
+    const { cells: list, extent: [minX, minY, maxX, maxY] } = parseCoverage(coverage);
+    // Clamped to the network's extent: a world-wide view would otherwise walk millions of empty cells.
+    const x0 = Math.max(Math.floor(west / cell), minX), x1 = Math.min(Math.floor(east / cell), maxX);
+    const y0 = Math.max(Math.floor(south / cell), minY), y1 = Math.min(Math.floor(north / cell), maxY);
+    if (x0 > x1 || y0 > y1) return 0;
     let total = 0;
-    for (let x = Math.floor(west / cell); x <= Math.floor(east / cell); x++) {
-        for (let y = Math.floor(south / cell); y <= Math.floor(north / cell); y++) {
-            total += cells[`${x}|${y}`] ?? 0;
-        }
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > list.length) {
+        for (const { x, y, count } of list) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) total += count;
+        return total;
+    }
+    for (let x = x0; x <= x1; x++) {
+        for (let y = y0; y <= y1; y++) total += cells[`${x}|${y}`] ?? 0;
     }
     return total;
 };

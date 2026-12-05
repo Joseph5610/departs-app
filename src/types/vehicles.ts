@@ -1,4 +1,4 @@
-import type { AppContinuation, AppRouteType, AppStopConnection, AppStopTimeProperties, AppVehicleCollection, AppVehicleFeature, AppVehicleProperties } from '@shared/api';
+import type { AppContinuation, AppRouteType, AppStopConnection, AppStopTimeProperties, AppVehicleCollection, AppVehicleDetail, AppVehicleFeature, AppVehicleProperties } from '@shared/api';
 
 export type RouteType = AppRouteType;
 
@@ -53,6 +53,7 @@ export interface VehicleDetail extends BaseVehicleProperties {
             properties: StopTimeProperties;
         }>;
     };
+    has_trip_update?: AppVehicleDetail['has_trip_update'];
 }
 
 /** A stop of a trip as the API sends it, with the onward trips the app has resolved. */
@@ -74,7 +75,7 @@ export interface Continuation extends AppContinuation {
     route_color?: string;
 }
 
-/** A vehicle's entry in its city's fleet register (the static data CDN's `vehicleMetadata` file). */
+/** A vehicle's entry in its city's fleet register (`<city>/vehicles.json` on the static data CDN). */
 export interface VehicleMetadata {
     operator: string;
     vehicle_type?: string;

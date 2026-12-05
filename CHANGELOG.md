@@ -4,11 +4,27 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [0.102.1] - 2026-12-05
+## [0.103.2] - 2026-12-05
 
 ### Changed
 
 - Static data is read only from versioned builds; the unversioned layout data was published in before is no longer read.
+
+## [0.103.1] - 2026-12-05
+
+### Fixed
+
+- A trip whose vehicle sends no position (IDZK trains) shows its reported delay in its detail, My trips and alerts too, instead of the timetable that called it ended while it still ran.
+
+## [0.103.0] - 2026-12-05
+
+### Changed
+
+- Zoomed out, stops are drawn as a soft haze in each network's colour with every station a faint point of light that grows into its badge, instead of clustered glows.
+
+### Fixed
+
+- The map no longer freezes when zoomed out to a whole continent.
 
 ## [0.102.0] - 2026-12-04
 

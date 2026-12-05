@@ -1,7 +1,7 @@
 import type { ExpressionSpecification } from 'maplibre-gl';
 import type { RouteType } from '@/types';
-import { MAP_ICONS, STOP_GLOW } from '@/config/mapLayers';
-import { mixHex } from '@/lib/color';
+import { MAP_ICONS, STOP_HEAT } from '@/config/mapLayers';
+import { hexToRgba, mixHex } from '@/lib/color';
 import { ROUTE_TYPE_ORDER } from '@/config/transit';
 
 /** A stop's city: its own `city_slug` for a neighbouring network's stop, else the selected city. */
@@ -20,30 +20,26 @@ export const stopBadgeImage = (selectedCity: string, starredIds: readonly string
 export const platformSortKey = (starredIds: readonly string[]): ExpressionSpecification =>
     ['+', ['coalesce', ['get', 'mode_rank'], 99], ['case', isStarred(starredIds), 1000, 0]];
 
-const clusterModeCount = (mode: RouteType) => `modes_${mode}`;
-
-/** Each cluster counts its stations by leading mode, so it can take the colour most of them share. */
-export const STATION_CLUSTER_PROPERTIES = Object.fromEntries(ROUTE_TYPE_ORDER.map((mode, rank) =>
-    [clusterModeCount(mode), ['+', ['case', ['==', ['coalesce', ['get', 'mode_rank'], -1], rank], 1, 0]]]));
-
-/** A cluster's colour: that of the mode most of its stations lead with (the earlier mode on a tie), in the city's mode colours; `unknown` when none leads with a mode. */
-export const clusterModeColor = (colors: Record<RouteType, string>): ExpressionSpecification => {
-    const count = (mode: RouteType): ExpressionSpecification => ['get', clusterModeCount(mode)];
-    const wins = ROUTE_TYPE_ORDER.flatMap(mode => [
-        ['all', ['>', count(mode), 0], ...ROUTE_TYPE_ORDER.filter(other => other !== mode).map(other => ['>=', count(mode), count(other)])],
-        colors[mode],
-    ]);
-    return ['case', ...wins, colors.unknown] as ExpressionSpecification;
+/** A network's haze colour by density: clear where sparse, `color` muted for `theme`, then its own, lightening at the densest centres. */
+export const stopHeatColor = (color: string, theme: 'dark' | 'light'): ExpressionSpecification => {
+    const { mix, target } = STOP_HEAT.muted;
+    const { sparse, mid, dense, peak, brighten } = STOP_HEAT.ramp;
+    const muted = mixHex(color, target[theme], mix[theme]);
+    return ['interpolate', ['linear'], ['heatmap-density'],
+        0, hexToRgba(muted, 0),
+        sparse[0], hexToRgba(muted, sparse[1]),
+        mid[0], hexToRgba(muted, mid[1]),
+        dense[0], hexToRgba(color, dense[1]),
+        1, hexToRgba(mixHex(color, '#ffffff', brighten), peak)];
 };
 
-/** A stop glow's colour, muted for `theme`: a cluster's by its leading mode, a lone station's by its own. */
-export const stopGlowColor = (modeColors: Readonly<Record<RouteType, string>>, theme: 'dark' | 'light'): ExpressionSpecification => {
-    const { mix, target } = STOP_GLOW.muted;
-    const mute = (color: string) => mixHex(color, target[theme], mix[theme]);
-    const colors: Record<RouteType, string> = {
-        metro: mute(modeColors.metro), train: mute(modeColors.train), tram: mute(modeColors.tram), trolleybus: mute(modeColors.trolleybus),
-        bus: mute(modeColors.bus), ferry: mute(modeColors.ferry), funicular: mute(modeColors.funicular), unknown: mute(modeColors.unknown),
-    };
-    const ownMode = ROUTE_TYPE_ORDER.flatMap((mode, rank): (ExpressionSpecification | string)[] => [['==', ['coalesce', ['get', 'mode_rank'], -1], rank], colors[mode]]);
-    return ['case', ['has', 'point_count'], clusterModeColor(colors), ...ownMode, colors.unknown];
+/** A station's light over the haze: its leading mode's colour, lightened a little. */
+export const stopLightColor = (modeColors: Readonly<Record<RouteType, string>>): ExpressionSpecification => {
+    const light = (color: string) => mixHex(color, '#ffffff', STOP_HEAT.lights.brighten);
+    const ownMode = ROUTE_TYPE_ORDER.flatMap((mode, rank): (ExpressionSpecification | string)[] => [['==', ['coalesce', ['get', 'mode_rank'], -1], rank], light(modeColors[mode])]);
+    return ['case', ...ownMode, light(modeColors.unknown)] as ExpressionSpecification;
 };
+
+/** Whether a stop is `city`'s, a stop without `city_slug` being `ownCity`'s. */
+export const stopOfNetwork = (city: string, ownCity: string): ExpressionSpecification =>
+    ['==', ['coalesce', ['get', 'city_slug'], ownCity], city];

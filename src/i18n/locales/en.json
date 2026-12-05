@@ -163,6 +163,8 @@
       "offTrackDescription": "The vehicle is not on its regular track, check alerts for incidents.",
       "staticFallback": "Live position not available",
       "staticFallbackDescription": "This trip currently does not have active real-time tracking. Showing scheduled timetable.",
+      "staticFallbackDelayed": "Live position not available",
+      "staticFallbackDelayedDescription": "This trip currently does not have active real-time tracking. Times include the delay the operator reports.",
       "headingToDestination": "Heading to destination",
       "directionLabel": "Direction",
       "onTime": "On time",
