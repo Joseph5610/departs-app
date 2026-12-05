@@ -139,6 +139,8 @@ export interface AppVehicleDetail extends AppVehicleProperties {
             };
         }>;
     };
+    /** A timetable-only detail whose delay and stop times are the feed's TripUpdate, for a trip that sends no position. */
+    has_trip_update?: true;
 }
 
 export interface AppDeparture {

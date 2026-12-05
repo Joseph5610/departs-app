@@ -10,7 +10,7 @@ import { useNowEvery } from '@/hooks/useNow';
 import { useGeolocationStore } from '@/state/geolocationStore';
 import { useRideStore } from '@/state/rideStore';
 import type { MyTripTarget } from '@/types';
-import { liveStopSequence } from '@shared/rides';
+import { hasLiveDelay, liveStopSequence } from '@shared/rides';
 
 /**
  * What the My trip sheet offers for a trip: the stops ahead to board at (each with the alert leads left and a lead
@@ -27,7 +27,7 @@ export const useMyTripSheet = (target: MyTripTarget) => {
 
     const current = liveStopSequence(detail);
     const stops = detail?.stop_times?.features;
-    const delay = detail?.is_static_fallback ? 0 : detail?.delay;
+    const delay = detail && !hasLiveDelay(detail) ? 0 : detail?.delay;
     const boardings = useMemo(() => (stops ? boardingChoices(stops, current, delay, now, timezone) : []).map(choice => {
         const walk = walkLeadMinutes(getStopDistanceInfo(userLocation, choice.coordinates));
         return { ...choice, walkLead: walk !== null && isLeadPossible(choice.scheduledMs, choice.delaySecs, walk, now) ? walk : null };

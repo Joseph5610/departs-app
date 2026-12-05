@@ -1,12 +1,15 @@
 /** Why the vehicle panel warns about a trip; each names its `map.vehicleDetails.*` texts. */
-export type VehicleNotice = 'canceled' | 'staticFallback' | 'beforeTrackDelayed' | 'previousTrip' | 'offTrack';
+export type VehicleNotice = 'canceled' | 'staticFallback' | 'staticFallbackDelayed' | 'beforeTrackDelayed' | 'previousTrip' | 'offTrack';
 
-/** The warning a trip's state calls for, or null; a timetable-only trip warns until it has ended. */
-export const vehicleNotice = (state: string | undefined, isStaticFallback: boolean, hasEnded: boolean): VehicleNotice | null => {
+/**
+ * The warning a trip's state calls for, or null; a timetable-only trip warns until it has ended, saying
+ * whether its times carry the feed's TripUpdate.
+ */
+export const vehicleNotice = (state: string | undefined, isStaticFallback: boolean, hasEnded: boolean, hasTripUpdate = false): VehicleNotice | null => {
     const isFlagged = state === 'canceled' || state === 'before_track' || state === 'before_track_delayed' || state === 'off_track';
     if (!isFlagged && !(isStaticFallback && !hasEnded)) return null;
     if (state === 'canceled') return 'canceled';
-    if (isStaticFallback) return 'staticFallback';
+    if (isStaticFallback) return hasTripUpdate ? 'staticFallbackDelayed' : 'staticFallback';
     if (state === 'before_track_delayed') return 'beforeTrackDelayed';
     if (state === 'before_track') return 'previousTrip';
     return 'offTrack';
