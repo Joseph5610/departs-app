@@ -74,7 +74,7 @@ export interface Continuation extends AppContinuation {
     route_color?: string;
 }
 
-/** A vehicle's entry in its city's fleet register (the static data CDN's `vehicleMetadata` file). */
+/** A vehicle's entry in its city's fleet register (`<city>/vehicles.json` on the static data CDN). */
 export interface VehicleMetadata {
     operator: string;
     vehicle_type?: string;
