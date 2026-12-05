@@ -40,7 +40,7 @@ export const VehicleHero = ({
     const delaySource = delaySourceOf(displayVehicle, hasEnrichment);
 
     const bgColor = safeHexColor(displayVehicle.route_color) ?? FALLBACK_ROUTE_COLOR;
-    const notice = vehicleNotice(displayVehicle.state_position, displayVehicle.isStaticFallback, hasEnded);
+    const notice = vehicleNotice(displayVehicle.state_position, displayVehicle.isStaticFallback, hasEnded, displayVehicle.delay);
 
     const typeKey = getRouteTypeI18nKey(displayVehicle.route_type);
     const vehicleTypeLabel = displayVehicle.vehicle_descriptor?.vehicle_type || (typeKey ? t(typeKey) : '---');

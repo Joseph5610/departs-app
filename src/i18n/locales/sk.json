@@ -166,6 +166,8 @@
       "offTrackDescription": "Vozidlo nie je na svojej pravidelnej trase, skontrolujte mimoriadnosti a výluky.",
       "staticFallback": "Poloha nie je k dispozícii",
       "staticFallbackDescription": "Tento spoj momentálne nemá aktívne sledovanie polohy. Zobrazený je plánovaný cestovný poriadok.",
+      "staticFallbackDelayed": "Poloha nie je k dispozícii",
+      "staticFallbackDelayedDescription": "Tento spoj momentálne nemá aktívne sledovanie polohy. Časy zahŕňajú meškanie hlásené dopravcom.",
       "headingToDestination": "Smer",
       "directionLabel": "Smer",
       "onTime": "Načas",
