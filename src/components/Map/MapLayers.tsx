@@ -32,6 +32,7 @@ import {
     vehicleSelectedDirection,
     vehicleSelectedLabel,
     vehiclePoints,
+    vehicleDots,
     vehicleDirections,
     vehicleLabels,
     routeLineCasing,
@@ -201,6 +202,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
             </Source>
 
             <Source id={MAP_SOURCES.VEHICLES} type="geojson" data={showVehicles ? displayGeoJSON : EMPTY_FEATURE_COLLECTION}>
+                <Layer {...vehicleDots} beforeId={labelLayerId} filter={vehiclesFilter} paint={{ ...vehicleDots.paint, 'circle-color': vehicleColorExpr }} />
                 <Layer {...vehiclePoints} filter={vehiclesFilter} paint={{ ...vehiclePoints.paint, 'circle-color': vehicleColorExpr }} />
                 <Layer {...vehicleDirections} filter={vehiclesFilter} paint={{ ...vehicleDirections.paint, 'icon-color': vehicleColorExpr }} />
                 <Layer {...vehicleLabels} filter={vehiclesFilter} paint={{ ...vehicleLabels.paint, 'text-color': textColor, 'text-halo-color': haloColor }} />
@@ -210,18 +212,18 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
             <AlertsLayer mapLoaded={mapLoaded} />
 
             <Source id={MAP_SOURCES.STATIONS} type="geojson" data={filteredStationsData}>
-                {/* Haze and lights under the basemap's labels, the network and the vehicles; the badges stay on top. */}
+                {/* Haze and lights under the zoomed-out vehicle dots, which sit under the basemap labels; the badges stay on top. */}
                 {hazes.map(haze => (
                     <Layer
                         key={haze.city}
                         {...stopHeat}
-                        beforeId={labelLayerId ?? networkCasing.id}
+                        beforeId={vehicleDots.id}
                         id={`${stopHeat.id}-${haze.city}`}
                         filter={haze.filter}
                         paint={{ ...stopHeat.paint, 'heatmap-color': haze.color }}
                     />
                 ))}
-                <Layer {...stopLights} beforeId={labelLayerId ?? networkCasing.id} paint={{ ...stopLights.paint, 'circle-color': lightColor }} />
+                <Layer {...stopLights} beforeId={vehicleDots.id} paint={{ ...stopLights.paint, 'circle-color': lightColor }} />
                 <Layer
                     {...stationBadges}
                     layout={{ ...stationBadges.layout, 'icon-image': stationBadgeImage, 'text-field': stationText }}

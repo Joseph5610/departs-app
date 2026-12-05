@@ -54,6 +54,7 @@ export const MAP_LAYERS = {
     PLATFORM_BADGES: 'platform-badges',
     STOP_ENTRANCES: 'entrance-layer',
     VEHICLE_POINTS: 'vehicles-point',
+    VEHICLE_DOTS: 'vehicles-dot',
     VEHICLE_DIRECTIONS: 'vehicles-direction',
     VEHICLE_LABELS: 'vehicles-label',
     SELECTED_VEHICLE_PULSE: 'vehicle-selected-pulse',
@@ -88,7 +89,7 @@ export const MAP_LAYERS = {
 /** Layers whose click opens a stop's departures. */
 export const STOP_CLICK_LAYERS: string[] = [MAP_LAYERS.STATION_BADGES, MAP_LAYERS.STATION_NAMES, MAP_LAYERS.PLATFORM_BADGES];
 /** Layers whose click opens a vehicle's detail. */
-export const VEHICLE_CLICK_LAYERS: string[] = [MAP_LAYERS.VEHICLE_POINTS, MAP_LAYERS.VEHICLE_DIRECTIONS, MAP_LAYERS.VEHICLE_LABELS];
+export const VEHICLE_CLICK_LAYERS: string[] = [MAP_LAYERS.VEHICLE_POINTS, MAP_LAYERS.VEHICLE_DOTS, MAP_LAYERS.VEHICLE_DIRECTIONS, MAP_LAYERS.VEHICLE_LABELS];
 export const INTERACTIVE_LAYER_IDS: string[] = [...STOP_CLICK_LAYERS, MAP_LAYERS.STOP_LIGHTS, ...VEHICLE_CLICK_LAYERS, MAP_LAYERS.POINTS_OF_SALE, MAP_LAYERS.ALERTS];
 
 /** Stop badges: one rounded tile per mode serving the stop, in each mode's colour. */
@@ -528,7 +529,12 @@ const createVehicleLayers = (sourceId: string, ids: { point: string; direction: 
 };
 
 export const { point: vehicleSelectedPoint, direction: vehicleSelectedDirection, label: vehicleSelectedLabel } = createVehicleLayers(MAP_SOURCES.SELECTED_VEHICLE, { point: MAP_LAYERS.SELECTED_VEHICLE_POINT, direction: MAP_LAYERS.SELECTED_VEHICLE_DIRECTION, label: MAP_LAYERS.SELECTED_VEHICLE_LABEL });
-export const { point: vehiclePoints, direction: vehicleDirections, label: vehicleLabels } = createVehicleLayers(MAP_SOURCES.VEHICLES, { point: MAP_LAYERS.VEHICLE_POINTS, direction: MAP_LAYERS.VEHICLE_DIRECTIONS, label: MAP_LAYERS.VEHICLE_LABELS }, true);
+const fleetLayers = createVehicleLayers(MAP_SOURCES.VEHICLES, { point: MAP_LAYERS.VEHICLE_POINTS, direction: MAP_LAYERS.VEHICLE_DIRECTIONS, label: MAP_LAYERS.VEHICLE_LABELS }, true);
+export const { direction: vehicleDirections, label: vehicleLabels } = fleetLayers;
+/** The fleet as plain dots, drawn under the basemap's labels so place names stay readable over a dense fleet. */
+export const vehicleDots: CircleLayerSpecification = { ...fleetLayers.point, id: MAP_LAYERS.VEHICLE_DOTS, maxzoom: MAP_TOKENS.zoom.vehicleDots.labels.from };
+/** The fleet once its line numbers show, over everything but the stops. */
+export const vehiclePoints: CircleLayerSpecification = { ...fleetLayers.point, minzoom: MAP_TOKENS.zoom.vehicleDots.labels.from };
 
 // Specific to selected vehicle
 export const vehicleSelectedPulse: CircleLayerSpecification = {
