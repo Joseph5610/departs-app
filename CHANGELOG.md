@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.102.1] - 2026-12-05
+
+### Fixed
+
+- A trip whose vehicle sends no position (IDZK trains) shows its reported delay in its detail too, instead of the timetable that called it ended while it still ran.
+
 ## [0.102.0] - 2026-12-04
 
 ### Changed

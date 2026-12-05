@@ -7,6 +7,8 @@ import { addSecondsToTime, timeToSeconds, wrapDaySeconds } from '../../../../sha
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
 import { isWaitingToStart } from '../../../_feeds/gtfs/schedule';
 import { distanceToSegmentMeters } from '../../../../shared/geo';
+import { getGtfsRtTripDelays } from '../../../_feeds/gtfs/gtfsRtTripUpdates';
+import { applyTripDelay } from './tripDelayTimes';
 
 const isPoint = (c: number[] | number[][] | undefined): c is number[] => !!c && typeof c[0] === 'number' && typeof c[1] === 'number';
 
@@ -43,9 +45,11 @@ export class GtfsRtVehicleDetailEnricher implements VehicleDetailEnricher {
             } else {
                 this.enrichVehicleDetail(detail, liveMatch, lastStopId);
             }
+            return detail;
         }
 
-        return detail;
+        const tripDelay = detail.gtfs_trip_id ? (await getGtfsRtTripDelays(this.vehiclesService.city))?.get(detail.gtfs_trip_id) : undefined;
+        return tripDelay ? applyTripDelay(detail, tripDelay) : detail;
     }
 
     protected enrichVehicleDetail(detail: AppVehicleDetail, liveMatch: AppVehicleFeature, lastStopId?: string) {
