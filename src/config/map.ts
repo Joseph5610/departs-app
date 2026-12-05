@@ -38,7 +38,7 @@ export const MAP_CAMERA = {
     ANIMATION_MS: 1500,
     FLY_MS: 2000,
     EASE_MS: 1000,
-    CLUSTER_EXPAND_MS: 500,
+    STOP_ZOOM_IN_MS: 500,
 };
 
 export const SHARED_GROUND = {

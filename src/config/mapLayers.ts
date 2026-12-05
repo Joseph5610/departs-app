@@ -1,6 +1,7 @@
 import type {
     BackgroundLayerSpecification,
     CircleLayerSpecification,
+    HeatmapLayerSpecification,
     FillLayerSpecification,
     SymbolLayerSpecification,
     LineLayerSpecification,
@@ -46,8 +47,8 @@ export const MAP_ICONS = {
 } as const;
 
 export const MAP_LAYERS = {
-    STOP_GLOWS: 'stop-glows',
-    STOP_GLOW_CORES: 'stop-glow-cores',
+    STOP_HEAT: 'stop-heat',
+    STOP_LIGHTS: 'stop-lights',
     STATION_BADGES: 'station-badges',
     STATION_NAMES: 'station-names',
     PLATFORM_BADGES: 'platform-badges',
@@ -88,7 +89,7 @@ export const MAP_LAYERS = {
 export const STOP_CLICK_LAYERS: string[] = [MAP_LAYERS.STATION_BADGES, MAP_LAYERS.STATION_NAMES, MAP_LAYERS.PLATFORM_BADGES];
 /** Layers whose click opens a vehicle's detail. */
 export const VEHICLE_CLICK_LAYERS: string[] = [MAP_LAYERS.VEHICLE_POINTS, MAP_LAYERS.VEHICLE_DIRECTIONS, MAP_LAYERS.VEHICLE_LABELS];
-export const INTERACTIVE_LAYER_IDS: string[] = [...STOP_CLICK_LAYERS, MAP_LAYERS.STOP_GLOWS, ...VEHICLE_CLICK_LAYERS, MAP_LAYERS.POINTS_OF_SALE, MAP_LAYERS.ALERTS];
+export const INTERACTIVE_LAYER_IDS: string[] = [...STOP_CLICK_LAYERS, MAP_LAYERS.STOP_LIGHTS, ...VEHICLE_CLICK_LAYERS, MAP_LAYERS.POINTS_OF_SALE, MAP_LAYERS.ALERTS];
 
 /** Stop badges: one rounded tile per mode serving the stop, in each mode's colour. */
 export const STOP_BADGE = {
@@ -213,26 +214,24 @@ const MAP_TOKENS = {
     },
 };
 
-/** Zoom up to which stations are clustered; below the glows' morph, so each station morphs alone. */
 /** The zoom from which platforms are drawn instead of their station's badge. */
 export const PLATFORMS_MIN_ZOOM = MAP_TOKENS.zoom.platforms;
-export const STATION_CLUSTER_MAX_ZOOM = MAP_TOKENS.zoom.glowToBadge.from - 1;
 
-/** Station glows below the badges' zoom: a soft halo over a brighter core, both growing with the stations they hold. */
-export const STOP_GLOW = {
-    /** Pixel radius within which stations merge; small, so glows sit near their stations instead of on an even grid. */
-    clusterRadius: 14,
-    /** Halo radius by station count at the lowest zoom and where the morph into badges starts. */
-    radius: { counts: [1, 5, 25, 100], low: [3, 5.5, 9, 15], high: [10, 15, 22, 30] },
-    lowZoom: 8,
-    /** Share of its radius a glow keeps as it fades out into its badge. */
-    morphRadius: 0.35,
-    /** Badge scale when it starts to grow out of the glow, and the zoom past the morph's start by which it is opaque. */
+/**
+ * Below the badges' zoom, stations are a soft density haze per network with each station a faint point of light
+ * over it; both fade out over `glowToBadge` as the badges grow out of the lights.
+ */
+export const STOP_HEAT = {
+    radius: { 5: 4, 8: 9, 11: 22, 13: 40 },
+    intensity: { 5: 0.04, 8: 0.12, 11: 0.5, 13: 1 },
+    /** Haze colour by density: alpha of the network's muted colour, then of its own, then of it lightened by `brighten`. */
+    ramp: { sparse: [0.08, 0.18], mid: [0.3, 0.5], dense: [0.6, 0.75], peak: 0.95, brighten: 0.25 },
+    lights: { radius: { 5: 0.6, 8: 1.1, 11: 2.2, 12: 3, 13: 4 }, blur: 0.3, opacity: { 5: 0.45, 10: 0.6, 12: 0.7 }, brighten: 0.2 },
+    /** Below this zoom a tapped light zooms in by `zoomInBy` toward it instead of opening its station. */
+    tapToOpenFrom: 11,
+    zoomInBy: 2,
+    /** Badge scale when it starts to grow out of its light, and the zoom past the morph's start by which it is opaque. */
     badgeMorph: { scale: 0.35, opaqueAfter: 0.8 },
-    /** Halo opacity by station count: a lone stop is a faint hint, a dense centre a bright patch. */
-    opacity: { counts: [1, 10, 60], values: [0.55, 0.7, 0.85] },
-    /** Core radius and opacity as a share of the halo's. */
-    core: { radius: 0.4, opacity: 0.9 },
     /** Mode colours blend this far toward the map's ground, so stops recede behind the vehicles drawn in the same colours. */
     muted: { mix: { dark: 0.5, light: 0.45 }, target: { dark: '#0e0e0e', light: '#fafaf8' } },
 } as const;
@@ -242,7 +241,6 @@ export const STOP_GLOW = {
 // STOPS & STATIONS
 // -----------------------------------------------------------------------------
 
-const UNCLUSTERED: ExpressionSpecification = ['!', ['has', 'point_count']];
 const STATION_NAME_TEXT = {
     'text-font': MAP_FONT_STACK,
     'text-letter-spacing': 0.05,
@@ -261,42 +259,36 @@ const STATION_NAME_PAINT = {
 } as const;
 /** Badge scale across the zoom range in which stations are drawn whole. */
 const badgeSize = (atLow: number, atHigh: number): ExpressionSpecification =>
-    ['interpolate', ['linear'], ['zoom'], MAP_TOKENS.zoom.glowToBadge.from, atLow * STOP_GLOW.badgeMorph.scale, MAP_TOKENS.zoom.badges, atLow, MAP_TOKENS.zoom.platforms, atHigh, 18, atHigh * MAP_TOKENS.platformGrowth];
+    ['interpolate', ['linear'], ['zoom'], MAP_TOKENS.zoom.glowToBadge.from, atLow * STOP_HEAT.badgeMorph.scale, MAP_TOKENS.zoom.badges, atLow, MAP_TOKENS.zoom.platforms, atHigh, 18, atHigh * MAP_TOKENS.platformGrowth];
 
-const glowByCount = (counts: readonly number[], values: readonly number[], scale = 1): ExpressionSpecification =>
-    ['interpolate', ['linear'], ['coalesce', ['get', 'point_count'], 1], ...counts.flatMap((count, i) => [count, values[i] * scale])];
-const glowRadius = (scale: number): ExpressionSpecification =>
-    ['interpolate', ['linear'], ['zoom'],
-        STOP_GLOW.lowZoom, glowByCount(STOP_GLOW.radius.counts, STOP_GLOW.radius.low, scale),
-        MAP_TOKENS.zoom.glowToBadge.from, glowByCount(STOP_GLOW.radius.counts, STOP_GLOW.radius.high, scale),
-        MAP_TOKENS.zoom.glowToBadge.to, glowByCount(STOP_GLOW.radius.counts, STOP_GLOW.radius.high, scale * STOP_GLOW.morphRadius)];
-const glowOpacity = (scale: number): ExpressionSpecification =>
-    ['interpolate', ['linear'], ['zoom'],
-        MAP_TOKENS.zoom.glowToBadge.from, glowByCount(STOP_GLOW.opacity.counts, STOP_GLOW.opacity.values, scale),
-        MAP_TOKENS.zoom.glowToBadge.to, 0];
+const byZoom = (curve: 'linear' | number, stops: Readonly<Record<number, number>>): ExpressionSpecification =>
+    ['interpolate', curve === 'linear' ? ['linear'] : ['exponential', curve], ['zoom'], ...Object.entries(stops).flatMap(([zoom, value]) => [Number(zoom), value])];
 
-export const stopGlows: CircleLayerSpecification = {
-    id: MAP_LAYERS.STOP_GLOWS,
-    type: 'circle',
+/** One network's station haze; `MapLayers` draws one per network, filtered to its stations and in its colour. */
+export const stopHeat: HeatmapLayerSpecification = {
+    id: MAP_LAYERS.STOP_HEAT,
+    type: 'heatmap',
     source: MAP_SOURCES.STATIONS,
     maxzoom: MAP_TOKENS.zoom.glowToBadge.to,
     paint: {
-        'circle-radius': glowRadius(1),
-        'circle-opacity': glowOpacity(1),
-        'circle-blur': 1,
-    }
+        'heatmap-radius': byZoom(1.5, STOP_HEAT.radius),
+        'heatmap-intensity': byZoom(2, STOP_HEAT.intensity),
+        'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], MAP_TOKENS.zoom.glowToBadge.from, 1, MAP_TOKENS.zoom.glowToBadge.to, 0],
+    },
 };
 
-export const stopGlowCores: CircleLayerSpecification = {
-    id: MAP_LAYERS.STOP_GLOW_CORES,
+export const stopLights: CircleLayerSpecification = {
+    id: MAP_LAYERS.STOP_LIGHTS,
     type: 'circle',
     source: MAP_SOURCES.STATIONS,
     maxzoom: MAP_TOKENS.zoom.glowToBadge.to,
     paint: {
-        'circle-radius': glowRadius(STOP_GLOW.core.radius),
-        'circle-opacity': glowOpacity(STOP_GLOW.core.opacity),
-        'circle-blur': 0.6,
-    }
+        'circle-radius': byZoom(1.5, STOP_HEAT.lights.radius),
+        'circle-blur': STOP_HEAT.lights.blur,
+        'circle-opacity': ['interpolate', ['linear'], ['zoom'],
+            ...Object.entries(STOP_HEAT.lights.opacity).flatMap(([zoom, value]) => [Number(zoom), value]),
+            MAP_TOKENS.zoom.glowToBadge.to, 0],
+    },
 };
 
 /**
@@ -310,7 +302,6 @@ export const stationBadges: SymbolLayerSpecification = {
     minzoom: MAP_TOKENS.zoom.glowToBadge.from,
     // Hands over to its platforms at one zoom, with no crossfade in which both are too faint to read.
     maxzoom: MAP_TOKENS.zoom.platforms,
-    filter: UNCLUSTERED,
     layout: {
         ...STATION_NAME_TEXT,
         'icon-size': badgeSize(0.6, 0.9),
@@ -328,7 +319,7 @@ export const stationBadges: SymbolLayerSpecification = {
     paint: {
         ...STATION_NAME_PAINT,
         'icon-opacity': ['interpolate', ['linear'], ['zoom'],
-            MAP_TOKENS.zoom.glowToBadge.from, 0, MAP_TOKENS.zoom.glowToBadge.from + STOP_GLOW.badgeMorph.opaqueAfter, 1],
+            MAP_TOKENS.zoom.glowToBadge.from, 0, MAP_TOKENS.zoom.glowToBadge.from + STOP_HEAT.badgeMorph.opaqueAfter, 1],
     }
 };
 
@@ -341,7 +332,6 @@ export const stationNames: SymbolLayerSpecification = {
     type: 'symbol',
     source: MAP_SOURCES.STATIONS,
     minzoom: MAP_TOKENS.zoom.platforms,
-    filter: UNCLUSTERED,
     layout: {
         ...STATION_NAME_TEXT,
         'text-field': ['get', 'stop_name'],
