@@ -84,6 +84,8 @@ export const DUK_CONFIG = {
     /** Portabo's health check, relative to the feed's base URL. */
     HEALTH_PATH: '../_health',
     HEALTH_TTL_MS: 15_000,
+    /** The health check only labels the live pill; a slow one must not hold the vehicles answer. */
+    HEALTH_TIMEOUT_MS: 1_500,
     /** Health check sources whose vehicles are known, as the key the app names them by; others are ignored. */
     HEALTH_SOURCES: { 'DPMUL-API': 'usti_city', 'DUK-API': 'duk_regional' } as Record<string, string>,
     /** Portabo `Traction` codes; 0 means unknown and defers to the timetable. */
