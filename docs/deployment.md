@@ -32,7 +32,7 @@ Scheduled GitHub Actions in `departs-data` download each network's timetables, c
 
 **Default: use ours.** `https://data.departs.app` is public, rebuilt daily and published under CC BY 4.0. Credit the sources as the [`departs-data` README](https://github.com/Joseph5610/departs-data#-license) lists them, then go to step 2.
 
-**Self-host** if you need your own schedule, networks or availability. Fork the [`departs-data` repository](https://github.com/Joseph5610/departs-data): its GitHub Actions build the data on a schedule and publish it to GitHub Pages. You can also run the build scripts yourself and host the output on any static host. With a domain on Cloudflare, serve the data through a proxied `data.<domain>` to get the edge caching from the [Edge settings](./edge-settings.md#cache-rules).
+**Self-host** if you need your own schedule, networks or availability. Fork the [`departs-data` repository](https://github.com/Joseph5610/departs-data): its GitHub Actions build the data on a schedule and publish it to GitHub Pages. You can also run the build scripts yourself and host the output on any static host, in the layout `scripts/data-branch.sh publish` writes: each network's files under `<city>/<build>/` and `<city>/current.json` naming that build. The app reads nothing else. With a domain on Cloudflare, serve the data through a proxied `data.<domain>` to get the edge caching from the [Edge settings](./edge-settings.md#cache-rules).
 
 **Check:** `curl -s <data URL>/<city>/current.json` names a build, and `curl -sI <data URL>/<city>/<build>/stops.json` returns `200`, for each network you build, where `<city>` is the folder name the build publishes (e.g. `prague`).
 
