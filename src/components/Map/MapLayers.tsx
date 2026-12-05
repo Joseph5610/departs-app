@@ -11,7 +11,7 @@ import { useVehicles } from '@/hooks/data/useVehicles';
 import { useStops } from '@/hooks/data/useStops';
 import { useOverlayNetworks } from '@/hooks/data/useOverlayNetworks';
 import { useNetworksInView } from '@/hooks/derived/useNetworksInView';
-import { favoriteMarks, mapStopsWithOverlay, pinsByNetwork, toMapStops, type HiddenNightLinesOf } from '@/domain/stops';
+import { favoriteMarks, leadingModeByNetwork, mapStopsWithOverlay, pinsByNetwork, toMapStops, type HiddenNightLinesOf } from '@/domain/stops';
 import { memoizeLast } from '@/lib/memoize';
 import { hasDrawnLine } from '@/domain/routes';
 import { useRouteShape } from '@/hooks/derived/useRouteShape';
@@ -21,9 +21,8 @@ import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
 import { useHiddenNightLines } from '@/hooks/derived/useHiddenNightLines';
 import { useVehicleAnimation } from '@/hooks/features/useVehicleAnimation';
 import {
-    stopGlows,
-    stopGlowCores,
-    STOP_GLOW,
+    stopHeat,
+    stopLights,
     stationBadges,
     stationNames,
     platformBadges,
@@ -33,6 +32,7 @@ import {
     vehicleSelectedDirection,
     vehicleSelectedLabel,
     vehiclePoints,
+    vehicleDots,
     vehicleDirections,
     vehicleLabels,
     routeLineCasing,
@@ -46,10 +46,9 @@ import {
     MAP_SOURCES,
     MAP_LABEL_HALO,
     MAP_LABEL_TEXT,
-    STATION_CLUSTER_MAX_ZOOM,
 } from '@/config/mapLayers';
-import { STATION_CLUSTER_PROPERTIES, stopGlowColor, platformSortKey, stopBadgeImage } from '@/lib/map/stopExpressions';
-import { useModeColors } from '@/hooks/data/useNetworkCoverage';
+import { stopHeatColor, stopLightColor, stopOfNetwork, platformSortKey, stopBadgeImage } from '@/lib/map/stopExpressions';
+import { useModeColors, useModeColorsOf } from '@/hooks/data/useNetworkCoverage';
 import { useStopBadgeColors } from '@/hooks/features/useStopBadgeColors';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 import { safeHexColor } from '@/lib/color';
@@ -64,6 +63,7 @@ const shownStops = memoizeLast(mapStopsWithOverlay);
 const stationFeatures = memoizeLast((stations: readonly Station[], hidden: HiddenNightLinesOf) => toMapStops(stations, hidden));
 const platformFeatures = memoizeLast((platforms: readonly (Platform | Entrance)[], hidden: HiddenNightLinesOf) => toMapStops(platforms, hidden));
 const networkPins = memoizeLast(pinsByNetwork);
+const hazeNetworks = memoizeLast(leadingModeByNetwork);
 const starredStops = memoizeLast(favoriteMarks);
 
 /** A collection with a neighbouring network's features appended; the collection itself when there are none. */
@@ -118,7 +118,14 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const textColor = MAP_LABEL_TEXT[resolvedTheme === 'dark' ? 'dark' : 'light'];
     const modeColors = useModeColors(selectedCity);
     useStopBadgeColors();
-    const glowColor = useMemo(() => stopGlowColor(modeColors, resolvedTheme === 'light' ? 'light' : 'dark'), [modeColors, resolvedTheme]);
+    const lightColor = useMemo(() => stopLightColor(modeColors), [modeColors]);
+    const networks = hazeNetworks(stationsData, selectedCity);
+    const networkModeColors = useModeColorsOf(networks.map(n => n.city));
+    const hazes = useMemo(() => networks.map(({ city, mode }, i) => ({
+        city,
+        filter: stopOfNetwork(city, selectedCity),
+        color: stopHeatColor((networkModeColors[i] ?? modeColors)[mode], resolvedTheme === 'light' ? 'light' : 'dark'),
+    })), [networks, networkModeColors, modeColors, selectedCity, resolvedTheme]);
 
     const routeColor = safeHexColor(routeShapeData?.features[0]?.properties?.route_color);
     const routeLine = useMemo(() => createRouteLine(routeColor, resolvedTheme === 'light' ? 'light' : 'dark'), [routeColor, resolvedTheme]);
@@ -130,6 +137,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
         [resolvedTheme, hasRoute, routeLineName, networkColors]);
 
     const mapRef = useMapMetadataStore(s => s.mapRef);
+    const labelLayerId = useMapMetadataStore(s => s.labelLayerId);
     const { displayGeoJSON, selectedGeoJSON } = useVehicleAnimation(
         mapRef,
         mapLoaded,
@@ -194,6 +202,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
             </Source>
 
             <Source id={MAP_SOURCES.VEHICLES} type="geojson" data={showVehicles ? displayGeoJSON : EMPTY_FEATURE_COLLECTION}>
+                <Layer {...vehicleDots} beforeId={labelLayerId} filter={vehiclesFilter} paint={{ ...vehicleDots.paint, 'circle-color': vehicleColorExpr }} />
                 <Layer {...vehiclePoints} filter={vehiclesFilter} paint={{ ...vehiclePoints.paint, 'circle-color': vehicleColorExpr }} />
                 <Layer {...vehicleDirections} filter={vehiclesFilter} paint={{ ...vehicleDirections.paint, 'icon-color': vehicleColorExpr }} />
                 <Layer {...vehicleLabels} filter={vehiclesFilter} paint={{ ...vehicleLabels.paint, 'text-color': textColor, 'text-halo-color': haloColor }} />
@@ -202,17 +211,19 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
             {/* Over the vehicles, under the stops: the stop at an alert's point stays readable over the sign's leg. */}
             <AlertsLayer mapLoaded={mapLoaded} />
 
-            <Source
-                id={MAP_SOURCES.STATIONS}
-                type="geojson"
-                data={filteredStationsData}
-                cluster={true}
-                clusterMaxZoom={STATION_CLUSTER_MAX_ZOOM}
-                clusterRadius={STOP_GLOW.clusterRadius}
-                clusterProperties={STATION_CLUSTER_PROPERTIES}
-            >
-                <Layer {...stopGlows} paint={{ ...stopGlows.paint, 'circle-color': glowColor }} />
-                <Layer {...stopGlowCores} paint={{ ...stopGlowCores.paint, 'circle-color': glowColor }} />
+            <Source id={MAP_SOURCES.STATIONS} type="geojson" data={filteredStationsData}>
+                {/* Haze and lights under the zoomed-out vehicle dots, which sit under the basemap labels; the badges stay on top. */}
+                {hazes.map(haze => (
+                    <Layer
+                        key={haze.city}
+                        {...stopHeat}
+                        beforeId={vehicleDots.id}
+                        id={`${stopHeat.id}-${haze.city}`}
+                        filter={haze.filter}
+                        paint={{ ...stopHeat.paint, 'heatmap-color': haze.color }}
+                    />
+                ))}
+                <Layer {...stopLights} beforeId={vehicleDots.id} paint={{ ...stopLights.paint, 'circle-color': lightColor }} />
                 <Layer
                     {...stationBadges}
                     layout={{ ...stationBadges.layout, 'icon-image': stationBadgeImage, 'text-field': stationText }}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stopModel } from '@/test/factories';
-import { badgeLines, hidesNightLinesAt, favoriteMarks, nightLinesByNetwork, networksHidingNightLines, platformIdByCode, sectionStopId, stopBadgeTiles, stopModeList, toMapStops } from './stations';
+import type { MapStopCollection } from '@/types';
+import { badgeLines, leadingModeByNetwork, hidesNightLinesAt, favoriteMarks, nightLinesByNetwork, networksHidingNightLines, platformIdByCode, sectionStopId, stopBadgeTiles, stopModeList, toMapStops } from './stations';
 
 describe('stopModeList', () => {
     it('orders a stop\'s modes as ROUTE_TYPE_ORDER, each once', () => {
@@ -158,5 +159,22 @@ describe('platformIdByCode', () => {
         expect(platformIdByCode(platforms, '1')).toBeNull();
         expect(platformIdByCode(platforms.slice(0, 1), '1')).toBe('T1');
         expect(platformIdByCode(platforms, 'Z')).toBeNull();
+    });
+});
+
+describe('leadingModeByNetwork', () => {
+    const stop = (mode_rank: number | undefined, city_slug?: string): MapStopCollection['features'][number] =>
+        ({ type: 'Feature', geometry: { type: 'Point', coordinates: [0, 0] }, properties: { stop_id: 'S', stop_name: 'S', kind: 'station', mode_rank, city_slug } });
+
+    it('gives each network the mode most of its stops lead with, a stop without a network counting as the own city\'s', () => {
+        expect(leadingModeByNetwork({ type: 'FeatureCollection', features: [
+            stop(4), stop(4), stop(2), stop(1, 'brno'), stop(1, 'brno'), stop(4, 'brno'),
+        ] }, 'prague')).toEqual([{ city: 'prague', mode: 'bus' }, { city: 'brno', mode: 'train' }]);
+    });
+
+    it('takes the earlier mode on a tie and unknown when no stop leads with a mode', () => {
+        expect(leadingModeByNetwork({ type: 'FeatureCollection', features: [
+            stop(4), stop(2), stop(undefined, 'zlin'), stop(7, 'zlin'),
+        ] }, 'prague')).toEqual([{ city: 'prague', mode: 'tram' }, { city: 'zlin', mode: 'unknown' }]);
     });
 });

@@ -5,7 +5,6 @@ import { closeDetail, goBack, navigate, useBackTarget } from '@/lib/history';
 import { paths } from '@/lib/routes';
 
 import MapGL, { Marker } from 'react-map-gl/maplibre';
-import type { GeoJSONSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import '@/lib/maplibreWorker';
 import { MapPin } from 'lucide-react';
@@ -25,7 +24,7 @@ import { EXTERNAL_URLS } from '@/config/data';
 import { MAP_CAMERA } from '@/config/map';
 import { SITE } from '@shared/site';
 import { MapLayers } from './MapLayers';
-import { MAP_LAYERS, MAP_SOURCES, STOP_CLICK_LAYERS, VEHICLE_CLICK_LAYERS, INTERACTIVE_LAYER_IDS } from '@/config/mapLayers';
+import { MAP_LAYERS, STOP_HEAT, STOP_CLICK_LAYERS, VEHICLE_CLICK_LAYERS, INTERACTIVE_LAYER_IDS } from '@/config/mapLayers';
 import { MapController } from './MapController';
 import { useMapEvents } from '@/hooks/features/useMapEvents';
 import { useViewportStore } from '@/state/viewportStore';
@@ -216,23 +215,13 @@ const MapInner = () => {
                         return;
                     }
 
-                    if (f.layer.id === MAP_LAYERS.STOP_GLOWS && f.properties?.cluster_id !== undefined) {
-                        const clusterId = f.properties.cluster_id;
-                        const map = mapRef.current?.getMap();
-                        if (!map) {
-                            return;
-                        }
-                        const source = map.getSource<GeoJSONSource>(MAP_SOURCES.STATIONS);
-                        if (source && f.geometry.type === 'Point') {
-                            const [lon, lat] = f.geometry.coordinates;
-                            source.getClusterExpansionZoom(clusterId).then((zoom) => {
-                                mapRef.current?.easeTo({
-                                    center: [lon, lat],
-                                    zoom,
-                                    duration: MAP_CAMERA.CLUSTER_EXPAND_MS
-                                });
-                            }).catch((e) => { console.error('Failed to expand stop cluster:', e); });
-                        }
+                    if (f.layer.id === MAP_LAYERS.STOP_LIGHTS && evt.target.getZoom() < STOP_HEAT.tapToOpenFrom && f.geometry.type === 'Point') {
+                        const [lon, lat] = f.geometry.coordinates;
+                        mapRef.current?.easeTo({
+                            center: [lon, lat],
+                            zoom: evt.target.getZoom() + STOP_HEAT.zoomInBy,
+                            duration: MAP_CAMERA.STOP_ZOOM_IN_MS,
+                        });
                         return;
                     }
 
@@ -247,8 +236,7 @@ const MapInner = () => {
                         return;
                     }
 
-                    // A glow without a cluster id is a lone station.
-                    if (STOP_CLICK_LAYERS.includes(f.layer.id) || f.layer.id === MAP_LAYERS.STOP_GLOWS) {
+                    if (STOP_CLICK_LAYERS.includes(f.layer.id) || f.layer.id === MAP_LAYERS.STOP_LIGHTS) {
                         const stopId = f.properties?.stop_id;
                         if (stopId) {
                             navigate(paths.stop(f.properties?.city_slug ?? selectedCity, stopId));

@@ -18,6 +18,12 @@ export function mixHex(from: string, to: string, amount: number): string {
     return '#' + a.map((c, i) => Math.round(c + (b[i] - c) * amount).toString(16).padStart(2, '0')).join('');
 }
 
+/** A 6-digit hex colour as `rgba()` with `alpha`, for expressions that interpolate transparency; `from` unchanged if it is not one. */
+export function hexToRgba(hex: string, alpha: number): string {
+    const rgb = parseHex6(hex);
+    return rgb ? `rgba(${rgb.join(',')},${alpha})` : hex;
+}
+
 const contrastCache = new Map<string, string>();
 
 export function getContrastColor(hexColor: string): string {
