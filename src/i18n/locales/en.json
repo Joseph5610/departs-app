@@ -177,6 +177,7 @@
       "lineTitle": "Line <badge/>",
       "runNumber": "Run",
       "fleetRegisterLink": "This vehicle on seznam-autobusu.cz",
+      "otherNetwork": "View in {{network}}",
       "delaySource": {
         "live": "The delay comes straight from the vehicle in real time.",
         "estimated": "The delay is estimated from the timetable and the vehicle’s current position.",
@@ -253,6 +254,7 @@
       "lineFilters": "Line filters",
       "platformSection": "Platform {{code}}",
       "towardsSection": "Towards {{stop}}",
+      "otherSection": "Other departures",
       "stationNotices": "Service changes at platform",
       "viewedTrip": "Viewed trip",
       "watchedTrip": "Followed trip",
@@ -388,6 +390,9 @@
     "shareTrip": "Share trip"
   },
   "liveStatus": {
+    "partial": "Partly live",
+    "partialDesc": "Not sending live data right now: {{sources}}. Their vehicles are missing from the map and their departures follow the timetable.",
+    "sources": {"usti_city": "Ústí nad Labem city transport", "duk_regional": "DÚK regional lines"},
     "refreshing": "Refreshing",
     "live": "Live",
     "offline": "Offline",
@@ -421,7 +426,6 @@
   "toasts": {
     "geoNotSupported": "Your browser does not support geolocation.",
     "geoError": "Could not retrieve location. Please check browser permissions.",
-    "vehicleNotFound": "Vehicle not found. It probably has not started yet.",
     "favoritesLimitReached": "Maximum limit of 20 favorite stops reached."
   },
   "alerts": {
@@ -480,6 +484,8 @@
     "network": "Check your internet connection",
     "timeout": "The request timed out",
     "upstream": "The data source is currently unavailable",
+    "tripNotFoundTitle": "Trip not found",
+    "tripNotFound": "This trip no longer runs or we have no data on it.",
     "notFoundTitle": "Stop not found",
     "notFound": "This stop does not exist or is no longer in service.",
     "crash": {

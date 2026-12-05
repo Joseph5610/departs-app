@@ -48,6 +48,8 @@ export const SHARED_GROUND = {
     TWIN_STOP_RADIUS_M: 15,
     /** Another network's station of the same name this close has its label left out. */
     TWIN_STATION_RADIUS_M: 250,
+    /** When another network's vehicle of the same line is one of the selected network's, so only one is drawn (`isSameVehicle`). */
+    TWIN_VEHICLE: { nearM: 300, radiusM: 2_000, maxDelayGapS: 180, maxBearingGapDeg: 90 },
 } as const;
 
 export const VEHICLE_ANIMATION = {

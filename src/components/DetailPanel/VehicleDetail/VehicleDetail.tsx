@@ -87,7 +87,7 @@ export const VehicleDetail = ({
             )}
 
             {isError && !vehicleDetail && (
-                <ErrorState error={error || null} onRetry={onRetry} />
+                <ErrorState error={error || null} onRetry={onRetry} subject="trip" />
             )}
 
             {showContent && (

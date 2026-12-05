@@ -51,6 +51,8 @@ import {
 import { STATION_CLUSTER_PROPERTIES, stopGlowColor, platformSortKey, stopBadgeImage } from '@/lib/map/stopExpressions';
 import { useModeColors } from '@/hooks/data/useNetworkCoverage';
 import { useStopBadgeColors } from '@/hooks/features/useStopBadgeColors';
+import { withoutTwinVehicles } from '@/domain/vehicles';
+import { SHARED_GROUND } from '@/config/map';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 import { safeHexColor } from '@/lib/color';
 import { AlertsLayer } from './AlertsLayer';
@@ -65,6 +67,8 @@ const stationFeatures = memoizeLast((stations: readonly Station[], hidden: Hidde
 const platformFeatures = memoizeLast((platforms: readonly (Platform | Entrance)[], hidden: HiddenNightLinesOf) => toMapStops(platforms, hidden));
 const networkPins = memoizeLast(pinsByNetwork);
 const starredStops = memoizeLast(favoriteMarks);
+const displayedVehicles = memoizeLast((own: Parameters<typeof withoutTwinVehicles>[1], overlay: Parameters<typeof withoutTwinVehicles>[0]) =>
+    withOverlay(own, withoutTwinVehicles(overlay, own, SHARED_GROUND.TWIN_VEHICLE)));
 
 /** A collection with a neighbouring network's features appended; the collection itself when there are none. */
 function withOverlay<T extends { features: unknown[] }>(own: T | null | undefined, overlay: T | null): T | null {
@@ -97,7 +101,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const hiddenNightLines = useHiddenNightLines();
     const networksInView = useNetworksInView();
     const overlay = useOverlayNetworks(networksInView);
-    const displayVehicles = useMemo(() => withOverlay(ownVehicles, overlay.vehicles), [ownVehicles, overlay.vehicles]);
+    const displayVehicles = displayedVehicles(ownVehicles, overlay.vehicles);
     const shown = shownStops(model, overlay.networks, stopTypeFilter);
     const stationsData = stationFeatures(shown.stations, hiddenNightLines);
     const stopsData = platformFeatures(shown.platforms, hiddenNightLines);

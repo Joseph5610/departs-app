@@ -1,6 +1,4 @@
 import { memo, useEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { VehicleDetail } from './VehicleDetail/VehicleDetail';
 import { useSelectionStore } from '@/state/selectionStore';
 import { useVehicleDetail } from '@/hooks/data/useVehicleDetail';
@@ -8,7 +6,7 @@ import { useRouteParams } from '@/hooks/useRouteParams';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
 import { DepartureBoard } from './DepartureBoard/DepartureBoard';
-import { closeDetail, navigate } from '@/lib/history';
+import { navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
 import { usePreferencesStore } from '@/state/preferencesStore';
 
@@ -43,14 +41,6 @@ export const DetailPanelContent = memo(() => {
     } = useVehicleDetail();
 
     const showDepartureBoard = selectedStop && !selectedVehicle;
-    const { t } = useTranslation();
-
-    useEffect(() => {
-        if (selectedVehicle && isVehicleError && !loadingDetail && !vehicleDetail) {
-            toast.error(t('toasts.vehicleNotFound'));
-            closeDetail(paths.city(selectedCity));
-        }
-    }, [selectedVehicle, isVehicleError, loadingDetail, vehicleDetail, t, selectedCity]);
 
     useEffect(() => {
         if (tripId) {
