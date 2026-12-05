@@ -38,6 +38,11 @@ describe('predictedDepartureMs', () => {
         expect(predictedDepartureMs(detail({ is_static_fallback: true, delay: 300 }), timing)).toBe(timing.scheduledMs);
     });
 
+    // A train with a TripUpdate but no position (IDZK) is late by the feed's delay.
+    it('takes the TripUpdate delay of a detail without a position', () => {
+        expect(predictedDepartureMs(detail({ is_static_fallback: true, has_trip_update: true, delay: 300 }), timing)).toBe(timing.scheduledMs + 5 * MIN);
+    });
+
     it('handles a realtime time past midnight', () => {
         const late = { features: [{ ...stop(4, '00:02:00'), properties: { ...stop(4).properties, departure_time: '23:58:00', realtime_departure_time: '00:02:00' } }] };
         expect(predictedDepartureMs(detail({ stop_times: late }), timing)).toBe(timing.scheduledMs + 4 * MIN);

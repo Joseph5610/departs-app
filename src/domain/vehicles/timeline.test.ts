@@ -49,6 +49,7 @@ describe('vehicleNotice', () => {
     it('warns in order of severity: cancelled, then timetable-only, then the vehicle state', () => {
         expect(vehicleNotice('canceled', true, false)).toBe('canceled');
         expect(vehicleNotice('off_track', true, false)).toBe('staticFallback');
+        expect(vehicleNotice('before_track', true, false, true)).toBe('staticFallbackDelayed');
         expect(vehicleNotice('before_track_delayed', false, false)).toBe('beforeTrackDelayed');
         expect(vehicleNotice('before_track', false, false)).toBe('previousTrip');
         expect(vehicleNotice('on_track', false, false)).toBeNull();

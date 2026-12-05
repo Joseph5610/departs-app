@@ -1,4 +1,4 @@
-import type { AppContinuation, AppRouteType, AppStopConnection, AppStopTimeProperties, AppVehicleCollection, AppVehicleFeature, AppVehicleProperties } from '@shared/api';
+import type { AppContinuation, AppRouteType, AppStopConnection, AppStopTimeProperties, AppVehicleCollection, AppVehicleDetail, AppVehicleFeature, AppVehicleProperties } from '@shared/api';
 
 export type RouteType = AppRouteType;
 
@@ -53,6 +53,7 @@ export interface VehicleDetail extends BaseVehicleProperties {
             properties: StopTimeProperties;
         }>;
     };
+    has_trip_update?: AppVehicleDetail['has_trip_update'];
 }
 
 /** A stop of a trip as the API sends it, with the onward trips the app has resolved. */

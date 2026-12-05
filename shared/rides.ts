@@ -27,6 +27,10 @@ export const RIDE_PROTOCOL = {
 /** A trip's notification tag, so the app's own alert and a push of the same kind replace each other. */
 export const tripNotificationTag = (base: string, tripId: string): string => `${base}:${tripId}`;
 
+/** Whether a detail's delay is the feed's: a live vehicle's, or a TripUpdate's for a trip without a position. A timetable-only detail's is not. */
+export const hasLiveDelay = (detail: { is_static_fallback?: boolean; has_trip_update?: true }): boolean =>
+    !detail.is_static_fallback || !!detail.has_trip_update;
+
 /** A trip's live position as the vehicle-detail API reports it. */
 export interface TripPosition {
     is_static_fallback?: boolean;
