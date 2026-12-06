@@ -19,7 +19,7 @@ interface LegalLayoutProps {
 
 export const LegalSection = ({ heading, children }: { heading: string; children: React.ReactNode }) => (
     <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-bold text-foreground">{heading}</h2>
+        <h2 className="text-lg font-bold voice-heading text-foreground">{heading}</h2>
         {children}
     </section>
 );
@@ -42,7 +42,7 @@ export const LegalLayout = ({ doc, title, subtitle, children }: LegalLayoutProps
                 </Link>
 
                 <header className="flex flex-col gap-2">
-                    <h1 className="text-3xl font-black tracking-tight">{title}</h1>
+                    <h1 className="text-3xl font-black tracking-tight voice-heading">{title}</h1>
                     {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
                 </header>
 

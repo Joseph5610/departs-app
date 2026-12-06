@@ -56,7 +56,7 @@ export const LiveCountdown = ({ departure: dep, size }: { departure: Departure; 
                 <IconTooltip label={statusLabel}><LiveIndicator status={liveStatus(dep)} trend={trend} /></IconTooltip>
             ) : <LiveIndicator status={liveStatus(dep)} trend={trend} />}
             <span className={cn(
-                "grid overflow-hidden text-right font-countdown tracking-tight voice-signal transition-colors duration-700",
+                "grid overflow-hidden text-right voice-countdown transition-colors duration-700",
                 size === 'lg' ? "h-6 type-section" : "h-5 type-headsign",
                 trend === 'up' ? "text-destructive" : trend === 'down' ? "text-tint-mint" : "text-foreground"
             )}>

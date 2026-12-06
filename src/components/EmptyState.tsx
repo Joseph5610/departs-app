@@ -15,7 +15,7 @@ const SIZES = {
         root: 'flex-1',
         header: 'max-w-[min(90vw,48rem)] gap-[0.5em]',
         tile: "size-board-tile [&_svg:not([class*='size-'])]:size-[55%]",
-        title: 'text-board-empty font-bold leading-tight text-foreground',
+        title: 'text-board-empty font-bold voice-heading leading-tight text-foreground',
         description: 'text-board-headsign',
     },
 } as const;

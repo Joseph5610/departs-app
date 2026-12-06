@@ -39,6 +39,7 @@ export const DepartureChip = memo(({ departure: dep, timeZone, isHighlighted, on
             data-testid={`departure-item-${dep.tripId}`}
             aria-label={`${label}, ${tooltip}`}
             className={cn(
+                "voice-countdown",
                 dep.isCanceled && "line-through opacity-60",
                 mark && "bg-primary/15 text-foreground ring-1 ring-primary/60"
             )}

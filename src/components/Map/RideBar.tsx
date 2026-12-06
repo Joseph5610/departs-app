@@ -166,10 +166,10 @@ const BarText = ({ kicker, title, isAccent, children }: { kicker: string; title:
 const BarMinutes = ({ minutes, subtle }: { minutes: number; subtle: string }) => {
     const { t } = useTranslation();
     return (
-        <span className="shrink-0 min-w-11 text-right leading-none tabular-nums">
+        <span className="shrink-0 min-w-11 text-right leading-none">
             {minutes === 0 ? <span className="type-row">{t('map.departures.now')}</span> : (
                 <>
-                    <span className="type-section tabular-nums">{minutes}</span>
+                    <span className="type-section voice-countdown">{minutes}</span>
                     <span className={cn("block type-control mt-0.5", subtle)}>min</span>
                 </>
             )}
