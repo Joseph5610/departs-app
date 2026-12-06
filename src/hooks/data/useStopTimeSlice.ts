@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import { secondsOfDayIn } from '@/domain/time';
 import { DELAY_ESTIMATE_CONFIG } from '@/config/transit';
@@ -15,8 +15,8 @@ export function useStopTimeSlice(city: string, timeZone: string, enabled: boolea
     const build = useDataBuild(city, enabled);
     const { data } = useQuery({
         queryKey: queryKeys.stopTimeSlice(city, build, hour),
-        queryFn: ({ client, signal }) => fetchBuildFile<StopTimeSlice>(client, city, build ?? null, `stop_times/${hour}.json`, signal),
-        enabled: enabled && !!city && atMs > 0 && build !== undefined,
+        queryFn: build === undefined ? skipToken : ({ client, signal }) => fetchBuildFile<StopTimeSlice>(client, city, build, `stop_times/${hour}.json`, signal),
+        enabled: enabled && !!city && atMs > 0,
         staleTime: QUERY_TIMING_MS.TRIP_SHAPES_STALE,
         gcTime: QUERY_TIMING_MS.TRIP_SHAPES_GC,
         // The previous hour's slice stands in; another build's names trips by other ids.

@@ -1,7 +1,7 @@
 import '@/lib/zodConfig';
 import { z } from 'zod/mini';
 import { useCallback } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from './useCities';
 import { bucketOf } from '@shared/buckets';
@@ -46,8 +46,8 @@ export function useTripShape(tripId: string | null | undefined): TripShapeResult
 
     const { data: shapeId, isLoading: isLoadingId } = useQuery({
         queryKey: queryKeys.tripShapeIds(selectedCity, build, tripBucket),
-        queryFn: async ({ client, signal }) => tripShapeBucketSchema.parse(await fetchBuildFile<unknown>(client, selectedCity, build ?? null, `trip_shape_buckets/${tripBucket}.json`, signal)),
-        enabled: hasTripShapes && !!tripBucket && build !== undefined,
+        queryFn: build === undefined ? skipToken : async ({ client, signal }) => tripShapeBucketSchema.parse(await fetchBuildFile<unknown>(client, selectedCity, build, `trip_shape_buckets/${tripBucket}.json`, signal)),
+        enabled: hasTripShapes && !!tripBucket,
         select: selectShapeId,
         staleTime: QUERY_TIMING_MS.TRIP_SHAPES_STALE,
         gcTime: QUERY_TIMING_MS.TRIP_SHAPES_STALE,
@@ -68,8 +68,8 @@ export function useTripShape(tripId: string | null | undefined): TripShapeResult
 
     const { data: shape, isLoading: isLoadingShape } = useQuery({
         queryKey: queryKeys.tripShapeGeometry(selectedCity, build, shapeBucket),
-        queryFn: ({ client, signal }) => fetchBuildFile<Record<string, unknown>>(client, selectedCity, build ?? null, `shape_buckets/${shapeBucket}.json`, signal),
-        enabled: hasTripShapes && !!shapeBucket && build !== undefined,
+        queryFn: build === undefined ? skipToken : ({ client, signal }) => fetchBuildFile<Record<string, unknown>>(client, selectedCity, build, `shape_buckets/${shapeBucket}.json`, signal),
+        enabled: hasTripShapes && !!shapeBucket,
         select: selectShape,
         staleTime: QUERY_TIMING_MS.TRIP_SHAPES_STALE,
         gcTime: QUERY_TIMING_MS.TRIP_SHAPES_GC,

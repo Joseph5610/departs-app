@@ -92,13 +92,13 @@ describe('currentBuild', () => {
         expect(requested).toHaveLength(2);
     });
 
-    it('reads the unversioned layout while a dataset has no current.json', async () => {
+    it('fetches no file while current.json is missing and no build is known', async () => {
         const requested = serve({ presov: null });
         const build = await currentBuild('presov');
-        await build.fetch('routes.json');
+        const res = await build.fetch('routes.json');
 
-        expect(build.key).toBe('presov');
-        expect(requested.at(-1)).toBe(`${BASE}/presov/routes.json`);
+        expect(res.status).toBe(503);
+        expect(requested).toEqual([`${BASE}/presov/current.json?t=${Math.floor(NOW / 60_000)}`]);
     });
 
     it('keeps the build it knows when current.json cannot be read', async () => {

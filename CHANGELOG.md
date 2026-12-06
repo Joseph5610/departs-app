@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.103.2] - 2026-12-05
+
+### Changed
+
+- Static data is read only from versioned builds; the unversioned layout data was published in before is no longer read.
+
 ## [0.103.1] - 2026-12-05
 
 ### Fixed
