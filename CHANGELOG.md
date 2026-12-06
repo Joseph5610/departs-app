@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- New typeface: Allo replaces Geist in the app and Montserrat in map labels, with rounder line badges, platform codes and countdowns; the font now installs with the app for offline use.
+- New typeface: Allo replaces Geist in the app and Montserrat in map labels, with rounder line badges and platform codes and steady tabular countdowns; the font now installs with the app for offline use.
 
 ## [0.103.3] - 2026-12-06
 

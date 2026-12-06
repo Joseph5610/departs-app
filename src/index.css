@@ -218,8 +218,6 @@
   --font-weight-bold: 680;
   --font-weight-extrabold: 780;
   --font-weight-black: 800;
-  /* Countdowns: Allo's figures read lighter than their size at bold. */
-  --font-weight-countdown: 760;
   --tracking-wide: calc(var(--tracking-normal) + 0.025em);
   --shadow-2xl: var(--shadow-2xl);
   --shadow-xl: var(--shadow-xl);
@@ -368,6 +366,8 @@
 }
 
 @utility voice-signal { --rond-voice: var(--rond-signal); font-feature-settings: var(--features-signal); }
+/* Ticking countdowns: crisp and tabular, so they never shift as they tick. */
+@utility voice-countdown { --rond-voice: var(--rond-text); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0; }
 @utility voice-heading { --rond-voice: var(--rond-heading); }
 
 /* The app's only text styles; line badges and platform circles alone size their own codes. */
