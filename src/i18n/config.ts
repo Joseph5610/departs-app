@@ -25,7 +25,6 @@ i18n
     fallbackLng: 'en',
     supportedLngs: [...SUPPORTED_LANGUAGES],
     nonExplicitSupportedLngs: true,
-    compatibilityJSON: 'v4',
     interpolation: {
       escapeValue: false,
       defaultVariables: { appName: SITE.NAME, mcpUrl: SITE.MCP_URL },
