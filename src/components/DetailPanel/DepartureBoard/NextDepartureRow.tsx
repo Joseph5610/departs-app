@@ -69,7 +69,8 @@ export const NextDepartureRow = memo(({
             below={children}
             className={cn(
                 "row-hover-board",
-                mark && MARKED_BACKDROP
+                // The trip's own chip marks the user's trip on the lead row, so it skips the backdrop.
+                mark && mark !== 'riding' && MARKED_BACKDROP
             )}
         >
             {!hidesBadge && <LineBadge name={line} routeColor={routeColor} size="lg" className="justify-self-start" />}

@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.104.1] - 2026-12-06
+
+### Changed
+
+- The next departure marked as My trip no longer gets a green row background on the board; its My trip chip marks it.
+
 ## [0.104.0] - 2026-12-06
 
 ### Changed
