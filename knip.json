@@ -13,7 +13,6 @@
     "src/pwa.d.ts"
   ],
   "ignoreDependencies": [
-    "@fontsource-variable/fira-code",
     "tw-animate-css",
     "tailwindcss",
     "shadcn"
