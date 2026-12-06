@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/** A Chromium other than the one this Playwright version downloads, e.g. a cloud image's; it ships no matching ffmpeg, so no video. */
+const chromiumPath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -34,7 +37,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
 
     /* Record video on failure */
-    video: 'retain-on-failure',
+    video: chromiumPath ? 'off' : 'retain-on-failure',
   },
 
   /* Configure projects for major browsers */
@@ -44,6 +47,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         launchOptions: {
+          executablePath: chromiumPath,
           args: process.env.CI
             ? ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu']
             : [],

@@ -31,6 +31,9 @@ export const MAP_SOURCES = {
     PLATFORMS: 'platforms-source',
 } as const;
 
+/** The app's UI face in its round signal cut (index.css), for codes drawn on map canvases as the UI draws them. */
+export const MAP_CANVAS_FONT = '"Allo Signal", Arial, sans-serif';
+
 /** Canvas-drawn images registered by lib/map/icons.ts. */
 export const MAP_ICONS = {
     VEHICLE_ARROW: 'v-arrow-centered',
@@ -108,8 +111,8 @@ export const STOP_BADGE = {
     CODE_FILL: '#f8fafc',
     CODE_INK: '#0f172a',
     CODE_GAP_SCALE: 0.12,
-    /** Lettering of metro lines and platform codes: the app's UI face, sized by character count as fractions of the shape. */
-    FONT: '"Geist Variable", Arial, sans-serif',
+    /** Lettering of metro lines and platform codes, sized by character count as fractions of the shape. */
+    FONT: MAP_CANVAS_FONT,
     LETTER_SCALES: [0.62, 0.5, 0.4],
     /** A circle's share of its square's room for lettering, so a code keeps a margin round it. */
     CIRCLE_LETTER_INSET: 0.82,
@@ -160,13 +163,13 @@ export const ALERT_MARKER = {
     },
 } as const;
 
-const MAP_FONT_STACK = ['Montserrat SemiBold', 'Arial Unicode MS Regular'];
+const MAP_FONT_STACK = ['Allo SemiBold', 'Arial Unicode MS Regular'];
 
 /** Our labels' glyphs, served from `public/` so the basemap provider cannot change how they render; `ranges` lists the files there. */
 export const MAP_GLYPHS = {
     fontStack: MAP_FONT_STACK.join(','),
     /** Served immutable for a year (`public/_headers`) and kept by the service worker: changed glyphs need a new folder name. */
-    path: '/fonts/montserrat-semibold',
+    path: '/fonts/allo-map',
     ranges: [0, 256, 512, 768, 1024, 1280, 7424, 7680, 8192, 8448, 8704, 9216, 9472, 9984, 11264, 42752, 43776, 64256],
 } as const;
 const IS_ENTRANCE: ExpressionSpecification = ['==', ['get', 'kind'], 'entrance'];
