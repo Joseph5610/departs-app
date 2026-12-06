@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.103.3] - 2026-12-06
+
+### Changed
+
+- Dependencies: i18next 27, react-i18next 18, vite-plugin-pwa 2 with its assets generator 2, newer wrangler and Workers types.
+
 ## [0.103.2] - 2026-12-05
 
 ### Changed
