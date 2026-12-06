@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.104.2] - 2026-12-06
+
+### Fixed
+
+- Transfers on a trip now weigh both trips' live delays and say whether the onward trip waits for you or may not; past stops and timetable-only trips show them by the timetable alone.
+
 ## [0.104.1] - 2026-12-06
 
 ### Changed

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, memo } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { ArrowRightLeft, CornerDownRight, type LucideIcon } from 'lucide-react';
 import { navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
@@ -15,6 +16,7 @@ import { Item } from '@/components/ui/item';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { stopClock } from '@/domain/delay';
 import { StopClock } from './StopClock';
+import { connectionOutlook, type ConnectionOutlook } from '@/domain/transfers';
 import type { Continuation, StopConnection } from '@/types';
 import { addSecondsToTime } from '@shared/time';
 import { ExpandChevron } from '@/components/Chevrons';
@@ -50,8 +52,18 @@ const StopTransferBlock = ({ icon: Icon, title, isPast, defaultOpen, preview, ch
     );
 };
 
+type NoteTone = 'muted' | 'positive' | 'warning';
+
+const NOTE_TONE_CLASS: Record<NoteTone, string> = {
+    muted: 'text-muted-foreground',
+    positive: 'text-tint-mint',
+    warning: 'text-destructive font-semibold',
+};
+
+const OUTLOOK_TONE: Record<ConnectionOutlook['kind'], NoteTone> = { scheduled: 'muted', ok: 'muted', held: 'positive', missed: 'warning' };
+
 /** One onward trip; opens it when its trip id is known. */
-const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, delay, note, isWarning }: {
+const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, delay, note, tone = 'muted' }: {
     tripId?: string,
     vehicleId?: string,
     line: string,
@@ -60,7 +72,7 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
     time?: string,
     delay?: number | null,
     note?: string,
-    isWarning?: boolean
+    tone?: NoteTone
 }) => {
     const selectedCity = usePreferencesStore(s => s.selectedCity);
 
@@ -76,7 +88,7 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
                 {note && (
                     <span className={cn(
                         "type-note",
-                        isWarning ? "text-destructive font-semibold" : "text-muted-foreground"
+                        NOTE_TONE_CLASS[tone]
                     )}>
                         {note}
                     </span>
@@ -98,13 +110,26 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
     );
 };
 
-/** Onward trips that wait at this stop for the viewed trip. */
-export const StopConnections = memo(({ connections, isPast, defaultOpen }: {
+/** The line under an onward trip: what its live outlook means for the passenger, else how long it waits by timetable. */
+const outlookNote = (t: TFunction, c: StopConnection, outlook: ConnectionOutlook): string => {
+    if (outlook.kind === 'missed') return t('map.vehicleDetails.connections.mayNotWait');
+    if (outlook.kind === 'held') return t('map.vehicleDetails.connections.waitsForYou', { minutes: Math.max(1, Math.ceil(outlook.holdS / 60)) });
+    return t('map.vehicleDetails.connections.waitsUpTo', { minutes: Math.round(c.max_wait_s / 60) });
+};
+
+/**
+ * Onward trips that wait at this stop for the viewed trip, weighed against its `liveDelay` arriving
+ * at `arrivalTime`. Without a live delay (a past stop, a timetable-only trip) they show the timetable.
+ */
+export const StopConnections = memo(({ connections, arrivalTime, liveDelay, isPast, defaultOpen }: {
     connections: StopConnection[],
+    arrivalTime: string,
+    liveDelay: number | null,
     isPast: boolean,
     defaultOpen: boolean
 }) => {
     const { t } = useTranslation();
+    const outlooks = useMemo(() => connections.map((c) => connectionOutlook(c, arrivalTime, liveDelay)), [connections, arrivalTime, liveDelay]);
 
     const previewLines = useMemo(() => distinctLines(connections), [connections]);
 
@@ -126,8 +151,8 @@ export const StopConnections = memo(({ connections, isPast, defaultOpen }: {
             defaultOpen={defaultOpen}
             preview={preview}
         >
-            {connections.map((c) => {
-                const showRisk = c.at_risk && !isPast;
+            {connections.map((c, i) => {
+                const outlook = outlooks[i];
                 return (
                     <ConnectionRow
                         key={c.trip_id}
@@ -137,11 +162,9 @@ export const StopConnections = memo(({ connections, isPast, defaultOpen }: {
                         routeColor={c.route_color}
                         headsign={c.headsign}
                         time={c.departure_time}
-                        delay={c.delay}
-                        note={showRisk
-                            ? t('map.vehicleDetails.connections.mayNotWait')
-                            : t('map.vehicleDetails.connections.waitsUpTo', { minutes: Math.round(c.max_wait_s / 60) })}
-                        isWarning={showRisk}
+                        delay={outlook.delayS}
+                        note={outlookNote(t, c, outlook)}
+                        tone={OUTLOOK_TONE[outlook.kind]}
                     />
                 );
             })}

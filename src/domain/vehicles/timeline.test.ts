@@ -4,7 +4,7 @@ import { firstTransferSequence, nextStopSequence, splitTimeline, stopDisplayTime
 import { isTripEnded } from './tripEnd';
 import { vehicleNotice } from './status';
 
-const connection = { trip_id: 't9', line: '9', type: 'tram' as const, headsign: 'Spojovací', departure_time: '14:12:00', delay: null, max_wait_s: 120, at_risk: false };
+const connection = { trip_id: 't9', line: '9', type: 'tram' as const, headsign: 'Spojovací', departure_time: '14:12:00', delay: null, max_wait_s: 120, min_transfer_s: 60 };
 
 describe('timeline positions', () => {
     const stops = [stopTime(1, '14:00:00'), stopTime(2, '14:05:00'), stopTime(3, '14:10:00', { connections: [connection] }), stopTime(5, '14:20:00')];

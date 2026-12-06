@@ -32,7 +32,7 @@ import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { ExpandChevron } from '@/components/Chevrons';
 
 /** The trip's stops on a vertical line, with past stops collapsed behind a toggle. */
-export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effectiveSequence, delay, tripId, vehicleId, hasEnded }: StopTimelineProps) => {
+export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effectiveSequence, delay, liveDelay, tripId, vehicleId, hasEnded }: StopTimelineProps) => {
     const { t } = useTranslation();
     const [showPastStops, setShowPastStops] = useState(false);
     const searchString = useSearch();
@@ -198,6 +198,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                                         effectiveSequence={currentSequence}
                                         nextStopSequence={nextStopSequence}
                                         delay={delay}
+                                        liveDelay={liveDelay}
                                         isFirstTransfer={false}
                                         isLastStop={false}
                                         exitKind={null}
@@ -219,6 +220,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                                     effectiveSequence={currentSequence}
                                     nextStopSequence={nextStopSequence}
                                     delay={delay}
+                                    liveDelay={liveDelay}
                                     isFirstTransfer={Number(stop.properties.stop_sequence) === firstTransferSequence}
                                     isLastStop={Number(stop.properties.stop_sequence) === lastStopSequence}
                                     exitKind={journeyMark(Number(stop.properties.stop_sequence), journey)}
@@ -236,6 +238,8 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                             {lastStop.properties.connections && (
                                 <StopConnections
                                     connections={lastStop.properties.connections}
+                                    arrivalTime={lastStop.properties.arrival_time || lastStop.properties.departure_time}
+                                    liveDelay={lastStopIsPast ? null : liveDelay}
                                     isPast={lastStopIsPast}
                                     defaultOpen={Number(lastStop.properties.stop_sequence) === firstTransferSequence}
                                 />

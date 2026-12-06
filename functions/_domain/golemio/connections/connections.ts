@@ -2,7 +2,6 @@ import type { AppContinuation, AppDepartureFeeder, AppStopConnection, AppVehicle
 import type { ContinuationRow, FeederRow, LiveConnections, TripConnections } from "../../../_feeds/golemio/connections";
 import { getPreviousDateString, type LocalClock } from "../../../_core/utils/time";
 import { DAY_S, timeToSeconds } from "../../../../shared/time";
-import { isConnectionAtRisk } from "../../../_core/utils/connections";
 import { normalizeRouteType } from "../../../_core/utils/routeTypes";
 
 const bitOf = (file: LiveConnections, dayStr: string): number => {
@@ -81,12 +80,10 @@ export function attachTripConnections(detail: AppVehicleDetail, file: LiveConnec
     const lastTime = lastStop.properties.arrival_time;
     const runsPastMidnight = isPastMidnight(lastTime) && clock.secs < timeToSeconds(lastTime) - DAY_S;
     const bit = serviceDayBit(file, trip, clock.date, runsPastMidnight);
-    const delay = typeof detail.delay === 'number' ? detail.delay : null;
 
     for (const feature of features) {
         const rows = trip.out?.[String(feature.properties.stop_sequence)];
         if (!rows || !bit) continue;
-        const arrivalTime = feature.properties.arrival_time || feature.properties.departure_time;
         const connections: AppStopConnection[] = [];
         for (const [toTripId, line, routeType, headsign, departureTime, minTransferS, maxWaitS, dayFlags] of rows) {
             if (!(dayFlags & bit)) continue;
@@ -98,7 +95,7 @@ export function attachTripConnections(detail: AppVehicleDetail, file: LiveConnec
                 departure_time: departureTime,
                 delay: null,
                 max_wait_s: maxWaitS,
-                at_risk: isConnectionAtRisk(arrivalTime, delay, minTransferS, departureTime, maxWaitS),
+                min_transfer_s: minTransferS,
             });
         }
         if (connections.length > 0) feature.properties.connections = connections;

@@ -4,6 +4,8 @@ import type { VehicleDetail } from '@/types';
 export interface DisplayVehicle extends VehicleDetail {
     routeName: string;
     isStaticFallback: boolean;
+    /** The delay live data reports; null for a timetable-only trip, whose static fallback may still carry a 0. */
+    liveDelay: number | null;
     effectiveSequence: number | null;
 }
 
@@ -17,6 +19,8 @@ export interface StopTimelineProps {
     routeColor: string;
     effectiveSequence: DisplayVehicle['effectiveSequence'];
     delay?: number | null;
+    /** What onward transfers are weighed against; null keeps them on the timetable. */
+    liveDelay: number | null;
     tripId: string;
     /** The live vehicle on the trip; a ride needs one to follow. */
     vehicleId: string | null;

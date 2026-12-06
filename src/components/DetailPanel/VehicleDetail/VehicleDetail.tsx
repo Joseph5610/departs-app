@@ -26,7 +26,7 @@ import { StopTimeline } from './StopTimeline';
 import type { DisplayVehicle } from './types';
 
 import { ErrorState } from '@/components/ErrorState';
-import { isTripEnded } from '@/domain/vehicles';
+import { isTripEnded, liveDelayOf } from '@/domain/vehicles';
 import { useNowEvery } from '@/hooks/useNow';
 import { liveStopSequence } from '@shared/rides';
 import { ExpandChevron } from '@/components/Chevrons';
@@ -62,6 +62,7 @@ export const VehicleDetail = ({
         ...selectedVehicle,
         routeName: String(selectedVehicle.route_short_name || ''),
         isStaticFallback: !!selectedVehicle.is_static_fallback,
+        liveDelay: liveDelayOf(selectedVehicle),
         effectiveSequence: liveStopSequence(selectedVehicle),
     }, [selectedVehicle]);
 
@@ -120,6 +121,7 @@ export const VehicleDetail = ({
                             routeColor={safeHexColor(displayVehicle.route_color) ?? FALLBACK_ROUTE_COLOR}
                             effectiveSequence={displayVehicle.effectiveSequence}
                             delay={displayVehicle.delay}
+                            liveDelay={displayVehicle.liveDelay}
                             tripId={displayVehicle.gtfs_trip_id}
                             vehicleId={displayVehicle.vehicle_id ?? null}
                         />
