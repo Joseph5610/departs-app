@@ -6,6 +6,7 @@ import { STOP_BADGE_SEPARATOR, TILE_PART_SEPARATOR } from '@/domain/stops';
 import { getContrastColor } from '@/lib/color';
 import { TROLLEYBUS_ICON_NODE } from '@/lib/trolleybusGlyph';
 import { glyphOf, strokeGlyph, type GlyphNode } from './canvasGlyph';
+import { redrawOnFontLoad } from './canvasFont';
 
 /** Lucide glyphs (24-unit viewBox, 2-unit stroke), drawn on the canvas since map images cannot be SVG. */
 const BUS: GlyphNode[] = [
@@ -176,8 +177,7 @@ export const provideStopBadges = (map: Map, colorsOf: ModeColorsOf) => {
         drawn.add(id);
     });
 
-    if (document.fonts?.check(font) ?? true) return;
-    void document.fonts.load(font).then(redraw);
+    redrawOnFontLoad(map, font, redraw);
 };
 
 /** Redraws the map's stop badges in the mode colours a network's coverage file has since brought. */

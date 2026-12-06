@@ -89,6 +89,7 @@ The map runs at 60 fps; React renders are too slow for high-frequency updates.
 - **Deterministic**: never the real clock (`NOW`, `vi.setSystemTime`). Mock only boundaries (`apiFetch`, time, storage); never `vi.mock` the project's own modules.
 - **Readable**: names state the behaviour; explicit `toEqual` / `toMatchObject` over snapshots; at most a one-line comment naming the rule a test guards. Break the logic once to confirm a new test can fail.
 - **E2E** (Playwright, `npm test`): specs in `tests/e2e/`, page objects in `tests/page-objects/`, against `wrangler pages dev dist` on 8788, API mocked with `page.route`. Every new user-facing flow gets a spec.
+- **E2E in a cloud session**: the image's preinstalled Chromium is older than the build this Playwright pins, and has no matching ffmpeg, so run `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium npm test -- --trace off`; never `npx playwright install`.
 - **CI** (`.github/workflows/build.yml`) runs lint, `tsc`, unit and E2E tests on every push and PR to `master`.
 
 ## 6. Workflow
