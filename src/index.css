@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Built by scripts/buildAlloFonts.py, which cuts the axes and features to those set here: a new one needs a rebuild. */
+/* Cut to the axes (weight 400-800, roundness 30-100) and OpenType features set in this file: using another needs a new cut. */
 @font-face {
   font-family: "Allo";
   src: url("./assets/fonts/allo/AlloVariable.woff2") format("woff2");
