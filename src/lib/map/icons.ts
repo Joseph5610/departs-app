@@ -1,9 +1,10 @@
 import type { Map } from 'maplibre-gl';
-import { MAP_ICONS } from '@/config/mapLayers';
+import { MAP_CANVAS_FONT, MAP_ICONS } from '@/config/mapLayers';
 import { provideStopBadges, type ModeColorsOf } from './stopBadges';
 import { addAlertMarkers } from './alertMarkers';
 
 const ICON_SIZE_PX = 64;
+const TOILETS_FONT = `700 22px ${MAP_CANVAS_FONT}`;
 
 /** Draws an icon on a fresh canvas and (re)adds it to the map; `sdf` icons are single-colour masks tinted by their layer. */
 const registerIcon = (map: Map, name: string, sdf: boolean, draw: (ctx: CanvasRenderingContext2D) => void) => {
@@ -114,7 +115,7 @@ const drawIndoorToilets = (ctx: CanvasRenderingContext2D) => {
     ctx.beginPath();
     roundRectPath(ctx, 8, 14, 48, 36, 6);
     ctx.stroke();
-    ctx.font = 'bold 22px sans-serif';
+    ctx.font = TOILETS_FONT;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('WC', 32, 33);
@@ -142,6 +143,9 @@ export const addAllIcons = (map: Map, modeColorsOf: ModeColorsOf) => {
     registerIcon(map, MAP_ICONS.POS_OFFICE, false, drawPosOffice);
     registerIcon(map, MAP_ICONS.INDOOR_ELEVATOR, true, drawElevator);
     registerIcon(map, MAP_ICONS.INDOOR_TOILETS, true, drawIndoorToilets);
+    if (!(document.fonts?.check(TOILETS_FONT) ?? true)) {
+        void document.fonts.load(TOILETS_FONT).then(() => registerIcon(map, MAP_ICONS.INDOOR_TOILETS, true, drawIndoorToilets));
+    }
     registerIcon(map, MAP_ICONS.INDOOR_TICKETS, true, drawIndoorTickets);
     addAlertMarkers(map);
     provideStopBadges(map, modeColorsOf);

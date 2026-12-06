@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.104.0] - 2026-12-06
+
+### Changed
+
+- New typeface: Allo replaces Geist in the app and Montserrat in map labels, with rounder line badges, platform codes and countdowns; the font now installs with the app for offline use.
+
 ## [0.103.3] - 2026-12-06
 
 ### Changed

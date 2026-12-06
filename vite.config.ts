@@ -12,26 +12,20 @@ const SITE_PLACEHOLDER = /%(SITE_[A-Z_]+)%/g
 /** Licences a bundled dependency may carry; anything else fails the build. */
 const ALLOWED_LICENSES = '(MIT OR ISC OR BSD-2-Clause OR BSD-3-Clause OR Apache-2.0 OR 0BSD OR Unlicense OR OFL-1.1)'
 
-/** Packages bundled through CSS, which the licence plugin does not see. */
-const CSS_PACKAGES = ['@fontsource-variable/geist']
-
 interface LicenseNotice { name: string | null; version: string | null; license: string | null; licenseText: string | null }
 
-const cssPackageNotice = (name: string): LicenseNotice => {
-  const dir = path.resolve(import.meta.dirname, 'node_modules', name)
-  const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')) as { version: string; license: string }
-  return { name, version: pkg.version, license: pkg.license, licenseText: fs.readFileSync(path.join(dir, 'LICENSE'), 'utf8') }
-}
-
-/** Fonts served from `public/` rather than bundled from a package; the OFL requires their licence to travel with them. */
-const VENDORED_FONTS = [{ name: 'Montserrat SemiBold (map label glyphs)', licenseFile: 'public/fonts/montserrat-semibold/OFL.txt' }]
+/** Fonts vendored into the repository rather than installed as packages; the OFL requires their licence to travel with them. */
+const VENDORED_FONTS = [
+  { name: 'Allo 1.2.3', licenseFile: 'src/assets/fonts/allo/OFL.txt' },
+  { name: 'Allo SemiBold (map label glyphs)', licenseFile: 'public/fonts/allo-semibold/OFL.txt' },
+]
 
 const vendoredFontNotice = ({ name, licenseFile }: (typeof VENDORED_FONTS)[number]): LicenseNotice =>
   ({ name, version: null, license: 'OFL-1.1', licenseText: fs.readFileSync(path.resolve(import.meta.dirname, licenseFile), 'utf8') })
 
 /** THIRD_PARTY_LICENSES.txt: every bundled package and vendored font with its full licence text. */
 const thirdPartyNotices = (bundled: LicenseNotice[]): string =>
-  [...bundled, ...CSS_PACKAGES.map(cssPackageNotice), ...VENDORED_FONTS.map(vendoredFontNotice)]
+  [...bundled, ...VENDORED_FONTS.map(vendoredFontNotice)]
     .map((dep) => `${dep.name}${dep.version ? ` ${dep.version}` : ''} (${dep.license})\n\n${dep.licenseText?.trim() ?? ''}`)
     .join('\n\n---\n\n')
 
@@ -118,8 +112,8 @@ export default defineConfig({
         globIgnores: ['**/AdminRoutes-*'],
         importScripts: ['/push-sw.js'],
         // Generated icons aren't picked up by includeManifestIcons; #boot-splash needs pwa-192x192.png offline.
-        // The labels' glyphs every user needs (Latin and Czech/Slovak letters) install with the app; other ranges load on use.
-        globPatterns: ['**/*.{js,css,html}', 'pwa-*.png', 'maskable-icon-*.png', 'apple-touch-icon-*.png', 'favicon.ico', 'fonts/*/0-255.pbf', 'fonts/*/256-511.pbf'],
+        // The UI font and the labels' glyphs every user needs (Latin and Czech/Slovak letters) install with the app; other ranges load on use.
+        globPatterns: ['**/*.{js,css,html}', 'pwa-*.png', 'maskable-icon-*.png', 'apple-touch-icon-*.png', 'favicon.ico', 'fonts/*/0-255.pbf', 'fonts/*/256-511.pbf', 'assets/*.woff2'],
         navigateFallback: '/',
         navigateFallbackDenylist: [/^\/admin/, /^\/mcp/, /^\/api/, /^\/cdn-cgi/, /\.well-known/, /manifest\.webmanifest$/, /\.json$/, /\.xml$/, /\.txt$/],
         manifestTransforms: [

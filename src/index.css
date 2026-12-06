@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "@fontsource-variable/geist";
+
+/* Built by scripts/buildAlloFonts.py, which cuts the axes and features to those set here: a new one needs a rebuild. */
+@font-face {
+  font-family: "Allo";
+  src: url("./assets/fonts/allo/AlloVariable.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
 
 @custom-variant dark (&:is(.dark *));
 /* Base UI marks orientation with data-orientation, not bare data-horizontal/data-vertical attributes. */
@@ -67,7 +75,7 @@
   --ring: oklch(0.6959 0.1491 162.4796);
   --radius: 0.5rem;
   --destructive-foreground: oklch(0.9851 0 0);
-  --font-sans: 'Geist Variable', ui-sans-serif, sans-serif, system-ui;
+  --font-sans: 'Allo', ui-sans-serif, sans-serif, system-ui;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --letter-spacing: -0.015em;
   --shadow-2xs: 0px 1px 2px 0px rgb(0 0 0 / 0.05);
@@ -122,7 +130,7 @@
   --ring: oklch(0.78 0.17 162);
   --destructive-foreground: oklch(0.9851 0 0);
   --radius: 0.5rem;
-  --font-sans: 'Geist Variable', ui-sans-serif, sans-serif, system-ui;
+  --font-sans: 'Allo', ui-sans-serif, sans-serif, system-ui;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --letter-spacing: -0.015em;
 }
@@ -190,10 +198,16 @@
   --color-favorite: var(--tint-amber);
   --color-on-favorite: var(--on-favorite);
   --color-favorite-hover: color-mix(in oklch, var(--tint-amber) 85%, var(--foreground));
-  --font-sans: 'Geist Variable', ui-sans-serif, sans-serif, system-ui;
+  --font-sans: 'Allo', ui-sans-serif, sans-serif, system-ui;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --tracking-normal: -0.015em;
-  --tracking-tight: calc(var(--tracking-normal) - 0.025em);
+  --tracking-normal: -0.008em;
+  --tracking-tight: calc(var(--tracking-normal) - 0.017em);
+  /* Tailwind's font-* classes in Allo's in-between weights, within the 400-800 the font file keeps. */
+  --font-weight-normal: 420;
+  --font-weight-medium: 510;
+  --font-weight-semibold: 590;
+  --font-weight-bold: 680;
+  --font-weight-extrabold: 780;
   --tracking-wide: calc(var(--tracking-normal) + 0.025em);
   --shadow-2xl: var(--shadow-2xl);
   --shadow-xl: var(--shadow-xl);
@@ -328,25 +342,41 @@
 }
 
 
+/* Allo's roundness: crisp text, half-round headings, fully round transit signals (line and platform codes,
+   countdowns). Set per element, as font-variation-settings would otherwise inherit its parent's resolved value. */
+@layer base {
+  :root {
+    --rond: 30;
+    --rond-heading: 55;
+    --rond-signal: 100;
+    /* Tabular figures, a footed 1 and a serifed I, so codes never mix up 1, I and l. */
+    --features-signal: "tnum", "cv01", "cv04";
+  }
+  *, ::before, ::after { font-variation-settings: "ROND" var(--rond); }
+}
+
+@utility voice-signal { --rond: var(--rond-signal); font-feature-settings: var(--features-signal); }
+@utility voice-heading { --rond: var(--rond-heading); }
+
 /* The app's only text styles; line badges and platform circles alone size their own codes. */
-@utility type-display { font-size: 1.375rem; line-height: 1.75rem; font-weight: 700; letter-spacing: -0.035em; }
-@utility type-title { font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; letter-spacing: -0.04em; }
-@utility type-note { font-size: 0.75rem; line-height: 1rem; font-weight: 400; }
-@utility type-control { font-size: 0.75rem; line-height: 1rem; font-weight: 600; }
-@utility type-micro { font-size: var(--text-micro); line-height: 1rem; font-weight: 700; }
-@utility type-section { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; letter-spacing: -0.04em; }
-@utility type-row { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+@utility type-display { font-size: 1.375rem; line-height: 1.75rem; font-weight: 730; letter-spacing: -0.022em; --rond: var(--rond-heading); }
+@utility type-title { font-size: 1.25rem; line-height: 1.75rem; font-weight: 720; letter-spacing: -0.024em; --rond: var(--rond-heading); }
+@utility type-note { font-size: 0.75rem; line-height: 1rem; font-weight: 440; }
+@utility type-control { font-size: 0.75rem; line-height: 1rem; font-weight: 610; }
+@utility type-micro { font-size: var(--text-micro); line-height: 1rem; font-weight: 720; --rond: var(--rond-signal); font-feature-settings: var(--features-signal); }
+@utility type-section { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; letter-spacing: -0.018em; --rond: var(--rond-heading); }
+@utility type-row { font-size: 0.875rem; line-height: 1.25rem; font-weight: 520; }
 /* Below 16px is safe only because the viewport sets maximum-scale=1, which stops iOS zooming into a focused field. */
-@utility type-field { font-size: 0.9375rem; line-height: 1.25rem; font-weight: 400;
+@utility type-field { font-size: 0.9375rem; line-height: 1.25rem; font-weight: 430;
 
   @media (width >= 48rem) { font-size: 0.875rem; line-height: 1.25rem; }
 }
-@utility type-headsign { font-size: 0.9375rem; line-height: 1.25rem; font-weight: 600; }
-@utility type-meta { font-size: 0.8125rem; line-height: 1.125rem; font-weight: 400; }
-@utility type-group { font-size: 0.8125rem; line-height: 1.125rem; font-weight: 600; }
-@utility type-pill { font-size: var(--text-label); line-height: 1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
-@utility type-badge { font-size: var(--text-label); line-height: 1rem; font-weight: 700; }
-@utility type-label { font-size: var(--text-caption); line-height: 1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+@utility type-headsign { font-size: 0.9375rem; line-height: 1.25rem; font-weight: 620; letter-spacing: -0.012em; }
+@utility type-meta { font-size: 0.8125rem; line-height: 1.125rem; font-weight: 430; }
+@utility type-group { font-size: 0.8125rem; line-height: 1.125rem; font-weight: 610; }
+@utility type-pill { font-size: var(--text-label); line-height: 1rem; font-weight: 720; text-transform: uppercase; letter-spacing: 0.05em; --rond: var(--rond-signal); font-feature-settings: "case", "tnum"; }
+@utility type-badge { font-size: var(--text-label); line-height: 1rem; font-weight: 720; --rond: var(--rond-signal); font-feature-settings: var(--features-signal); }
+@utility type-label { font-size: var(--text-caption); line-height: 1rem; font-weight: 680; text-transform: uppercase; letter-spacing: 0.07em; font-feature-settings: "case"; }
 
 /* The material of every surface over the map; solid, as a backdrop blur is redone with every map frame and stalls it. */
 @utility glassy {

@@ -47,7 +47,7 @@ export const BoardDepartureRow = ({ departure: dep, timeZone, now, walkMins, boa
                     )}
                 </div>
             </div>
-            <div className="text-right text-board-display font-bold tabular-nums leading-none">
+            <div className="text-right text-board-display font-bold voice-signal leading-none">
                 {dep.isCanceled ? (
                     <span className="text-[0.45em] font-semibold text-destructive">{t('map.departures.canceled')}</span>
                 ) : (
