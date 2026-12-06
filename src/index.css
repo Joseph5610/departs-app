@@ -361,8 +361,8 @@
     --rond-text: 30;
     --rond-heading: 55;
     --rond-signal: 100;
-    /* Tabular figures, a footed 1 and a serifed I, so codes never mix up 1, I and l. */
-    --features-signal: "tnum", "cv01", "cv04";
+    /* A serifed I, so codes never mix up I and l; figures stay proportional, as tabular ones read as typewriter. */
+    --features-signal: "cv04";
   }
   *, ::before, ::after { font-variation-settings: "ROND" var(--rond-voice, var(--rond-type, var(--rond-text))); }
 }
