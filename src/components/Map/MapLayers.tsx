@@ -122,9 +122,11 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const textColor = MAP_LABEL_TEXT[resolvedTheme === 'dark' ? 'dark' : 'light'];
     const modeColors = useModeColors(selectedCity);
     useStopBadgeColors();
-    const lightColor = useMemo(() => stopLightColor(modeColors), [modeColors]);
     const networks = hazeNetworks(stationsData, selectedCity);
     const networkModeColors = useModeColorsOf(networks.map(n => n.city));
+    const lightColor = useMemo(
+        () => stopLightColor(modeColors, networks.map(({ city }, i) => ({ city, colors: networkModeColors[i] })), selectedCity),
+        [modeColors, networks, networkModeColors, selectedCity]);
     const hazes = useMemo(() => networks.map(({ city, mode }, i) => ({
         city,
         filter: stopOfNetwork(city, selectedCity),
