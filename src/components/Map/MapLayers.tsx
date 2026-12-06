@@ -175,8 +175,9 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     return (
         <>
             <Source id={MAP_SOURCES.NETWORK_LINES} type="geojson" data={network?.lines ?? EMPTY_FEATURE_COLLECTION}>
-                <Layer {...networkCasing} />
-                <Layer {...networkLine} />
+                {/* Under the basemap labels and the zoomed-out vehicle dots, which go in below the labels after it. */}
+                <Layer {...networkCasing} beforeId={labelLayerId} />
+                <Layer {...networkLine} beforeId={labelLayerId} />
             </Source>
 
             <Source id={MAP_SOURCES.ROUTE_SHAPE} type="geojson" data={routeShapeData || EMPTY_FEATURE_COLLECTION}>
