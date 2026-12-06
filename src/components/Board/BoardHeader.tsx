@@ -19,7 +19,8 @@ export const BoardHeader = ({ name, code, now, timeZone }: BoardHeaderProps) => 
         <header className="flex items-center gap-board-gap border-b border-border px-board-gutter py-[clamp(0.75rem,2vh,1.75rem)]">
             <h1 className="flex min-w-0 flex-1 items-center gap-[0.3em] text-board-display font-bold voice-heading leading-none">
                 {code && <PlatformCircle code={code} size="fluid" />}
-                <span className="truncate">{name ?? '…'}</span>
+                {/* Padded so truncate's clip spares accents and descenders, which leading-none leaves outside the box. */}
+                <span className="-my-[0.2em] truncate py-[0.2em]">{name ?? '…'}</span>
             </h1>
             <div className="shrink-0 text-right">
                 <div className="text-board-display font-bold voice-countdown leading-none">{clock.format(now)}</div>
