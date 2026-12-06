@@ -31,8 +31,8 @@ export const MAP_SOURCES = {
     PLATFORMS: 'platforms-source',
 } as const;
 
-/** The app's UI face in its round signal cut (index.css), for codes drawn on map canvases as the UI draws them. */
-export const MAP_CANVAS_FONT = '"Allo Signal", Arial, sans-serif';
+/** The app's UI face at the text's roundness (index.css), for codes drawn on map canvases as the UI draws them. */
+export const MAP_CANVAS_FONT = '"Allo Canvas", Arial, sans-serif';
 
 /** Canvas-drawn images registered by lib/map/icons.ts. */
 export const MAP_ICONS = {
@@ -169,7 +169,7 @@ const MAP_FONT_STACK = ['Allo SemiBold', 'Arial Unicode MS Regular'];
 export const MAP_GLYPHS = {
     fontStack: MAP_FONT_STACK.join(','),
     /** Served immutable for a year (`public/_headers`) and kept by the service worker: changed glyphs need a new folder name. */
-    path: '/fonts/allo-map',
+    path: '/fonts/allo-crisp',
     ranges: [0, 256, 512, 768, 1024, 1280, 7424, 7680, 8192, 8448, 8704, 9216, 9472, 9984, 11264, 42752, 43776, 64256],
 } as const;
 const IS_ENTRANCE: ExpressionSpecification = ['==', ['get', 'kind'], 'entrance'];

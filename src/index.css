@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Cut to the axes (weight 400-800, roundness 30-100) and OpenType features set in this file: using another needs a new cut. */
+/* Cut to the axes (weight 400-800, roundness 30-55) and OpenType features set in this file: using another needs a new cut. */
 @font-face {
   font-family: "Allo";
   src: url("./assets/fonts/allo/AlloVariable.woff2") format("woff2");
@@ -9,14 +9,14 @@
   font-style: normal;
   font-display: swap;
 }
-/* The same file, fully round: canvases (map badges and icons) cannot set a variation axis themselves. */
+/* The same file at the text's crisp roundness: canvases (map badges and icons) cannot set a variation axis themselves. */
 @font-face {
-  font-family: "Allo Signal";
+  font-family: "Allo Canvas";
   src: url("./assets/fonts/allo/AlloVariable.woff2") format("woff2");
   font-weight: 400 800;
   font-style: normal;
   font-display: swap;
-  font-variation-settings: "ROND" 100;
+  font-variation-settings: "ROND" 30;
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -352,22 +352,21 @@
 }
 
 
-/* Allo's roundness: crisp text, half-round headings (type-*), fully round transit signals (voice-signal), set per
-   element as font-variation-settings would otherwise inherit its parent's resolved value. A voice outranks a type style. */
+/* Allo's roundness: crisp everywhere but half-round headings (type-*, voice-heading), set per element as
+   font-variation-settings would otherwise inherit its parent's resolved value. A voice outranks a type style. */
 @layer base {
   :root {
     --rond-text: 30;
     --rond-heading: 55;
-    --rond-signal: 100;
     /* A serifed I, so codes never mix up I and l; figures stay proportional, as tabular ones read as typewriter. */
     --features-signal: "cv04";
   }
   *, ::before, ::after { font-variation-settings: "ROND" var(--rond-voice, var(--rond-type, var(--rond-text))); }
 }
 
-@utility voice-signal { --rond-voice: var(--rond-signal); font-feature-settings: var(--features-signal); }
-/* Clocks and countdowns: round like every transit signal, tabular so they never shift as they tick. */
-@utility voice-countdown { --rond-voice: var(--rond-signal); font-variant-numeric: tabular-nums; }
+@utility voice-signal { font-feature-settings: var(--features-signal); }
+/* Clocks and countdowns: tabular, so they never shift as they tick. */
+@utility voice-countdown { font-variant-numeric: tabular-nums; }
 @utility voice-heading { --rond-voice: var(--rond-heading); }
 
 /* The app's only text styles; line badges and platform circles alone size their own codes. */
@@ -375,7 +374,7 @@
 @utility type-title { font-size: 1.25rem; line-height: 1.75rem; font-weight: 720; letter-spacing: -0.024em; --rond-type: var(--rond-heading); }
 @utility type-note { font-size: 0.75rem; line-height: 1rem; font-weight: 440; }
 @utility type-control { font-size: 0.75rem; line-height: 1rem; font-weight: 610; }
-@utility type-micro { font-size: var(--text-micro); line-height: 1rem; font-weight: 720; --rond-type: var(--rond-signal); font-feature-settings: var(--features-signal); }
+@utility type-micro { font-size: var(--text-micro); line-height: 1rem; font-weight: 720; font-feature-settings: var(--features-signal); }
 @utility type-section { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; letter-spacing: -0.018em; --rond-type: var(--rond-heading); }
 @utility type-row { font-size: 0.875rem; line-height: 1.25rem; font-weight: 520; }
 /* Below 16px is safe only because the viewport sets maximum-scale=1, which stops iOS zooming into a focused field. */
@@ -386,8 +385,8 @@
 @utility type-headsign { font-size: 0.9375rem; line-height: 1.25rem; font-weight: 620; letter-spacing: -0.012em; }
 @utility type-meta { font-size: 0.8125rem; line-height: 1.125rem; font-weight: 430; }
 @utility type-group { font-size: 0.8125rem; line-height: 1.125rem; font-weight: 610; }
-@utility type-pill { font-size: var(--text-label); line-height: 1rem; font-weight: 720; text-transform: uppercase; letter-spacing: 0.05em; --rond-type: var(--rond-signal); font-feature-settings: "case", "tnum"; }
-@utility type-badge { font-size: var(--text-label); line-height: 1rem; font-weight: 720; --rond-type: var(--rond-signal); font-feature-settings: var(--features-signal); }
+@utility type-pill { font-size: var(--text-label); line-height: 1rem; font-weight: 720; text-transform: uppercase; letter-spacing: 0.05em; font-feature-settings: "case", "tnum"; }
+@utility type-badge { font-size: var(--text-label); line-height: 1rem; font-weight: 720; font-feature-settings: var(--features-signal); }
 @utility type-label { font-size: var(--text-caption); line-height: 1rem; font-weight: 680; text-transform: uppercase; letter-spacing: 0.07em; font-feature-settings: "case"; }
 
 /* The material of every surface over the map; solid, as a backdrop blur is redone with every map frame and stalls it. */
