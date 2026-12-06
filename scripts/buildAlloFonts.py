@@ -4,7 +4,7 @@ Builds the app's Allo files from the `allo-font` npm package's AlloVariable.woff
   src/assets/fonts/allo/AlloVariable.woff2   the UI face, cut to the axes, letters and features the app uses
   public/fonts/<folder>/<start>-<end>.pbf    MapLibre SDF glyphs of one static instance, for map labels
 
-Usage: python3 scripts/buildAlloFonts.py <AlloVariable.woff2> <glyph folder, e.g. allo-semibold>
+Usage: python3 scripts/buildAlloFonts.py <AlloVariable.woff2> <glyph folder, e.g. allo-map>
 Needs: pip install fonttools brotli freetype-py numpy scipy
 
 The glyph folder is served immutable (public/_headers), so changed glyphs need a new folder name in MAP_GLYPHS.
@@ -29,7 +29,7 @@ UI_UNICODES = ('U+0000-00FF,U+0100-017F,U+0131,U+0152-0153,U+02BB-02BC,U+02C6-02
                'U+030C,U+0329,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD')
 UI_FEATURES = ['kern', 'liga', 'calt', 'case', 'tnum', 'cv01', 'cv04', 'locl', 'ccmp', 'mark', 'mkmk', 'rvrn']
 
-MAP_AXES = {'wght': 640, 'ROND': 50, 'opsz': 16}
+MAP_AXES = {'wght': 620, 'ROND': 50, 'opsz': 12}
 MAP_STACK = 'Allo SemiBold'
 # fontnik's layout, which MapLibre expects: a 24 px em, 3 px of buffer, an 8 px distance radius, the edge at 0.75.
 EM, BUFFER, RADIUS, CUTOFF, OVERSAMPLE = 24, 3, 8, 0.25, 8

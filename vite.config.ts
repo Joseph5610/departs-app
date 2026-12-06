@@ -16,8 +16,8 @@ interface LicenseNotice { name: string | null; version: string | null; license: 
 
 /** Fonts vendored into the repository rather than installed as packages; the OFL requires their licence to travel with them. */
 const VENDORED_FONTS = [
-  { name: 'Allo 1.2.3', licenseFile: 'src/assets/fonts/allo/OFL.txt' },
-  { name: 'Allo SemiBold (map label glyphs)', licenseFile: 'public/fonts/allo-semibold/OFL.txt' },
+  { name: 'Allo', licenseFile: 'src/assets/fonts/allo/OFL.txt' },
+  { name: 'Allo SemiBold (map label glyphs)', licenseFile: 'public/fonts/allo-map/OFL.txt' },
 ]
 
 const vendoredFontNotice = ({ name, licenseFile }: (typeof VENDORED_FONTS)[number]): LicenseNotice =>

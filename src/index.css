@@ -9,6 +9,15 @@
   font-style: normal;
   font-display: swap;
 }
+/* The same file, fully round: canvases (map badges and icons) cannot set a variation axis themselves. */
+@font-face {
+  font-family: "Allo Signal";
+  src: url("./assets/fonts/allo/AlloVariable.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+  font-variation-settings: "ROND" 100;
+}
 
 @custom-variant dark (&:is(.dark *));
 /* Base UI marks orientation with data-orientation, not bare data-horizontal/data-vertical attributes. */
@@ -208,6 +217,7 @@
   --font-weight-semibold: 590;
   --font-weight-bold: 680;
   --font-weight-extrabold: 780;
+  --font-weight-black: 800;
   --tracking-wide: calc(var(--tracking-normal) + 0.025em);
   --shadow-2xl: var(--shadow-2xl);
   --shadow-xl: var(--shadow-xl);
@@ -342,29 +352,29 @@
 }
 
 
-/* Allo's roundness: crisp text, half-round headings, fully round transit signals (line and platform codes,
-   countdowns). Set per element, as font-variation-settings would otherwise inherit its parent's resolved value. */
+/* Allo's roundness: crisp text, half-round headings (type-*), fully round transit signals (voice-signal), set per
+   element as font-variation-settings would otherwise inherit its parent's resolved value. A voice outranks a type style. */
 @layer base {
   :root {
-    --rond: 30;
+    --rond-text: 30;
     --rond-heading: 55;
     --rond-signal: 100;
     /* Tabular figures, a footed 1 and a serifed I, so codes never mix up 1, I and l. */
     --features-signal: "tnum", "cv01", "cv04";
   }
-  *, ::before, ::after { font-variation-settings: "ROND" var(--rond); }
+  *, ::before, ::after { font-variation-settings: "ROND" var(--rond-voice, var(--rond-type, var(--rond-text))); }
 }
 
-@utility voice-signal { --rond: var(--rond-signal); font-feature-settings: var(--features-signal); }
-@utility voice-heading { --rond: var(--rond-heading); }
+@utility voice-signal { --rond-voice: var(--rond-signal); font-feature-settings: var(--features-signal); }
+@utility voice-heading { --rond-voice: var(--rond-heading); }
 
 /* The app's only text styles; line badges and platform circles alone size their own codes. */
-@utility type-display { font-size: 1.375rem; line-height: 1.75rem; font-weight: 730; letter-spacing: -0.022em; --rond: var(--rond-heading); }
-@utility type-title { font-size: 1.25rem; line-height: 1.75rem; font-weight: 720; letter-spacing: -0.024em; --rond: var(--rond-heading); }
+@utility type-display { font-size: 1.375rem; line-height: 1.75rem; font-weight: 730; letter-spacing: -0.022em; --rond-type: var(--rond-heading); }
+@utility type-title { font-size: 1.25rem; line-height: 1.75rem; font-weight: 720; letter-spacing: -0.024em; --rond-type: var(--rond-heading); }
 @utility type-note { font-size: 0.75rem; line-height: 1rem; font-weight: 440; }
 @utility type-control { font-size: 0.75rem; line-height: 1rem; font-weight: 610; }
-@utility type-micro { font-size: var(--text-micro); line-height: 1rem; font-weight: 720; --rond: var(--rond-signal); font-feature-settings: var(--features-signal); }
-@utility type-section { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; letter-spacing: -0.018em; --rond: var(--rond-heading); }
+@utility type-micro { font-size: var(--text-micro); line-height: 1rem; font-weight: 720; --rond-type: var(--rond-signal); font-feature-settings: var(--features-signal); }
+@utility type-section { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; letter-spacing: -0.018em; --rond-type: var(--rond-heading); }
 @utility type-row { font-size: 0.875rem; line-height: 1.25rem; font-weight: 520; }
 /* Below 16px is safe only because the viewport sets maximum-scale=1, which stops iOS zooming into a focused field. */
 @utility type-field { font-size: 0.9375rem; line-height: 1.25rem; font-weight: 430;
@@ -374,8 +384,8 @@
 @utility type-headsign { font-size: 0.9375rem; line-height: 1.25rem; font-weight: 620; letter-spacing: -0.012em; }
 @utility type-meta { font-size: 0.8125rem; line-height: 1.125rem; font-weight: 430; }
 @utility type-group { font-size: 0.8125rem; line-height: 1.125rem; font-weight: 610; }
-@utility type-pill { font-size: var(--text-label); line-height: 1rem; font-weight: 720; text-transform: uppercase; letter-spacing: 0.05em; --rond: var(--rond-signal); font-feature-settings: "case", "tnum"; }
-@utility type-badge { font-size: var(--text-label); line-height: 1rem; font-weight: 720; --rond: var(--rond-signal); font-feature-settings: var(--features-signal); }
+@utility type-pill { font-size: var(--text-label); line-height: 1rem; font-weight: 720; text-transform: uppercase; letter-spacing: 0.05em; --rond-type: var(--rond-signal); font-feature-settings: "case", "tnum"; }
+@utility type-badge { font-size: var(--text-label); line-height: 1rem; font-weight: 720; --rond-type: var(--rond-signal); font-feature-settings: var(--features-signal); }
 @utility type-label { font-size: var(--text-caption); line-height: 1rem; font-weight: 680; text-transform: uppercase; letter-spacing: 0.07em; font-feature-settings: "case"; }
 
 /* The material of every surface over the map; solid, as a backdrop blur is redone with every map frame and stalls it. */
