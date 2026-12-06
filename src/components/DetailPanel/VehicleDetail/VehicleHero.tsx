@@ -25,6 +25,8 @@ import { HeroFooter } from '@/components/DetailPanel/HeroFooter';
 import { HeroFooterSkeleton } from './VehicleDetailSkeleton';
 import { TapHint } from '@/components/TapHint';
 import { useVehicleTwin } from '@/hooks/derived/useVehicleTwin';
+import { useRouteParams } from '@/hooks/useRouteParams';
+import { useSelectionStore } from '@/state/selectionStore';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 import { navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
@@ -155,13 +157,21 @@ export const VehicleHero = ({
 const VehicleTwinLink = () => {
     const { t } = useTranslation();
     const twin = useVehicleTwin();
+    const { tripId, vehicleId } = useRouteParams();
+    const city = usePreferencesStore(s => s.selectedCity);
+    const setTripTwin = useSelectionStore(s => s.actions.setTripTwin);
     const network = twin ? FRONTEND_CITIES_CONFIG[twin.city]?.networkLabel : undefined;
     if (!twin || !network) return null;
+    const open = () => {
+        // The other network's panel links back here, whether or not its map shows this vehicle.
+        if (tripId) setTripTwin(twin.tripId, { city, tripId, vehicleId: vehicleId ?? null });
+        navigate(paths.trip(twin.city, twin.tripId, twin.vehicleId));
+    };
     return (
         <Button
             variant="secondary"
             size="sm"
-            onClick={() => navigate(paths.trip(twin.city, twin.tripId, twin.vehicleId))}
+            onClick={open}
             className="self-start gap-1.5 pl-2.5"
         >
             <ArrowLeftRight strokeWidth={1.75} className="size-3.75" />

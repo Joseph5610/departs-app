@@ -8,8 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- The vehicle panel opens the same vehicle in the neighbouring network, for that network's zones, destination and fleet data.
+- The vehicle panel opens the same trip in the neighbouring network, for that network's zones, destination and fleet data, whether reached from the map or from a board both networks share.
 - Ústecký kraj (DÚK) route shapes drawn on OpenStreetMap.
+- Ústecký kraj's trolleybus wires and the Most–Litvínov tram drawn on the map at all times.
 - The live status says "Partly live" when a DÚK source (Ústí city transport, regional lines) sends no live data, and names it.
 
 ### Fixed

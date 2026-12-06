@@ -147,6 +147,7 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
         networkLabel: 'DÚK',
         networkName: 'Doprava Ústeckého kraje',
         hasTripShapes: true,
+        hasNetworkLines: true,
         hasInfotexts: false,
         dataProvider: { nameKey: 'liveStatus.providerDuk', url: 'https://tabule.portabo.cz' },
         attributions: [
