@@ -366,8 +366,8 @@
 }
 
 @utility voice-signal { --rond-voice: var(--rond-signal); font-feature-settings: var(--features-signal); }
-/* Ticking countdowns: crisp and tabular, so they never shift as they tick. */
-@utility voice-countdown { --rond-voice: var(--rond-text); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+/* Clocks and countdowns: round like every transit signal, tabular so they never shift as they tick. */
+@utility voice-countdown { --rond-voice: var(--rond-signal); font-variant-numeric: tabular-nums; }
 @utility voice-heading { --rond-voice: var(--rond-heading); }
 
 /* The app's only text styles; line badges and platform circles alone size their own codes. */

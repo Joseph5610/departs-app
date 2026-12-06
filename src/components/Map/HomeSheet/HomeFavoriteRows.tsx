@@ -57,7 +57,7 @@ export const HomeFavoriteStopRow = ({ stop, departures, isLoading }: FavoriteSto
                         {next.map(dep => (
                             <span key={`${dep.tripId}-${dep.timestamp}`} className="flex shrink-0 items-center gap-1.5">
                                 <LineBadge name={String(dep.line)} routeColor={dep.route_color} size="row" />
-                                <span className="type-group tabular-nums"><MinutesUntil timestamp={dep.timestamp} /></span>
+                                <span className="type-group"><MinutesUntil timestamp={dep.timestamp} /></span>
                             </span>
                         ))}
                     </span>
@@ -99,7 +99,7 @@ export const HomeFavoriteLineRow = ({ favorite, stop, departures, isLoading }: F
             <ItemActions className="shrink-0 flex-col items-end gap-0.5">
                 {next[0] ? (
                     <>
-                        <span className="type-headsign tabular-nums"><MinutesUntil timestamp={next[0].timestamp} /></span>
+                        <span className="type-headsign"><MinutesUntil timestamp={next[0].timestamp} /></span>
                         {next[1] && (
                             <span className="type-meta tabular-nums text-muted-foreground">
                                 {t('home.then')} <MinutesUntil timestamp={next[1].timestamp} tone="muted" />

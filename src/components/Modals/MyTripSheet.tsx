@@ -133,7 +133,7 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
                                 {boarding ? t('myTrip.fromStop', { stop: boarding.stopName, time: boarding.time ?? '' }) : isLoading ? t('myTrip.loading') : t('myTrip.onBoard')}
                             </span>
                         </div>
-                        {boardMs !== null && <span className="shrink-0 type-headsign tabular-nums"><MinutesUntil timestamp={new Date(boardMs).toISOString()} /></span>}
+                        {boardMs !== null && <span className="shrink-0 type-headsign"><MinutesUntil timestamp={new Date(boardMs).toISOString()} /></span>}
                     </div>
 
                 <Card size="none" className={cn(inCard ? "shrink-0" : "min-h-0 shrink overflow-y-auto overscroll-contain")}>

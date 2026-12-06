@@ -1,3 +1,4 @@
+import { cn } from '@/lib/cn';
 import { isCatchable } from '@/domain/departures';
 import { useMinutesCountdown } from '@/hooks/derived/useMinutesCountdown';
 
@@ -13,5 +14,5 @@ interface MinutesUntilProps {
  */
 export const MinutesUntil = ({ timestamp, tone = 'default' }: MinutesUntilProps) => {
     const { countdown, label } = useMinutesCountdown(timestamp);
-    return <span className={tone === 'muted' ? 'text-muted-foreground' : isCatchable(countdown) ? 'text-tint-mint' : 'text-foreground'}>{label}</span>;
+    return <span className={cn('voice-countdown', tone === 'muted' ? 'text-muted-foreground' : isCatchable(countdown) ? 'text-tint-mint' : 'text-foreground')}>{label}</span>;
 };

@@ -22,7 +22,7 @@ export const BoardHeader = ({ name, code, now, timeZone }: BoardHeaderProps) => 
                 <span className="truncate">{name ?? '…'}</span>
             </h1>
             <div className="shrink-0 text-right">
-                <div className="text-board-display font-bold voice-signal tabular-nums leading-none">{clock.format(now)}</div>
+                <div className="text-board-display font-bold voice-countdown leading-none">{clock.format(now)}</div>
                 <div className="mt-[0.5em] text-board-meta text-muted-foreground">{SITE.NAME}</div>
             </div>
         </header>
