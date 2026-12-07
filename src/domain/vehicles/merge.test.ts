@@ -103,7 +103,7 @@ describe('mergeSelectedVehicle', () => {
 
     // The backend sends connections as scheduled rows; the onward trip's live vehicle and delay come from the fleet.
     it('fills each stop connection with its live vehicle and delay', () => {
-        const connection = { trip_id: 'trip-9', line: '9', type: 'tram' as const, headsign: 'Sídliště Řepy', departure_time: '12:12:00', delay: null, max_wait_s: 120, at_risk: false };
+        const connection = { trip_id: 'trip-9', line: '9', type: 'tram' as const, headsign: 'Sídliště Řepy', departure_time: '12:12:00', delay: null, max_wait_s: 120, min_transfer_s: 60 };
         const result = merge({
             vehicles: [vehicle('trip-9', { delay: 120 })],
             detail: vehicleDetail({ stop_times: { features: [stopTime([connection])] } }),

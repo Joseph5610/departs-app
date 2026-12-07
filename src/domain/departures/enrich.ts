@@ -3,6 +3,7 @@ import { DEPARTURES_CONFIG } from '@/config/transit';
 import { brandFrom, withLineBranding } from '@/domain/routes/branding';
 import { applyEnrichment, freshPatchFor, liveOf, type PatchIndex } from '@/domain/realtime/patches';
 import { mapStable } from '@/lib/memoize';
+import { transferOutcome } from '@/domain/transfers/outcome';
 import type { RouteLookup } from '@/domain/routes/metadata';
 
 /** Overwrites `route_color` on a departure and its feeders/continuation from the routes join. */
@@ -77,8 +78,9 @@ function withFeederHold(departures: Departure[], tripIndex: Map<string, VehicleF
         if (!dep.connections?.length) return dep;
         const connections = dep.connections.map((f): DepartureFeeder => {
             const delay = liveOf(f.trip_id, tripIndex)?.delay;
-            const hold_s = typeof delay === 'number' ? Math.max(0, f.base_hold_s + delay) : null;
-            return { ...f, hold_s, will_miss: hold_s !== null && hold_s > f.max_wait_s };
+            if (typeof delay !== 'number') return { ...f, hold_s: null, will_miss: false };
+            const neededHoldS = f.base_hold_s + delay;
+            return { ...f, hold_s: Math.max(0, neededHoldS), will_miss: transferOutcome(neededHoldS, 0, f.max_wait_s).kind === 'missed' };
         });
         return { ...dep, connections };
     });

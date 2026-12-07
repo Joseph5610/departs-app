@@ -3,7 +3,6 @@ import type { Station } from '../../../_feeds/gtfs/types';
 import type { TripService } from '../../../_feeds/gtfs/tripStops';
 import { dayBit, flagsInclude, operatesOnDay } from '../../../_feeds/gtfs/schedule';
 import { DAY_MINS, toClockTime, type LocalClock } from '../../../_core/utils/time';
-import { isConnectionAtRisk } from '../../../_core/utils/connections';
 import { mapContinuation } from '../../../_feeds/gtfs/continuations';
 
 /**
@@ -43,8 +42,6 @@ export function attachTripConnections(
     const stationBySequence = new Map<number, Station>();
     for (const s of stations) stationBySequence.set(s.sequence, s);
 
-    const delay = typeof detail.delay === 'number' ? detail.delay : null;
-
     for (const feature of features) {
         const station = stationBySequence.get(feature.properties.stop_sequence);
         if (station?.continues_as) {
@@ -56,7 +53,6 @@ export function attachTripConnections(
         }
         if (!station?.connections || !bit) continue;
 
-        const arrivalTime = station.arrival_time || station.departure_time;
         const rows: AppStopConnection[] = [];
         for (const [toTripId, routeId, headsign, departureTime, minTransferS, maxWaitS, dayFlags] of station.connections) {
             if (dayFlags === undefined || !flagsInclude(dayFlags, bit)) continue;
@@ -68,7 +64,7 @@ export function attachTripConnections(
                 departure_time: toClockTime(departureTime),
                 delay: null,
                 max_wait_s: maxWaitS,
-                at_risk: isConnectionAtRisk(arrivalTime, delay, minTransferS, departureTime, maxWaitS),
+                min_transfer_s: minTransferS,
             });
         }
         if (rows.length > 0) feature.properties.connections = rows;

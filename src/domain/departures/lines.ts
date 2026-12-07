@@ -1,5 +1,5 @@
 import type { LineRules } from '@/config/cities';
-import { ROUTE_TYPE_ORDER } from '@/config/transit';
+import { ROUTE_TYPE_ORDER, TRANSFER_HOLD_MIN_S } from '@/config/transit';
 import { lineLabel, routeJoinKey, routeTypeRank, type RouteLookup } from '@/domain/routes';
 import type { Departure, DepartureFeeder, RouteType } from '@/types';
 
@@ -83,7 +83,7 @@ export const summarizeFeeders = (feeders: DepartureFeeder[]): FeederSummary => {
     let held: DepartureFeeder | null = null;
     for (const f of feeders) {
         if (f.will_miss) missed.push(f.line);
-        else if (typeof f.hold_s === 'number' && f.hold_s >= 60 && (!held || f.hold_s > (held.hold_s ?? 0))) held = f;
+        else if (typeof f.hold_s === 'number' && f.hold_s >= TRANSFER_HOLD_MIN_S && (!held || f.hold_s > (held.hold_s ?? 0))) held = f;
     }
     return { missed, held, heldMinutes: held ? Math.round((held.hold_s ?? 0) / 60) : 0 };
 };

@@ -198,7 +198,8 @@
       "track": "Sledovať vozidlo",
       "connections": {
         "title": "Prestupy",
-        "waitsUpTo": "počká až {{minutes}} min",
+        "waitsUpTo": "počká max. {{minutes}} min",
+        "waitsForYou": "počká na vás ~{{minutes}} min",
         "mayNotWait": "Nemusí počkať"
       },
       "continuesAs": "Pokračuje ako linka",

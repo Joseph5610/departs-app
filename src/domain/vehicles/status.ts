@@ -27,3 +27,7 @@ export const delaySourceOf = (vehicle: { is_enriched?: boolean; is_delay_estimat
     if (vehicle.is_delay_estimated || hasPushChannel) return 'estimated';
     return 'standard';
 };
+
+/** The delay live data reports, or null for a timetable-only trip (a static fallback without the feed's TripUpdate). */
+export const liveDelayOf = (vehicle: { is_static_fallback?: boolean; has_trip_update?: boolean; delay?: number | null }): number | null =>
+    (vehicle.is_static_fallback && !vehicle.has_trip_update) || typeof vehicle.delay !== 'number' ? null : vehicle.delay;

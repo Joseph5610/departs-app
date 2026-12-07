@@ -13,13 +13,15 @@ import type { JourneyMark } from '@/types';
 import { Pressable } from '@/components/Pressable';
 import { RequestStopMark } from '@/components/RequestStopMark';
 
-export const StopTimelineItem = memo(({ stop, routeName, isPast, effectiveSequence, nextStopSequence, delay, isFirstTransfer, isLastStop, exitKind, isOnJourney = false, onOpenStop }: {
+export const StopTimelineItem = memo(({ stop, routeName, isPast, effectiveSequence, nextStopSequence, delay, liveDelay, isFirstTransfer, isLastStop, exitKind, isOnJourney = false, onOpenStop }: {
     stop: TimelineStop,
     routeName: string,
     isPast: boolean,
     effectiveSequence: number | null,
     nextStopSequence: number | null,
     delay?: number | null,
+    /** The trip's live delay, which onward transfers are weighed against; null keeps them on the timetable. */
+    liveDelay: number | null,
     isFirstTransfer: boolean,
     /** The line's own last stop; its transfer card is rendered outside the line's gutter instead. */
     isLastStop: boolean,
@@ -116,7 +118,13 @@ export const StopTimelineItem = memo(({ stop, routeName, isPast, effectiveSequen
                 <StopClock clock={clock} isPast={isPast} />
             </div>
             {!isLastStop && stop.properties.connections && (
-                <StopConnections connections={stop.properties.connections} isPast={isPast} defaultOpen={isFirstTransfer} />
+                <StopConnections
+                    connections={stop.properties.connections}
+                    arrivalTime={stop.properties.arrival_time || stop.properties.departure_time}
+                    liveDelay={isPast ? null : liveDelay}
+                    isPast={isPast}
+                    defaultOpen={isFirstTransfer}
+                />
             )}
             {!isLastStop && stop.properties.continues_as && (
                 <StopContinuation continuation={stop.properties.continues_as} isPast={isPast} />

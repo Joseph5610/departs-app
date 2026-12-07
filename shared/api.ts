@@ -70,8 +70,8 @@ export interface AppStopConnection {
     departure_time: string;
     delay: number | null;
     max_wait_s: number;
-    /** The viewed trip's current delay exceeds what the connection waits for. */
-    at_risk: boolean;
+    /** Time the passenger needs to change; the app weighs it against both trips' live delays. */
+    min_transfer_s: number;
 }
 
 /** An arriving trip that a departure is scheduled to wait for. */
