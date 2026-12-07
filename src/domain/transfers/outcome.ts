@@ -1,5 +1,6 @@
 import type { StopConnection } from '@/types';
 import { timeToSeconds, wrapDaySeconds } from '@shared/time';
+import { TRANSFER_HOLD_MIN_S } from '@/config/transit';
 
 /** `ok`: the onward trip leaves late enough anyway; `held`: it waits for the passenger; `missed`: it will not wait that long. */
 export type TransferKind = 'ok' | 'held' | 'missed';
@@ -7,11 +8,11 @@ export type TransferKind = 'ok' | 'held' | 'missed';
 /**
  * How a timed transfer works out. `neededHoldS` is how long past its scheduled departure the onward
  * trip has to leave for the passenger to make it; it covers that with its own delay, else by waiting
- * up to `maxWaitS`. `holdS` is how long it waits beyond its own delay.
+ * up to `maxWaitS`. `holdS` is how long it waits beyond its own delay; under `TRANSFER_HOLD_MIN_S` it counts as no wait.
  */
 export function transferOutcome(neededHoldS: number, onwardDelayS: number, maxWaitS: number): { kind: TransferKind; holdS: number } {
     const lateAnyway = Math.max(0, onwardDelayS);
-    if (neededHoldS <= lateAnyway) return { kind: 'ok', holdS: 0 };
+    if (neededHoldS - lateAnyway < TRANSFER_HOLD_MIN_S) return { kind: 'ok', holdS: 0 };
     if (neededHoldS > maxWaitS) return { kind: 'missed', holdS: 0 };
     return { kind: 'held', holdS: neededHoldS - lateAnyway };
 }

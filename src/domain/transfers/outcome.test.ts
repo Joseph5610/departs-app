@@ -3,12 +3,14 @@ import { connectionOutlook, transferOutcome } from './index';
 
 const connection = { departure_time: '14:10:00', delay: null, max_wait_s: 180, min_transfer_s: 60 };
 
-// The onward trip covers the needed hold with its own delay first, then by waiting up to its limit past the timetable.
+// The onward trip covers the needed hold with its own delay first, then by waiting up to its limit past the timetable; under a minute is no wait.
 describe('transferOutcome', () => {
     it('reads the hold against the onward delay and the wait limit', () => {
         expect(transferOutcome(-60, 0, 180)).toEqual({ kind: 'ok', holdS: 0 });
         expect(transferOutcome(120, 120, 180)).toEqual({ kind: 'ok', holdS: 0 });
         expect(transferOutcome(120, 60, 180)).toEqual({ kind: 'held', holdS: 60 });
+        expect(transferOutcome(120, 90, 180)).toEqual({ kind: 'ok', holdS: 0 });
+        expect(transferOutcome(45, 0, 180)).toEqual({ kind: 'ok', holdS: 0 });
         expect(transferOutcome(120, -60, 180)).toEqual({ kind: 'held', holdS: 120 });
         expect(transferOutcome(240, 0, 180)).toEqual({ kind: 'missed', holdS: 0 });
         expect(transferOutcome(400, 300, 180)).toEqual({ kind: 'missed', holdS: 0 });

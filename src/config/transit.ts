@@ -39,6 +39,9 @@ export const STATS_AGGREGATION = {
 /** Vehicle badges and stop times read as late or early only beyond this many seconds. */
 export const DELAY_BADGE_TOLERANCE_S = 30;
 
+/** A transfer counts as held only once the onward trip waits this long; live delays are not precise enough below a minute. */
+export const TRANSFER_HOLD_MIN_S = 60;
+
 export const POS_OPENING = {
     /** Within this many minutes of closing, the panel warns that the point of sale closes soon. */
     CLOSING_SOON_MIN: 30,
