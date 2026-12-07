@@ -193,7 +193,7 @@
       "track": "Follow vehicle",
       "connections": {
         "title": "Transfers",
-        "waitsUpTo": "waits up to {{minutes}} min",
+        "waitsUpTo": "waits max. {{minutes}} min",
         "waitsForYou": "waits ~{{minutes}} min for you",
         "mayNotWait": "May not wait"
       },

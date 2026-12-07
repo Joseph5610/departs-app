@@ -51,7 +51,7 @@ test.describe('Trip transfers', () => {
         await expect(panel.getByText('Dejvická')).toBeVisible();
         await panel.getByRole('button', { name: /Transfers.*131/ }).click();
         await expect(panel.getByText('Bořislavka')).toBeVisible();
-        await expect(panel.getByText('waits up to 3 min')).toHaveCount(3);
+        await expect(panel.getByText('waits max. 3 min')).toHaveCount(3);
         await expect(panel.getByText(/for you|May not wait/)).toHaveCount(0);
     });
 });
