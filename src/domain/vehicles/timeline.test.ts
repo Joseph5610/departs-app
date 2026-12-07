@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { stopTime } from '@/test/factories';
 import { firstTransferSequence, nextStopSequence, splitTimeline, stopDisplayTimes } from './timeline';
 import { isTripEnded } from './tripEnd';
-import { vehicleNotice } from './status';
+import { liveDelayOf, vehicleNotice } from './status';
 
 const connection = { trip_id: 't9', line: '9', type: 'tram' as const, headsign: 'Spojovací', departure_time: '14:12:00', delay: null, max_wait_s: 120, min_transfer_s: 60 };
 
@@ -57,6 +57,16 @@ describe('vehicleNotice', () => {
 
     it('stops warning about a timetable-only trip once it has ended', () => {
         expect(vehicleNotice('on_track', true, true)).toBeNull();
+    });
+});
+
+// A static fallback's delay (Golemio sends 0) is no live delay unless the feed's TripUpdate backs it.
+describe('liveDelayOf', () => {
+    it('drops the delay of a timetable-only trip', () => {
+        expect(liveDelayOf({ delay: 120 })).toBe(120);
+        expect(liveDelayOf({ delay: null })).toBeNull();
+        expect(liveDelayOf({ delay: 0, is_static_fallback: true })).toBeNull();
+        expect(liveDelayOf({ delay: 90, is_static_fallback: true, has_trip_update: true })).toBe(90);
     });
 });
 

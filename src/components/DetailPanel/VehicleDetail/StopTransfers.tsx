@@ -113,7 +113,7 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
 /** The line under an onward trip: what its live outlook means for the passenger, else how long it waits by timetable. */
 const outlookNote = (t: TFunction, c: StopConnection, outlook: ConnectionOutlook): string => {
     if (outlook.kind === 'missed') return t('map.vehicleDetails.connections.mayNotWait');
-    if (outlook.kind === 'held') return t('map.vehicleDetails.connections.waitsForYou', { minutes: Math.max(1, Math.ceil(outlook.holdS / 60)) });
+    if (outlook.kind === 'held') return t('map.vehicleDetails.connections.waitsForYou', { minutes: Math.max(1, Math.round(outlook.holdS / 60)) });
     return t('map.vehicleDetails.connections.waitsUpTo', { minutes: Math.round(c.max_wait_s / 60) });
 };
 
