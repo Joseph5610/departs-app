@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.104.4] - 2026-12-09
+
+### Fixed
+
+- Brno: a vehicle that has just finished its trip keeps showing that trip's line instead of an unrelated one an old recycled trip id named.
+
 ## [0.104.3] - 2026-12-09
 
 ### Fixed

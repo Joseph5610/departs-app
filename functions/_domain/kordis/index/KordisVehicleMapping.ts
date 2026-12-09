@@ -243,9 +243,9 @@ const MAX_KEYED_GAP_SECS = 3 * DAY_S;
 
 /**
  * Claim indexes strongest first: running now, then the reading the feed is on, then nearest window,
- * ties kept in claim order. When the feed's reading is decisive, its trip about to start ranks with the
- * running ones, so a vehicle waiting at a terminus is not taken by another reading's recycled id that
- * happens to be running. One numeric key per claim sorted natively, since a comparator sort over every
+ * ties kept in claim order. When the feed's reading is decisive, its trip about to start or just ended
+ * ranks with the running ones, so a vehicle at a terminus is not taken by another reading's recycled id
+ * that happens to be running. One numeric key per claim sorted natively, since a comparator sort over every
  * claim was the costliest step of a fleet build.
  */
 function claimOrder(claims: TripClaim[], preferred: number, decisive: boolean): Uint32Array {
@@ -256,8 +256,8 @@ function claimOrder(claims: TripClaim[], preferred: number, decisive: boolean): 
         const isPreferred = isReading(claims[i], preferred);
         // Gaps are whole seconds: windows are whole minutes and the clock whole seconds.
         const gap = Math.min(Math.round(gapMins * 60), MAX_KEYED_GAP_SECS + 1);
-        const startsSoon = decisive && isPreferred && claims[i].beforeStart && gapMins <= KORDIS_CONFIG.PREFERRED_START_AHEAD_MINS;
-        const rank = (gapMins > 0 && !startsSoon ? 2 : 0) + (isPreferred ? 0 : 1);
+        const nearWindow = decisive && isPreferred && gapMins <= (claims[i].beforeStart ? KORDIS_CONFIG.PREFERRED_START_AHEAD_MINS : KORDIS_CONFIG.PREFERRED_END_GRACE_MINS);
+        const rank = (gapMins > 0 && !nearWindow ? 2 : 0) + (isPreferred ? 0 : 1);
         keys[i] = ((rank * (MAX_KEYED_GAP_SECS + 2) + gap) * count) + i;
     }
     keys.sort();

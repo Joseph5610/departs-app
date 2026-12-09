@@ -18,4 +18,6 @@ export const KORDIS_CONFIG = {
     DECISIVE_FEED_READING_SHARE: 2 / 3,
     /** Under a decisive numbering, its trip starting within this many minutes outranks another numbering's running trip. */
     PREFERRED_START_AHEAD_MINS: 30,
+    /** Under a decisive numbering, its trip ended at most this many minutes ago outranks another numbering's running trip. */
+    PREFERRED_END_GRACE_MINS: 15,
 } as const;
