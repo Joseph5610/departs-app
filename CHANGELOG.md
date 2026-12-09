@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- Favourite stops show only the walking minutes, like the rest of the app, so longer stop names fit.
+- A stop's distance looks the same everywhere and in its short form (walking minutes, then metres or kilometres), so longer stop names fit.
 
 ## [0.104.4] - 2026-12-09
 

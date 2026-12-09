@@ -236,7 +236,6 @@
       "openInMaps": "Open in Maps",
       "onlyNetwork": "Only {{network}} departures",
       "networkFilters": "Networks",
-      "atStop": "You are at the stop",
       "addToFavorites": "Add to favorites",
       "removeFromFavorites": "Remove from favorites",
       "canceled": "Canceled",

@@ -1,13 +1,12 @@
 import { Fragment, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Footprints, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
 import { safeHexColor } from '@/lib/color';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useGeolocationStore } from '@/state/geolocationStore';
-import { formatStopDistance } from '@/hooks/derived/useStopDistance';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { getStopDistanceInfo } from '@/domain/stops';
 import { boardingPlace, departureKey, nextDepartures } from '@/domain/departures';
@@ -20,6 +19,7 @@ import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { RowSeparator } from '@/components/DetailPanel/DepartureBoard/RowSeparator';
 import { NextDepartureRow } from '@/components/DetailPanel/DepartureBoard/NextDepartureRow';
 import { BoardRow, RowTimeLine } from '@/components/DetailPanel/DepartureBoard/BoardRow';
+import { WalkDistance } from '@/components/WalkDistance';
 import { StopLead } from './StopLead';
 import type { BoardStop, Departure, DepartureClickHandler, FavoriteStop } from '@/types';
 import { useOpenStop } from '@/hooks/features/useOpenStop';
@@ -34,7 +34,7 @@ interface FavoriteStopSectionProps {
 
 /** A pinned stop: its name opens the board, and its next departures follow as board rows. */
 export const FavoriteStopSection = ({ pins, stop, departures, isError }: FavoriteStopSectionProps) => {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const { timezone } = useCityConfig();
     const openStop = useOpenStop();
     const userLocation = useGeolocationStore(s => s.userLocation);
@@ -58,12 +58,7 @@ export const FavoriteStopSection = ({ pins, stop, departures, isError }: Favorit
                 <div className="min-w-0 flex-1">
                     <SectionTitle onOpen={openBoard} lead={<StopLead stop={stop} />}>{stop.name}</SectionTitle>
                 </div>
-                {distance && (
-                    <span className={cn("flex shrink-0 items-center gap-1 type-meta", distance.isAtStop ? "font-semibold text-tint-mint" : "text-muted-foreground")}>
-                        <Footprints size={13} strokeWidth={1.75} aria-hidden="true" />
-                        {formatStopDistance(distance, t, i18n.language)}
-                    </span>
-                )}
+                {distance && <WalkDistance info={distance} className="type-meta" />}
                 <ButtonTooltip label={t('map.departures.removeFromFavorites')}>
                 <Button
                     variant="ghost"
