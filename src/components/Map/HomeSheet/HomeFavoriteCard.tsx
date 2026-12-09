@@ -1,45 +1,23 @@
-import { useMemo } from 'react';
+import { Fragment, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { navigate } from '@/lib/history';
+import { paths } from '@/lib/routes';
 import { safeHexColor } from '@/lib/color';
-import { nextByDirection, type DirectionDepartures } from '@/domain/departures';
+import { usePreferencesStore } from '@/state/preferencesStore';
+import { useCityConfig } from '@/hooks/data/useCities';
+import { useOpenStop } from '@/hooks/features/useOpenStop';
+import { boardingPlace, nextByDirection } from '@/domain/departures';
 import { lineColorAt } from '@/domain/stops';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
+import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Pressable } from '@/components/Pressable';
 import { LineBadge } from '@/components/LineBadge';
-import { MinutesUntil } from '@/components/MinutesUntil';
-import { RowChevron } from '@/components/Chevrons';
-import { StopLead } from '@/components/DetailPanel/FavoritesPanel/StopLead';
-import { useOpenStop } from '@/hooks/features/useOpenStop';
-import type { Departure, FavoriteLine, StopGlance } from '@/types';
-
-/** One direction on the card: badge and headsign, the next departure large and the one after under it. */
-const DirectionLine = ({ stop, row }: { stop: StopGlance; row: DirectionDepartures }) => {
-    const { t } = useTranslation();
-    const [next, after] = row.departures;
-    return (
-        <span className="flex min-h-11 items-center gap-3">
-            <span className="flex w-12 shrink-0">
-                <LineBadge name={row.line} routeColor={safeHexColor(lineColorAt(stop, row.line, next)) || FALLBACK_ROUTE_COLOR} size="lg" />
-            </span>
-            <span className="min-w-0 flex-1 truncate type-headsign text-foreground">{row.headsign}</span>
-            <span className="flex shrink-0 flex-col items-end tabular-nums">
-                {next
-                    ? <span className="type-headsign"><MinutesUntil timestamp={next.timestamp} /></span>
-                    : <span className="type-meta text-muted-foreground">{t('map.departures.noUpcoming')}</span>}
-                {after && <span className="type-meta text-muted-foreground">{t('home.then')} <MinutesUntil timestamp={after.timestamp} tone="muted" /></span>}
-            </span>
-        </span>
-    );
-};
-
-const PlaceholderLine = () => (
-    <span className="flex min-h-11 items-center gap-3">
-        <Skeleton className="h-6 w-12 rounded-badge" />
-        <Skeleton className="h-4 flex-1" />
-    </span>
-);
+import { RowSeparator } from '@/components/DetailPanel/DepartureBoard/RowSeparator';
+import { NextDepartureRow } from '@/components/DetailPanel/DepartureBoard/NextDepartureRow';
+import { BoardRow, RowHeadsign, RowTimeLine } from '@/components/DetailPanel/DepartureBoard/BoardRow';
+import { FavoriteStopHeader } from '@/components/DetailPanel/FavoritesPanel/FavoriteStopHeader';
+import type { Departure, DepartureClickHandler, FavoriteLine, StopGlance } from '@/types';
 
 interface HomeFavoriteCardProps {
     stop: StopGlance;
@@ -49,32 +27,54 @@ interface HomeFavoriteCardProps {
     isLoading: boolean;
 }
 
-/** A favourite on the home sheet's carousel: the stop, then its next directions; opens its board. */
+/** A favourite in the home sheet's carousel: the stop's header, which opens its board, over the next departure of each direction as board rows. */
 export const HomeFavoriteCard = ({ stop, lines, departures, isLoading }: HomeFavoriteCardProps) => {
     const { t } = useTranslation();
+    const { timezone } = useCityConfig();
     const openStop = useOpenStop();
-    const rows = useMemo(
-        () => nextByDirection(departures, lines, DEPARTURES_CONFIG.HOME_CARD_DIRECTIONS, DEPARTURES_CONFIG.HOME_CARD_PER_DIRECTION),
-        [departures, lines],
+    const selectedCity = usePreferencesStore(s => s.selectedCity);
+    const rows = useMemo(() => nextByDirection(departures, lines, DEPARTURES_CONFIG.HOME_CARD_DIRECTIONS, 1), [departures, lines]);
+    const openTrip = useCallback<DepartureClickHandler>(
+        (tripId, vehicleId) => navigate(paths.trip(selectedCity, tripId, vehicleId)),
+        [selectedCity],
     );
-    const isWaiting = isLoading && departures.length === 0;
 
     return (
-        <Pressable
-            onClick={() => openStop(stop.id, { pos: stop.pos, line: lines?.length === 1 ? lines[0].line : undefined })}
-            className="flex w-full flex-col gap-1 rounded-surface bg-fill px-4 pt-3.5 pb-2 text-left"
-            data-testid={`favorite-mini-stop-${stop.id}`}
-        >
-            <span className="flex min-w-0 items-center gap-2 pb-1">
-                <StopLead stop={stop} />
-                <span className="min-w-0 flex-1 truncate type-section text-foreground">{stop.name}</span>
-                <RowChevron />
-            </span>
-            {isWaiting
-                ? <><PlaceholderLine /><PlaceholderLine /></>
-                : rows.length === 0
-                    ? <span className="flex min-h-11 items-center type-meta text-muted-foreground">{t('map.departures.noUpcoming')}</span>
-                    : rows.map(row => <DirectionLine key={`${row.line}|${row.headsign}`} stop={stop} row={row} />)}
-        </Pressable>
+        <Card size="none" className="w-full gap-0 px-3.5 pt-3" data-testid={`favorite-mini-stop-${stop.id}`}>
+            <FavoriteStopHeader stop={stop} withDistance={false} onOpen={() => openStop(stop.id, { pos: stop.pos, line: lines?.length === 1 ? lines[0].line : undefined })} />
+            {isLoading && departures.length === 0 ? (
+                <BoardRow><RowTimeLine className="row-start-1 mt-0"><Skeleton className="h-4 w-40" /></RowTimeLine></BoardRow>
+            ) : rows.length === 0 ? (
+                <BoardRow><RowTimeLine className="row-start-1 mt-0">{t('map.departures.noUpcoming')}</RowTimeLine></BoardRow>
+            ) : rows.map(({ line, headsign, departures: [dep] }, idx) => {
+                const routeColor = safeHexColor(lineColorAt(stop, line, dep)) || FALLBACK_ROUTE_COLOR;
+                return (
+                    <Fragment key={`${line}|${headsign}`}>
+                        {idx > 0 && <RowSeparator />}
+                        {dep ? (
+                            <NextDepartureRow
+                                departure={dep}
+                                line={line}
+                                headsign={headsign}
+                                routeColor={routeColor}
+                                {...boardingPlace(dep)}
+                                timeZone={timezone}
+                                isHighlighted={false}
+                                onDepartureClick={openTrip}
+                                marksPinned={false}
+                                swipes={false}
+                                testId={`favorite-departure-${dep.tripId}`}
+                            />
+                        ) : (
+                            <BoardRow>
+                                <LineBadge name={line} routeColor={routeColor} size="lg" className="justify-self-start" />
+                                <RowHeadsign headsign={headsign} />
+                                <RowTimeLine>{t('map.departures.noUpcoming')}</RowTimeLine>
+                            </BoardRow>
+                        )}
+                    </Fragment>
+                );
+            })}
+        </Card>
     );
 };

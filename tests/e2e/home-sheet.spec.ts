@@ -230,7 +230,7 @@ test.describe('Mobile home sheet', () => {
         await expect(page.locator('[data-testid^="nearby-stop-"]')).toHaveCount(1);
         await expect(page.locator('[data-testid^="nearby-stop-"]')).toContainText('Vltavská');
 
-        await card.click();
+        await card.getByText('Tusarova').click();
         await expect(page).toHaveURL(/\/stop\//);
         await context.close();
     });

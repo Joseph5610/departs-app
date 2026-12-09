@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, BarChart3, LocateFixed, MapPin, MessageSquare, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { badgeColumnStyle } from '@/lib/lineBadge';
 import { navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
 import { usePreferencesStore } from '@/state/preferencesStore';
@@ -77,11 +78,14 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
         () => homeFavoriteStops(favoriteLinesByStop(allLines), lineStops, allStops.map(pin => pin.stop), DEPARTURES_CONFIG.HOME_FAVORITES_LIMIT),
         [allLines, lineStops, allStops],
     );
+    // Cards and nearby boards share one badge column, so their rows align like a board's.
+    const badgeColumn = useMemo(() => badgeColumnStyle([...departuresByStop.values()].flatMap(deps => deps.map(dep => String(dep.line)))), [departuresByStop]);
     const nearbyRows = useMemo(() => nearbyNotIn(nearby, homeFavorites.map(row => row.stop)), [nearby, homeFavorites]);
 
     return (
         <div
             className={cn("flex-1 min-h-0 select-none overscroll-contain scroll-edge px-(--panel-gutter) pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+2.5rem)] flex flex-col gap-5", isFull ? "overflow-y-auto" : "overflow-hidden")}
+            style={badgeColumn}
             data-testid="home-sections"
         >
             {myIncidents.length > 0 && (

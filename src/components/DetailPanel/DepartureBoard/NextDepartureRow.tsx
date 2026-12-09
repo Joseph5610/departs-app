@@ -38,6 +38,8 @@ interface NextDepartureRowProps {
     testId?: string;
     /** The network named on the time line, on a board two networks share. */
     network?: string;
+    /** False in a carousel, whose own swipe would fight the row's. */
+    swipes?: boolean;
 }
 
 const activateOnKey = (e: React.KeyboardEvent<HTMLElement>) => {
@@ -51,7 +53,7 @@ const activateOnKey = (e: React.KeyboardEvent<HTMLElement>) => {
  * amenities and notes. A div with the button role, as a button's inner box breaks the row's subgrid.
  */
 export const NextDepartureRow = memo(({
-    departure: dep, line, headsign, routeColor, track, platform, timeZone, isHighlighted, onDepartureClick, hidesBadge, action, marksPinned = true, children, testId, network,
+    departure: dep, line, headsign, routeColor, track, platform, timeZone, isHighlighted, onDepartureClick, hidesBadge, action, marksPinned = true, children, testId, network, swipes = true,
 }: NextDepartureRowProps) => {
     const { t } = useTranslation();
     const { forHeadsign } = useInterchanges();
@@ -67,7 +69,7 @@ export const NextDepartureRow = memo(({
             onKeyDown={activateOnKey}
             data-testid={testId ?? `departure-item-${dep.tripId}`}
             action={action}
-            tripAction={trip ? { onTrigger: trip.open, label: trip.label, swipeLabel: trip.swipeLabel, isActive: trip.isSet } : undefined}
+            tripAction={trip && swipes ? { onTrigger: trip.open, label: trip.label, swipeLabel: trip.swipeLabel, isActive: trip.isSet } : undefined}
             below={children}
             className={cn(
                 "row-hover-board",
