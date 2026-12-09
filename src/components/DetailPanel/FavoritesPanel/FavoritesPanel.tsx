@@ -14,7 +14,7 @@ import { LineBadge } from '@/components/LineBadge';
 import { badgeColumnStyle } from '@/lib/lineBadge';
 import { lineColorAt } from '@/domain/stops';
 import { FavoriteStopSection } from './FavoriteStopSection';
-import { FavoriteLineRow } from './FavoriteLineRow';
+import { FavoriteLineSection } from './FavoriteLineSection';
 import { FavoritesSkeleton } from './FavoritesSkeleton';
 import { SortableFavorite } from './SortableFavorite';
 import { StopLead } from './StopLead';
@@ -52,7 +52,7 @@ const FavoriteReorderRow = ({ lead, title, subtitle, isFirst, dragHandle }: Favo
 export const FavoritesPanel = () => {
     const { t } = useTranslation();
 
-    const { allLines: favoriteLines, allStops: favoriteStops, lines, stops, lineStops, isLoading: stopsLoading, pinnedStopCount, hasTabs, tab } = useFavorites();
+    const { allLines: favoriteLines, allStops: favoriteStops, lines, lineGroups, stops, lineStops, isLoading: stopsLoading, pinnedStopCount, hasTabs, tab } = useFavorites();
     const { reorderFavoriteLines, reorderFavoriteStops } = usePreferencesStore(s => s.actions);
 
     const stopIds = useMemo(() => {
@@ -97,15 +97,15 @@ export const FavoritesPanel = () => {
     return (
         <div className="flex flex-col">
             {isLoading ? (
-                <FavoritesSkeleton kind={showsStops ? 'stops' : 'lines'} count={hasTabs ? lines.length + stops.length : pinnedStopCount + favoriteLines.length} />
+                <FavoritesSkeleton kind={showsStops ? 'stops' : 'lines'} cards={showsStops ? Array<number>(hasTabs ? stops.length : pinnedStopCount).fill(2) : lineGroups.map(group => group.lines.length)} />
             ) : (
                 <>
-                {lines.length > 0 && (
+                {lines.length > 0 && (isReordering ? (
                     <Card size="none" className="px-3.5" style={lineBadgeColumn}>
                         <Reorder.Group as="div" axis="y" values={lines} onReorder={reorderFavoriteLines} className="flex flex-col">
                             {lines.map((fav, idx) => (
-                                <SortableFavorite key={`${fav.stopId}|${fav.line}|${fav.headsign}`} value={fav} sortable={isReordering && lines.length > 1} onMove={moveLine}>
-                                    {(handle) => isReordering ? (
+                                <SortableFavorite key={`${fav.stopId}|${fav.line}|${fav.headsign}`} value={fav} sortable={lines.length > 1} onMove={moveLine}>
+                                    {(handle) => (
                                         <FavoriteReorderRow
                                             lead={<LineBadge name={fav.line} routeColor={lineColorAt(lineStops.get(fav.stopId), fav.line)} size="lg" />}
                                             title={fav.headsign}
@@ -113,19 +113,24 @@ export const FavoritesPanel = () => {
                                             isFirst={idx === 0}
                                             dragHandle={handle}
                                         />
-                                    ) : (
-                                        <FavoriteLineRow
-                                            favorite={fav}
-                                            stop={lineStops.get(fav.stopId)}
-                                            departures={departuresByStop.get(fav.stopId) ?? []}
-                                            isFirst={idx === 0}
-                                        />
                                     )}
                                 </SortableFavorite>
                             ))}
                         </Reorder.Group>
                     </Card>
-                )}
+                ) : (
+                    // Pinned lines gather under their stop, each stop a small board like a pinned stop's.
+                    <div className="flex flex-col gap-5" style={lineBadgeColumn}>
+                        {lineGroups.map(group => (
+                            <FavoriteLineSection
+                                key={group.stopId}
+                                lines={group.lines}
+                                stop={lineStops.get(group.stopId)}
+                                departures={departuresByStop.get(group.stopId) ?? []}
+                            />
+                        ))}
+                    </div>
+                ))}
                 {stops.length > 0 && (isReordering ? (
                     <Card size="none" className={cn("px-3.5", lines.length > 0 && "mt-3")} style={stopBadgeColumn}>
                         <Reorder.Group as="div" axis="y" values={stops} onReorder={reorderStops} className="flex flex-col">
@@ -145,7 +150,7 @@ export const FavoritesPanel = () => {
                     </Card>
                 ) : (
                     // Each stop is its own small board, its header above its card.
-                    <div className={cn("flex flex-col gap-5", lines.length > 0 && "mt-5")} style={stopBadgeColumn}>
+                    <div className={cn("flex flex-col gap-5", lines.length > 0 && "mt-3")} style={stopBadgeColumn}>
                         {stops.map(pin => (
                             <FavoriteStopSection
                                 key={pin.stop.id}

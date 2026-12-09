@@ -507,7 +507,6 @@
     "tabStops": "Stops",
     "reorder": "Reorder",
     "fromStop": "From {{stop}}",
-    "openBoard": "Open the stop board",
     "linesLimit": "You can add up to {{count}} favorite lines.",
     "reorderStart": "Reorder",
     "reorderDone": "Done"

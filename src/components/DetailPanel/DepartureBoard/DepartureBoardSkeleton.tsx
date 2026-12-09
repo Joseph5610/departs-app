@@ -40,25 +40,18 @@ interface DirectionRowSkeletonProps {
     divider: boolean;
     /** A further direction of the line above, which follows it closely. */
     continuesLine?: boolean;
-    /** A note line above the chips, as a pinned line's "From <stop>". */
-    note?: boolean;
 }
 
 /** Mirrors a DirectionRow: the next departure, then the chips. */
-export const DirectionRowSkeleton = ({ headsignWidth, chips, divider, continuesLine = false, note = false }: DirectionRowSkeletonProps) => (
+export const DirectionRowSkeleton = ({ headsignWidth, chips, divider, continuesLine = false }: DirectionRowSkeletonProps) => (
     <>
         {divider && <RowSeparator />}
         <BoardSection continuesLine={continuesLine}>
             <NextDepartureRowSkeleton headsignWidth={headsignWidth}>
-                {(chips > 0 || note) && (
-                    <>
-                        {note && <Skeleton className="my-0.5 h-3 w-40" />}
-                        {chips > 0 && (
-                            <div className="flex gap-1.5">
-                                {Array.from({ length: chips }, (_, idx) => <Skeleton key={idx} className="h-7 w-18 rounded-full" />)}
-                            </div>
-                        )}
-                    </>
+                {chips > 0 && (
+                    <div className="flex gap-1.5">
+                        {Array.from({ length: chips }, (_, idx) => <Skeleton key={idx} className="h-7 w-18 rounded-full" />)}
+                    </div>
                 )}
             </NextDepartureRowSkeleton>
         </BoardSection>

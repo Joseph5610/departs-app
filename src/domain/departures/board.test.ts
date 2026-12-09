@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN, NOW, at, departure, stopModel } from '@/test/factories';
-import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLineNames, favoritesView, moveShown, nextDeparturesOf, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
+import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLinesByStop, favoriteLineNames, favoritesView, moveShown, nextDeparturesOf, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
 
 // AGENTS.md: metro departures group by line + direction, since each direction of A/B/C is its own platform.
 describe('groupDepartures', () => {
@@ -237,6 +237,12 @@ describe('pinned lines', () => {
     // A stored list can repeat an id; reordering must never write an empty slot, which would void the whole list.
     it('keeps a repeated pin in place rather than leaving a slot empty', () => {
         expect(reorderShown(['S1', 'S2', 'S1'], ['S2', 'S1'])).toEqual(['S2', 'S1', 'S1']);
+    });
+
+    it('groups pinned lines by stop in the order their stop first appears', () => {
+        const fav = (stopId: string, line: string) => ({ city: 'prague', stopId, line, headsign: 'X' });
+        const [a1, b1, a2] = [fav('A', '1'), fav('B', '2'), fav('A', '3')];
+        expect(favoriteLinesByStop([a1, b1, a2])).toEqual([{ stopId: 'A', lines: [a1, a2] }, { stopId: 'B', lines: [b1] }]);
     });
 
     it('lists only this city\'s pinned lines', () => {

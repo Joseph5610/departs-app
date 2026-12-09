@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - A stop's distance looks the same everywhere and in its short form (walking minutes, then metres or kilometres), so longer stop names fit.
 - "At the stop" reaches 40 m, and up to 60 m when the location fix is less accurate.
+- Pinned lines gather under their stop's header, like pinned stops, each stop a small board of just those lines.
 
 ## [0.104.4] - 2026-12-09
 

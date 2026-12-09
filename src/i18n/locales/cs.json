@@ -519,7 +519,6 @@
     "tabStops": "Zastávky",
     "reorder": "Přesunout",
     "fromStop": "Ze zastávky {{stop}}",
-    "openBoard": "Otevřít tabuli zastávky",
     "linesLimit": "Oblíbených linek může být nejvýše {{count}}.",
     "reorderStart": "Seřadit",
     "reorderDone": "Hotovo"

@@ -213,6 +213,17 @@ export const moveShown = <T>(shown: readonly T[], item: T, delta: number): reado
 export const favoriteLinesIn = (favorites: FavoriteLine[], city: string): FavoriteLine[] =>
     favorites.filter(fav => fav.city === city);
 
+/** Pinned lines grouped by their stop, stops in the order their first line is pinned, lines in pin order. */
+export const favoriteLinesByStop = (lines: readonly FavoriteLine[]): { stopId: string; lines: FavoriteLine[] }[] => {
+    const groups = new Map<string, FavoriteLine[]>();
+    for (const fav of lines) {
+        const group = groups.get(fav.stopId);
+        if (group) group.push(fav);
+        else groups.set(fav.stopId, [fav]);
+    }
+    return [...groups].map(([stopId, grouped]) => ({ stopId, lines: grouped }));
+};
+
 /**
  * What the favourites panel lists: with both lines and stops pinned it shows tabs and only the open
  * tab's pins, otherwise everything pinned.

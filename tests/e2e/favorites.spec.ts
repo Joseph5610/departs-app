@@ -203,11 +203,14 @@ test.describe('Favorites Tests', () => {
         const linesTab = page.getByTestId('favorites-tab-lines');
         const stopsTab = page.getByTestId('favorites-tab-stops');
         await expect(linesTab).toHaveAttribute('aria-selected', 'true');
+        // Both tabs head the stop; only a pinned stop carries its own unpin star.
+        const unpinStop = page.getByRole('button', { name: 'Remove from favorites' });
         await expect(page.getByText('Letňany')).toBeVisible();
-        await expect(page.getByText('Hlavní nádraží', { exact: true })).not.toBeVisible();
+        await expect(page.getByText('Hlavní nádraží', { exact: true })).toBeVisible();
+        await expect(unpinStop).not.toBeVisible();
 
         await stopsTab.click();
-        await expect(page.getByText('Hlavní nádraží', { exact: true })).toBeVisible();
+        await expect(unpinStop).toBeVisible();
         await expect(page.getByText('Letňany')).not.toBeVisible();
 
         await page.reload();
