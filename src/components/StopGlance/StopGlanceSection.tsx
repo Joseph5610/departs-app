@@ -19,13 +19,10 @@ interface StopGlanceSectionProps {
     stop: StopGlance;
     departures: Departure[];
     isError: boolean;
-    /** Holds a placeholder row, rather than "nothing coming", until the first departures arrive. */
-    isLoading?: boolean;
-    testId?: string;
 }
 
-/** A stop, pinned or nearby: its header opens the board, and its next departures follow as board rows. */
-export const StopGlanceSection = ({ stop, departures, isError, isLoading = false, testId }: StopGlanceSectionProps) => {
+/** A pinned stop: its header opens the board, and its next departures follow as board rows. */
+export const StopGlanceSection = ({ stop, departures, isError }: StopGlanceSectionProps) => {
     const { t } = useTranslation();
     const { timezone } = useCityConfig();
     const openStop = useOpenStop();
@@ -38,12 +35,12 @@ export const StopGlanceSection = ({ stop, departures, isError, isLoading = false
     const status = isError ? t('errors.generic') : next.length === 0 ? t('map.departures.noUpcoming') : null;
 
     return (
-        <section className="flex flex-col gap-2" data-testid={testId}>
+        <section className="flex flex-col gap-2">
             <StopGlanceHeader stop={stop} onOpen={openBoard} />
 
             <Card size="none" className="px-3.5">
-                {(isLoading && next.length === 0) || status ? (
-                    <BoardStatusRow isLoading={isLoading && next.length === 0} className={cn(isError && "text-destructive")}>{status}</BoardStatusRow>
+                {status ? (
+                    <BoardStatusRow className={cn(isError && "text-destructive")}>{status}</BoardStatusRow>
                 ) : next.map((dep, idx) => (
                     <Fragment key={departureKey(dep)}>
                         {idx > 0 && <RowSeparator />}

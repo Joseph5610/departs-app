@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, BarChart3, LocateFixed, MapPin, MessageSquare, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -13,7 +13,7 @@ import { useFavoriteDepartures } from '@/hooks/data/useFavoriteDepartures';
 import { useAlerts } from '@/hooks/data/useAlerts';
 import { useLocate } from '@/hooks/features/useGeolocation';
 import { countIncidents, incidentsOnLines } from '@/domain/alerts';
-import { favoriteLineNames, favoriteLinesByStop, glanceDirections, homeFavoriteStops, nextDepartures } from '@/domain/departures';
+import { favoriteLineNames, favoriteLinesByStop, glanceDirections, homeFavoriteStops } from '@/domain/departures';
 import { nearbyNotIn } from '@/domain/stops';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -22,9 +22,9 @@ import { Badge } from '@/components/ui/badge';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { RowChevron } from '@/components/Chevrons';
 import { SectionTitle } from '@/components/SectionTitle';
-import { StopGlanceSection } from '@/components/StopGlance/StopGlanceSection';
-import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
-import { HomeFavoriteCard } from './HomeFavoriteCard';
+import { HomeCardCarousel } from './HomeCardCarousel';
+import type { HomeCard } from './HomeStopCard';
+import type { FavoriteLine, StopGlance } from '@/types';
 
 interface HomeSectionsProps {
     /** The list scrolls only at full height, so at the lower heights a drag anywhere moves the sheet. */
@@ -79,15 +79,22 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
         [allLines, lineStops, allStops],
     );
     const nearbyRows = useMemo(() => nearbyNotIn(nearby, homeFavorites.flatMap(row => row.stop ?? [])), [nearby, homeFavorites]);
-    const cards = useMemo(() => homeFavorites.map(row => {
-        const departures = departuresByStop.get(row.requestId) ?? [];
-        return { row, directions: glanceDirections(departures, row.lines, DEPARTURES_CONFIG.HOME_CARD_ROWS), isWaiting: isLoading && departures.length === 0 };
-    }), [homeFavorites, departuresByStop, isLoading]);
-    // Cards and nearby boards share one badge column as wide as the badges they show, so their rows align like a board's.
-    const badgeColumn = useMemo(() => badgeColumnStyle([
-        ...cards.flatMap(card => card.directions.map(dir => dir.line)),
-        ...nearbyRows.flatMap(n => nextDepartures(departuresByStop.get(n.stop.id) ?? [], DEPARTURES_CONFIG.FAVORITE_CARD_COUNT).map(dep => String(dep.line))),
-    ]), [cards, nearbyRows, departuresByStop]);
+    const card = useCallback((key: string, stop: StopGlance | undefined, lines: FavoriteLine[] | null, requestId: string, nearby: boolean): HomeCard => {
+        const departures = departuresByStop.get(requestId) ?? [];
+        return {
+            key, stop, lines, isError, withDistance: nearby,
+            directions: glanceDirections(departures, lines, DEPARTURES_CONFIG.HOME_CARD_ROWS),
+            isWaiting: isLoading && departures.length === 0,
+            testId: nearby ? `nearby-stop-${key}` : `favorite-mini-stop-${key}`,
+        };
+    }, [departuresByStop, isLoading, isError]);
+    const favoriteCards = useMemo(() => homeFavorites.map(row => card(row.stop?.id ?? row.requestId, row.stop, row.lines, row.requestId, false)), [homeFavorites, card]);
+    const nearbyCards = useMemo(() => nearbyRows.map(n => card(n.stop.id, n.stop, null, n.stop.id, true)), [nearbyRows, card]);
+    // All cards share one badge column as wide as the badges they show, so their rows align like a board's.
+    const badgeColumn = useMemo(
+        () => badgeColumnStyle([...favoriteCards, ...nearbyCards].flatMap(c => c.directions.map(dir => dir.line))),
+        [favoriteCards, nearbyCards],
+    );
 
     return (
         <div
@@ -124,25 +131,9 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                 </HomeSection>
             )}
 
-            {cards.length > 0 && (
+            {favoriteCards.length > 0 && (
                 <HomeSection title={t('favorites.title')} onOpen={() => navigate(paths.favorites(selectedCity))}>
-                    {cards.length === 1 ? (
-                        <HomeFavoriteCard {...cards[0]} />
-                    ) : (
-                        // The drawer takes every touch move on the sheet but cross-axis ones on an element marked so;
-                        // Embla moves by transform, not a native scroll the drawer would recognise.
-                        <Carousel opts={{ align: 'start', containScroll: 'trimSnaps' }} className="-mx-(--panel-gutter)" data-base-ui-swipe-ignore="x">
-                            <CarouselContent className="ml-0 touch-pan-y touch-pinch-zoom">
-                                {cards.map(card => (
-                                    <CarouselItem key={card.row.stop?.id ?? card.row.requestId} className="flex basis-[88%] pl-(--panel-gutter)">
-                                        <HomeFavoriteCard {...card} />
-                                    </CarouselItem>
-                                ))}
-                                {/* Embla ignores the container's padding, so the gutter after the last card is a slide of its own. */}
-                                <div className="w-(--panel-gutter) shrink-0" aria-hidden="true" />
-                            </CarouselContent>
-                        </Carousel>
-                    )}
+                    <HomeCardCarousel cards={favoriteCards} />
                 </HomeSection>
             )}
 
@@ -162,7 +153,7 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                             </ItemActions>
                         </Item>
                     </Card>
-                ) : nearbyRows.length === 0 ? (
+                ) : nearbyCards.length === 0 ? (
                     <Card size="none">
                         <Item >
                             <ItemMedia variant="icon"><MapPin size={20} strokeWidth={1.75} /></ItemMedia>
@@ -172,18 +163,7 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                         </Item>
                     </Card>
                 ) : (
-                    <div className="flex flex-col gap-4">
-                        {nearbyRows.map(n => (
-                            <StopGlanceSection
-                                key={n.stop.id}
-                                stop={n.stop}
-                                departures={departuresByStop.get(n.stop.id) ?? []}
-                                isError={isError}
-                                isLoading={isLoading}
-                                testId={`nearby-stop-${n.stop.id}`}
-                            />
-                        ))}
-                    </div>
+                    <HomeCardCarousel cards={nearbyCards} />
                 )}
             </HomeSection>
 
