@@ -513,6 +513,7 @@
     "pinLine": "Pridať linku {{line}} smer {{headsign}} do obľúbených",
     "unpinLine": "Odobrať linku {{line}} smer {{headsign}} z obľúbených",
     "unpinStop": "Odobrať zastávku {{stop}} z obľúbených",
+    "unknownStop": "Neznáma zastávka",
     "stopUnpinned": "Zastávka {{stop}} odobraná z obľúbených",
     "linePinned": "Linka {{line}} smer {{headsign}} pridaná do obľúbených",
     "lineUnpinned": "Linka {{line}} smer {{headsign}} odobraná z obľúbených",

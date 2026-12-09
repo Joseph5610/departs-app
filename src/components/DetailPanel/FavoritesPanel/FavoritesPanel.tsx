@@ -10,73 +10,23 @@ import { useFavoriteDepartures } from '@/hooks/data/useFavoriteDepartures';
 import { moveShown, nextDepartures } from '@/domain/departures';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { Card } from '@/components/ui/card';
-import { LineBadge } from '@/components/LineBadge';
 import { badgeColumnStyle } from '@/lib/lineBadge';
-import { lineColorAt } from '@/domain/stops';
 import { FavoriteStopSection } from './FavoriteStopSection';
 import { FavoriteLineSection } from './FavoriteLineSection';
 import { FavoritesSkeleton } from './FavoritesSkeleton';
 import { SortableFavorite } from './SortableFavorite';
 import { StopLead } from './StopLead';
-import type { TFunction } from 'i18next';
-import type { BoardStop, FavoriteLine, PinnedStop } from '@/types';
+import type { PinnedStop } from '@/types';
 import { EmptyState } from '@/components/EmptyState';
-import type React from 'react';
-import { RowSeparator } from '@/components/DetailPanel/DepartureBoard/RowSeparator';
-import { DragHandleButton, type FavoriteDragHandle } from './DragHandleButton';
-import { RemoveButton } from './RemoveButton';
-import { usePinLine } from '@/hooks/features/usePinLine';
+import { FavoriteReorderRow } from './FavoriteReorderRow';
+import { FavoriteLinesEditor } from './FavoriteLinesEditor';
 import { useUnpinStop } from '@/hooks/features/useUnpinStop';
-
-interface FavoriteReorderRowProps {
-    /** The line badge or platform circle that leads the row. */
-    lead: React.ReactNode;
-    title: string;
-    subtitle?: string;
-    isFirst: boolean;
-    dragHandle?: FavoriteDragHandle;
-    onRemove: () => void;
-    removeLabel: string;
-}
-
-/** A favourite in edit mode, as in an iOS list being edited: a remove button, what it is, and its drag handle on the right. */
-const FavoriteReorderRow = ({ lead, title, subtitle, isFirst, dragHandle, onRemove, removeLabel }: FavoriteReorderRowProps) => (
-    <>
-    {!isFirst && <RowSeparator />}
-    <div className="flex items-center gap-3 py-2.5">
-        <RemoveButton onRemove={onRemove} label={removeLabel} />
-        <span className="flex w-(--badge-col) shrink-0">{lead}</span>
-        <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate type-headsign text-foreground" data-testid="favorite-reorder-title">{title}</span>
-            {subtitle && <span className="truncate type-note text-muted-foreground">{subtitle}</span>}
-        </span>
-        {dragHandle && <DragHandleButton handle={dragHandle} />}
-    </div>
-    </>
-);
-
-/** A pinned line's row in edit mode; removing it offers an undo, as unpinning from a board does. */
-const LineReorderRow = ({ favorite, stop, isFirst, dragHandle }: { favorite: FavoriteLine; stop: BoardStop | undefined; isFirst: boolean; dragHandle?: FavoriteDragHandle }) => {
-    const { t } = useTranslation();
-    const pin = usePinLine(favorite.stopId, favorite.line, favorite.headsign);
-    return (
-        <FavoriteReorderRow
-            lead={<LineBadge name={favorite.line} routeColor={lineColorAt(stop, favorite.line)} size="lg" />}
-            title={favorite.headsign}
-            subtitle={stopName(stop, t)}
-            isFirst={isFirst}
-            dragHandle={dragHandle}
-            onRemove={pin.toggle}
-            removeLabel={pin.label}
-        />
-    );
-};
 
 export const FavoritesPanel = () => {
     const { t } = useTranslation();
 
     const { allLines: favoriteLines, allStops: favoriteStops, lines, lineGroups, stops, lineStops, isLoading: stopsLoading, pinnedStopCount, hasTabs, tab } = useFavorites();
-    const { reorderFavoriteLines, reorderFavoriteStops } = usePreferencesStore(s => s.actions);
+    const { reorderFavoriteStops } = usePreferencesStore(s => s.actions);
     const unpinStop = useUnpinStop();
 
     const stopIds = useMemo(() => {
@@ -90,10 +40,6 @@ export const FavoritesPanel = () => {
     const reorderStops = useCallback(
         (pinned: PinnedStop[]) => reorderFavoriteStops(pinned.map(p => p.pin)),
         [reorderFavoriteStops]
-    );
-    const moveLine = useCallback(
-        (fav: FavoriteLine, delta: number) => reorderFavoriteLines([...moveShown(favoriteLines, fav, delta)]),
-        [favoriteLines, reorderFavoriteLines]
     );
     const moveStop = useCallback(
         (pin: PinnedStop, delta: number) => reorderStops([...moveShown(favoriteStops, pin, delta)]),
@@ -127,15 +73,7 @@ export const FavoritesPanel = () => {
             ) : (
                 <>
                 {lines.length > 0 && (isReordering ? (
-                    <Card size="none" className="px-3.5" style={lineBadgeColumn}>
-                        <Reorder.Group as="div" axis="y" values={lines} onReorder={reorderFavoriteLines} className="flex flex-col">
-                            {lines.map((fav, idx) => (
-                                <SortableFavorite key={`${fav.stopId}|${fav.line}|${fav.headsign}`} value={fav} sortable={lines.length > 1} onMove={moveLine}>
-                                    {(handle) => <LineReorderRow favorite={fav} stop={lineStops.get(fav.stopId)} isFirst={idx === 0} dragHandle={handle} />}
-                                </SortableFavorite>
-                            ))}
-                        </Reorder.Group>
-                    </Card>
+                    <FavoriteLinesEditor groups={lineGroups} stops={lineStops} badgeColumn={lineBadgeColumn} />
                 ) : (
                     // Pinned lines gather under their stop, each stop a small board like a pinned stop's.
                     <div className="flex flex-col gap-5" style={lineBadgeColumn}>
@@ -187,7 +125,3 @@ export const FavoritesPanel = () => {
         </div>
     );
 };
-
-/** "From <stop>" for a pinned line, when its stop is known. */
-const stopName = (stop: BoardStop | undefined, t: TFunction): string | undefined =>
-    stop ? t('favorites.fromStop', { stop: stop.name }) : undefined;

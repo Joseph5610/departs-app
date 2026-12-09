@@ -286,6 +286,37 @@ test.describe('Favorites Tests', () => {
         await expect(panel.getByRole('button', { name: 'Alfa' })).toBeVisible();
     });
 
+    // Edit mode groups lines by stop as the list does: a stop's handle moves its lines together, a line's only within its stop.
+    test('should reorder pinned lines by stop group and within their stop', async ({ page }) => {
+        const pinned = [['S1', '1'], ['S2', '2'], ['S1', '3']].map(([stopId, line]) => ({ city: 'prague', stopId, line, headsign: `To ${line}` }));
+        await page.addInitScript((lines) => {
+            if (window.localStorage.getItem('departs-preferences')) return;
+            window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague', favoriteLines: lines }, version: 0 }));
+        }, pinned);
+        const stop = (id: string, name: string) => ({ id, name, pos: [14.4332, 50.0831] as [number, number] });
+        await mockStops(page, singlePlatformStations([stop('S1', 'Alfa'), stop('S2', 'Beta')]));
+        await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
+        const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('departs-preferences') ?? '{}').state?.favoriteLines?.map((f: { line: string }) => f.line));
+
+        await page.goto('/prague/favorites');
+        await page.getByTestId('favorites-reorder-toggle').click();
+        const titles = page.getByTestId('favorite-reorder-title');
+        await expect(titles).toHaveText(['To 1', 'To 3', 'To 2'], { timeout: 30000 });
+
+        // Handles in order: stop Alfa, its lines 1 and 3, stop Beta (whose one line has none).
+        const handles = page.getByTestId('favorite-drag-handle');
+        await expect(handles).toHaveCount(4);
+        await handles.nth(3).focus();
+        await page.keyboard.press('ArrowUp');
+        await expect(titles).toHaveText(['To 2', 'To 1', 'To 3']);
+        expect(await stored()).toEqual(['2', '1', '3']);
+
+        await handles.nth(3).focus();
+        await page.keyboard.press('ArrowUp');
+        await expect(titles).toHaveText(['To 2', 'To 3', 'To 1']);
+        expect(await stored()).toEqual(['2', '3', '1']);
+    });
+
     test('should unpin a line in edit mode and undo it back to its place', async ({ page }) => {
         const pinned = ['C', 'A', 'B'].map(line => ({ city: 'prague', stopId: 'U1111Z1P', line, headsign: `To ${line}` }));
         await page.addInitScript((lines) => {

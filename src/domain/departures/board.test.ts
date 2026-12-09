@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN, NOW, at, departure, stopModel } from '@/test/factories';
-import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLinesByStop, favoriteLineNames, favoritesView, moveShown, restoreAt, nextDeparturesOf, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
+import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLinesByStop, lineGroupsInOrder, favoriteLineNames, favoritesView, moveShown, restoreAt, nextDeparturesOf, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
 
 // AGENTS.md: metro departures group by line + direction, since each direction of A/B/C is its own platform.
 describe('groupDepartures', () => {
@@ -251,6 +251,15 @@ describe('pinned lines', () => {
         const fav = (stopId: string, line: string) => ({ city: 'prague', stopId, line, headsign: 'X' });
         const [a1, b1, a2] = [fav('A', '1'), fav('B', '2'), fav('A', '3')];
         expect(favoriteLinesByStop([a1, b1, a2])).toEqual([{ stopId: 'A', lines: [a1, a2] }, { stopId: 'B', lines: [b1] }]);
+    });
+
+    // Editing keeps each stop's lines together, so the stored order is what the grouped list shows.
+    it('flattens line groups in a new stop order, or with one stop\'s lines reordered', () => {
+        const fav = (stopId: string, line: string) => ({ city: 'prague', stopId, line, headsign: 'X' });
+        const [a1, b1, a2] = [fav('A', '1'), fav('B', '2'), fav('A', '3')];
+        const groups = favoriteLinesByStop([a1, b1, a2]);
+        expect(lineGroupsInOrder(groups, ['B', 'A'])).toEqual([b1, a1, a2]);
+        expect(lineGroupsInOrder(groups, ['A', 'B'], { stopId: 'A', lines: [a2, a1] })).toEqual([a2, a1, b1]);
     });
 
     it('lists only this city\'s pinned lines', () => {

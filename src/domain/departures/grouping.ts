@@ -233,6 +233,17 @@ export const favoriteLinesByStop = (lines: readonly FavoriteLine[]): { stopId: s
     return [...groups].map(([stopId, grouped]) => ({ stopId, lines: grouped }));
 };
 
+/** The pinned lines in stop-group order, `stopIds` giving the groups' order and `lines` replacing the lines of `stopId`, if given. */
+export const lineGroupsInOrder = (
+    groups: readonly { stopId: string; lines: FavoriteLine[] }[],
+    stopIds: readonly string[],
+    replace?: { stopId: string; lines: readonly FavoriteLine[] },
+): FavoriteLine[] => {
+    const byStop = new Map(groups.map(group => [group.stopId, group.lines as readonly FavoriteLine[]]));
+    if (replace) byStop.set(replace.stopId, replace.lines);
+    return stopIds.flatMap(id => byStop.get(id) ?? []);
+};
+
 /**
  * What the favourites panel lists: with both lines and stops pinned it shows tabs and only the open
  * tab's pins, otherwise everything pinned.

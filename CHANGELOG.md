@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - "At the stop" reaches 40 m, and up to 60 m when the location fix is less accurate.
 - Pinned lines gather under their stop's header, like pinned stops, each stop a small board of just those lines.
 - Favourites drop their stars: "Edit" (formerly "Reorder") both reorders and unpins, and undoing an unpin puts the favourite back in its place.
+- Editing pinned lines keeps them grouped by stop: a stop's handle moves its lines together, a line's moves it within its stop.
 
 ## [0.104.4] - 2026-12-09
 
