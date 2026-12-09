@@ -1,13 +1,12 @@
-import { cn } from '@/lib/cn';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Reorder } from 'framer-motion';
-import { Star } from 'lucide-react';
+import { MapPin, Route } from 'lucide-react';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useUiStore } from '@/state/uiStore';
 import { useFavorites } from '@/hooks/derived/useFavorites';
 import { useFavoriteDepartures } from '@/hooks/data/useFavoriteDepartures';
-import { moveShown, nextDepartures } from '@/domain/departures';
+import { moveShown, nextDepartures, openingFavoritesTab } from '@/domain/departures';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { Card } from '@/components/ui/card';
 import { badgeColumnStyle } from '@/lib/lineBadge';
@@ -25,7 +24,7 @@ import { useUnpinStop } from '@/hooks/features/useUnpinStop';
 export const FavoritesPanel = () => {
     const { t } = useTranslation();
 
-    const { allLines: favoriteLines, allStops: favoriteStops, lines, lineGroups, stops, lineStops, isLoading: stopsLoading, pinnedStopCount, hasTabs, tab } = useFavorites();
+    const { allLines: favoriteLines, allStops: favoriteStops, lines, lineGroups, stops, lineStops, isLoading: stopsLoading, pinnedStopCount, tab } = useFavorites();
     const { reorderFavoriteStops } = usePreferencesStore(s => s.actions);
     const unpinStop = useUnpinStop();
 
@@ -57,19 +56,30 @@ export const FavoritesPanel = () => {
         nextDepartures(departuresByStop.get(pin.stop.id) ?? [], DEPARTURES_CONFIG.FAVORITE_CARD_COUNT).map(dep => String(dep.line))
     )), [stops, departuresByStop]);
     const isLoading = stopsLoading || departuresLoading;
-    const showsStops = hasTabs ? tab === 'stops' : favoriteLines.length === 0;
+    const showsStops = tab === 'stops';
 
+    // Opening on an empty tab while the other has pins shows that one instead, once the stops have loaded.
+    const setTab = usePreferencesStore(s => s.actions.setFavoritesTab);
+    const hasPickedTab = useRef(false);
+    useEffect(() => {
+        if (hasPickedTab.current || stopsLoading) return;
+        hasPickedTab.current = true;
+        const opening = openingFavoritesTab(tab, favoriteLines.length, favoriteStops.length);
+        if (opening !== tab) setTab(opening);
+    }, [stopsLoading, tab, favoriteLines.length, favoriteStops.length, setTab]);
+
+    if (!showsStops && favoriteLines.length === 0) {
+        return <EmptyState icon={Route} tone="positive" title={t('favorites.emptyLines')} description={t('favorites.emptyLinesSub')} className="py-16" />;
+    }
     // Pinned stops resolve with the stop list, so they count as pinned until it has loaded.
-    if (favoriteLines.length === 0 && (pinnedStopCount === 0 || (!isLoading && favoriteStops.length === 0))) {
-        return (
-            <EmptyState icon={Star} tone="positive" title={t('favorites.empty')} description={t('favorites.emptySub')} className="py-16" />
-        );
+    if (showsStops && (pinnedStopCount === 0 || (!stopsLoading && favoriteStops.length === 0))) {
+        return <EmptyState icon={MapPin} tone="positive" title={t('favorites.emptyStops')} description={t('favorites.emptyStopsSub')} className="py-16" />;
     }
 
     return (
         <div className="flex flex-col">
             {isLoading ? (
-                <FavoritesSkeleton kind={showsStops ? 'stops' : 'lines'} cards={showsStops ? Array<number>(hasTabs ? stops.length : pinnedStopCount).fill(2) : lineGroups.map(group => group.lines.length)} />
+                <FavoritesSkeleton kind={showsStops ? 'stops' : 'lines'} cards={showsStops ? Array<number>(pinnedStopCount).fill(2) : lineGroups.map(group => group.lines.length)} />
             ) : (
                 <>
                 {lines.length > 0 && (isReordering ? (
@@ -89,7 +99,7 @@ export const FavoritesPanel = () => {
                 ))}
                 {stops.length > 0 && (isReordering ? (
                     // One lead column wide enough for a platform code, so the stops' names line up.
-                    <Card size="none" className={cn("px-3.5 [--badge-col:2rem]", lines.length > 0 && "mt-3")}>
+                    <Card size="none" className="px-3.5 [--badge-col:2rem]">
                         <Reorder.Group as="div" axis="y" values={stops} onReorder={reorderStops} className="flex flex-col">
                             {stops.map((pin, idx) => (
                                 <SortableFavorite key={pin.stop.id} value={pin} sortable={stops.length > 1} onMove={moveStop}>
@@ -109,7 +119,7 @@ export const FavoritesPanel = () => {
                     </Card>
                 ) : (
                     // Each stop is its own small board, its header above its card.
-                    <div className={cn("flex flex-col gap-5", lines.length > 0 && "mt-5")} style={stopBadgeColumn}>
+                    <div className="flex flex-col gap-5" style={stopBadgeColumn}>
                         {stops.map(pin => (
                             <FavoriteStopSection
                                 key={pin.stop.id}

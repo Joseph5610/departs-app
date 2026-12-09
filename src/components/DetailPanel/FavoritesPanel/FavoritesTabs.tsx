@@ -4,13 +4,11 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useFavorites } from '@/hooks/derived/useFavorites';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-/** Switches the favourites panel between pinned lines and stops; hidden unless both are pinned. */
+/** Switches the favourites panel between pinned lines and stops; always shown, so both kinds stay discoverable. */
 export const FavoritesTabs = () => {
     const { t } = useTranslation();
     const setTab = usePreferencesStore(s => s.actions.setFavoritesTab);
-    const { allLines, allStops, hasTabs, tab } = useFavorites();
-
-    if (!hasTabs) return null;
+    const { allLines, allStops, tab } = useFavorites();
 
     return (
         <Tabs value={tab} onValueChange={setTab} className="shrink-0 px-(--panel-gutter) pb-2">

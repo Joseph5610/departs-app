@@ -494,7 +494,10 @@
   },
   "favorites": {
     "title": "Favorites",
-    "empty": "No favorites yet",
+    "emptyLines": "No pinned lines",
+    "emptyLinesSub": "On a departure board, swipe a line's row left, or right-click it on a computer.",
+    "emptyStops": "No favorite stops",
+    "emptyStopsSub": "Star a stop on its board.",
     "emptySub": "Star a stop, or pin a line from its departure board, to keep it here.",
     "swipePin": "Pin",
     "swipeUnpin": "Unpin",

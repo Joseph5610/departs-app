@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN, NOW, at, departure, stopModel } from '@/test/factories';
-import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLinesByStop, lineGroupsInOrder, favoriteLineNames, favoritesView, moveShown, restoreAt, nextDeparturesOf, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
+import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLinesByStop, lineGroupsInOrder, favoriteLineNames, favoritesView, openingFavoritesTab, moveShown, restoreAt, nextDeparturesOf, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
 
 // AGENTS.md: metro departures group by line + direction, since each direction of A/B/C is its own platform.
 describe('groupDepartures', () => {
@@ -266,10 +266,17 @@ describe('pinned lines', () => {
         expect(favoriteLinesIn(favorites, 'brno')).toEqual([favorites[1]]);
     });
 
-    it('splits lines and stops into tabs only when both are pinned', () => {
+    it('lists only the open tab, even when it is empty', () => {
         const lines = [favorites[0]];
-        expect(favoritesView(lines, ['S1'], 'stops')).toEqual({ hasTabs: true, lines: [], stops: ['S1'] });
-        expect(favoritesView(lines, [], 'stops')).toEqual({ hasTabs: false, lines, stops: [] });
+        expect(favoritesView(lines, ['S1'], 'stops')).toEqual({ lines: [], stops: ['S1'] });
+        expect(favoritesView(lines, [], 'stops')).toEqual({ lines: [], stops: [] });
+    });
+
+    it('opens on the stored tab unless only the other one has pins', () => {
+        expect(openingFavoritesTab('lines', 0, 2)).toBe('stops');
+        expect(openingFavoritesTab('stops', 1, 0)).toBe('lines');
+        expect(openingFavoritesTab('stops', 0, 0)).toBe('stops');
+        expect(openingFavoritesTab('lines', 1, 2)).toBe('lines');
     });
 
     it('returns the same list when the order is unchanged', () => {

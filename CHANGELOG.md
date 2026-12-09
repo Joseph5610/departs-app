@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Pinned lines gather under their stop's header, like pinned stops, each stop a small board of just those lines.
 - Favourites drop their stars: "Edit" (formerly "Reorder") both reorders and unpins, and undoing an unpin puts the favourite back in its place.
 - Editing pinned lines keeps them grouped by stop: a stop's handle moves its lines together, a line's moves it within its stop.
+- The favourites tabs always show, each with its own empty state, and the panel opens on a tab that has pins.
 
 ## [0.104.4] - 2026-12-09
 

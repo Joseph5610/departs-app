@@ -244,17 +244,17 @@ export const lineGroupsInOrder = (
     return stopIds.flatMap(id => byStop.get(id) ?? []);
 };
 
-/**
- * What the favourites panel lists: with both lines and stops pinned it shows tabs and only the open
- * tab's pins, otherwise everything pinned.
- */
-export const favoritesView = <S>(lines: FavoriteLine[], stops: S[], tab: 'lines' | 'stops') => {
-    const hasTabs = lines.length > 0 && stops.length > 0;
-    return {
-        hasTabs,
-        lines: !hasTabs || tab === 'lines' ? lines : [],
-        stops: !hasTabs || tab === 'stops' ? stops : [],
-    };
+/** What the favourites panel lists: the open tab's pins, the other tab's none. */
+export const favoritesView = <S>(lines: FavoriteLine[], stops: S[], tab: 'lines' | 'stops') => ({
+    lines: tab === 'lines' ? lines : [],
+    stops: tab === 'stops' ? stops : [],
+});
+
+/** The tab the panel opens on: the stored one, unless it is empty and the other is not. */
+export const openingFavoritesTab = (tab: 'lines' | 'stops', lineCount: number, stopCount: number): 'lines' | 'stops' => {
+    if (tab === 'lines' && lineCount === 0 && stopCount > 0) return 'stops';
+    if (tab === 'stops' && stopCount === 0 && lineCount > 0) return 'lines';
+    return tab;
 };
 
 /** `favoriteKey`s of the lines pinned at one stop of one city, `opens` telling whether a pin's stop id names it. */

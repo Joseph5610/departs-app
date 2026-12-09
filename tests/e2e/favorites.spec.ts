@@ -215,6 +215,33 @@ test.describe('Favorites Tests', () => {
         await expect(page.getByTestId('favorites-tab-stops')).toHaveAttribute('aria-selected', 'true');
     });
 
+    // Both tabs always show, each with its own empty state; the panel opens on the tab that has pins.
+    test('should show both tabs with their own empty states, opening on the one with pins', async ({ page }) => {
+        await page.addInitScript(() => {
+            if (window.localStorage.getItem('departs-preferences')) return;
+            window.localStorage.setItem('departs-preferences', JSON.stringify({
+                state: { hasSeenWelcome: true, selectedCity: 'prague', favoritesTab: 'lines', favoriteStops: [{ city: 'prague', stopId: 'U1111Z1P' }] },
+                version: 0
+            }));
+        });
+        await mockStops(page, hlavniNadrazi());
+        await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
+
+        await page.goto('/prague/favorites');
+        await expect(page.getByTestId('favorites-tab-stops')).toHaveAttribute('aria-selected', 'true', { timeout: 30000 });
+        await expect(page.getByText('Hlavní nádraží', { exact: true })).toBeVisible();
+
+        await page.getByTestId('favorites-tab-lines').click();
+        await expect(page.getByText('No pinned lines')).toBeVisible();
+        await expect(page.getByTestId('favorites-reorder-toggle')).toHaveCount(0);
+
+        await page.getByTestId('favorites-tab-stops').click();
+        await page.getByTestId('favorites-reorder-toggle').click();
+        await page.getByTestId('favorite-remove').click();
+        await expect(page.getByText('No favorite stops')).toBeVisible();
+        await expect(page.getByTestId('favorites-tab-lines')).toBeVisible();
+    });
+
     test('should reorder pinned stops by dragging their handle', async ({ page }) => {
         await page.addInitScript(() => {
             if (window.localStorage.getItem('departs-preferences')) return;

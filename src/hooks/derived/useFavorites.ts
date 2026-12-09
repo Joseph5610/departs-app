@@ -14,7 +14,7 @@ const viewOf = memoizeLast(favoritesView<ReturnType<typeof pinnedStops>[number]>
 
 /**
  * The selected city's pinned lines and the pinned stops its stop list knows (`all*`), and what the panel
- * lists of them: with both kinds pinned it shows tabs and only the open tab's pins. `lineStops` holds each pinned line's stop, `lineGroups` the listed lines by stop.
+ * lists of them: only the open tab's pins. `lineStops` holds each pinned line's stop, `lineGroups` the listed lines by stop.
  */
 export const useFavorites = () => {
     const favoriteStops = usePreferencesStore(s => s.favoriteStops);

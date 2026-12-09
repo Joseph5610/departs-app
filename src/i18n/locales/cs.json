@@ -506,7 +506,10 @@
   },
   "favorites": {
     "title": "Oblíbené",
-    "empty": "Zatím žádné oblíbené",
+    "emptyLines": "Žádné připnuté linky",
+    "emptyLinesSub": "Na odjezdové tabuli potáhněte řádek linky doleva, na počítači klikněte pravým tlačítkem.",
+    "emptyStops": "Žádné oblíbené zastávky",
+    "emptyStopsSub": "Na tabuli zastávky ji označte hvězdičkou.",
     "emptySub": "Označte zastávku hvězdičkou nebo připněte linku z odjezdové tabule a najdete je tady.",
     "swipePin": "Připnout",
     "swipeUnpin": "Odebrat",
