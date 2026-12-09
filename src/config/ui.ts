@@ -1,3 +1,4 @@
+import type { HomeSectionId } from '@/types';
 import type { DelayStatus } from '@/domain/delay';
 export const FALLBACK_ROUTE_COLOR = '#5A5A5A';
 
@@ -132,3 +133,6 @@ export const DELAY_FILL: Record<DelayStatus, string> = {
     onTime: 'bg-tint-mint/10',
     late: 'bg-destructive/10',
 };
+
+/** The mobile home sheet's sections in their default order; a section added later joins a stored layout at its end. */
+export const HOME_SECTION_ORDER = ['disruptions', 'favorites', 'nearby', 'network'] as const satisfies readonly HomeSectionId[];

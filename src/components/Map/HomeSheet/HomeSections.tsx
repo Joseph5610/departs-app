@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, BarChart3, LocateFixed, MapPin, MessageSquare, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -24,7 +24,8 @@ import { RowChevron } from '@/components/Chevrons';
 import { SectionTitle } from '@/components/SectionTitle';
 import { HomeCardCarousel } from './HomeCardCarousel';
 import type { HomeCard } from './HomeStopCard';
-import type { FavoriteLine, StopGlance } from '@/types';
+import { HomeSectionsEditor } from './HomeSectionsEditor';
+import type { FavoriteLine, HomeSectionId, StopGlance } from '@/types';
 
 interface HomeSectionsProps {
     /** The list scrolls only at full height, so at the lower heights a drag anywhere moves the sheet. */
@@ -52,6 +53,8 @@ const HomeSection = ({ title, onOpen, children }: HomeSectionProps) => (
 export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
     const { t } = useTranslation();
     const selectedCity = usePreferencesStore(s => s.selectedCity);
+    const layout = usePreferencesStore(s => s.homeSections);
+    const [isEditing, setIsEditing] = useState(false);
     const { setIsAlertsOpen, setIsFeedbackOpen, openAlert } = useUiStore(s => s.actions);
     const onLocate = useLocate();
     const { alerts, hasAlerts } = useAlerts();
@@ -98,14 +101,9 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
         [favoriteCards, nearbyCards],
     );
 
-    return (
-        <div
-            className={cn("flex-1 min-h-0 select-none overscroll-contain scroll-edge px-(--panel-gutter) pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+2.5rem)] flex flex-col gap-5", isFull ? "overflow-y-auto" : "overflow-hidden")}
-            style={badgeColumn}
-            data-testid="home-sections"
-        >
-            {myIncidents.length > 0 && (
-                <Card size="none" className="shrink-0 bg-tint-red/16">
+    const sections: Record<HomeSectionId, React.ReactNode> = {
+        disruptions: myIncidents.length > 0 && (
+            <Card size="none" className="shrink-0 bg-tint-red/16">
                 <Item
                     className="py-3"
                     render={<button type="button" onClick={() => myIncidents[0].guid ? openAlert(myIncidents[0].guid) : setIsAlertsOpen(true)} data-testid="home-disruptions" />}
@@ -117,32 +115,29 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                     </ItemContent>
                     <ItemActions><RowChevron /></ItemActions>
                 </Item>
+            </Card>
+        ),
+        favorites: !hasFavorites ? (
+            <HomeSection title={t('favorites.title')}>
+                <Card size="none">
+                    <Item>
+                        <ItemMedia variant="icon" className="text-favorite"><Star size={20} strokeWidth={1.75} /></ItemMedia>
+                        <ItemContent className="min-w-0">
+                            <ItemDescription className="type-meta">{t('favorites.emptySub')}</ItemDescription>
+                        </ItemContent>
+                    </Item>
                 </Card>
-            )}
-
-            {!hasFavorites && (
-                <HomeSection title={t('favorites.title')}>
-                    <Card size="none">
-                        <Item >
-                            <ItemMedia variant="icon" className="text-favorite"><Star size={20} strokeWidth={1.75} /></ItemMedia>
-                            <ItemContent className="min-w-0">
-                                <ItemDescription className="type-meta">{t('favorites.emptySub')}</ItemDescription>
-                            </ItemContent>
-                        </Item>
-                    </Card>
-                </HomeSection>
-            )}
-
-            {favoriteCards.length > 0 && (
-                <HomeSection title={t('favorites.title')} onOpen={() => navigate(paths.favorites(selectedCity))}>
-                    <HomeCardCarousel cards={favoriteCards} />
-                </HomeSection>
-            )}
-
+            </HomeSection>
+        ) : favoriteCards.length > 0 && (
+            <HomeSection title={t('favorites.title')} onOpen={() => navigate(paths.favorites(selectedCity))}>
+                <HomeCardCarousel cards={favoriteCards} />
+            </HomeSection>
+        ),
+        nearby: (
             <HomeSection title={t('home.nearby')}>
                 {!hasLocation ? (
                     <Card size="none">
-                        <Item >
+                        <Item>
                             <ItemMedia variant="icon"><MapPin size={20} strokeWidth={1.75} /></ItemMedia>
                             <ItemContent className="min-w-0">
                                 <ItemDescription className="type-meta">{t('home.locationNeeded')}</ItemDescription>
@@ -157,7 +152,7 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                     </Card>
                 ) : nearbyCards.length === 0 ? (
                     <Card size="none">
-                        <Item >
+                        <Item>
                             <ItemMedia variant="icon"><MapPin size={20} strokeWidth={1.75} /></ItemMedia>
                             <ItemContent className="min-w-0">
                                 <ItemDescription className="type-meta">{t('home.noNearby')}</ItemDescription>
@@ -168,7 +163,8 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                     <HomeCardCarousel cards={nearbyCards} />
                 )}
             </HomeSection>
-
+        ),
+        network: (
             <HomeSection title={t('home.network')}>
                 <Card size="none" className="overflow-hidden">
                     {hasAlerts && (
@@ -195,6 +191,27 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                     </Item>
                 </Card>
             </HomeSection>
+        ),
+    };
+
+    return (
+        <div
+            className={cn("flex-1 min-h-0 select-none overscroll-contain scroll-edge px-(--panel-gutter) pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+2.5rem)] flex flex-col gap-5", isFull ? "overflow-y-auto" : "overflow-hidden")}
+            style={badgeColumn}
+            data-testid="home-sections"
+        >
+            {isEditing
+                ? <HomeSectionsEditor />
+                : layout.map(section => !section.isHidden && <div key={section.id} className="contents" data-testid={`home-section-${section.id}`}>{sections[section.id]}</div>)}
+            <Button
+                variant={isEditing ? 'secondary' : 'ghost'}
+                size="sm"
+                className={cn("self-center", !isEditing && "text-muted-foreground")}
+                onClick={() => setIsEditing(!isEditing)}
+                data-testid="home-customize"
+            >
+                {isEditing ? t('home.customizeDone') : t('home.customize')}
+            </Button>
         </div>
     );
 };

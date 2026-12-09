@@ -4,6 +4,7 @@ export * from './departures';
 export * from './enrichment';
 export * from './error';
 export * from './favorites';
+export * from './home';
 export * from './indoor';
 export * from './metroExits';
 export * from './network';

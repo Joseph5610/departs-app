@@ -524,7 +524,11 @@
     "network": "Network",
     "locationNeeded": "Share your location to see the stops around you.",
     "noNearby": "No stops within walking distance.",
-    "resizeSheet": "Expand or collapse the panel"
+    "resizeSheet": "Expand or collapse the panel",
+    "disruptions": "Disruptions",
+    "customize": "Edit home",
+    "customizeDone": "Done",
+    "showSection": "Show {{section}}"
   },
   "feedback": {
     "title": "Send Feedback",

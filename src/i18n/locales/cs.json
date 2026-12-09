@@ -538,7 +538,11 @@
     "network": "Síť",
     "locationNeeded": "Povolte polohu a uvidíte zastávky kolem sebe.",
     "noNearby": "V docházkové vzdálenosti nejsou žádné zastávky.",
-    "resizeSheet": "Rozbalit nebo sbalit panel"
+    "resizeSheet": "Rozbalit nebo sbalit panel",
+    "disruptions": "Mimořádnosti",
+    "customize": "Upravit plochu",
+    "customizeDone": "Hotovo",
+    "showSection": "Zobrazit sekci {{section}}"
   },
   "feedback": {
     "title": "Odeslat zpětnou vazbu",
