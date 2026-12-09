@@ -13,6 +13,7 @@ import { RowSeparator } from '@/components/DetailPanel/DepartureBoard/RowSeparat
 import { NextDepartureRow } from '@/components/DetailPanel/DepartureBoard/NextDepartureRow';
 import { BoardStatusRow } from '@/components/DetailPanel/DepartureBoard/BoardRow';
 import { IdleLineRow } from '@/components/DetailPanel/DepartureBoard/IdleLineRow';
+import { DirectionGlanceRow } from '@/components/DetailPanel/DepartureBoard/DirectionGlanceRow';
 import { StopGlanceHeader } from '@/components/StopGlance/StopGlanceHeader';
 import type { FavoriteLine, StopGlance } from '@/types';
 
@@ -28,13 +29,16 @@ export interface HomeCard {
     /** No departures have arrived yet. */
     isWaiting: boolean;
     isError: boolean;
-    /** The walk there, for nearby stops; a favourite is where the rider goes anyway. */
-    withDistance: boolean;
+    /**
+     * A favourite lists each departure as a board row; a nearby stop, more of a choice, lists more directions
+     * one line each, with the walk there in its header.
+     */
+    kind: 'favorite' | 'nearby';
     testId: string;
 }
 
 /** A stop on the home sheet: its header, which opens its board, over its next departures as board rows. */
-export const HomeStopCard = ({ stop, lines, directions, isWaiting, isError, withDistance, testId }: HomeCard) => {
+export const HomeStopCard = ({ stop, lines, directions, isWaiting, isError, kind, testId }: HomeCard) => {
     const { t } = useTranslation();
     const { timezone } = useCityConfig();
     const openStop = useOpenStop();
@@ -44,7 +48,7 @@ export const HomeStopCard = ({ stop, lines, directions, isWaiting, isError, with
         <Card size="none" className="w-full gap-0 px-3.5 pt-3" data-testid={testId}>
             <StopGlanceHeader
                 stop={stop}
-                withDistance={withDistance}
+                withDistance={kind === 'nearby'}
                 onOpen={stop && (() => openStop(stop.id, { pos: stop.pos, line: lines?.length === 1 ? lines[0].line : undefined }))}
             />
             {isWaiting || isError || directions.length === 0 ? (
@@ -52,6 +56,7 @@ export const HomeStopCard = ({ stop, lines, directions, isWaiting, isError, with
             ) : directions.flatMap(({ line, headsign, departures }) => {
                 const routeColor = safeHexColor(lineColorAt(stop, line, departures[0])) || FALLBACK_ROUTE_COLOR;
                 if (departures.length === 0) return [<IdleLineRow key={`${line}|${headsign}`} line={line} headsign={headsign} routeColor={routeColor} />];
+                if (kind === 'nearby') return [<DirectionGlanceRow key={`${line}|${headsign}`} line={line} headsign={headsign} routeColor={routeColor} departures={departures} onDepartureClick={openTrip} />];
                 return departures.map(dep => (
                     <NextDepartureRow
                         key={departureKey(dep)}

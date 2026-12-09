@@ -13,7 +13,7 @@ import { useFavoriteDepartures } from '@/hooks/data/useFavoriteDepartures';
 import { useAlerts } from '@/hooks/data/useAlerts';
 import { useLocate } from '@/hooks/features/useGeolocation';
 import { countIncidents, incidentsOnLines } from '@/domain/alerts';
-import { favoriteLineNames, favoriteLinesByStop, glanceDirections, homeFavoriteStops } from '@/domain/departures';
+import { favoriteLineNames, favoriteLinesByStop, glanceDirections, homeFavoriteStops, nextByDirection } from '@/domain/departures';
 import { nearbyNotIn } from '@/domain/stops';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -82,8 +82,10 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
     const card = useCallback((key: string, stop: StopGlance | undefined, lines: FavoriteLine[] | null, requestId: string, nearby: boolean): HomeCard => {
         const departures = departuresByStop.get(requestId) ?? [];
         return {
-            key, stop, lines, isError, withDistance: nearby,
-            directions: glanceDirections(departures, lines, DEPARTURES_CONFIG.HOME_CARD_ROWS),
+            key, stop, lines, isError, kind: nearby ? 'nearby' : 'favorite',
+            directions: nearby
+                ? nextByDirection(departures, null, DEPARTURES_CONFIG.NEARBY_CARD_DIRECTIONS, DEPARTURES_CONFIG.NEARBY_CARD_PER_DIRECTION)
+                : glanceDirections(departures, lines, DEPARTURES_CONFIG.HOME_CARD_ROWS),
             isWaiting: isLoading && departures.length === 0,
             testId: nearby ? `nearby-stop-${key}` : `favorite-mini-stop-${key}`,
         };

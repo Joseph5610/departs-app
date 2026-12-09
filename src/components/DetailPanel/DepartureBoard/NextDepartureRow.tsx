@@ -1,4 +1,5 @@
 import type React from 'react';
+import { activateOnKey } from '@/lib/keyboard';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { networkLabelOf } from '@/domain/cities';
@@ -41,12 +42,6 @@ interface NextDepartureRowProps {
     /** A row of fixed height for cards side by side: the headsign on one line, no notes, and no swipe, which the cards' carousel owns. */
     isGlance?: boolean;
 }
-
-const activateOnKey = (e: React.KeyboardEvent<HTMLElement>) => {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    e.preventDefault();
-    e.currentTarget.click();
-};
 
 /**
  * A departure as the lead row of a direction: badge, headsign and live countdown, then its departure time,

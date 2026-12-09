@@ -164,6 +164,9 @@ export const DEPARTURES_CONFIG = {
     FAVORITE_CARD_COUNT: 2,
     /** Departures a favourite's home card lists, always this many where there are, so the carousel's cards match. */
     HOME_CARD_ROWS: 2,
+    /** Directions a nearby stop's home card lists one line each, and the departures named on each line. */
+    NEARBY_CARD_DIRECTIONS: 3,
+    NEARBY_CARD_PER_DIRECTION: 2,
     /** Pinned lines and stops the home sheet lists; its Favourites heading opens all of them. */
     HOME_FAVORITES_LIMIT: 5,
     /** Departures shown per direction before the board offers to expand it. */
