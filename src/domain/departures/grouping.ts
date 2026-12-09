@@ -299,3 +299,30 @@ export const favoriteLineNames = (lines: readonly FavoriteLine[], stops: readonl
     for (const stop of stops) for (const line of stop.lines) names.add(line.name);
     return names;
 };
+
+/** A stop the home sheet's favourites list: pinned itself (`lines` null), or only for its pinned lines. */
+export interface HomeFavoriteStop<S> {
+    stop: S;
+    lines: FavoriteLine[] | null;
+}
+
+/**
+ * The home sheet's favourites as one row per stop: stops with pinned lines first, in pin order, then pinned
+ * stops not already listed; a stop that is both pinned and has pinned lines shows all its departures.
+ */
+export const homeFavoriteStops = <S extends { id: string }>(
+    lineGroups: readonly { stopId: string; lines: FavoriteLine[] }[],
+    lineStops: ReadonlyMap<string, S>,
+    pinned: readonly S[],
+    limit: number,
+): HomeFavoriteStop<S>[] => {
+    const pinnedIds = new Set(pinned.map(stop => stop.id));
+    const rows: HomeFavoriteStop<S>[] = [];
+    for (const group of lineGroups) {
+        const stop = lineStops.get(group.stopId);
+        if (stop) rows.push({ stop, lines: pinnedIds.has(stop.id) ? null : group.lines });
+    }
+    const listed = new Set(rows.map(row => row.stop.id));
+    for (const stop of pinned) if (!listed.has(stop.id)) rows.push({ stop, lines: null });
+    return rows.slice(0, limit);
+};

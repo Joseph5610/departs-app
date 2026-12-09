@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Platform } from '@/types';
 import { stopModel } from '@/test/factories';
-import { getStopDistanceInfo, nearestStops } from './distance';
+import { getStopDistanceInfo, nearbyNotIn, nearestStops } from './distance';
 
 const HERE: [number, number] = [14.42, 50.08];
 
@@ -45,5 +45,15 @@ describe('getStopDistanceInfo', () => {
         expect(getStopDistanceInfo(HERE, north(45), 5)?.isAtStop).toBe(false);
         expect(getStopDistanceInfo(HERE, north(45), 50)?.isAtStop).toBe(true);
         expect(getStopDistanceInfo(HERE, north(65), 500)?.isAtStop).toBe(false);
+    });
+});
+
+describe('nearbyNotIn', () => {
+    // A favourite already on the home sheet is not listed again among the nearby stops.
+    it('drops nearby stops listed by their platform or their station', () => {
+        const [a, b, c] = platformsOf(platform('A1', 'Alfa', 10), platform('B1', 'Beta', 20), platform('C1', 'Gama', 30));
+        const nearby = [a, b, c].map((stop, i) => ({ stop, distance: i }));
+        const listed = [{ id: 'A1', platforms: [] }, { id: b.station, platforms: [{ id: 'B1' }] }];
+        expect(nearbyNotIn(nearby, listed).map(n => n.stop.id)).toEqual(['C1']);
     });
 });

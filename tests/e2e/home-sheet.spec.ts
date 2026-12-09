@@ -213,6 +213,28 @@ test.describe('Mobile home sheet', () => {
         await context.close();
     });
 
+    // A favourite shows once, as a card, not again among the nearby stops.
+    test('shows favourites as cards that open their board, and leaves them out of nearby', async ({ browser }) => {
+        const context = await browser.newContext({
+            viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+            geolocation: HERE, permissions: ['geolocation'],
+        });
+        const page = await openPhone(context, ['S2']);
+
+        await expect(page.getByTestId('home-sheet')).toBeVisible({ timeout: 30000 });
+        await page.getByTestId('home-sheet-grabber').click();
+
+        const card = page.locator('[data-testid^="favorite-mini-stop-"]');
+        await expect(card).toHaveCount(1);
+        await expect(card).toContainText('Tusarova');
+        await expect(page.locator('[data-testid^="nearby-stop-"]')).toHaveCount(1);
+        await expect(page.locator('[data-testid^="nearby-stop-"]')).toContainText('Vltavská');
+
+        await card.click();
+        await expect(page).toHaveURL(/\/stop\//);
+        await context.close();
+    });
+
     // A card lifts the sheet only while it is open; closing it gives the home back the height it had.
     test('returns to the peek after a stop opened from it is nudged and closed', async ({ browser }) => {
         const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

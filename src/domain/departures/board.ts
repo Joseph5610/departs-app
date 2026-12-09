@@ -64,6 +64,34 @@ export const otherPlatform = (dep: Pick<Departure, 'type' | 'platform'>, boardPl
 export const nextDeparturesOf = (departures: Departure[], line: string, headsign: string, count: number): Departure[] =>
     nextDepartures(departures.filter(dep => dep.line === line && dep.headsign === headsign), count);
 
+/** A line and direction at a stop with its next departures, soonest first. */
+export interface DirectionDepartures {
+    line: string;
+    headsign: string;
+    departures: Departure[];
+}
+
+/**
+ * A stop's directions for a glance, `perLine` departures each: given pinned `lines`, those in pin order (one with
+ * nothing coming keeps its place, empty); otherwise the `count` directions leaving soonest.
+ */
+export const nextByDirection = (
+    departures: Departure[],
+    lines: readonly { line: string; headsign: string }[] | null,
+    count: number,
+    perLine: number,
+): DirectionDepartures[] => {
+    const byKey = new Map<string, DirectionDepartures>();
+    for (const dep of nextDepartures(departures, departures.length, true)) {
+        const key = `${dep.line}|${dep.headsign}`;
+        const entry = byKey.get(key);
+        if (!entry) byKey.set(key, { line: String(dep.line), headsign: dep.headsign, departures: [dep] });
+        else if (entry.departures.length < perLine) entry.departures.push(dep);
+    }
+    if (!lines) return [...byKey.values()].slice(0, count);
+    return lines.slice(0, count).map(fav => byKey.get(`${fav.line}|${fav.headsign}`) ?? { line: fav.line, headsign: fav.headsign, departures: [] });
+};
+
 /**
  * A multi-stop response split back per stop: by the `stopId` each departure was requested under, or, given
  * `requestOf` (each stop's request id), per stop, several stops asked for under one request sharing its departures.

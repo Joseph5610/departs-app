@@ -162,8 +162,9 @@ export const DEPARTURES_CONFIG = {
     SHARE_SUMMARY_COUNT: 3,
     /** Upcoming departures of a pinned line on the home sheet: the next one and the one after. */
     FAVORITE_CARD_COUNT: 2,
-    /** Next departures of a pinned stop on its home row, side by side. */
-    FAVORITE_STOP_ROW_COUNT: 3,
+    /** Directions a favourite's home card lists, and the departures it shows of each. */
+    HOME_CARD_DIRECTIONS: 2,
+    HOME_CARD_PER_DIRECTION: 2,
     /** Pinned lines and stops the home sheet lists; its Favourites heading opens all of them. */
     HOME_FAVORITES_LIMIT: 5,
     /** Departures shown per direction before the board offers to expand it. */

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN, NOW, at, departure, stopModel } from '@/test/factories';
-import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLinesByStop, lineGroupsInOrder, favoriteLineNames, favoritesView, openingFavoritesTab, moveShown, restoreAt, nextDeparturesOf, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
+import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLinesByStop, lineGroupsInOrder, favoriteLineNames, favoritesView, openingFavoritesTab, moveShown, restoreAt, nextDeparturesOf, nextByDirection, homeFavoriteStops, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
 
 // AGENTS.md: metro departures group by line + direction, since each direction of A/B/C is its own platform.
 describe('groupDepartures', () => {
@@ -296,6 +296,49 @@ describe('pinned lines', () => {
         ], '22', 'Bílá Hora', 2);
 
         expect(next.map((d) => d.tripId)).toEqual(['sooner', 'later']);
+    });
+});
+
+describe('nextByDirection', () => {
+    const deps = [
+        departure({ tripId: 'b-later', headsign: 'Vypich', timestamp: at(9 * MIN) }),
+        departure({ tripId: 'a2', timestamp: at(6 * MIN) }),
+        departure({ tripId: 'b', headsign: 'Vypich', timestamp: at(3 * MIN) }),
+        departure({ tripId: 'a1', timestamp: at(1 * MIN) }),
+        departure({ tripId: 'a3', timestamp: at(12 * MIN) }),
+        departure({ tripId: 'gone', line: '9', timestamp: at(2 * MIN), isCanceled: true }),
+    ];
+    const trips = (rows: { line: string; headsign: string; departures: { tripId?: string }[] }[]) =>
+        rows.map(r => [r.line, r.headsign, r.departures.map(d => d.tripId)]);
+
+    it('lists the directions leaving soonest, each with its next departures, skipping cancelled trips', () => {
+        expect(trips(nextByDirection(deps, null, 3, 2))).toEqual([
+            ['22', 'Bílá Hora', ['a1', 'a2']],
+            ['22', 'Vypich', ['b', 'b-later']],
+        ]);
+        expect(nextByDirection(deps, null, 1, 2)).toHaveLength(1);
+    });
+
+    // A pinned line with nothing coming still shows, so the card does not reshuffle as trips run out.
+    it('keeps pinned lines in pin order, an idle one empty', () => {
+        const pins = [{ line: '9', headsign: 'Bílá Hora' }, { line: '22', headsign: 'Vypich' }];
+        expect(trips(nextByDirection(deps, pins, 3, 2))).toEqual([
+            ['9', 'Bílá Hora', []],
+            ['22', 'Vypich', ['b', 'b-later']],
+        ]);
+    });
+});
+
+describe('homeFavoriteStops', () => {
+    const fav = (stopId: string, line: string) => ({ city: 'prague', stopId, line, headsign: 'X' });
+    const stop = (id: string) => ({ id });
+    const lineStops = new Map(['A', 'B', 'C'].map(id => [id, stop(id)]));
+
+    it('lists stops with pinned lines first, then pinned stops not yet listed, up to the limit', () => {
+        const groups = favoriteLinesByStop([fav('A', '1'), fav('B', '2')]);
+        const rows = homeFavoriteStops(groups, lineStops, [stop('C'), stop('B')], 5);
+        expect(rows.map(r => [r.stop.id, r.lines?.map(l => l.line) ?? null])).toEqual([['A', ['1']], ['B', null], ['C', null]]);
+        expect(homeFavoriteStops(groups, lineStops, [stop('C')], 2)).toHaveLength(2);
     });
 });
 

@@ -6,24 +6,24 @@ import { navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useUiStore } from '@/state/uiStore';
-import { useGeolocationStore } from '@/state/geolocationStore';
 import { useFavorites } from '@/hooks/derived/useFavorites';
 import { useNearbyStops } from '@/hooks/derived/useNearbyStops';
 import { useFavoriteDepartures } from '@/hooks/data/useFavoriteDepartures';
 import { useAlerts } from '@/hooks/data/useAlerts';
 import { useLocate } from '@/hooks/features/useGeolocation';
 import { countIncidents, incidentsOnLines } from '@/domain/alerts';
-import { favoriteLineNames } from '@/domain/departures';
+import { favoriteLineNames, favoriteLinesByStop, homeFavoriteStops } from '@/domain/departures';
+import { nearbyNotIn } from '@/domain/stops';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
-import { NearbyStopRow } from './NearbyStopRow';
-import { HomeFavoriteLineRow, HomeFavoriteStopRow } from './HomeFavoriteRows';
 import { Badge } from '@/components/ui/badge';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { RowChevron } from '@/components/Chevrons';
-import type React from 'react';
 import { SectionTitle } from '@/components/SectionTitle';
+import { FavoriteStopSection } from '@/components/DetailPanel/FavoritesPanel/FavoriteStopSection';
+import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
+import { HomeFavoriteCard } from './HomeFavoriteCard';
 
 interface HomeSectionsProps {
     /** The list scrolls only at full height, so at the lower heights a drag anywhere moves the sheet. */
@@ -51,7 +51,6 @@ const HomeSection = ({ title, onOpen, children }: HomeSectionProps) => (
 export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
     const { t } = useTranslation();
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const userLocation = useGeolocationStore(s => s.userLocation);
     const { setIsAlertsOpen, setIsFeedbackOpen, openAlert } = useUiStore(s => s.actions);
     const onLocate = useLocate();
     const { alerts, hasAlerts } = useAlerts();
@@ -68,16 +67,17 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
         return [...ids];
     }, [allStops, allLines, nearby]);
 
-    const { departuresByStop, isLoading } = useFavoriteDepartures(stopIds, isPeek);
+    const { departuresByStop, isLoading, isError } = useFavoriteDepartures(stopIds, isPeek);
     const myIncidents = useMemo(
         () => incidentsOnLines(alerts, favoriteLineNames(allLines, allStops.map(pin => pin.stop))),
         [alerts, allLines, allStops],
     );
     const hasFavorites = allStops.length > 0 || allLines.length > 0;
-    const homeFavorites = useMemo(() => [
-        ...allLines.map(line => ({ kind: 'line' as const, line })),
-        ...allStops.map(pin => ({ kind: 'stop' as const, stop: pin.stop })),
-    ].slice(0, DEPARTURES_CONFIG.HOME_FAVORITES_LIMIT), [allLines, allStops]);
+    const homeFavorites = useMemo(
+        () => homeFavoriteStops(favoriteLinesByStop(allLines), lineStops, allStops.map(pin => pin.stop), DEPARTURES_CONFIG.HOME_FAVORITES_LIMIT),
+        [allLines, lineStops, allStops],
+    );
+    const nearbyRows = useMemo(() => nearbyNotIn(nearby, homeFavorites.map(row => row.stop)), [nearby, homeFavorites]);
 
     return (
         <div
@@ -115,24 +115,22 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
 
             {hasFavorites && (
                 <HomeSection title={t('favorites.title')} onOpen={() => navigate(paths.favorites(selectedCity))}>
-                    <Card size="none">
-                        {homeFavorites.map(fav => fav.kind === 'line' ? (
-                            <HomeFavoriteLineRow
-                                key={`${fav.line.stopId}|${fav.line.line}|${fav.line.headsign}`}
-                                favorite={fav.line}
-                                stop={lineStops.get(fav.line.stopId)}
-                                departures={departuresByStop.get(fav.line.stopId) ?? []}
-                                isLoading={isLoading}
-                            />
-                        ) : (
-                            <HomeFavoriteStopRow
-                                key={fav.stop.id}
-                                stop={fav.stop}
-                                departures={departuresByStop.get(fav.stop.id) ?? []}
-                                isLoading={isLoading}
-                            />
-                        ))}
-                    </Card>
+                    <Carousel opts={{ align: 'start', containScroll: 'trimSnaps' }} className="-mx-(--panel-gutter)">
+                        <CarouselContent className="ml-0">
+                            {homeFavorites.map(row => (
+                                <CarouselItem key={row.stop.id} className={cn('flex pl-(--panel-gutter)', homeFavorites.length > 1 && 'basis-[88%]')}>
+                                    <HomeFavoriteCard
+                                        stop={row.stop}
+                                        lines={row.lines}
+                                        departures={departuresByStop.get(row.stop.id) ?? []}
+                                        isLoading={isLoading}
+                                    />
+                                </CarouselItem>
+                            ))}
+                            {/* Embla ignores the container's padding, so the gutter after the last card is a slide of its own. */}
+                            <div className="w-(--panel-gutter) shrink-0" aria-hidden="true" />
+                        </CarouselContent>
+                    </Carousel>
                 </HomeSection>
             )}
 
@@ -152,7 +150,7 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                             </ItemActions>
                         </Item>
                     </Card>
-                ) : nearby.length === 0 ? (
+                ) : nearbyRows.length === 0 ? (
                     <Card size="none">
                         <Item >
                             <ItemMedia variant="icon"><MapPin size={20} strokeWidth={1.75} /></ItemMedia>
@@ -162,16 +160,18 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                         </Item>
                     </Card>
                 ) : (
-                    <Card size="none" className="overflow-hidden">
-                        {nearby.map(n => (
-                            <NearbyStopRow
+                    <div className="flex flex-col gap-4">
+                        {nearbyRows.map(n => (
+                            <FavoriteStopSection
                                 key={n.stop.id}
-                                nearby={n}
-                                location={userLocation}
+                                stop={n.stop}
                                 departures={departuresByStop.get(n.stop.id) ?? []}
+                                isError={isError}
+                                isLoading={isLoading}
+                                testId={`nearby-stop-${n.stop.id}`}
                             />
                         ))}
-                    </Card>
+                    </div>
                 )}
             </HomeSection>
 

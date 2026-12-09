@@ -4,10 +4,10 @@ import { getStopDistanceInfo } from '@/domain/stops';
 import { SectionTitle } from '@/components/SectionTitle';
 import { WalkDistance } from '@/components/WalkDistance';
 import { StopLead } from './StopLead';
-import type { BoardStop } from '@/types';
+import type { StopGlance } from '@/types';
 
 interface FavoriteStopHeaderProps {
-    stop: BoardStop;
+    stop: StopGlance;
     onOpen: () => void;
 }
 

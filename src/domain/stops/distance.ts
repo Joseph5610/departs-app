@@ -59,3 +59,13 @@ export const nearestStops = (
     }
     return [...byStation.values()].sort((a, b) => a.distance - b.distance).slice(0, limit);
 };
+
+/** Nearby stops other than `listed` ones (by any of their platforms or their station), so a favourite is not listed twice. */
+export const nearbyNotIn = (nearby: readonly NearbyStop[], listed: readonly { id: string; platforms: readonly { id: string }[] }[]): NearbyStop[] => {
+    const ids = new Set<string>();
+    for (const stop of listed) {
+        ids.add(stop.id);
+        for (const platform of stop.platforms) ids.add(platform.id);
+    }
+    return nearby.filter(n => !ids.has(n.stop.id) && !ids.has(n.stop.station));
+};

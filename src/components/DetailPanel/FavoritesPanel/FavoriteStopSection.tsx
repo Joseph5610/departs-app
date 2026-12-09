@@ -10,21 +10,25 @@ import { boardingPlace, departureKey, nextDepartures } from '@/domain/departures
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { RowSeparator } from '@/components/DetailPanel/DepartureBoard/RowSeparator';
 import { NextDepartureRow } from '@/components/DetailPanel/DepartureBoard/NextDepartureRow';
 import { BoardRow, RowTimeLine } from '@/components/DetailPanel/DepartureBoard/BoardRow';
-import type { BoardStop, Departure, DepartureClickHandler } from '@/types';
+import type { Departure, DepartureClickHandler, StopGlance } from '@/types';
 import { useOpenStop } from '@/hooks/features/useOpenStop';
 import { FavoriteStopHeader } from './FavoriteStopHeader';
 
 interface FavoriteStopSectionProps {
-    stop: BoardStop;
+    stop: StopGlance;
     departures: Departure[];
     isError: boolean;
+    /** Holds a placeholder row, rather than "nothing coming", until the first departures arrive. */
+    isLoading?: boolean;
+    testId?: string;
 }
 
-/** A pinned stop: its header opens the board, and its next departures follow as board rows. */
-export const FavoriteStopSection = ({ stop, departures, isError }: FavoriteStopSectionProps) => {
+/** A stop, pinned or nearby: its header opens the board, and its next departures follow as board rows. */
+export const FavoriteStopSection = ({ stop, departures, isError, isLoading = false, testId }: FavoriteStopSectionProps) => {
     const { t } = useTranslation();
     const { timezone } = useCityConfig();
     const openStop = useOpenStop();
@@ -41,11 +45,13 @@ export const FavoriteStopSection = ({ stop, departures, isError }: FavoriteStopS
     const status = isError ? t('errors.generic') : next.length === 0 ? t('map.departures.noUpcoming') : null;
 
     return (
-        <section className="flex flex-col gap-2">
+        <section className="flex flex-col gap-2" data-testid={testId}>
             <FavoriteStopHeader stop={stop} onOpen={openBoard} />
 
             <Card size="none" className="px-3.5">
-                {status ? (
+                {isLoading && next.length === 0 ? (
+                    <BoardRow><RowTimeLine className="row-start-1 mt-0"><Skeleton className="h-4 w-40" /></RowTimeLine></BoardRow>
+                ) : status ? (
                     <BoardRow>
                         <RowTimeLine className={cn("row-start-1 mt-0", isError && "text-destructive")}>{status}</RowTimeLine>
                     </BoardRow>
