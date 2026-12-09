@@ -332,13 +332,25 @@ describe('nextByDirection', () => {
 describe('homeFavoriteStops', () => {
     const fav = (stopId: string, line: string) => ({ city: 'prague', stopId, line, headsign: 'X' });
     const stop = (id: string) => ({ id });
-    const lineStops = new Map(['A', 'B', 'C'].map(id => [id, stop(id)]));
+    const lineStops = new Map([['A', stop('A')], ['B', stop('B')], ['A-old', stop('A')]]);
+    const shape = (rows: ReturnType<typeof homeFavoriteStops<{ id: string }>>) =>
+        rows.map(r => [r.stop?.id ?? null, r.lines?.map(l => l.line) ?? null, r.requestId]);
 
     it('lists stops with pinned lines first, then pinned stops not yet listed, up to the limit', () => {
         const groups = favoriteLinesByStop([fav('A', '1'), fav('B', '2')]);
-        const rows = homeFavoriteStops(groups, lineStops, [stop('C'), stop('B')], 5);
-        expect(rows.map(r => [r.stop.id, r.lines?.map(l => l.line) ?? null])).toEqual([['A', ['1']], ['B', null], ['C', null]]);
+        expect(shape(homeFavoriteStops(groups, lineStops, [stop('C'), stop('B')], 5))).toEqual([['A', ['1'], 'A'], ['B', null, 'B'], ['C', null, 'C']]);
         expect(homeFavoriteStops(groups, lineStops, [stop('C')], 2)).toHaveLength(2);
+    });
+
+    // An old and a new id of one station must not give the carousel two cards with the same key.
+    it('merges lines pinned under different ids of one stop, keeping the first id for its departures', () => {
+        const groups = favoriteLinesByStop([fav('A-old', '1'), fav('A', '2')]);
+        expect(shape(homeFavoriteStops(groups, lineStops, [], 5))).toEqual([['A', ['1', '2'], 'A-old']]);
+    });
+
+    it('keeps lines whose stop no longer resolves, without a stop', () => {
+        const groups = favoriteLinesByStop([fav('gone', '7')]);
+        expect(shape(homeFavoriteStops(groups, lineStops, [], 5))).toEqual([[null, ['7'], 'gone']]);
     });
 });
 

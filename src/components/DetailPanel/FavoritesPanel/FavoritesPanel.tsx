@@ -10,11 +10,11 @@ import { moveShown, nextDepartures, openingFavoritesTab } from '@/domain/departu
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { Card } from '@/components/ui/card';
 import { badgeColumnStyle } from '@/lib/lineBadge';
-import { FavoriteStopSection } from './FavoriteStopSection';
+import { StopGlanceSection } from '@/components/StopGlance/StopGlanceSection';
 import { FavoriteLineSection } from './FavoriteLineSection';
 import { FavoritesSkeleton } from './FavoritesSkeleton';
 import { SortableFavorite } from './SortableFavorite';
-import { StopLead } from './StopLead';
+import { StopLead } from '@/components/StopGlance/StopLead';
 import type { PinnedStop } from '@/types';
 import { EmptyState } from '@/components/EmptyState';
 import { FavoriteReorderRow } from './FavoriteReorderRow';
@@ -58,15 +58,15 @@ export const FavoritesPanel = () => {
     const isLoading = stopsLoading || departuresLoading;
     const showsStops = tab === 'stops';
 
-    // Opening on an empty tab while the other has pins shows that one instead, once the stops have loaded.
+    // Opening on an empty tab while the other has pins shows that one instead; the pins are counted before the stops load.
     const setTab = usePreferencesStore(s => s.actions.setFavoritesTab);
     const hasPickedTab = useRef(false);
     useEffect(() => {
-        if (hasPickedTab.current || stopsLoading) return;
+        if (hasPickedTab.current) return;
         hasPickedTab.current = true;
-        const opening = openingFavoritesTab(tab, favoriteLines.length, favoriteStops.length);
+        const opening = openingFavoritesTab(tab, favoriteLines.length, pinnedStopCount);
         if (opening !== tab) setTab(opening);
-    }, [stopsLoading, tab, favoriteLines.length, favoriteStops.length, setTab]);
+    }, [tab, favoriteLines.length, pinnedStopCount, setTab]);
 
     if (!showsStops && favoriteLines.length === 0) {
         return <EmptyState icon={Route} tone="positive" title={t('favorites.emptyLines')} description={t('favorites.emptyLinesSub')} className="py-16" />;
@@ -79,7 +79,7 @@ export const FavoritesPanel = () => {
     return (
         <div className="flex flex-col">
             {isLoading ? (
-                <FavoritesSkeleton kind={showsStops ? 'stops' : 'lines'} cards={showsStops ? Array<number>(pinnedStopCount).fill(2) : lineGroups.map(group => group.lines.length)} />
+                <FavoritesSkeleton kind={showsStops ? 'stops' : 'lines'} cards={showsStops ? Array<number>(pinnedStopCount).fill(DEPARTURES_CONFIG.FAVORITE_CARD_COUNT) : lineGroups.map(group => group.lines.length)} />
             ) : (
                 <>
                 {lines.length > 0 && (isReordering ? (
@@ -121,7 +121,7 @@ export const FavoritesPanel = () => {
                     // Each stop is its own small board, its header above its card.
                     <div className="flex flex-col gap-5" style={stopBadgeColumn}>
                         {stops.map(pin => (
-                            <FavoriteStopSection
+                            <StopGlanceSection
                                 key={pin.stop.id}
                                 stop={pin.stop}
                                 departures={departuresByStop.get(pin.stop.id) ?? []}

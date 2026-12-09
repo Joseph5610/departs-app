@@ -4,6 +4,7 @@ import { Route, Star } from 'lucide-react';
 import { splitLastWord, wrappableName } from '@/lib/strings';
 import { useSwipeAction } from '@/hooks/features/useSwipeAction';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /** A board list's entry; a line's further direction follows the one above closely. */
 export const BoardSection = ({ continuesLine = false, children }: { continuesLine?: boolean; children: React.ReactNode }) => (
@@ -125,4 +126,11 @@ export const RowHeadsign = ({ headsign, isPinned = false, children }: { headsign
 /** A row's second line, under the headsign: the departure time, or why there is none. */
 export const RowTimeLine = ({ className, children }: { className?: string; children: React.ReactNode }) => (
     <span className={cn("col-start-2 row-start-2 mt-0.5 flex min-w-0 items-center gap-1.25 type-meta text-muted-foreground tabular-nums", className)}>{children}</span>
+);
+
+/** A board list's only row when it has no departures to show: a placeholder while they load, otherwise why. */
+export const BoardStatusRow = ({ isLoading = false, className, children }: { isLoading?: boolean; className?: string; children?: React.ReactNode }) => (
+    <BoardRow>
+        <RowTimeLine className={cn("row-start-1 mt-0", className)}>{isLoading ? <Skeleton className="h-4 w-40" /> : children}</RowTimeLine>
+    </BoardRow>
 );

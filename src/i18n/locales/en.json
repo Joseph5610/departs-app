@@ -512,13 +512,11 @@
     "tabLines": "Lines",
     "tabStops": "Stops",
     "reorder": "Reorder",
-    "fromStop": "From {{stop}}",
     "linesLimit": "You can add up to {{count}} favorite lines.",
     "edit": "Edit",
     "reorderDone": "Done"
   },
   "home": {
-    "then": "then",
     "disruptionsOnYourLines_one": "Disruption on your lines",
     "disruptionsOnYourLines_other": "{{count}} disruptions on your lines",
     "useLocationShort": "Use location",

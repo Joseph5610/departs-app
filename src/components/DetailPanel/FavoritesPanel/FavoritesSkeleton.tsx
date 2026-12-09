@@ -12,7 +12,7 @@ interface FavoritesSkeletonProps {
     cards: number[];
 }
 
-/** The favourites list while it loads, shaped like FavoriteStopSection and FavoriteLineSection: a stop header above a card of rows. */
+/** The favourites list while it loads, shaped like StopGlanceSection and FavoriteLineSection: a stop header above a card of rows. */
 export const FavoritesSkeleton = ({ kind, cards }: FavoritesSkeletonProps) => (
     <SkeletonList card={false} className="gap-5">
         {cards.map((rows, idx) => (

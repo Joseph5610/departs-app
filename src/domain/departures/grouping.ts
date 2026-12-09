@@ -302,13 +302,17 @@ export const favoriteLineNames = (lines: readonly FavoriteLine[], stops: readonl
 
 /** A stop the home sheet's favourites list: pinned itself (`lines` null), or only for its pinned lines. */
 export interface HomeFavoriteStop<S> {
-    stop: S;
+    /** Undefined for lines pinned at a stop that no longer resolves; they still show, under an unknown stop. */
+    stop: S | undefined;
     lines: FavoriteLine[] | null;
+    /** The id its departures were requested under: the pin's own, which may be an alias of `stop.id`. */
+    requestId: string;
 }
 
 /**
  * The home sheet's favourites as one row per stop: stops with pinned lines first, in pin order, then pinned
- * stops not already listed; a stop that is both pinned and has pinned lines shows all its departures.
+ * stops not already listed; a stop that is both pinned and has pinned lines shows all its departures. Lines
+ * pinned under different ids of one stop share its row.
  */
 export const homeFavoriteStops = <S extends { id: string }>(
     lineGroups: readonly { stopId: string; lines: FavoriteLine[] }[],
@@ -318,11 +322,19 @@ export const homeFavoriteStops = <S extends { id: string }>(
 ): HomeFavoriteStop<S>[] => {
     const pinnedIds = new Set(pinned.map(stop => stop.id));
     const rows: HomeFavoriteStop<S>[] = [];
+    const byStop = new Map<string, HomeFavoriteStop<S>>();
     for (const group of lineGroups) {
         const stop = lineStops.get(group.stopId);
-        if (stop) rows.push({ stop, lines: pinnedIds.has(stop.id) ? null : group.lines });
+        const key = stop?.id ?? group.stopId;
+        const row = byStop.get(key);
+        if (row) {
+            if (row.lines) row.lines = [...row.lines, ...group.lines];
+            continue;
+        }
+        const added = { stop, lines: stop && pinnedIds.has(stop.id) ? null : group.lines, requestId: group.stopId };
+        byStop.set(key, added);
+        rows.push(added);
     }
-    const listed = new Set(rows.map(row => row.stop.id));
-    for (const stop of pinned) if (!listed.has(stop.id)) rows.push({ stop, lines: null });
+    for (const stop of pinned) if (!byStop.has(stop.id)) rows.push({ stop, lines: null, requestId: stop.id });
     return rows.slice(0, limit);
 };

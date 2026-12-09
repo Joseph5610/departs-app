@@ -1,5 +1,4 @@
 import type React from 'react';
-import { useTranslation } from 'react-i18next';
 import { Reorder } from 'framer-motion';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { usePinLine } from '@/hooks/features/usePinLine';
@@ -7,11 +6,10 @@ import { lineGroupsInOrder, moveShown } from '@/domain/departures';
 import { lineColorAt } from '@/domain/stops';
 import { Card } from '@/components/ui/card';
 import { LineBadge } from '@/components/LineBadge';
-import { SectionTitle } from '@/components/SectionTitle';
 import { DragHandleButton, type FavoriteDragHandle } from './DragHandleButton';
 import { FavoriteReorderRow } from './FavoriteReorderRow';
 import { SortableFavorite } from './SortableFavorite';
-import { StopLead } from './StopLead';
+import { StopGlanceHeader } from '@/components/StopGlance/StopGlanceHeader';
 import type { BoardStop, FavoriteLine } from '@/types';
 
 type LineGroup = { stopId: string; lines: FavoriteLine[] };
@@ -42,7 +40,6 @@ interface FavoriteLinesEditorProps {
  * a line's handle moves it within its stop, and every change stores the lines stop by stop.
  */
 export const FavoriteLinesEditor = ({ groups, stops, badgeColumn }: FavoriteLinesEditorProps) => {
-    const { t } = useTranslation();
     const reorderFavoriteLines = usePreferencesStore(s => s.actions.reorderFavoriteLines);
     const stopIds = groups.map(group => group.stopId);
 
@@ -59,13 +56,12 @@ export const FavoriteLinesEditor = ({ groups, stops, badgeColumn }: FavoriteLine
                     <SortableFavorite key={group.stopId} value={group.stopId} sortable={groups.length > 1} onMove={moveStop}>
                         {(handle) => (
                             <section className="flex flex-col gap-2">
-                                <div className="flex min-h-7 items-center gap-2">
-                                    <div className="min-w-0 flex-1">
-                                        <SectionTitle lead={stop && <StopLead stop={stop} />}>{stop?.name ?? t('favorites.unknownStop')}</SectionTitle>
-                                    </div>
-                                    {/* Inset by the card's padding, so the stop's handle lines up with its lines' handles. */}
-                                    {handle && <span className="mr-3.5 flex"><DragHandleButton handle={handle} /></span>}
-                                </div>
+                                <StopGlanceHeader
+                                    stop={stop}
+                                    withDistance={false}
+                                    // Inset by the card's padding, so the stop's handle lines up with its lines' handles.
+                                    trailing={handle && <span className="mr-3.5 flex"><DragHandleButton handle={handle} /></span>}
+                                />
                                 <Card size="none" className="px-3.5">
                                     <Reorder.Group as="div" axis="y" values={group.lines} onReorder={lines => reorderLines(group.stopId, lines)} className="flex flex-col">
                                         {group.lines.map((fav, idx) => (

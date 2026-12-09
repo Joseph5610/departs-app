@@ -13,7 +13,7 @@ import { useFavoriteDepartures } from '@/hooks/data/useFavoriteDepartures';
 import { useAlerts } from '@/hooks/data/useAlerts';
 import { useLocate } from '@/hooks/features/useGeolocation';
 import { countIncidents, incidentsOnLines } from '@/domain/alerts';
-import { favoriteLineNames, favoriteLinesByStop, homeFavoriteStops } from '@/domain/departures';
+import { favoriteLineNames, favoriteLinesByStop, homeFavoriteStops, nextByDirection, nextDepartures } from '@/domain/departures';
 import { nearbyNotIn } from '@/domain/stops';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -22,7 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { RowChevron } from '@/components/Chevrons';
 import { SectionTitle } from '@/components/SectionTitle';
-import { FavoriteStopSection } from '@/components/DetailPanel/FavoritesPanel/FavoriteStopSection';
+import { StopGlanceSection } from '@/components/StopGlance/StopGlanceSection';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import { HomeFavoriteCard } from './HomeFavoriteCard';
 
@@ -78,9 +78,16 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
         () => homeFavoriteStops(favoriteLinesByStop(allLines), lineStops, allStops.map(pin => pin.stop), DEPARTURES_CONFIG.HOME_FAVORITES_LIMIT),
         [allLines, lineStops, allStops],
     );
-    // Cards and nearby boards share one badge column, so their rows align like a board's.
-    const badgeColumn = useMemo(() => badgeColumnStyle([...departuresByStop.values()].flatMap(deps => deps.map(dep => String(dep.line)))), [departuresByStop]);
-    const nearbyRows = useMemo(() => nearbyNotIn(nearby, homeFavorites.map(row => row.stop)), [nearby, homeFavorites]);
+    const nearbyRows = useMemo(() => nearbyNotIn(nearby, homeFavorites.flatMap(row => row.stop ?? [])), [nearby, homeFavorites]);
+    const cards = useMemo(() => homeFavorites.map(row => {
+        const departures = departuresByStop.get(row.requestId) ?? [];
+        return { row, directions: nextByDirection(departures, row.lines, DEPARTURES_CONFIG.HOME_CARD_DIRECTIONS, 1), isWaiting: isLoading && departures.length === 0 };
+    }), [homeFavorites, departuresByStop, isLoading]);
+    // Cards and nearby boards share one badge column as wide as the badges they show, so their rows align like a board's.
+    const badgeColumn = useMemo(() => badgeColumnStyle([
+        ...cards.flatMap(card => card.directions.map(dir => dir.line)),
+        ...nearbyRows.flatMap(n => nextDepartures(departuresByStop.get(n.stop.id) ?? [], DEPARTURES_CONFIG.FAVORITE_CARD_COUNT).map(dep => String(dep.line))),
+    ]), [cards, nearbyRows, departuresByStop]);
 
     return (
         <div
@@ -117,24 +124,25 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                 </HomeSection>
             )}
 
-            {hasFavorites && (
+            {cards.length > 0 && (
                 <HomeSection title={t('favorites.title')} onOpen={() => navigate(paths.favorites(selectedCity))}>
-                    <Carousel opts={{ align: 'start', containScroll: 'trimSnaps' }} className="-mx-(--panel-gutter)">
-                        <CarouselContent className="ml-0">
-                            {homeFavorites.map(row => (
-                                <CarouselItem key={row.stop.id} className={cn('flex pl-(--panel-gutter)', homeFavorites.length > 1 && 'basis-[88%]')}>
-                                    <HomeFavoriteCard
-                                        stop={row.stop}
-                                        lines={row.lines}
-                                        departures={departuresByStop.get(row.stop.id) ?? []}
-                                        isLoading={isLoading}
-                                    />
-                                </CarouselItem>
-                            ))}
-                            {/* Embla ignores the container's padding, so the gutter after the last card is a slide of its own. */}
-                            <div className="w-(--panel-gutter) shrink-0" aria-hidden="true" />
-                        </CarouselContent>
-                    </Carousel>
+                    {cards.length === 1 ? (
+                        <HomeFavoriteCard {...cards[0]} />
+                    ) : (
+                        // The drawer takes every touch move on the sheet but cross-axis ones on an element marked so;
+                        // Embla moves by transform, not a native scroll the drawer would recognise.
+                        <Carousel opts={{ align: 'start', containScroll: 'trimSnaps' }} className="-mx-(--panel-gutter)" data-base-ui-swipe-ignore="x">
+                            <CarouselContent className="ml-0 touch-pan-y touch-pinch-zoom items-start">
+                                {cards.map(card => (
+                                    <CarouselItem key={card.row.stop?.id ?? card.row.requestId} className="basis-[88%] pl-(--panel-gutter)">
+                                        <HomeFavoriteCard {...card} />
+                                    </CarouselItem>
+                                ))}
+                                {/* Embla ignores the container's padding, so the gutter after the last card is a slide of its own. */}
+                                <div className="w-(--panel-gutter) shrink-0" aria-hidden="true" />
+                            </CarouselContent>
+                        </Carousel>
+                    )}
                 </HomeSection>
             )}
 
@@ -166,7 +174,7 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                 ) : (
                     <div className="flex flex-col gap-4">
                         {nearbyRows.map(n => (
-                            <FavoriteStopSection
+                            <StopGlanceSection
                                 key={n.stop.id}
                                 stop={n.stop}
                                 departures={departuresByStop.get(n.stop.id) ?? []}

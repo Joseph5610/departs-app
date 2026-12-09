@@ -524,13 +524,11 @@
     "tabLines": "Linky",
     "tabStops": "Zastávky",
     "reorder": "Přesunout",
-    "fromStop": "Ze zastávky {{stop}}",
     "linesLimit": "Oblíbených linek může být nejvýše {{count}}.",
     "edit": "Upravit",
     "reorderDone": "Hotovo"
   },
   "home": {
-    "then": "pak",
     "disruptionsOnYourLines_one": "Mimořádnost na vašich linkách",
     "disruptionsOnYourLines_few": "{{count}} mimořádnosti na vašich linkách",
     "disruptionsOnYourLines_many": "{{count}} mimořádností na vašich linkách",
