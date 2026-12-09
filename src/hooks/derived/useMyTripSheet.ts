@@ -23,15 +23,16 @@ export const useMyTripSheet = (target: MyTripTarget) => {
     const { timezone } = useCityConfig(target.city);
     const now = useNowEvery(MY_TRIP_CONFIG.CLOCK_MS);
     const userLocation = useGeolocationStore(s => s.userLocation);
+    const accuracyM = useGeolocationStore(s => s.accuracyM);
     const existing = useRideStore(s => s.trips.find(trip => trip.tripId === target.tripId) ?? null);
 
     const current = liveStopSequence(detail);
     const stops = detail?.stop_times?.features;
     const delay = detail && !hasLiveDelay(detail) ? 0 : detail?.delay;
     const boardings = useMemo(() => (stops ? boardingChoices(stops, current, delay, now, timezone) : []).map(choice => {
-        const walk = walkLeadMinutes(getStopDistanceInfo(userLocation, choice.coordinates));
+        const walk = walkLeadMinutes(getStopDistanceInfo(userLocation, choice.coordinates, accuracyM));
         return { ...choice, walkLead: walk !== null && isLeadPossible(choice.scheduledMs, choice.delaySecs, walk, now) ? walk : null };
-    }), [stops, current, delay, now, timezone, userLocation]);
+    }), [stops, current, delay, now, timezone, userLocation, accuracyM]);
     const openedAt = useMemo(() => {
         if (!stops || !target.stopId) return null;
         return boardingSequence(stops, departureStopIds(model, target.stopId), current);

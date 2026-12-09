@@ -52,7 +52,9 @@ export const WALKING = {
     /** Average urban walking speed in m/s (3.6 km/h). */
     SPEED_MPS: 1.0,
     /** Closer than this, the user is at the stop. */
-    AT_STOP_M: 30,
+    AT_STOP_M: 40,
+    /** A coarse location fix widens the at-stop radius to its accuracy, but never past this. */
+    AT_STOP_MAX_M: 60,
     /** Beyond this (about 12 minutes), the distance is shown without a walking time. */
     MAX_REASONABLE_M: 750,
     /** Extra seconds for finding the platform and validating a ticket. */

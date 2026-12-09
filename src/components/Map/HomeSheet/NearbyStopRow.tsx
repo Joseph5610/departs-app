@@ -9,6 +9,7 @@ import type { Departure } from '@/types';
 import { WalkDistance } from '@/components/WalkDistance';
 import { MinutesUntil } from '@/components/MinutesUntil';
 import { useOpenStop } from '@/hooks/features/useOpenStop';
+import { useGeolocationStore } from '@/state/geolocationStore';
 
 interface NearbyStopRowProps {
     nearby: NearbyStop;
@@ -19,9 +20,10 @@ interface NearbyStopRowProps {
 /** A stop near the user on the home sheet: its mode and lines, the next departure and the walk there; opens its board. */
 export const NearbyStopRow = ({ nearby, location, departures }: NearbyStopRowProps) => {
     const openStop = useOpenStop();
+    const accuracyM = useGeolocationStore(s => s.accuracyM);
 
     const { stop } = nearby;
-    const distanceInfo = useMemo(() => getStopDistanceInfo(location, stop.pos), [location, stop.pos]);
+    const distanceInfo = useMemo(() => getStopDistanceInfo(location, stop.pos, accuracyM), [location, stop.pos, accuracyM]);
     const next = useMemo(() => nextDepartures(departures, 1, true)[0], [departures]);
 
     const open = () => openStop(stop.id, { pos: stop.pos });

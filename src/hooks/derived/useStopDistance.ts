@@ -20,9 +20,10 @@ export const formatStopDistance = (info: StopDistanceInfo, t: TFunction, locale?
  */
 export const useStopDistance = (coordinates: [number, number] | undefined): StopDistanceInfo | null => {
     const userLocation = useGeolocationStore(s => s.userLocation);
+    const accuracyM = useGeolocationStore(s => s.accuracyM);
 
     return useMemo(
-        () => getStopDistanceInfo(userLocation, coordinates),
-        [coordinates, userLocation]
+        () => getStopDistanceInfo(userLocation, coordinates, accuracyM),
+        [coordinates, userLocation, accuracyM]
     );
 };

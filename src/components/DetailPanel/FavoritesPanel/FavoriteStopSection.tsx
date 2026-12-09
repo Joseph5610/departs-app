@@ -38,10 +38,11 @@ export const FavoriteStopSection = ({ pins, stop, departures, isError }: Favorit
     const { timezone } = useCityConfig();
     const openStop = useOpenStop();
     const userLocation = useGeolocationStore(s => s.userLocation);
+    const accuracyM = useGeolocationStore(s => s.accuracyM);
     const { removeFavoriteStops } = usePreferencesStore(s => s.actions);
     const selectedCity = usePreferencesStore(s => s.selectedCity);
 
-    const distance = useMemo(() => getStopDistanceInfo(userLocation, stop.pos), [userLocation, stop.pos]);
+    const distance = useMemo(() => getStopDistanceInfo(userLocation, stop.pos, accuracyM), [userLocation, stop.pos, accuracyM]);
     const next = useMemo(() => nextDepartures(departures, DEPARTURES_CONFIG.FAVORITE_CARD_COUNT), [departures]);
 
     const openBoard = () => openStop(stop.id, { pos: stop.pos });
