@@ -107,16 +107,26 @@ const RowBody = ({ action, tripAction, below, className, children, outer, ...lea
 
 /**
  * A row's headsign, starred when pinned. Long ones wrap; the star and what follows (interchanges) stay on the
- * line of its last word, so they never wrap onto a line of their own.
+ * line of its last word, so they never wrap onto a line of their own. `isSingleLine` cuts it short instead.
  */
-export const RowHeadsign = ({ headsign, isPinned = false, children }: { headsign: string; isPinned?: boolean; children?: React.ReactNode }) => {
+export const RowHeadsign = ({ headsign, isPinned = false, isSingleLine = false, children }: { headsign: string; isPinned?: boolean; isSingleLine?: boolean; children?: React.ReactNode }) => {
+    const star = isPinned && <Star size={14} strokeWidth={1.75} fill="currentColor" className="shrink-0 text-favorite" aria-hidden="true" />;
+    if (isSingleLine) {
+        return (
+            <span className="col-start-2 flex min-w-0 items-center gap-x-1.5 py-[calc((--spacing(6)-1lh)/2)] type-headsign text-foreground">
+                <span className="truncate">{headsign}</span>
+                {star}
+                {children}
+            </span>
+        );
+    }
     const [lead, last] = splitLastWord(wrappableName(headsign));
     return (
         <span className="col-start-2 min-w-0 py-[calc((--spacing(6)-1lh)/2)] type-headsign text-foreground wrap-break-word">
             {lead}
             <span className="inline-flex items-center gap-x-1.5 whitespace-nowrap">
                 {last}
-                {isPinned && <Star size={14} strokeWidth={1.75} fill="currentColor" className="shrink-0 text-favorite" aria-hidden="true" />}
+                {star}
                 {children}
             </span>
         </span>

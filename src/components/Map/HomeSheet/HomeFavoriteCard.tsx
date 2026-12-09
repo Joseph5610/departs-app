@@ -54,7 +54,7 @@ export const HomeFavoriteCard = ({ row: { stop, lines }, directions, isWaiting }
                         isHighlighted={false}
                         onDepartureClick={openTrip}
                         marksPinned={false}
-                        swipes={false}
+                        isGlance
                         testId={`favorite-departure-${dep.tripId}`}
                     />
                 ));

@@ -38,8 +38,8 @@ interface NextDepartureRowProps {
     testId?: string;
     /** The network named on the time line, on a board two networks share. */
     network?: string;
-    /** False in a carousel, whose own swipe would fight the row's. */
-    swipes?: boolean;
+    /** A row of fixed height for cards side by side: the headsign on one line, no notes, and no swipe, which the cards' carousel owns. */
+    isGlance?: boolean;
 }
 
 const activateOnKey = (e: React.KeyboardEvent<HTMLElement>) => {
@@ -53,7 +53,7 @@ const activateOnKey = (e: React.KeyboardEvent<HTMLElement>) => {
  * amenities and notes. A div with the button role, as a button's inner box breaks the row's subgrid.
  */
 export const NextDepartureRow = memo(({
-    departure: dep, line, headsign, routeColor, track, platform, timeZone, isHighlighted, onDepartureClick, hidesBadge, action, marksPinned = true, children, testId, network, swipes = true,
+    departure: dep, line, headsign, routeColor, track, platform, timeZone, isHighlighted, onDepartureClick, hidesBadge, action, marksPinned = true, children, testId, network, isGlance = false,
 }: NextDepartureRowProps) => {
     const { t } = useTranslation();
     const { forHeadsign } = useInterchanges();
@@ -69,7 +69,7 @@ export const NextDepartureRow = memo(({
             onKeyDown={activateOnKey}
             data-testid={testId ?? `departure-item-${dep.tripId}`}
             action={action}
-            tripAction={trip && swipes ? { onTrigger: trip.open, label: trip.label, swipeLabel: trip.swipeLabel, isActive: trip.isSet } : undefined}
+            tripAction={trip && !isGlance ? { onTrigger: trip.open, label: trip.label, swipeLabel: trip.swipeLabel, isActive: trip.isSet } : undefined}
             below={children}
             className={cn(
                 "row-hover-board",
@@ -78,7 +78,7 @@ export const NextDepartureRow = memo(({
             )}
         >
             {!hidesBadge && <LineBadge name={line} routeColor={routeColor} size="lg" className="justify-self-start" />}
-            <RowHeadsign headsign={headsign} isPinned={marksPinned && action?.isActive}><InterchangeBadges codes={forHeadsign(dep.headsign, dep.line)} /></RowHeadsign>
+            <RowHeadsign headsign={headsign} isPinned={marksPinned && action?.isActive} isSingleLine={isGlance}><InterchangeBadges codes={forHeadsign(dep.headsign, dep.line)} /></RowHeadsign>
             <LiveCountdown departure={dep} size="lg" />
 
             <RowTimeLine>
@@ -91,7 +91,7 @@ export const NextDepartureRow = memo(({
             </RowTimeLine>
             <span className="col-start-3 row-start-2 mt-0.5 flex h-4.5 items-center justify-self-end"><Amenities departure={dep} /></span>
 
-            <TripNotes departure={dep} mark={mark} className="col-span-2 col-start-2 row-start-3 mt-1" />
+            {!isGlance && <TripNotes departure={dep} mark={mark} className="col-span-2 col-start-2 row-start-3 mt-1" />}
         </BoardRow>
     );
 });
