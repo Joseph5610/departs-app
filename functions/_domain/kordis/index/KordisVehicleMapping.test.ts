@@ -10,6 +10,7 @@ import { KordisVehicleMapping } from './KordisVehicleMapping';
 const NOW = Date.parse('2026-11-07T08:30:00Z');
 const RUNNING: ScheduleTrip = [540, 600, -1, 0];
 const EVENING: ScheduleTrip = [1200, 1260, -1, 0];
+const STARTS_SOON: ScheduleTrip = [575, 620, -1, 0];
 
 const entity = (label: string, tripId: string): GtfsRt.IFeedEntity => ({
     id: `${label}_${tripId}`,
@@ -65,5 +66,23 @@ describe('KordisVehicleMapping.assignAll', () => {
         );
         expect(assigned([entity('7001', '1'), entity('7002', '2'), entity('7003', '3')], schedule))
             .toEqual({ '7001': '101', '7002': '102' });
+    });
+
+    it('keeps a vehicle waiting for its trip under the numbering the feed is clearly on, over another numbering\'s running trip', () => {
+        const schedule = mappingSchedule(
+            { '1': RUNNING, '2': RUNNING, '3': RUNNING, '9': STARTS_SOON, '109': RUNNING },
+            [aliases({ '9': '109' })],
+        );
+        expect(assigned([entity('7001', '1'), entity('7002', '2'), entity('7003', '3'), entity('7009', '9')], schedule))
+            .toEqual({ '7001': '1', '7002': '2', '7003': '3', '7009': '9' });
+    });
+
+    it('lets a running trip win over a waiting one while the feed is split between numberings', () => {
+        const schedule = mappingSchedule(
+            { '1': RUNNING, '2': RUNNING, '103': RUNNING, '9': STARTS_SOON, '109': RUNNING },
+            [aliases({ '3': '103', '9': '109' })],
+        );
+        expect(assigned([entity('7001', '1'), entity('7002', '2'), entity('7003', '3'), entity('7009', '9')], schedule))
+            .toEqual({ '7001': '1', '7002': '2', '7003': '103', '7009': '109' });
     });
 });
