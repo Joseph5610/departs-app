@@ -63,7 +63,8 @@ export const FavoriteLinesEditor = ({ groups, stops, badgeColumn }: FavoriteLine
                                     <div className="min-w-0 flex-1">
                                         <SectionTitle lead={stop && <StopLead stop={stop} />}>{stop?.name ?? t('favorites.unknownStop')}</SectionTitle>
                                     </div>
-                                    {handle && <DragHandleButton handle={handle} />}
+                                    {/* Inset by the card's padding, so the stop's handle lines up with its lines' handles. */}
+                                    {handle && <span className="mr-3.5 flex"><DragHandleButton handle={handle} /></span>}
                                 </div>
                                 <Card size="none" className="px-3.5">
                                     <Reorder.Group as="div" axis="y" values={group.lines} onReorder={lines => reorderLines(group.stopId, lines)} className="flex flex-col">
