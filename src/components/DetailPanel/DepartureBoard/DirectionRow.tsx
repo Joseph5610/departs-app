@@ -40,6 +40,8 @@ interface DirectionRowProps {
     onDepartureClick: DepartureClickHandler;
     /** The selected network on a board it shares with a neighbour, named on its own rows. */
     ownNetwork?: string;
+    /** False where every row is pinned (favourites), so the star says nothing. */
+    marksPinned?: boolean;
 }
 
 /**
@@ -50,7 +52,7 @@ interface DirectionRowProps {
  */
 export const DirectionRow = memo(({
     groupId, line, headsign, departures, routeColor, startsLine, isFirst,
-    isExpanded, isFiltered, onToggleGroup, boardStopId, inPlatformSection, timeZone, highlightedTripId, onDepartureClick, ownNetwork,
+    isExpanded, isFiltered, onToggleGroup, boardStopId, inPlatformSection, timeZone, highlightedTripId, onDepartureClick, ownNetwork, marksPinned,
 }: DirectionRowProps) => {
     const { t } = useTranslation();
     const pin = usePinLine(boardStopId, line, headsign);
@@ -75,6 +77,7 @@ export const DirectionRow = memo(({
                 isHighlighted={!!next.tripId && next.tripId === highlightedTripId}
                 onDepartureClick={onDepartureClick}
                 hidesBadge={!startsLine}
+                marksPinned={marksPinned}
                 network={next.city ?? ownNetwork}
                 // A pinned line belongs to the selected network; a neighbour's line on a shared board is not pinned from it.
                 action={next.city ? undefined : { onTrigger: pin.toggle, isActive: pin.isPinned, label: pin.label, swipeLabel: pin.swipeLabel }}

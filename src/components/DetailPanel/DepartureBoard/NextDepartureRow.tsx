@@ -30,6 +30,8 @@ interface NextDepartureRowProps {
     hidesBadge?: boolean;
     /** What swiping the row or right-clicking it does; its being active stars the headsign. */
     action?: RowAction;
+    /** False where every row is pinned (favourites), so the star says nothing. */
+    marksPinned?: boolean;
     /** Content under the row in the headsign column, e.g. the later departures. */
     children?: React.ReactNode;
     /** Overrides the row's test id, `departure-item-<tripId>` by default. */
@@ -49,7 +51,7 @@ const activateOnKey = (e: React.KeyboardEvent<HTMLElement>) => {
  * amenities and notes. A div with the button role, as a button's inner box breaks the row's subgrid.
  */
 export const NextDepartureRow = memo(({
-    departure: dep, line, headsign, routeColor, track, platform, timeZone, isHighlighted, onDepartureClick, hidesBadge, action, children, testId, network,
+    departure: dep, line, headsign, routeColor, track, platform, timeZone, isHighlighted, onDepartureClick, hidesBadge, action, marksPinned = true, children, testId, network,
 }: NextDepartureRowProps) => {
     const { t } = useTranslation();
     const { forHeadsign } = useInterchanges();
@@ -74,7 +76,7 @@ export const NextDepartureRow = memo(({
             )}
         >
             {!hidesBadge && <LineBadge name={line} routeColor={routeColor} size="lg" className="justify-self-start" />}
-            <RowHeadsign headsign={headsign} isPinned={action?.isActive}><InterchangeBadges codes={forHeadsign(dep.headsign, dep.line)} /></RowHeadsign>
+            <RowHeadsign headsign={headsign} isPinned={marksPinned && action?.isActive}><InterchangeBadges codes={forHeadsign(dep.headsign, dep.line)} /></RowHeadsign>
             <LiveCountdown departure={dep} size="lg" />
 
             <RowTimeLine>

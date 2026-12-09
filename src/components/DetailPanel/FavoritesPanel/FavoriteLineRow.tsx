@@ -46,7 +46,7 @@ export const FavoriteLineRow = ({ favorite, stop, departures, isFirst }: Favorit
             <BoardSection>
                 <BoardRow action={{ onTrigger: pin.toggle, isActive: pin.isPinned, label: pin.label, swipeLabel: pin.swipeLabel }}>
                     <LineBadge name={favorite.line} routeColor={routeColor} size="lg" className="justify-self-start" />
-                    <RowHeadsign headsign={favorite.headsign} isPinned={pin.isPinned} />
+                    <RowHeadsign headsign={favorite.headsign} />
                     <RowTimeLine>{t('map.departures.noUpcoming')}</RowTimeLine>
                 </BoardRow>
             </BoardSection>
@@ -69,6 +69,7 @@ export const FavoriteLineRow = ({ favorite, stop, departures, isFirst }: Favorit
             timeZone={timezone}
             highlightedTripId={null}
             onDepartureClick={openTrip}
+            marksPinned={false}
         />
     );
 };

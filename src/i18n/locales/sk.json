@@ -520,7 +520,7 @@
     "reorder": "Presunúť",
     "fromStop": "Zo zastávky {{stop}}",
     "linesLimit": "Obľúbených liniek môže byť najviac {{count}}.",
-    "reorderStart": "Usporiadať",
+    "edit": "Upraviť",
     "reorderDone": "Hotovo"
   },
   "home": {

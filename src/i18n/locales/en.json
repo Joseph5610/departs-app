@@ -508,7 +508,7 @@
     "reorder": "Reorder",
     "fromStop": "From {{stop}}",
     "linesLimit": "You can add up to {{count}} favorite lines.",
-    "reorderStart": "Reorder",
+    "edit": "Edit",
     "reorderDone": "Done"
   },
   "home": {
