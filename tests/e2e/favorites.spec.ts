@@ -204,6 +204,8 @@ test.describe('Favorites Tests', () => {
         const stopsTab = page.getByTestId('favorites-tab-stops');
         await expect(linesTab).toHaveAttribute('aria-selected', 'true');
         await expect(page.getByText('Letňany')).toBeVisible();
+        // Pinned lines sit under their stop's header too.
+        await expect(page.getByText('Hlavní nádraží', { exact: true })).toBeVisible();
 
         await stopsTab.click();
         await expect(page.getByText('Hlavní nádraží', { exact: true })).toBeVisible();
@@ -270,14 +272,40 @@ test.describe('Favorites Tests', () => {
         await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
 
         await page.goto('/prague/favorites');
-        await expect(page.getByRole('button', { name: 'Alfa' })).toBeVisible({ timeout: 30000 });
-        await expect(page.getByTestId('favorite-remove')).toHaveCount(0);
+        const panel = page.getByTestId('detail-panel');
+        await expect(panel.getByRole('button', { name: 'Alfa' })).toBeVisible({ timeout: 30000 });
+        await expect(panel.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
 
         await page.getByTestId('favorites-reorder-toggle').click();
-        await page.getByTestId('favorite-remove').click();
+        await panel.getByRole('button', { name: 'Remove stop Alfa from favorites' }).click();
         await expect(page.getByTestId('favorite-reorder-title')).toHaveCount(0);
         await expect(page.getByTestId('favorites-reorder-toggle')).toHaveCount(0);
         expect(await page.evaluate(() => JSON.parse(localStorage.getItem('departs-preferences') ?? '{}').state?.favoriteStops)).toEqual([]);
+
+        await page.getByRole('button', { name: 'Undo' }).click();
+        await expect(panel.getByRole('button', { name: 'Alfa' })).toBeVisible();
+    });
+
+    test('should unpin a line in edit mode and undo it back to its place', async ({ page }) => {
+        const pinned = ['C', 'A', 'B'].map(line => ({ city: 'prague', stopId: 'U1111Z1P', line, headsign: `To ${line}` }));
+        await page.addInitScript((lines) => {
+            if (window.localStorage.getItem('departs-preferences')) return;
+            window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague', favoriteLines: lines }, version: 0 }));
+        }, pinned);
+        await mockStops(page, hlavniNadrazi());
+        await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
+        const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('departs-preferences') ?? '{}').state?.favoriteLines?.map((f: { line: string }) => f.line));
+
+        await page.goto('/prague/favorites');
+        await page.getByTestId('favorites-reorder-toggle').click();
+        await expect(page.getByTestId('favorite-reorder-title')).toHaveText(['To C', 'To A', 'To B'], { timeout: 30000 });
+        await page.getByRole('button', { name: 'Remove line A towards To A from favorites' }).click();
+        await expect(page.getByTestId('favorite-reorder-title')).toHaveText(['To C', 'To B']);
+        expect(await stored()).toEqual(['C', 'B']);
+
+        await page.getByRole('button', { name: 'Undo' }).click();
+        await expect(page.getByTestId('favorite-reorder-title')).toHaveText(['To C', 'To A', 'To B']);
+        expect(await stored()).toEqual(['C', 'A', 'B']);
     });
 
     // The sheet's swipe must not take over a reorder drag started on the handle.

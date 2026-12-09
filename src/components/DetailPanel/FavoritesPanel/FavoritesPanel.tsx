@@ -26,6 +26,7 @@ import { RowSeparator } from '@/components/DetailPanel/DepartureBoard/RowSeparat
 import { DragHandleButton, type FavoriteDragHandle } from './DragHandleButton';
 import { RemoveButton } from './RemoveButton';
 import { usePinLine } from '@/hooks/features/usePinLine';
+import { useUnpinStop } from '@/hooks/features/useUnpinStop';
 
 interface FavoriteReorderRowProps {
     /** The line badge or platform circle that leads the row. */
@@ -75,7 +76,8 @@ export const FavoritesPanel = () => {
     const { t } = useTranslation();
 
     const { allLines: favoriteLines, allStops: favoriteStops, lines, lineGroups, stops, lineStops, isLoading: stopsLoading, pinnedStopCount, hasTabs, tab } = useFavorites();
-    const { reorderFavoriteLines, reorderFavoriteStops, removeFavoriteStops } = usePreferencesStore(s => s.actions);
+    const { reorderFavoriteLines, reorderFavoriteStops } = usePreferencesStore(s => s.actions);
+    const unpinStop = useUnpinStop();
 
     const stopIds = useMemo(() => {
         const ids = new Set(favoriteStops.map(pin => pin.stop.id));
@@ -148,7 +150,8 @@ export const FavoritesPanel = () => {
                     </div>
                 ))}
                 {stops.length > 0 && (isReordering ? (
-                    <Card size="none" className={cn("px-3.5", lines.length > 0 && "mt-3")}>
+                    // One lead column wide enough for a platform code, so the stops' names line up.
+                    <Card size="none" className={cn("px-3.5 [--badge-col:2rem]", lines.length > 0 && "mt-3")}>
                         <Reorder.Group as="div" axis="y" values={stops} onReorder={reorderStops} className="flex flex-col">
                             {stops.map((pin, idx) => (
                                 <SortableFavorite key={pin.stop.id} value={pin} sortable={stops.length > 1} onMove={moveStop}>
@@ -158,8 +161,8 @@ export const FavoritesPanel = () => {
                                             title={pin.stop.name}
                                             isFirst={idx === 0}
                                             dragHandle={handle}
-                                            onRemove={() => removeFavoriteStops(pin.pins)}
-                                            removeLabel={t('map.departures.removeFromFavorites')}
+                                            onRemove={() => unpinStop(pin.pins, pin.stop.name)}
+                                            removeLabel={t('favorites.unpinStop', { stop: pin.stop.name })}
                                         />
                                     )}
                                 </SortableFavorite>

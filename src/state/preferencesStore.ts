@@ -10,7 +10,7 @@ import '@/lib/zodConfig';
 import { z } from 'zod/mini';
 import { searchHistoryKey } from '@/lib/searchHistory';
 import { firstUnique } from '@/lib/search';
-import { isSameFavoriteLine, reorderShown } from '@/domain/departures';
+import { isSameFavoriteLine, reorderShown, restoreAt } from '@/domain/departures';
 import { isSameFavoriteStop } from '@/domain/stops';
 import type { DisruptionPushSync } from '@/domain/alerts';
 import { storedSidebarWidth } from '@/lib/sidebar';
@@ -81,6 +81,9 @@ interface PreferencesActions {
     reorderFavoriteStops: (shown: FavoriteStop[]) => void;
     /** Unpins a stop pinned under any of these ids. */
     removeFavoriteStops: (pins: FavoriteStop[]) => void;
+    /** Undoes an unpin: puts each pin back at the index it had. */
+    restoreFavoriteLines: (removed: { item: FavoriteLine; index: number }[]) => void;
+    restoreFavoriteStops: (removed: { item: FavoriteStop; index: number }[]) => void;
     addToHistory: (baseItem: SearchHistoryBase) => void;
     clearHistory: () => void;
     toggleRequireAirConditioned: () => void;
@@ -276,6 +279,14 @@ export const usePreferencesStore = create<PreferencesStore>()(
                     return favoriteStops === state.favoriteStops ? state : { favoriteStops };
                 }),
                 removeFavoriteStops: (pins) => set((state) => ({ favoriteStops: state.favoriteStops.filter(f => !pins.some(pin => isSameFavoriteStop(f, pin))) })),
+                restoreFavoriteLines: (removed) => set((state) => {
+                    const favoriteLines = restoreAt(state.favoriteLines, removed, isSameFavoriteLine);
+                    return favoriteLines === state.favoriteLines ? state : { favoriteLines: [...favoriteLines] };
+                }),
+                restoreFavoriteStops: (removed) => set((state) => {
+                    const favoriteStops = restoreAt(state.favoriteStops, removed, isSameFavoriteStop);
+                    return favoriteStops === state.favoriteStops ? state : { favoriteStops: [...favoriteStops] };
+                }),
                 toggleFavorite: (pin) =>
                     set((state) => {
                         const exists = state.favoriteStops.some(f => isSameFavoriteStop(f, pin));

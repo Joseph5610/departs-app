@@ -500,6 +500,8 @@
     "swipeUnpin": "Unpin",
     "pinLine": "Add line {{line}} towards {{headsign}} to favorites",
     "unpinLine": "Remove line {{line}} towards {{headsign}} from favorites",
+    "unpinStop": "Remove stop {{stop}} from favorites",
+    "stopUnpinned": "Stop {{stop}} removed from favorites",
     "linePinned": "Line {{line}} towards {{headsign}} added to favorites",
     "lineUnpinned": "Line {{line}} towards {{headsign}} removed from favorites",
     "undo": "Undo",

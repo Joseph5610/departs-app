@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN, NOW, at, departure, stopModel } from '@/test/factories';
-import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLinesByStop, favoriteLineNames, favoritesView, moveShown, nextDeparturesOf, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
+import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLinesByStop, favoriteLineNames, favoritesView, moveShown, restoreAt, nextDeparturesOf, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
 
 // AGENTS.md: metro departures group by line + direction, since each direction of A/B/C is its own platform.
 describe('groupDepartures', () => {
@@ -232,6 +232,14 @@ describe('pinned lines', () => {
         const [a, b, c] = favorites;
         expect(moveShown(favorites, c, -1)).toEqual([a, c, b]);
         expect(moveShown(favorites, a, -1)).toBe(favorites);
+    });
+
+    // Undoing an unpin puts the pin back where it was, not at the end.
+    it('restores removed pins at their old places, skipping any pinned again', () => {
+        const same = (a: string, b: string) => a === b;
+        expect(restoreAt(['b', 'd'], [{ item: 'a', index: 0 }, { item: 'c', index: 2 }], same)).toEqual(['a', 'b', 'c', 'd']);
+        const list = ['a', 'b'];
+        expect(restoreAt(list, [{ item: 'a', index: 1 }], same)).toBe(list);
     });
 
     // A stored list can repeat an id; reordering must never write an empty slot, which would void the whole list.

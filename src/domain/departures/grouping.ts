@@ -209,6 +209,15 @@ export const moveShown = <T>(shown: readonly T[], item: T, delta: number): reado
     return next;
 };
 
+/** `list` with each removed `{ item, index }` put back where it stood, skipping any pinned again since; `list` itself when nothing is missing. */
+export const restoreAt = <T>(list: readonly T[], removed: readonly { item: T; index: number }[], isSame: (a: T, b: T) => boolean): readonly T[] => {
+    const missing = removed.filter(({ item }) => !list.some(other => isSame(other, item))).sort((a, b) => a.index - b.index);
+    if (missing.length === 0) return list;
+    const next = [...list];
+    for (const { item, index } of missing) next.splice(Math.min(index, next.length), 0, item);
+    return next;
+};
+
 /** The lines pinned in one city, in pin order. */
 export const favoriteLinesIn = (favorites: FavoriteLine[], city: string): FavoriteLine[] =>
     favorites.filter(fav => fav.city === city);

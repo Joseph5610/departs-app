@@ -10,7 +10,7 @@ export const usePinLine = (stopId: string, line: string, headsign: string) => {
     const city = usePreferencesStore(s => s.selectedCity);
     const isPinned = usePreferencesStore(s => s.favoriteLines.some(f => isSameFavoriteLine(f, { city, stopId, line, headsign })));
     const pinnedCount = usePreferencesStore(s => s.favoriteLines.length);
-    const { toggleFavoriteLine } = usePreferencesStore(s => s.actions);
+    const { toggleFavoriteLine, restoreFavoriteLines } = usePreferencesStore(s => s.actions);
 
     const toggle = () => {
         const favorite = { city, stopId, line, headsign };
@@ -18,9 +18,10 @@ export const usePinLine = (stopId: string, line: string, headsign: string) => {
             toast.error(t('favorites.linesLimit', { count: PREFERENCES_LIMITS.FAVORITE_LINES }));
             return;
         }
+        const index = usePreferencesStore.getState().favoriteLines.findIndex(f => isSameFavoriteLine(f, favorite));
         toggleFavoriteLine(favorite);
         toast.success(t(isPinned ? 'favorites.lineUnpinned' : 'favorites.linePinned', { line, headsign }), {
-            action: { label: t('favorites.undo'), onClick: () => toggleFavoriteLine(favorite) },
+            action: { label: t('favorites.undo'), onClick: () => (isPinned ? restoreFavoriteLines([{ item: favorite, index }]) : toggleFavoriteLine(favorite)) },
         });
     };
 
