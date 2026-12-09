@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN, NOW, at, departure, stopModel } from '@/test/factories';
-import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLinesByStop, lineGroupsInOrder, favoriteLineNames, favoritesView, openingFavoritesTab, moveShown, restoreAt, nextDeparturesOf, nextByDirection, homeFavoriteStops, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
+import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLinesByStop, lineGroupsInOrder, favoriteLineNames, favoritesView, openingFavoritesTab, moveShown, restoreAt, nextDeparturesOf, nextByDirection, glanceDirections, homeFavoriteStops, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
 
 // AGENTS.md: metro departures group by line + direction, since each direction of A/B/C is its own platform.
 describe('groupDepartures', () => {
@@ -326,6 +326,23 @@ describe('nextByDirection', () => {
             ['9', 'Bílá Hora', []],
             ['22', 'Vypich', ['b', 'b-later']],
         ]);
+    });
+});
+
+describe('glanceDirections', () => {
+    const dep = (tripId: string, minutes: number, headsign = 'Bílá Hora') => departure({ tripId, headsign, timestamp: at(minutes * MIN) });
+    const trips = (rows: { departures: { tripId?: string }[] }[]) => rows.map(r => r.departures.map(d => d.tripId));
+
+    // Cards side by side keep one height, so each shows the same number of rows.
+    it('fills its slots across directions first, then with a direction\'s later departures', () => {
+        expect(trips(glanceDirections([dep('a1', 1), dep('b1', 2, 'Vypich'), dep('a2', 5)], null, 2))).toEqual([['a1'], ['b1']]);
+        expect(trips(glanceDirections([dep('a1', 1), dep('a2', 5), dep('a3', 9)], null, 2))).toEqual([['a1', 'a2']]);
+    });
+
+    it('keeps a pinned line with nothing coming as one empty slot', () => {
+        const pins = [{ line: '9', headsign: 'X' }, { line: '22', headsign: 'Bílá Hora' }];
+        expect(trips(glanceDirections([dep('a1', 1), dep('a2', 5)], pins, 2))).toEqual([[], ['a1']]);
+        expect(trips(glanceDirections([dep('a1', 1), dep('a2', 5)], pins, 3))).toEqual([[], ['a1', 'a2']]);
     });
 });
 

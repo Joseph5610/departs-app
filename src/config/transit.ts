@@ -162,8 +162,8 @@ export const DEPARTURES_CONFIG = {
     SHARE_SUMMARY_COUNT: 3,
     /** Upcoming departures of a pinned line on the home sheet: the next one and the one after. */
     FAVORITE_CARD_COUNT: 2,
-    /** Directions a favourite's home card lists, each by its next departure. */
-    HOME_CARD_DIRECTIONS: 2,
+    /** Departures a favourite's home card lists, always this many where there are, so the carousel's cards match. */
+    HOME_CARD_ROWS: 2,
     /** Pinned lines and stops the home sheet lists; its Favourites heading opens all of them. */
     HOME_FAVORITES_LIMIT: 5,
     /** Departures shown per direction before the board offers to expand it. */

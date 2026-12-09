@@ -93,6 +93,27 @@ export const nextByDirection = (
 };
 
 /**
+ * Exactly `count` departure slots for a fixed-height glance where there are enough: one per direction first,
+ * then each direction's later departures, each kept under its direction. A pinned line with nothing coming
+ * keeps one empty slot.
+ */
+export const glanceDirections = (
+    departures: Departure[],
+    lines: readonly { line: string; headsign: string }[] | null,
+    count: number,
+): DirectionDepartures[] => {
+    const directions = nextByDirection(departures, lines, count, count);
+    const taken = directions.map(dir => Math.min(1, dir.departures.length));
+    let left = count - directions.length;
+    for (let depth = 1; depth < count && left > 0; depth++) {
+        directions.forEach((dir, i) => {
+            if (left > 0 && dir.departures.length > depth) { taken[i]++; left--; }
+        });
+    }
+    return directions.map((dir, i) => ({ ...dir, departures: dir.departures.slice(0, taken[i]) }));
+};
+
+/**
  * A multi-stop response split back per stop: by the `stopId` each departure was requested under, or, given
  * `requestOf` (each stop's request id), per stop, several stops asked for under one request sharing its departures.
  */

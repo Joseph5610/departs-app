@@ -13,7 +13,7 @@ import { useFavoriteDepartures } from '@/hooks/data/useFavoriteDepartures';
 import { useAlerts } from '@/hooks/data/useAlerts';
 import { useLocate } from '@/hooks/features/useGeolocation';
 import { countIncidents, incidentsOnLines } from '@/domain/alerts';
-import { favoriteLineNames, favoriteLinesByStop, homeFavoriteStops, nextByDirection, nextDepartures } from '@/domain/departures';
+import { favoriteLineNames, favoriteLinesByStop, glanceDirections, homeFavoriteStops, nextDepartures } from '@/domain/departures';
 import { nearbyNotIn } from '@/domain/stops';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -81,7 +81,7 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
     const nearbyRows = useMemo(() => nearbyNotIn(nearby, homeFavorites.flatMap(row => row.stop ?? [])), [nearby, homeFavorites]);
     const cards = useMemo(() => homeFavorites.map(row => {
         const departures = departuresByStop.get(row.requestId) ?? [];
-        return { row, directions: nextByDirection(departures, row.lines, DEPARTURES_CONFIG.HOME_CARD_DIRECTIONS, 1), isWaiting: isLoading && departures.length === 0 };
+        return { row, directions: glanceDirections(departures, row.lines, DEPARTURES_CONFIG.HOME_CARD_ROWS), isWaiting: isLoading && departures.length === 0 };
     }), [homeFavorites, departuresByStop, isLoading]);
     // Cards and nearby boards share one badge column as wide as the badges they show, so their rows align like a board's.
     const badgeColumn = useMemo(() => badgeColumnStyle([
@@ -132,9 +132,9 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                         // The drawer takes every touch move on the sheet but cross-axis ones on an element marked so;
                         // Embla moves by transform, not a native scroll the drawer would recognise.
                         <Carousel opts={{ align: 'start', containScroll: 'trimSnaps' }} className="-mx-(--panel-gutter)" data-base-ui-swipe-ignore="x">
-                            <CarouselContent className="ml-0 touch-pan-y touch-pinch-zoom items-start">
+                            <CarouselContent className="ml-0 touch-pan-y touch-pinch-zoom">
                                 {cards.map(card => (
-                                    <CarouselItem key={card.row.stop?.id ?? card.row.requestId} className="basis-[88%] pl-(--panel-gutter)">
+                                    <CarouselItem key={card.row.stop?.id ?? card.row.requestId} className="flex basis-[88%] pl-(--panel-gutter)">
                                         <HomeFavoriteCard {...card} />
                                     </CarouselItem>
                                 ))}
