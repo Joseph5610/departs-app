@@ -20,6 +20,7 @@ import { Card } from '@/components/ui/card';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Badge } from '@/components/ui/badge';
 import { DEPARTURES_CONFIG } from '@/config/transit';
+import { HOME_SECTION_TITLES } from '@/config/ui';
 import { RowChevron } from '@/components/Chevrons';
 import { SectionTitle } from '@/components/SectionTitle';
 import { HomeCardCarousel } from './HomeCardCarousel';
@@ -54,7 +55,10 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
     const { t } = useTranslation();
     const selectedCity = usePreferencesStore(s => s.selectedCity);
     const layout = usePreferencesStore(s => s.homeSections);
+    const shown = useMemo(() => new Set(layout.flatMap(section => (section.isHidden ? [] : [section.id]))), [layout]);
     const [isEditing, setIsEditing] = useState(false);
+    // Below full height the list cannot scroll to its Done button, so lowering the sheet ends editing.
+    if (isEditing && !isFull) setIsEditing(false);
     const { setIsAlertsOpen, setIsFeedbackOpen, openAlert } = useUiStore(s => s.actions);
     const onLocate = useLocate();
     const { alerts, hasAlerts } = useAlerts();
@@ -63,25 +67,27 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
     const { allLines, allStops, lineStops } = useFavorites();
     const { nearby, hasLocation } = useNearbyStops();
 
-    const stopIds = useMemo(() => {
-        const ids = new Set<string>();
-        for (const pin of allStops) ids.add(pin.stop.id);
-        for (const fav of allLines) ids.add(fav.stopId);
-        for (const n of nearby) ids.add(n.stop.id);
-        return [...ids];
-    }, [allStops, allLines, nearby]);
-
-    const { departuresByStop, isLoading, isError } = useFavoriteDepartures(stopIds, isPeek);
     const myIncidents = useMemo(
         () => incidentsOnLines(alerts, favoriteLineNames(allLines, allStops.map(pin => pin.stop))),
         [alerts, allLines, allStops],
     );
     const hasFavorites = allStops.length > 0 || allLines.length > 0;
+    // A hidden section's stops are neither listed nor requested.
+    const showsFavorites = shown.has('favorites');
+    const showsNearby = shown.has('nearby');
     const homeFavorites = useMemo(
-        () => homeFavoriteStops(favoriteLinesByStop(allLines), lineStops, allStops.map(pin => pin.stop), DEPARTURES_CONFIG.HOME_FAVORITES_LIMIT),
-        [allLines, lineStops, allStops],
+        () => (showsFavorites ? homeFavoriteStops(favoriteLinesByStop(allLines), lineStops, allStops.map(pin => pin.stop), DEPARTURES_CONFIG.HOME_FAVORITES_LIMIT) : []),
+        [showsFavorites, allLines, lineStops, allStops],
     );
-    const nearbyRows = useMemo(() => nearbyNotIn(nearby, homeFavorites.flatMap(row => row.stop ?? [])), [nearby, homeFavorites]);
+    const nearbyRows = useMemo(
+        () => (showsNearby ? nearbyNotIn(nearby, homeFavorites.flatMap(row => row.stop ?? [])) : []),
+        [showsNearby, nearby, homeFavorites],
+    );
+    const stopIds = useMemo(
+        () => [...new Set([...homeFavorites.map(row => row.requestId), ...nearbyRows.map(n => n.stop.id)])],
+        [homeFavorites, nearbyRows],
+    );
+    const { departuresByStop, isLoading, isError } = useFavoriteDepartures(stopIds, isPeek);
     const card = useCallback((key: string, stop: StopGlance | undefined, lines: FavoriteLine[] | null, requestId: string, nearby: boolean): HomeCard => {
         const departures = departuresByStop.get(requestId) ?? [];
         return {
@@ -118,7 +124,7 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
             </Card>
         ),
         favorites: !hasFavorites ? (
-            <HomeSection title={t('favorites.title')}>
+            <HomeSection title={t(HOME_SECTION_TITLES.favorites)}>
                 <Card size="none">
                     <Item>
                         <ItemMedia variant="icon" className="text-favorite"><Star size={20} strokeWidth={1.75} /></ItemMedia>
@@ -129,12 +135,12 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                 </Card>
             </HomeSection>
         ) : favoriteCards.length > 0 && (
-            <HomeSection title={t('favorites.title')} onOpen={() => navigate(paths.favorites(selectedCity))}>
+            <HomeSection title={t(HOME_SECTION_TITLES.favorites)} onOpen={() => navigate(paths.favorites(selectedCity))}>
                 <HomeCardCarousel cards={favoriteCards} />
             </HomeSection>
         ),
         nearby: (
-            <HomeSection title={t('home.nearby')}>
+            <HomeSection title={t(HOME_SECTION_TITLES.nearby)}>
                 {!hasLocation ? (
                     <Card size="none">
                         <Item>
@@ -165,7 +171,7 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
             </HomeSection>
         ),
         network: (
-            <HomeSection title={t('home.network')}>
+            <HomeSection title={t(HOME_SECTION_TITLES.network)}>
                 <Card size="none" className="overflow-hidden">
                     {hasAlerts && (
                         <Item render={<button type="button" onClick={() => setIsAlertsOpen(true)} data-testid="home-alerts-row" />}>

@@ -1,10 +1,10 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { safeHexColor } from '@/lib/color';
 import { useCityConfig } from '@/hooks/data/useCities';
-import { boardingPlace, departureKey, nextDepartures } from '@/domain/departures';
-import { DEPARTURES_CONFIG } from '@/config/transit';
+import { boardingPlace, departureKey } from '@/domain/departures';
+import { lineColorAt } from '@/domain/stops';
 import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { Card } from '@/components/ui/card';
 import { RowSeparator } from '@/components/DetailPanel/DepartureBoard/RowSeparator';
@@ -17,17 +17,16 @@ import { StopGlanceHeader } from './StopGlanceHeader';
 
 interface StopGlanceSectionProps {
     stop: StopGlance;
-    departures: Departure[];
+    /** Its next departures to list, soonest first. */
+    next: Departure[];
     isError: boolean;
 }
 
 /** A pinned stop: its header opens the board, and its next departures follow as board rows. */
-export const StopGlanceSection = ({ stop, departures, isError }: StopGlanceSectionProps) => {
+export const StopGlanceSection = ({ stop, next, isError }: StopGlanceSectionProps) => {
     const { t } = useTranslation();
     const { timezone } = useCityConfig();
     const openStop = useOpenStop();
-
-    const next = useMemo(() => nextDepartures(departures, DEPARTURES_CONFIG.FAVORITE_CARD_COUNT), [departures]);
 
     const openBoard = () => openStop(stop.id, { pos: stop.pos });
     const openTrip = useOpenTrip();
@@ -48,7 +47,7 @@ export const StopGlanceSection = ({ stop, departures, isError }: StopGlanceSecti
                             departure={dep}
                             line={String(dep.line)}
                             headsign={dep.headsign}
-                            routeColor={safeHexColor(dep.route_color) || FALLBACK_ROUTE_COLOR}
+                            routeColor={safeHexColor(lineColorAt(stop, String(dep.line), dep)) || FALLBACK_ROUTE_COLOR}
                             {...boardingPlace(dep)}
                             timeZone={timezone}
                             isHighlighted={false}

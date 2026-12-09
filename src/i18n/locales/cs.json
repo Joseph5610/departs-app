@@ -11,7 +11,8 @@
     "close": "Zavřít",
     "moreOptions": "Další možnosti",
     "beta": "Beta",
-    "back": "Zpět"
+    "back": "Zpět",
+    "reorder": "Přesunout"
   },
   "search": {
     "emptyHint": "Hledejte zastávku, číslo linky, adresu nebo číslo vozidla.",
@@ -523,7 +524,6 @@
     "undo": "Zpět",
     "tabLines": "Linky",
     "tabStops": "Zastávky",
-    "reorder": "Přesunout",
     "linesLimit": "Oblíbených linek může být nejvýše {{count}}.",
     "edit": "Upravit",
     "reorderDone": "Hotovo"

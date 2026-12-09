@@ -13,7 +13,7 @@ import { badgeColumnStyle } from '@/lib/lineBadge';
 import { StopGlanceSection } from '@/components/StopGlance/StopGlanceSection';
 import { FavoriteLineSection } from './FavoriteLineSection';
 import { FavoritesSkeleton } from './FavoritesSkeleton';
-import { SortableFavorite } from './SortableFavorite';
+import { SortableItem } from '@/components/Sortable/SortableItem';
 import { StopLead } from '@/components/StopGlance/StopLead';
 import type { PinnedStop } from '@/types';
 import { EmptyState } from '@/components/EmptyState';
@@ -52,9 +52,11 @@ export const FavoritesPanel = () => {
     useEffect(() => { if (!hasShown) setIsReordering(false); }, [hasShown, setIsReordering]);
     // Each list shares one badge column, as wide as its widest badge, like the rows of a board.
     const lineBadgeColumn = useMemo(() => badgeColumnStyle(lines.map(fav => fav.line)), [lines]);
-    const stopBadgeColumn = useMemo(() => badgeColumnStyle(stops.flatMap(pin =>
-        nextDepartures(departuresByStop.get(pin.stop.id) ?? [], DEPARTURES_CONFIG.FAVORITE_CARD_COUNT).map(dep => String(dep.line))
-    )), [stops, departuresByStop]);
+    const nextByStop = useMemo(
+        () => new Map(stops.map(pin => [pin.stop.id, nextDepartures(departuresByStop.get(pin.stop.id) ?? [], DEPARTURES_CONFIG.FAVORITE_CARD_COUNT)])),
+        [stops, departuresByStop],
+    );
+    const stopBadgeColumn = useMemo(() => badgeColumnStyle([...nextByStop.values()].flatMap(next => next.map(dep => String(dep.line)))), [nextByStop]);
     const isLoading = stopsLoading || departuresLoading;
     const showsStops = tab === 'stops';
 
@@ -102,7 +104,7 @@ export const FavoritesPanel = () => {
                     <Card size="none" className="px-3.5 [--badge-col:2rem]">
                         <Reorder.Group as="div" axis="y" values={stops} onReorder={reorderStops} className="flex flex-col">
                             {stops.map((pin, idx) => (
-                                <SortableFavorite key={pin.stop.id} value={pin} sortable={stops.length > 1} onMove={moveStop}>
+                                <SortableItem key={pin.stop.id} value={pin} sortable={stops.length > 1} onMove={moveStop}>
                                     {(handle) => (
                                         <FavoriteReorderRow
                                             lead={<StopLead stop={pin.stop} />}
@@ -113,7 +115,7 @@ export const FavoritesPanel = () => {
                                             removeLabel={t('favorites.unpinStop', { stop: pin.stop.name })}
                                         />
                                     )}
-                                </SortableFavorite>
+                                </SortableItem>
                             ))}
                         </Reorder.Group>
                     </Card>
@@ -124,7 +126,7 @@ export const FavoritesPanel = () => {
                             <StopGlanceSection
                                 key={pin.stop.id}
                                 stop={pin.stop}
-                                departures={departuresByStop.get(pin.stop.id) ?? []}
+                                next={nextByStop.get(pin.stop.id) ?? []}
                                 isError={isError}
                             />
                         ))}

@@ -261,7 +261,7 @@ test.describe('Favorites Tests', () => {
 
         // Handles appear only in reorder mode.
         await page.getByTestId('favorites-reorder-toggle').click();
-        const handles = page.getByTestId('favorite-drag-handle');
+        const handles = page.getByTestId('drag-handle');
         await expect(handles).toHaveCount(3);
         const from = (await handles.nth(2).boundingBox())!;
         const to = (await handles.nth(0).boundingBox())!;
@@ -331,7 +331,7 @@ test.describe('Favorites Tests', () => {
         await expect(titles).toHaveText(['To 1', 'To 3', 'To 2'], { timeout: 30000 });
 
         // Handles in order: stop Alfa, its lines 1 and 3, stop Beta (whose one line has none).
-        const handles = page.getByTestId('favorite-drag-handle');
+        const handles = page.getByTestId('drag-handle');
         await expect(handles).toHaveCount(4);
         await handles.nth(3).focus();
         await page.keyboard.press('ArrowUp');
@@ -385,7 +385,7 @@ test.describe('Favorites Tests', () => {
 
         await page.goto('/prague/favorites');
         await page.getByTestId('favorites-reorder-toggle').tap();
-        const handle = page.getByTestId('favorite-drag-handle').first();
+        const handle = page.getByTestId('drag-handle').first();
         await expect(handle).toBeVisible({ timeout: 30000 });
         const sheet = page.getByTestId('detail-panel');
         const sheetTop = async () => Math.round((await sheet.boundingBox())!.y);

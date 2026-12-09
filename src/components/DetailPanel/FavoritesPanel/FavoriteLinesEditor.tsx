@@ -6,16 +6,16 @@ import { lineGroupsInOrder, moveShown } from '@/domain/departures';
 import { lineColorAt } from '@/domain/stops';
 import { Card } from '@/components/ui/card';
 import { LineBadge } from '@/components/LineBadge';
-import { DragHandleButton, type FavoriteDragHandle } from './DragHandleButton';
+import { DragHandleButton, type DragHandle } from '@/components/Sortable/DragHandleButton';
 import { FavoriteReorderRow } from './FavoriteReorderRow';
-import { SortableFavorite } from './SortableFavorite';
+import { SortableItem } from '@/components/Sortable/SortableItem';
 import { StopGlanceHeader } from '@/components/StopGlance/StopGlanceHeader';
 import type { BoardStop, FavoriteLine } from '@/types';
 
 type LineGroup = { stopId: string; lines: FavoriteLine[] };
 
 /** A pinned line's row in edit mode; removing it offers an undo, as unpinning from a board does. */
-const LineReorderRow = ({ favorite, stop, isFirst, dragHandle }: { favorite: FavoriteLine; stop: BoardStop | undefined; isFirst: boolean; dragHandle?: FavoriteDragHandle }) => {
+const LineReorderRow = ({ favorite, stop, isFirst, dragHandle }: { favorite: FavoriteLine; stop: BoardStop | undefined; isFirst: boolean; dragHandle?: DragHandle }) => {
     const pin = usePinLine(favorite.stopId, favorite.line, favorite.headsign);
     return (
         <FavoriteReorderRow
@@ -53,7 +53,7 @@ export const FavoriteLinesEditor = ({ groups, stops, badgeColumn }: FavoriteLine
             {groups.map(group => {
                 const stop = stops.get(group.stopId);
                 return (
-                    <SortableFavorite key={group.stopId} value={group.stopId} sortable={groups.length > 1} onMove={moveStop}>
+                    <SortableItem key={group.stopId} value={group.stopId} sortable={groups.length > 1} onMove={moveStop}>
                         {(handle) => (
                             <section className="flex flex-col gap-2">
                                 <StopGlanceHeader
@@ -65,20 +65,20 @@ export const FavoriteLinesEditor = ({ groups, stops, badgeColumn }: FavoriteLine
                                 <Card size="none" className="px-3.5">
                                     <Reorder.Group as="div" axis="y" values={group.lines} onReorder={lines => reorderLines(group.stopId, lines)} className="flex flex-col">
                                         {group.lines.map((fav, idx) => (
-                                            <SortableFavorite
+                                            <SortableItem
                                                 key={`${fav.line}|${fav.headsign}`}
                                                 value={fav}
                                                 sortable={group.lines.length > 1}
                                                 onMove={(moved, delta) => reorderLines(group.stopId, moveShown(group.lines, moved, delta))}
                                             >
                                                 {(lineHandle) => <LineReorderRow favorite={fav} stop={stop} isFirst={idx === 0} dragHandle={lineHandle} />}
-                                            </SortableFavorite>
+                                            </SortableItem>
                                         ))}
                                     </Reorder.Group>
                                 </Card>
                             </section>
                         )}
-                    </SortableFavorite>
+                    </SortableItem>
                 );
             })}
         </Reorder.Group>

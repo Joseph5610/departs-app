@@ -7,8 +7,9 @@ import { moveShown } from '@/domain/departures';
 import { Card } from '@/components/ui/card';
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Switch } from '@/components/ui/switch';
-import { SortableFavorite } from '@/components/DetailPanel/FavoritesPanel/SortableFavorite';
-import { DragHandleButton } from '@/components/DetailPanel/FavoritesPanel/DragHandleButton';
+import { HOME_SECTION_TITLES } from '@/config/ui';
+import { SortableItem } from '@/components/Sortable/SortableItem';
+import { DragHandleButton } from '@/components/Sortable/DragHandleButton';
 import type { HomeSectionId } from '@/types';
 
 const SECTION_ICONS: Record<HomeSectionId, typeof Star> = {
@@ -24,13 +25,6 @@ export const HomeSectionsEditor = () => {
     const sections = usePreferencesStore(s => s.homeSections);
     const setSections = usePreferencesStore(s => s.actions.setHomeSections);
     const ids = useMemo(() => sections.map(section => section.id), [sections]);
-    const titles: Record<HomeSectionId, string> = {
-        disruptions: t('home.disruptions'),
-        favorites: t('favorites.title'),
-        nearby: t('home.nearby'),
-        network: t('home.network'),
-    };
-
     const reorder = (order: readonly HomeSectionId[]) => {
         const byId = new Map(sections.map(section => [section.id, section]));
         setSections(order.flatMap(id => byId.get(id) ?? []));
@@ -44,22 +38,22 @@ export const HomeSectionsEditor = () => {
                 {sections.map(section => {
                     const Icon = SECTION_ICONS[section.id];
                     return (
-                        <SortableFavorite key={section.id} value={section.id} sortable onMove={(id, delta) => reorder(moveShown(ids, id, delta))}>
+                        <SortableItem key={section.id} value={section.id} sortable onMove={(id, delta) => reorder(moveShown(ids, id, delta))}>
                             {(handle) => (
                                 <Item data-testid={`home-section-row-${section.id}`}>
                                     <ItemMedia variant="icon"><Icon size={20} strokeWidth={1.75} /></ItemMedia>
-                                    <ItemContent><ItemTitle className="type-row text-foreground">{titles[section.id]}</ItemTitle></ItemContent>
+                                    <ItemContent><ItemTitle className="type-row text-foreground">{t(HOME_SECTION_TITLES[section.id])}</ItemTitle></ItemContent>
                                     <ItemActions>
                                         <Switch
                                             checked={!section.isHidden}
                                             onCheckedChange={(isShown) => setHidden(section.id, !isShown)}
-                                            aria-label={t('home.showSection', { section: titles[section.id] })}
+                                            aria-label={t('home.showSection', { section: t(HOME_SECTION_TITLES[section.id]) })}
                                         />
                                         {handle && <DragHandleButton handle={handle} />}
                                     </ItemActions>
                                 </Item>
                             )}
-                        </SortableFavorite>
+                        </SortableItem>
                     );
                 })}
             </Reorder.Group>

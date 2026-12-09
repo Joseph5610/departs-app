@@ -251,7 +251,7 @@ test.describe('Mobile home sheet', () => {
 
         await page.getByTestId('home-customize').click();
         await page.getByTestId('home-section-row-nearby').getByRole('switch').click();
-        await page.getByTestId('home-section-row-network').getByTestId('favorite-drag-handle').press('ArrowUp');
+        await page.getByTestId('home-section-row-network').getByTestId('drag-handle').press('ArrowUp');
         await page.getByTestId('home-customize').click();
 
         await expect(page.getByTestId('home-sections-editor')).toHaveCount(0);

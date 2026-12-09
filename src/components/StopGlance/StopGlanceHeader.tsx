@@ -1,8 +1,6 @@
 import type React from 'react';
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useGeolocationStore } from '@/state/geolocationStore';
-import { getStopDistanceInfo } from '@/domain/stops';
+import { useStopDistance } from '@/hooks/derived/useStopDistance';
 import { SectionTitle } from '@/components/SectionTitle';
 import { WalkDistance } from '@/components/WalkDistance';
 import { StopLead } from './StopLead';
@@ -22,10 +20,7 @@ interface StopGlanceHeaderProps {
 /** The header over a stop's card, pinned or nearby: the stop, which opens its board, and the walk there. */
 export const StopGlanceHeader = ({ stop, onOpen, withDistance = true, trailing }: StopGlanceHeaderProps) => {
     const { t } = useTranslation();
-    const userLocation = useGeolocationStore(s => s.userLocation);
-    const accuracyM = useGeolocationStore(s => s.accuracyM);
-    const pos = stop?.pos;
-    const distance = useMemo(() => (withDistance && pos ? getStopDistanceInfo(userLocation, pos, accuracyM) : null), [withDistance, userLocation, pos, accuracyM]);
+    const distance = useStopDistance(withDistance ? stop?.pos : undefined);
 
     return (
         <div className="flex min-h-7 items-center gap-2">

@@ -136,3 +136,11 @@ export const DELAY_FILL: Record<DelayStatus, string> = {
 
 /** The mobile home sheet's sections in their default order; a section added later joins a stored layout at its end. */
 export const HOME_SECTION_ORDER = ['disruptions', 'favorites', 'nearby', 'network'] as const satisfies readonly HomeSectionId[];
+
+/** The translation key of each home section's title, as the sheet heads it and its editor lists it. */
+export const HOME_SECTION_TITLES: Record<HomeSectionId, string> = {
+    disruptions: 'home.disruptions',
+    favorites: 'favorites.title',
+    nearby: 'home.nearby',
+    network: 'home.network',
+};

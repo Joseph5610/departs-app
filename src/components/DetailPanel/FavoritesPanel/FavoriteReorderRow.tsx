@@ -1,6 +1,6 @@
 import type React from 'react';
 import { RowSeparator } from '@/components/DetailPanel/DepartureBoard/RowSeparator';
-import { DragHandleButton, type FavoriteDragHandle } from './DragHandleButton';
+import { DragHandleButton, type DragHandle } from '@/components/Sortable/DragHandleButton';
 import { RemoveButton } from './RemoveButton';
 
 interface FavoriteReorderRowProps {
@@ -9,7 +9,7 @@ interface FavoriteReorderRowProps {
     title: string;
     subtitle?: string;
     isFirst: boolean;
-    dragHandle?: FavoriteDragHandle;
+    dragHandle?: DragHandle;
     onRemove: () => void;
     removeLabel: string;
 }
