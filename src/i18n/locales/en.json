@@ -229,8 +229,6 @@
       "sortByLine": "Sort by line",
       "sortByDeparture": "Sort by departure time",
       "sort": "Sort",
-      "distance_one": "{{distance}}m • {{count}} minute walk",
-      "distance_other": "{{distance}}m • {{count}} minutes walk",
       "meters": "{{distance}} m",
       "kilometers": "{{distance}} km",
       "onTime": "On time",
