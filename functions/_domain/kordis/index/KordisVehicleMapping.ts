@@ -4,6 +4,7 @@ import { dayBit, isWaitingToStart, isWithinMatchWindow, operatesOnDay, type Sche
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
 import { DAY_MINS } from '../../../_core/utils/time';
 import { DAY_S, wrapDaySeconds } from '../../../../shared/time';
+import { KORDIS_CONFIG } from '../../../_feeds/kordis/config';
 
 interface TripClaim {
     label: string;
@@ -13,6 +14,8 @@ interface TripClaim {
     /** The readings of the entity's raw id naming this trip, as bits: bit 0 the id itself, bit k the k-th older export. */
     readings: number;
     gapMins: number;
+    /** The gap is to the trip's start, not past its end. */
+    beforeStart: boolean;
 }
 
 /**
@@ -129,13 +132,14 @@ export class KordisVehicleMapping implements VehicleMapping {
                     tripId,
                     readings,
                     gapMins: this.windowGap(schedule.trips[tripId], todayBit, currentMins),
+                    beforeStart: currentMins < (schedule.trips[tripId]?.[0] ?? -Infinity),
                 }));
             }
         }
 
-        const preferred = this.feedReading(claims, 1 + mappingSchedule.tripAliases.length);
+        const { preferred, decisive } = this.feedReading(claims, 1 + mappingSchedule.tripAliases.length);
         const eligible = this.withoutFallbacks(claims, entities, mappingSchedule, preferred);
-        const order = claimOrder(eligible, preferred);
+        const order = claimOrder(eligible, preferred, decisive);
 
         const tripOf: Array<string | undefined> = new Array(entities.length);
         const takenVehicles = new Set<string>();
@@ -163,9 +167,10 @@ export class KordisVehicleMapping implements VehicleMapping {
      *
      * KORDIS sometimes broadcasts the current export's ids and sometimes lags one or more exports behind;
      * when several readings of an id run at once, the feed-wide majority decides which one it means. A tie
-     * goes to the newer numbering.
+     * goes to the newer numbering. `decisive` when the winner holds a clear majority of the votes, so that
+     * the other readings are mostly recycled ids landing on unrelated trips.
      */
-    private feedReading(claims: TripClaim[], readingCount: number): number {
+    private feedReading(claims: TripClaim[], readingCount: number): { preferred: number; decisive: boolean } {
         const running = new Map<number, number>();
         for (const claim of claims) {
             if (claim.gapMins === 0) running.set(claim.index, (running.get(claim.index) ?? 0) | claim.readings);
@@ -175,10 +180,12 @@ export class KordisVehicleMapping implements VehicleMapping {
             if ((readings & (readings - 1)) === 0) votes[31 - Math.clz32(readings)]++;
         }
         let preferred = 0;
-        for (let reading = 1; reading < readingCount; reading++) {
+        let total = 0;
+        for (let reading = 0; reading < readingCount; reading++) {
+            total += votes[reading];
             if (votes[reading] > votes[preferred]) preferred = reading;
         }
-        return preferred;
+        return { preferred, decisive: total > 0 && votes[preferred] >= total * KORDIS_CONFIG.DECISIVE_FEED_READING_SHARE };
     }
 
     /**
@@ -236,10 +243,12 @@ const MAX_KEYED_GAP_SECS = 3 * DAY_S;
 
 /**
  * Claim indexes strongest first: running now, then the reading the feed is on, then nearest window,
- * ties kept in claim order. One numeric key per claim sorted natively, since a comparator sort over
- * every claim was the costliest step of a fleet build.
+ * ties kept in claim order. When the feed's reading is decisive, its trip about to start ranks with the
+ * running ones, so a vehicle waiting at a terminus is not taken by another reading's recycled id that
+ * happens to be running. One numeric key per claim sorted natively, since a comparator sort over every
+ * claim was the costliest step of a fleet build.
  */
-function claimOrder(claims: TripClaim[], preferred: number): Uint32Array {
+function claimOrder(claims: TripClaim[], preferred: number, decisive: boolean): Uint32Array {
     const count = claims.length;
     const keys = new Float64Array(count);
     for (let i = 0; i < count; i++) {
@@ -247,7 +256,8 @@ function claimOrder(claims: TripClaim[], preferred: number): Uint32Array {
         const isPreferred = isReading(claims[i], preferred);
         // Gaps are whole seconds: windows are whole minutes and the clock whole seconds.
         const gap = Math.min(Math.round(gapMins * 60), MAX_KEYED_GAP_SECS + 1);
-        const rank = (gapMins > 0 ? 2 : 0) + (isPreferred ? 0 : 1);
+        const startsSoon = decisive && isPreferred && claims[i].beforeStart && gapMins <= KORDIS_CONFIG.PREFERRED_START_AHEAD_MINS;
+        const rank = (gapMins > 0 && !startsSoon ? 2 : 0) + (isPreferred ? 0 : 1);
         keys[i] = ((rank * (MAX_KEYED_GAP_SECS + 2) + gap) * count) + i;
     }
     keys.sort();

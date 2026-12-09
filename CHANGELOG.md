@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.104.2] - 2026-12-09
+
+### Fixed
+
+- Brno: a vehicle waiting at a terminus for its next trip is no longer shown on an unrelated line that a recycled trip id of an older timetable export happened to name.
+
 ## [0.104.1] - 2026-12-06
 
 ### Changed

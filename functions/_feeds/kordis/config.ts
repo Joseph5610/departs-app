@@ -14,4 +14,8 @@ export const KORDIS_CONFIG = {
     DIVERSION_NUMBER_PATTERN: /\d{4}-\d{3}/,
     /** GTFS-RT effect the RT feed sends for each iRIS diversion kind: P reduced service, V detour, Z stop moved. */
     DIVERSION_EFFECTS: new Map<string, string>([['P', '2'], ['V', '4'], ['Z', '9']]),
+    /** Share of the RT feed's unambiguous entities that must vote for one export numbering before its readings outrank other running ones. */
+    DECISIVE_FEED_READING_SHARE: 2 / 3,
+    /** Under a decisive numbering, its trip starting within this many minutes outranks another numbering's running trip. */
+    PREFERRED_START_AHEAD_MINS: 30,
 } as const;
