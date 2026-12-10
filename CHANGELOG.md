@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Favourites drop their stars: "Edit" (formerly "Reorder") both reorders and unpins, and undoing an unpin puts the favourite back in its place.
 - Editing pinned lines keeps them grouped by stop: a stop's handle moves its lines together, a line's moves it within its stop.
 - The favourites tabs always show, each with its own empty state, and the panel opens on a tab that has pins.
-- The home sheet shows favourites and nearby stops as cards to swipe through: a favourite's next two departures, or a nearby stop's directions one line each with the walk there.
+- The home sheet shows favourites and nearby stops as cards to swipe through: a favourite's next two departures, or a nearby stop's directions one line each with the walk there, skipping stops with nothing due.
 - "Edit home" at the bottom of the home sheet hides and reorders its sections: disruptions, favourites, nearby and network.
 
 ## [0.104.4] - 2026-12-09

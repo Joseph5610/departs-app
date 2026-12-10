@@ -7,7 +7,13 @@ const at = (northM: number): [number, number] => [HERE.longitude, HERE.latitude 
 
 const TRAM_17 = { L17: { name: '17', type: 'tram', route_color: '7A0603' } };
 
-const openPhone = async (context: BrowserContext, favoriteStops: string[] = []) => {
+const departure = (stopId: string, i: number) => {
+    const when = new Date(Date.now() + (i + 2) * 60_000).toISOString();
+    return { tripId: `${stopId}-${i}`, stopId: `station-${stopId}:${stopId}`, line: '17', headsign: 'Modřany', type: 'tram', scheduled: when, timestamp: when, delay: 0 };
+};
+
+/** A phone on the Prague home with two tram stops nearby; `departingFrom` are those with trams coming. */
+const openPhone = async (context: BrowserContext, favoriteStops: string[] = [], departingFrom: string[] = ['S1', 'S2']) => {
     const page = await context.newPage();
     await page.addInitScript((favorites) => {
         // Seeded once, so a reload keeps what the test changed.
@@ -25,7 +31,7 @@ const openPhone = async (context: BrowserContext, favoriteStops: string[] = []) 
         entrances: [{ id: 'E1', station: 'station-S1', name: 'E1', pos: at(5) }],
         routes: TRAM_17,
     });
-    await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
+    await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: departingFrom.flatMap(id => [departure(id, 0), departure(id, 1)]) }) }));
     await page.goto('/prague');
     return page;
 };
@@ -212,6 +218,23 @@ test.describe('Mobile home sheet', () => {
         const rows = page.locator('[data-testid^="nearby-stop-"]');
         await expect(rows).toHaveCount(2);
         await expect(rows.first()).toHaveAttribute('data-testid', 'nearby-stop-S1');
+        await context.close();
+    });
+
+    // At night a stop nearby with nothing leaving is no use, so it is not offered.
+    test('leaves out nearby stops with nothing leaving', async ({ browser }) => {
+        const context = await browser.newContext({
+            viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+            geolocation: HERE, permissions: ['geolocation'],
+        });
+        const page = await openPhone(context, [], ['S2']);
+
+        await expect(page.getByTestId('home-sheet')).toBeVisible({ timeout: 30000 });
+        await page.getByTestId('home-sheet-grabber').click();
+
+        const rows = page.locator('[data-testid^="nearby-stop-"]');
+        await expect(rows).toHaveCount(1);
+        await expect(rows).toContainText('Tusarova');
         await context.close();
     });
 
