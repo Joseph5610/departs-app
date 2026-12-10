@@ -1,16 +1,17 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { SearchHistoryItem, SearchHistoryBase, FavoriteLine, FavoriteStop } from '@/types';
+import type { SearchHistoryItem, SearchHistoryBase, FavoriteLine, FavoriteStop, HomeSectionSetting } from '@/types';
+import { homeLayout } from '@/domain/home';
 import { getDefaultCitySlug } from '@/domain/cities';
 import { matchRoutePath } from '@/lib/routes';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
-import { PREFERENCES_LIMITS } from '@/config/ui';
+import { HOME_SECTION_ORDER, PREFERENCES_LIMITS } from '@/config/ui';
 import { REFRESH_INTERVAL_OPTIONS_S, TRANSIT_REFRESH_S, type RefreshIntervalS } from '@/config/data';
 import '@/lib/zodConfig';
 import { z } from 'zod/mini';
 import { searchHistoryKey } from '@/lib/searchHistory';
 import { firstUnique } from '@/lib/search';
-import { isSameFavoriteLine, reorderShown } from '@/domain/departures';
+import { isSameFavoriteLine, reorderShown, restoreAt } from '@/domain/departures';
 import { isSameFavoriteStop } from '@/domain/stops';
 import type { DisruptionPushSync } from '@/domain/alerts';
 import { storedSidebarWidth } from '@/lib/sidebar';
@@ -45,6 +46,8 @@ interface PreferencesState {
     statsViewMode: 'overview' | 'vehicles';
     /** The favourites panel's tab, shown when both lines and stops are pinned. */
     favoritesTab: 'lines' | 'stops';
+    /** The mobile home sheet's sections in the user's order, each shown or hidden. */
+    homeSections: readonly HomeSectionSetting[];
     hasSeenWelcome: boolean;
     hasSeenInstallPrompt: boolean;
     /** How often live vehicles and departures refresh. */
@@ -81,6 +84,9 @@ interface PreferencesActions {
     reorderFavoriteStops: (shown: FavoriteStop[]) => void;
     /** Unpins a stop pinned under any of these ids. */
     removeFavoriteStops: (pins: FavoriteStop[]) => void;
+    /** Undoes an unpin: puts each pin back at the index it had. */
+    restoreFavoriteLines: (removed: { item: FavoriteLine; index: number }[]) => void;
+    restoreFavoriteStops: (removed: { item: FavoriteStop; index: number }[]) => void;
     addToHistory: (baseItem: SearchHistoryBase) => void;
     clearHistory: () => void;
     toggleRequireAirConditioned: () => void;
@@ -91,6 +97,7 @@ interface PreferencesActions {
     setStatsTab: (tab: 'screen' | 'network') => void;
     setStatsViewMode: (mode: 'overview' | 'vehicles') => void;
     setFavoritesTab: (tab: 'lines' | 'stops') => void;
+    setHomeSections: (sections: readonly HomeSectionSetting[]) => void;
     setRefreshIntervalS: (seconds: RefreshIntervalS) => void;
     setSidebarWidthPx: (width: number) => void;
 }
@@ -125,6 +132,7 @@ const PERSISTED_KEYS = [
     'unlockedCities',
     'refreshIntervalS',
     'favoritesTab',
+    'homeSections',
     'sidebarWidthPx',
 ] as const satisfies ReadonlyArray<keyof PreferencesState>;
 
@@ -149,6 +157,8 @@ const searchHistoryItemSchema = z.discriminatedUnion('type', [
 const favoriteLineSchema = z.looseObject({ city: z.string(), stopId: z.string(), line: z.string(), headsign: z.string() });
 
 const favoriteStopSchema = z.looseObject({ city: z.string(), stopId: z.string() });
+
+const homeSectionSchema = z.looseObject({ id: z.string(), isHidden: z.boolean() });
 
 const stringArraySchema = z.array(z.string());
 
@@ -194,6 +204,9 @@ export const mergePersisted = (persisted: unknown, current: PreferencesStore): P
         } else if (key === 'favoriteLines') {
             const favorites = validEntries(value, favoriteLineSchema);
             if (favorites) merged[key] = favorites;
+        } else if (key === 'homeSections') {
+            const sections = validEntries(value, homeSectionSchema);
+            if (sections) merged[key] = homeLayout(sections.map(({ id, isHidden }) => ({ id, isHidden })), HOME_SECTION_ORDER);
         } else if (key === 'disruptionPushSync') {
             if (z.validate(disruptionPushSyncSchema, value)) merged[key] = value;
         } else if (Array.isArray(fallback)) {
@@ -232,6 +245,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
             statsTab: 'screen',
             statsViewMode: 'overview',
             favoritesTab: 'lines',
+            homeSections: HOME_SECTION_ORDER.map(id => ({ id, isHidden: false })),
             unlockedCities: [getUrlUnlockedCity()].filter((slug): slug is string => slug !== null),
             hasSeenWelcome: false,
             hasSeenInstallPrompt: false,
@@ -276,6 +290,14 @@ export const usePreferencesStore = create<PreferencesStore>()(
                     return favoriteStops === state.favoriteStops ? state : { favoriteStops };
                 }),
                 removeFavoriteStops: (pins) => set((state) => ({ favoriteStops: state.favoriteStops.filter(f => !pins.some(pin => isSameFavoriteStop(f, pin))) })),
+                restoreFavoriteLines: (removed) => set((state) => {
+                    const favoriteLines = restoreAt(state.favoriteLines, removed, isSameFavoriteLine);
+                    return favoriteLines === state.favoriteLines ? state : { favoriteLines: [...favoriteLines] };
+                }),
+                restoreFavoriteStops: (removed) => set((state) => {
+                    const favoriteStops = restoreAt(state.favoriteStops, removed, isSameFavoriteStop);
+                    return favoriteStops === state.favoriteStops ? state : { favoriteStops: [...favoriteStops] };
+                }),
                 toggleFavorite: (pin) =>
                     set((state) => {
                         const exists = state.favoriteStops.some(f => isSameFavoriteStop(f, pin));
@@ -297,6 +319,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
                 setStatsTab: (tab) => set({ statsTab: tab }),
                 setStatsViewMode: (mode) => set({ statsViewMode: mode }),
                 setFavoritesTab: (tab) => set({ favoritesTab: tab }),
+                setHomeSections: (homeSections) => set({ homeSections }),
                 setRefreshIntervalS: (refreshIntervalS) => set({ refreshIntervalS }),
                 setSidebarWidthPx: (sidebarWidthPx) => set({ sidebarWidthPx }),
             },

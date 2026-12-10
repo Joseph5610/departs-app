@@ -10,6 +10,8 @@ const TRAM_17 = { L17: { name: '17', type: 'tram', route_color: '7A0603' } };
 const openPhone = async (context: BrowserContext, favoriteStops: string[] = []) => {
     const page = await context.newPage();
     await page.addInitScript((favorites) => {
+        // Seeded once, so a reload keeps what the test changed.
+        if (window.localStorage.getItem('departs-preferences')) return;
         window.localStorage.setItem('departs-preferences', JSON.stringify({
             state: { hasSeenWelcome: true, selectedCity: 'prague', favoriteStops: favorites.map(stopId => ({ city: 'prague', stopId })) },
             version: 0
@@ -210,6 +212,57 @@ test.describe('Mobile home sheet', () => {
         const rows = page.locator('[data-testid^="nearby-stop-"]');
         await expect(rows).toHaveCount(2);
         await expect(rows.first()).toHaveAttribute('data-testid', 'nearby-stop-S1');
+        await context.close();
+    });
+
+    // A favourite shows once, as a card, not again among the nearby stops.
+    test('shows favourites as cards that open their board, and leaves them out of nearby', async ({ browser }) => {
+        const context = await browser.newContext({
+            viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+            geolocation: HERE, permissions: ['geolocation'],
+        });
+        const page = await openPhone(context, ['S2']);
+
+        await expect(page.getByTestId('home-sheet')).toBeVisible({ timeout: 30000 });
+        await page.getByTestId('home-sheet-grabber').click();
+
+        const card = page.locator('[data-testid^="favorite-mini-stop-"]');
+        await expect(card).toHaveCount(1);
+        await expect(card).toContainText('Tusarova');
+        await expect(page.locator('[data-testid^="nearby-stop-"]')).toHaveCount(1);
+        await expect(page.locator('[data-testid^="nearby-stop-"]')).toContainText('Vltavská');
+
+        await card.getByText('Tusarova').click();
+        await expect(page).toHaveURL(/\/stop\//);
+        await context.close();
+    });
+
+    // Edited from the bottom of the sheet: a hidden section stays hidden and a moved one keeps its place after a reload.
+    test('hides and reorders home sections, and keeps the layout', async ({ browser }) => {
+        const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+        const page = await openPhone(context, ['S2']);
+        const order = () => page.locator('[data-testid^="home-section-"]').evaluateAll(els => els.map(el => el.getAttribute('data-testid')!.replace('home-section-', '')));
+
+        await expect(page.getByTestId('home-sheet')).toBeVisible({ timeout: 30000 });
+        // The sheet scrolls to its bottom only at full height: peek, middle, then full.
+        await page.getByTestId('home-sheet-grabber').click();
+        await page.getByTestId('home-sheet-grabber').click();
+        await expect(page.getByTestId('home-section-nearby')).toBeAttached();
+
+        await page.getByTestId('home-customize').click();
+        await page.getByTestId('home-section-row-nearby').getByRole('switch').click();
+        await page.getByTestId('home-section-row-network').getByTestId('drag-handle').press('ArrowUp');
+        await page.getByTestId('home-customize').click();
+
+        await expect(page.getByTestId('home-sections-editor')).toHaveCount(0);
+        await expect(page.getByTestId('home-section-nearby')).toHaveCount(0);
+        expect(await order()).toEqual(['disruptions', 'favorites', 'network']);
+
+        await page.reload();
+        await expect(page.getByTestId('home-sheet')).toBeVisible({ timeout: 30000 });
+        await page.getByTestId('home-sheet-grabber').click();
+        await expect(page.getByTestId('home-section-favorites')).toBeAttached();
+        expect(await order()).toEqual(['disruptions', 'favorites', 'network']);
         await context.close();
     });
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN, NOW, at, departure, stopModel } from '@/test/factories';
-import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLineNames, favoritesView, moveShown, nextDeparturesOf, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
+import { computeDelayStats, departuresByStop, favoriteKey, favoriteKeysAt, favoritesFirst, filterDepartures, groupDepartures, groupsHidingTrips, platformSections, sectionPreview, sectionsHidingTrips, sectionGroupId, withStopPlatforms, isMetroClosed, leaveInMinutes, offeredWalkMins, otherPlatform, favoriteLinesIn, favoriteLinesByStop, lineGroupsInOrder, favoriteLineNames, favoritesView, openingFavoritesTab, moveShown, restoreAt, nextDeparturesOf, nextByDirection, glanceDirections, homeFavoriteStops, upcomingDepartures, reorderShown, withDelayDeltas } from './index';
 
 // AGENTS.md: metro departures group by line + direction, since each direction of A/B/C is its own platform.
 describe('groupDepartures', () => {
@@ -234,19 +234,49 @@ describe('pinned lines', () => {
         expect(moveShown(favorites, a, -1)).toBe(favorites);
     });
 
+    // Undoing an unpin puts the pin back where it was, not at the end.
+    it('restores removed pins at their old places, skipping any pinned again', () => {
+        const same = (a: string, b: string) => a === b;
+        expect(restoreAt(['b', 'd'], [{ item: 'a', index: 0 }, { item: 'c', index: 2 }], same)).toEqual(['a', 'b', 'c', 'd']);
+        const list = ['a', 'b'];
+        expect(restoreAt(list, [{ item: 'a', index: 1 }], same)).toBe(list);
+    });
+
     // A stored list can repeat an id; reordering must never write an empty slot, which would void the whole list.
     it('keeps a repeated pin in place rather than leaving a slot empty', () => {
         expect(reorderShown(['S1', 'S2', 'S1'], ['S2', 'S1'])).toEqual(['S2', 'S1', 'S1']);
+    });
+
+    it('groups pinned lines by stop in the order their stop first appears', () => {
+        const fav = (stopId: string, line: string) => ({ city: 'prague', stopId, line, headsign: 'X' });
+        const [a1, b1, a2] = [fav('A', '1'), fav('B', '2'), fav('A', '3')];
+        expect(favoriteLinesByStop([a1, b1, a2])).toEqual([{ stopId: 'A', lines: [a1, a2] }, { stopId: 'B', lines: [b1] }]);
+    });
+
+    // Editing keeps each stop's lines together, so the stored order is what the grouped list shows.
+    it('flattens line groups in a new stop order, or with one stop\'s lines reordered', () => {
+        const fav = (stopId: string, line: string) => ({ city: 'prague', stopId, line, headsign: 'X' });
+        const [a1, b1, a2] = [fav('A', '1'), fav('B', '2'), fav('A', '3')];
+        const groups = favoriteLinesByStop([a1, b1, a2]);
+        expect(lineGroupsInOrder(groups, ['B', 'A'])).toEqual([b1, a1, a2]);
+        expect(lineGroupsInOrder(groups, ['A', 'B'], { stopId: 'A', lines: [a2, a1] })).toEqual([a2, a1, b1]);
     });
 
     it('lists only this city\'s pinned lines', () => {
         expect(favoriteLinesIn(favorites, 'brno')).toEqual([favorites[1]]);
     });
 
-    it('splits lines and stops into tabs only when both are pinned', () => {
+    it('lists only the open tab, even when it is empty', () => {
         const lines = [favorites[0]];
-        expect(favoritesView(lines, ['S1'], 'stops')).toEqual({ hasTabs: true, lines: [], stops: ['S1'] });
-        expect(favoritesView(lines, [], 'stops')).toEqual({ hasTabs: false, lines, stops: [] });
+        expect(favoritesView(lines, ['S1'], 'stops')).toEqual({ lines: [], stops: ['S1'] });
+        expect(favoritesView(lines, [], 'stops')).toEqual({ lines: [], stops: [] });
+    });
+
+    it('opens on the stored tab unless only the other one has pins', () => {
+        expect(openingFavoritesTab('lines', 0, 2)).toBe('stops');
+        expect(openingFavoritesTab('stops', 1, 0)).toBe('lines');
+        expect(openingFavoritesTab('stops', 0, 0)).toBe('stops');
+        expect(openingFavoritesTab('lines', 1, 2)).toBe('lines');
     });
 
     it('returns the same list when the order is unchanged', () => {
@@ -266,6 +296,78 @@ describe('pinned lines', () => {
         ], '22', 'Bílá Hora', 2);
 
         expect(next.map((d) => d.tripId)).toEqual(['sooner', 'later']);
+    });
+});
+
+describe('nextByDirection', () => {
+    const deps = [
+        departure({ tripId: 'b-later', headsign: 'Vypich', timestamp: at(9 * MIN) }),
+        departure({ tripId: 'a2', timestamp: at(6 * MIN) }),
+        departure({ tripId: 'b', headsign: 'Vypich', timestamp: at(3 * MIN) }),
+        departure({ tripId: 'a1', timestamp: at(1 * MIN) }),
+        departure({ tripId: 'a3', timestamp: at(12 * MIN) }),
+        departure({ tripId: 'gone', line: '9', timestamp: at(2 * MIN), isCanceled: true }),
+    ];
+    const trips = (rows: { line: string; headsign: string; departures: { tripId?: string }[] }[]) =>
+        rows.map(r => [r.line, r.headsign, r.departures.map(d => d.tripId)]);
+
+    it('lists the directions leaving soonest, each with its next departures, skipping cancelled trips', () => {
+        expect(trips(nextByDirection(deps, null, 3, 2))).toEqual([
+            ['22', 'Bílá Hora', ['a1', 'a2']],
+            ['22', 'Vypich', ['b', 'b-later']],
+        ]);
+        expect(nextByDirection(deps, null, 1, 2)).toHaveLength(1);
+    });
+
+    // A pinned line with nothing coming still shows, so the card does not reshuffle as trips run out.
+    it('keeps pinned lines in pin order, an idle one empty', () => {
+        const pins = [{ line: '9', headsign: 'Bílá Hora' }, { line: '22', headsign: 'Vypich' }];
+        expect(trips(nextByDirection(deps, pins, 3, 2))).toEqual([
+            ['9', 'Bílá Hora', []],
+            ['22', 'Vypich', ['b', 'b-later']],
+        ]);
+    });
+});
+
+describe('glanceDirections', () => {
+    const dep = (tripId: string, minutes: number, headsign = 'Bílá Hora') => departure({ tripId, headsign, timestamp: at(minutes * MIN) });
+    const trips = (rows: { departures: { tripId?: string }[] }[]) => rows.map(r => r.departures.map(d => d.tripId));
+
+    // Cards side by side keep one height, so each shows the same number of rows.
+    it('fills its slots across directions first, then with a direction\'s later departures', () => {
+        expect(trips(glanceDirections([dep('a1', 1), dep('b1', 2, 'Vypich'), dep('a2', 5)], null, 2))).toEqual([['a1'], ['b1']]);
+        expect(trips(glanceDirections([dep('a1', 1), dep('a2', 5), dep('a3', 9)], null, 2))).toEqual([['a1', 'a2']]);
+    });
+
+    it('keeps a pinned line with nothing coming as one empty slot', () => {
+        const pins = [{ line: '9', headsign: 'X' }, { line: '22', headsign: 'Bílá Hora' }];
+        expect(trips(glanceDirections([dep('a1', 1), dep('a2', 5)], pins, 2))).toEqual([[], ['a1']]);
+        expect(trips(glanceDirections([dep('a1', 1), dep('a2', 5)], pins, 3))).toEqual([[], ['a1', 'a2']]);
+    });
+});
+
+describe('homeFavoriteStops', () => {
+    const fav = (stopId: string, line: string) => ({ city: 'prague', stopId, line, headsign: 'X' });
+    const stop = (id: string) => ({ id });
+    const lineStops = new Map([['A', stop('A')], ['B', stop('B')], ['A-old', stop('A')]]);
+    const shape = (rows: ReturnType<typeof homeFavoriteStops<{ id: string }>>) =>
+        rows.map(r => [r.stop?.id ?? null, r.lines?.map(l => l.line) ?? null, r.requestId]);
+
+    it('lists stops with pinned lines first, then pinned stops not yet listed, up to the limit', () => {
+        const groups = favoriteLinesByStop([fav('A', '1'), fav('B', '2')]);
+        expect(shape(homeFavoriteStops(groups, lineStops, [stop('C'), stop('B')], 5))).toEqual([['A', ['1'], 'A'], ['B', null, 'B'], ['C', null, 'C']]);
+        expect(homeFavoriteStops(groups, lineStops, [stop('C')], 2)).toHaveLength(2);
+    });
+
+    // An old and a new id of one station must not give the carousel two cards with the same key.
+    it('merges lines pinned under different ids of one stop, keeping the first id for its departures', () => {
+        const groups = favoriteLinesByStop([fav('A-old', '1'), fav('A', '2')]);
+        expect(shape(homeFavoriteStops(groups, lineStops, [], 5))).toEqual([['A', ['1', '2'], 'A-old']]);
+    });
+
+    it('keeps lines whose stop no longer resolves, without a stop', () => {
+        const groups = favoriteLinesByStop([fav('gone', '7')]);
+        expect(shape(homeFavoriteStops(groups, lineStops, [], 5))).toEqual([[null, ['7'], 'gone']]);
     });
 });
 

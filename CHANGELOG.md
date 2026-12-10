@@ -4,6 +4,19 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.104.5] - 2026-12-09
+
+### Changed
+
+- A stop's distance looks the same everywhere and in its short form (walking minutes, then metres or kilometres), so longer stop names fit.
+- "At the stop" reaches 40 m, and up to 60 m when the location fix is less accurate.
+- Pinned lines gather under their stop's header, like pinned stops, each stop a small board of just those lines.
+- Favourites drop their stars: "Edit" (formerly "Reorder") both reorders and unpins, and undoing an unpin puts the favourite back in its place.
+- Editing pinned lines keeps them grouped by stop: a stop's handle moves its lines together, a line's moves it within its stop.
+- The favourites tabs always show, each with its own empty state, and the panel opens on a tab that has pins.
+- The home sheet shows favourites and nearby stops as cards to swipe through: a favourite's next two departures, or a nearby stop's directions one line each with the walk there.
+- "Edit home" at the bottom of the home sheet hides and reorders its sections: disruptions, favourites, nearby and network.
+
 ## [0.104.4] - 2026-12-09
 
 ### Fixed

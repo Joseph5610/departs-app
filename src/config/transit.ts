@@ -52,7 +52,9 @@ export const WALKING = {
     /** Average urban walking speed in m/s (3.6 km/h). */
     SPEED_MPS: 1.0,
     /** Closer than this, the user is at the stop. */
-    AT_STOP_M: 30,
+    AT_STOP_M: 40,
+    /** A coarse location fix widens the at-stop radius to its accuracy, but never past this. */
+    AT_STOP_MAX_M: 60,
     /** Beyond this (about 12 minutes), the distance is shown without a walking time. */
     MAX_REASONABLE_M: 750,
     /** Extra seconds for finding the platform and validating a ticket. */
@@ -160,8 +162,11 @@ export const DEPARTURES_CONFIG = {
     SHARE_SUMMARY_COUNT: 3,
     /** Upcoming departures of a pinned line on the home sheet: the next one and the one after. */
     FAVORITE_CARD_COUNT: 2,
-    /** Next departures of a pinned stop on its home row, side by side. */
-    FAVORITE_STOP_ROW_COUNT: 3,
+    /** Departures a favourite's home card lists, always this many where there are, so the carousel's cards match. */
+    HOME_CARD_ROWS: 2,
+    /** Directions a nearby stop's home card lists one line each, and the departures named on each line. */
+    NEARBY_CARD_DIRECTIONS: 3,
+    NEARBY_CARD_PER_DIRECTION: 2,
     /** Pinned lines and stops the home sheet lists; its Favourites heading opens all of them. */
     HOME_FAVORITES_LIMIT: 5,
     /** Departures shown per direction before the board offers to expand it. */

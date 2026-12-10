@@ -204,7 +204,8 @@ test.describe('Favorites Tests', () => {
         const stopsTab = page.getByTestId('favorites-tab-stops');
         await expect(linesTab).toHaveAttribute('aria-selected', 'true');
         await expect(page.getByText('Letňany')).toBeVisible();
-        await expect(page.getByText('Hlavní nádraží', { exact: true })).not.toBeVisible();
+        // Pinned lines sit under their stop's header too.
+        await expect(page.getByText('Hlavní nádraží', { exact: true })).toBeVisible();
 
         await stopsTab.click();
         await expect(page.getByText('Hlavní nádraží', { exact: true })).toBeVisible();
@@ -212,6 +213,33 @@ test.describe('Favorites Tests', () => {
 
         await page.reload();
         await expect(page.getByTestId('favorites-tab-stops')).toHaveAttribute('aria-selected', 'true');
+    });
+
+    // Both tabs always show, each with its own empty state; the panel opens on the tab that has pins.
+    test('should show both tabs with their own empty states, opening on the one with pins', async ({ page }) => {
+        await page.addInitScript(() => {
+            if (window.localStorage.getItem('departs-preferences')) return;
+            window.localStorage.setItem('departs-preferences', JSON.stringify({
+                state: { hasSeenWelcome: true, selectedCity: 'prague', favoritesTab: 'lines', favoriteStops: [{ city: 'prague', stopId: 'U1111Z1P' }] },
+                version: 0
+            }));
+        });
+        await mockStops(page, hlavniNadrazi());
+        await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
+
+        await page.goto('/prague/favorites');
+        await expect(page.getByTestId('favorites-tab-stops')).toHaveAttribute('aria-selected', 'true', { timeout: 30000 });
+        await expect(page.getByText('Hlavní nádraží', { exact: true })).toBeVisible();
+
+        await page.getByTestId('favorites-tab-lines').click();
+        await expect(page.getByText('No pinned lines')).toBeVisible();
+        await expect(page.getByTestId('favorites-reorder-toggle')).toHaveCount(0);
+
+        await page.getByTestId('favorites-tab-stops').click();
+        await page.getByTestId('favorites-reorder-toggle').click();
+        await page.getByTestId('favorite-remove').click();
+        await expect(page.getByText('No favorite stops')).toBeVisible();
+        await expect(page.getByTestId('favorites-tab-lines')).toBeVisible();
     });
 
     test('should reorder pinned stops by dragging their handle', async ({ page }) => {
@@ -233,7 +261,7 @@ test.describe('Favorites Tests', () => {
 
         // Handles appear only in reorder mode.
         await page.getByTestId('favorites-reorder-toggle').click();
-        const handles = page.getByTestId('favorite-drag-handle');
+        const handles = page.getByTestId('drag-handle');
         await expect(handles).toHaveCount(3);
         const from = (await handles.nth(2).boundingBox())!;
         const to = (await handles.nth(0).boundingBox())!;
@@ -258,6 +286,86 @@ test.describe('Favorites Tests', () => {
         await expect(reorderTitles).toHaveText(['Beta', 'Gama', 'Alfa']);
     });
 
+    // Unpinning lives in edit mode only; the plain list carries no stars.
+    test('should unpin a stop only in edit mode, leaving edit mode once nothing is left', async ({ page }) => {
+        await page.addInitScript(() => {
+            if (window.localStorage.getItem('departs-preferences')) return;
+            window.localStorage.setItem('departs-preferences', JSON.stringify({
+                state: { hasSeenWelcome: true, selectedCity: 'prague', favoriteStops: [{ city: 'prague', stopId: 'S1' }] },
+                version: 0
+            }));
+        });
+        await mockStops(page, singlePlatformStations([{ id: 'S1', name: 'Alfa', pos: [14.4332, 50.0831] }]));
+        await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
+
+        await page.goto('/prague/favorites');
+        const panel = page.getByTestId('detail-panel');
+        await expect(panel.getByRole('button', { name: 'Alfa' })).toBeVisible({ timeout: 30000 });
+        await expect(panel.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
+
+        await page.getByTestId('favorites-reorder-toggle').click();
+        await panel.getByRole('button', { name: 'Remove stop Alfa from favorites' }).click();
+        await expect(page.getByTestId('favorite-reorder-title')).toHaveCount(0);
+        await expect(page.getByTestId('favorites-reorder-toggle')).toHaveCount(0);
+        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('departs-preferences') ?? '{}').state?.favoriteStops)).toEqual([]);
+
+        await page.getByRole('button', { name: 'Undo' }).click();
+        await expect(panel.getByRole('button', { name: 'Alfa' })).toBeVisible();
+    });
+
+    // Edit mode groups lines by stop as the list does: a stop's handle moves its lines together, a line's only within its stop.
+    test('should reorder pinned lines by stop group and within their stop', async ({ page }) => {
+        const pinned = [['S1', '1'], ['S2', '2'], ['S1', '3']].map(([stopId, line]) => ({ city: 'prague', stopId, line, headsign: `To ${line}` }));
+        await page.addInitScript((lines) => {
+            if (window.localStorage.getItem('departs-preferences')) return;
+            window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague', favoriteLines: lines }, version: 0 }));
+        }, pinned);
+        const stop = (id: string, name: string) => ({ id, name, pos: [14.4332, 50.0831] as [number, number] });
+        await mockStops(page, singlePlatformStations([stop('S1', 'Alfa'), stop('S2', 'Beta')]));
+        await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
+        const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('departs-preferences') ?? '{}').state?.favoriteLines?.map((f: { line: string }) => f.line));
+
+        await page.goto('/prague/favorites');
+        await page.getByTestId('favorites-reorder-toggle').click();
+        const titles = page.getByTestId('favorite-reorder-title');
+        await expect(titles).toHaveText(['To 1', 'To 3', 'To 2'], { timeout: 30000 });
+
+        // Handles in order: stop Alfa, its lines 1 and 3, stop Beta (whose one line has none).
+        const handles = page.getByTestId('drag-handle');
+        await expect(handles).toHaveCount(4);
+        await handles.nth(3).focus();
+        await page.keyboard.press('ArrowUp');
+        await expect(titles).toHaveText(['To 2', 'To 1', 'To 3']);
+        expect(await stored()).toEqual(['2', '1', '3']);
+
+        await handles.nth(3).focus();
+        await page.keyboard.press('ArrowUp');
+        await expect(titles).toHaveText(['To 2', 'To 3', 'To 1']);
+        expect(await stored()).toEqual(['2', '3', '1']);
+    });
+
+    test('should unpin a line in edit mode and undo it back to its place', async ({ page }) => {
+        const pinned = ['C', 'A', 'B'].map(line => ({ city: 'prague', stopId: 'U1111Z1P', line, headsign: `To ${line}` }));
+        await page.addInitScript((lines) => {
+            if (window.localStorage.getItem('departs-preferences')) return;
+            window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague', favoriteLines: lines }, version: 0 }));
+        }, pinned);
+        await mockStops(page, hlavniNadrazi());
+        await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
+        const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('departs-preferences') ?? '{}').state?.favoriteLines?.map((f: { line: string }) => f.line));
+
+        await page.goto('/prague/favorites');
+        await page.getByTestId('favorites-reorder-toggle').click();
+        await expect(page.getByTestId('favorite-reorder-title')).toHaveText(['To C', 'To A', 'To B'], { timeout: 30000 });
+        await page.getByRole('button', { name: 'Remove line A towards To A from favorites' }).click();
+        await expect(page.getByTestId('favorite-reorder-title')).toHaveText(['To C', 'To B']);
+        expect(await stored()).toEqual(['C', 'B']);
+
+        await page.getByRole('button', { name: 'Undo' }).click();
+        await expect(page.getByTestId('favorite-reorder-title')).toHaveText(['To C', 'To A', 'To B']);
+        expect(await stored()).toEqual(['C', 'A', 'B']);
+    });
+
     // The sheet's swipe must not take over a reorder drag started on the handle.
     test('should not move the mobile sheet while dragging a favourite by its handle', async ({ browser }) => {
         const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -277,7 +385,7 @@ test.describe('Favorites Tests', () => {
 
         await page.goto('/prague/favorites');
         await page.getByTestId('favorites-reorder-toggle').tap();
-        const handle = page.getByTestId('favorite-drag-handle').first();
+        const handle = page.getByTestId('drag-handle').first();
         await expect(handle).toBeVisible({ timeout: 30000 });
         const sheet = page.getByTestId('detail-panel');
         const sheetTop = async () => Math.round((await sheet.boundingBox())!.y);

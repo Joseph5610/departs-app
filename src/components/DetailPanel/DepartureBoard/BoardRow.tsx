@@ -4,6 +4,7 @@ import { Route, Star } from 'lucide-react';
 import { splitLastWord, wrappableName } from '@/lib/strings';
 import { useSwipeAction } from '@/hooks/features/useSwipeAction';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /** A board list's entry; a line's further direction follows the one above closely. */
 export const BoardSection = ({ continuesLine = false, children }: { continuesLine?: boolean; children: React.ReactNode }) => (
@@ -106,16 +107,26 @@ const RowBody = ({ action, tripAction, below, className, children, outer, ...lea
 
 /**
  * A row's headsign, starred when pinned. Long ones wrap; the star and what follows (interchanges) stay on the
- * line of its last word, so they never wrap onto a line of their own.
+ * line of its last word, so they never wrap onto a line of their own. `isSingleLine` cuts it short instead.
  */
-export const RowHeadsign = ({ headsign, isPinned = false, children }: { headsign: string; isPinned?: boolean; children?: React.ReactNode }) => {
+export const RowHeadsign = ({ headsign, isPinned = false, isSingleLine = false, children }: { headsign: string; isPinned?: boolean; isSingleLine?: boolean; children?: React.ReactNode }) => {
+    const star = isPinned && <Star size={14} strokeWidth={1.75} fill="currentColor" className="shrink-0 text-favorite" aria-hidden="true" />;
+    if (isSingleLine) {
+        return (
+            <span className="col-start-2 flex min-w-0 items-center gap-x-1.5 py-[calc((--spacing(6)-1lh)/2)] type-headsign text-foreground">
+                <span className="truncate">{headsign}</span>
+                {star}
+                {children}
+            </span>
+        );
+    }
     const [lead, last] = splitLastWord(wrappableName(headsign));
     return (
         <span className="col-start-2 min-w-0 py-[calc((--spacing(6)-1lh)/2)] type-headsign text-foreground wrap-break-word">
             {lead}
             <span className="inline-flex items-center gap-x-1.5 whitespace-nowrap">
                 {last}
-                {isPinned && <Star size={14} strokeWidth={1.75} fill="currentColor" className="shrink-0 text-favorite" aria-hidden="true" />}
+                {star}
                 {children}
             </span>
         </span>
@@ -125,4 +136,11 @@ export const RowHeadsign = ({ headsign, isPinned = false, children }: { headsign
 /** A row's second line, under the headsign: the departure time, or why there is none. */
 export const RowTimeLine = ({ className, children }: { className?: string; children: React.ReactNode }) => (
     <span className={cn("col-start-2 row-start-2 mt-0.5 flex min-w-0 items-center gap-1.25 type-meta text-muted-foreground tabular-nums", className)}>{children}</span>
+);
+
+/** A board list's only row when it has no departures to show: a placeholder while they load, otherwise why. */
+export const BoardStatusRow = ({ isLoading = false, className, children }: { isLoading?: boolean; className?: string; children?: React.ReactNode }) => (
+    <BoardRow>
+        <RowTimeLine className={cn("row-start-1 mt-0", className)}>{isLoading ? <Skeleton className="h-4 w-40" /> : children}</RowTimeLine>
+    </BoardRow>
 );

@@ -5,13 +5,13 @@ import { Button } from '@/components/ui/button';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
 
 /** The drag handle's actions: a pointer drag, or one place up or down from the arrow keys. */
-export interface FavoriteDragHandle {
+export interface DragHandle {
     start: (e: React.PointerEvent) => void;
     move: (delta: number) => void;
 }
 
-/** Reorders a favourite: dragged by pointer, or moved one place with the arrow keys while keeping focus. */
-export const DragHandleButton = ({ handle }: { handle: FavoriteDragHandle }) => {
+/** Reorders a list item: dragged by pointer, or moved one place with the arrow keys while keeping focus. */
+export const DragHandleButton = ({ handle }: { handle: DragHandle }) => {
     const { t } = useTranslation();
 
     const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -24,7 +24,7 @@ export const DragHandleButton = ({ handle }: { handle: FavoriteDragHandle }) => 
     };
 
     return (
-        <ButtonTooltip label={t('favorites.reorder')}>
+        <ButtonTooltip label={t('common.reorder')}>
         <Button
             variant="ghost"
             size="icon-xs"
@@ -32,8 +32,8 @@ export const DragHandleButton = ({ handle }: { handle: FavoriteDragHandle }) => 
             onKeyDown={onKeyDown}
             aria-keyshortcuts="ArrowUp ArrowDown"
             data-base-ui-swipe-ignore
-            aria-label={t('favorites.reorder')}
-            data-testid="favorite-drag-handle"
+            aria-label={t('common.reorder')}
+            data-testid="drag-handle"
             className="touch-none cursor-grab text-muted-foreground hover:text-foreground active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-primary/50"
         >
             <GripVertical size={16} strokeWidth={1.5} />

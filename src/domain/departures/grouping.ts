@@ -209,21 +209,52 @@ export const moveShown = <T>(shown: readonly T[], item: T, delta: number): reado
     return next;
 };
 
+/** `list` with each removed `{ item, index }` put back where it stood, skipping any pinned again since; `list` itself when nothing is missing. */
+export const restoreAt = <T>(list: readonly T[], removed: readonly { item: T; index: number }[], isSame: (a: T, b: T) => boolean): readonly T[] => {
+    const missing = removed.filter(({ item }) => !list.some(other => isSame(other, item))).sort((a, b) => a.index - b.index);
+    if (missing.length === 0) return list;
+    const next = [...list];
+    for (const { item, index } of missing) next.splice(Math.min(index, next.length), 0, item);
+    return next;
+};
+
 /** The lines pinned in one city, in pin order. */
 export const favoriteLinesIn = (favorites: FavoriteLine[], city: string): FavoriteLine[] =>
     favorites.filter(fav => fav.city === city);
 
-/**
- * What the favourites panel lists: with both lines and stops pinned it shows tabs and only the open
- * tab's pins, otherwise everything pinned.
- */
-export const favoritesView = <S>(lines: FavoriteLine[], stops: S[], tab: 'lines' | 'stops') => {
-    const hasTabs = lines.length > 0 && stops.length > 0;
-    return {
-        hasTabs,
-        lines: !hasTabs || tab === 'lines' ? lines : [],
-        stops: !hasTabs || tab === 'stops' ? stops : [],
-    };
+/** Pinned lines grouped by their stop, stops in the order their first line is pinned, lines in pin order. */
+export const favoriteLinesByStop = (lines: readonly FavoriteLine[]): { stopId: string; lines: FavoriteLine[] }[] => {
+    const groups = new Map<string, FavoriteLine[]>();
+    for (const fav of lines) {
+        const group = groups.get(fav.stopId);
+        if (group) group.push(fav);
+        else groups.set(fav.stopId, [fav]);
+    }
+    return [...groups].map(([stopId, grouped]) => ({ stopId, lines: grouped }));
+};
+
+/** The pinned lines in stop-group order, `stopIds` giving the groups' order and `lines` replacing the lines of `stopId`, if given. */
+export const lineGroupsInOrder = (
+    groups: readonly { stopId: string; lines: FavoriteLine[] }[],
+    stopIds: readonly string[],
+    replace?: { stopId: string; lines: readonly FavoriteLine[] },
+): FavoriteLine[] => {
+    const byStop = new Map(groups.map(group => [group.stopId, group.lines as readonly FavoriteLine[]]));
+    if (replace) byStop.set(replace.stopId, replace.lines);
+    return stopIds.flatMap(id => byStop.get(id) ?? []);
+};
+
+/** What the favourites panel lists: the open tab's pins, the other tab's none. */
+export const favoritesView = <S>(lines: FavoriteLine[], stops: S[], tab: 'lines' | 'stops') => ({
+    lines: tab === 'lines' ? lines : [],
+    stops: tab === 'stops' ? stops : [],
+});
+
+/** The tab the panel opens on: the stored one, unless it is empty and the other is not. */
+export const openingFavoritesTab = (tab: 'lines' | 'stops', lineCount: number, stopCount: number): 'lines' | 'stops' => {
+    if (tab === 'lines' && lineCount === 0 && stopCount > 0) return 'stops';
+    if (tab === 'stops' && stopCount === 0 && lineCount > 0) return 'lines';
+    return tab;
 };
 
 /** `favoriteKey`s of the lines pinned at one stop of one city, `opens` telling whether a pin's stop id names it. */
@@ -267,4 +298,43 @@ export const favoriteLineNames = (lines: readonly FavoriteLine[], stops: readonl
     for (const fav of lines) names.add(fav.line);
     for (const stop of stops) for (const line of stop.lines) names.add(line.name);
     return names;
+};
+
+/** A stop the home sheet's favourites list: pinned itself (`lines` null), or only for its pinned lines. */
+export interface HomeFavoriteStop<S> {
+    /** Undefined for lines pinned at a stop that no longer resolves; they still show, under an unknown stop. */
+    stop: S | undefined;
+    lines: FavoriteLine[] | null;
+    /** The id its departures were requested under: the pin's own, which may be an alias of `stop.id`. */
+    requestId: string;
+}
+
+/**
+ * The home sheet's favourites as one row per stop: stops with pinned lines first, in pin order, then pinned
+ * stops not already listed; a stop that is both pinned and has pinned lines shows all its departures. Lines
+ * pinned under different ids of one stop share its row.
+ */
+export const homeFavoriteStops = <S extends { id: string }>(
+    lineGroups: readonly { stopId: string; lines: FavoriteLine[] }[],
+    lineStops: ReadonlyMap<string, S>,
+    pinned: readonly S[],
+    limit: number,
+): HomeFavoriteStop<S>[] => {
+    const pinnedIds = new Set(pinned.map(stop => stop.id));
+    const rows: HomeFavoriteStop<S>[] = [];
+    const byStop = new Map<string, HomeFavoriteStop<S>>();
+    for (const group of lineGroups) {
+        const stop = lineStops.get(group.stopId);
+        const key = stop?.id ?? group.stopId;
+        const row = byStop.get(key);
+        if (row) {
+            if (row.lines) row.lines = [...row.lines, ...group.lines];
+            continue;
+        }
+        const added = { stop, lines: stop && pinnedIds.has(stop.id) ? null : group.lines, requestId: group.stopId };
+        byStop.set(key, added);
+        rows.push(added);
+    }
+    for (const stop of pinned) if (!byStop.has(stop.id)) rows.push({ stop, lines: null, requestId: stop.id });
+    return rows.slice(0, limit);
 };

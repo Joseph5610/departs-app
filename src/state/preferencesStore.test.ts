@@ -35,6 +35,14 @@ describe('mergePersisted', () => {
         expect(merged).toMatchObject({ refreshIntervalS: defaults.refreshIntervalS, showStops: defaults.showStops, favoriteStops: defaults.favoriteStops, departureSort: 'line' });
     });
 
+    it('keeps the stored home layout, completed with sections it lacks', () => {
+        const merged = mergePersisted({ homeSections: [{ id: 'network', isHidden: true }, { id: 'weather', isHidden: false }, 'junk'] }, defaults);
+
+        expect(merged.homeSections.map(section => [section.id, section.isHidden])).toEqual([
+            ['network', true], ['disruptions', false], ['favorites', false], ['nearby', false],
+        ]);
+    });
+
     it('holds a stored panel width within its limits and resets an unusable one to the default', () => {
         expect(mergePersisted({ sidebarWidthPx: 40 }, defaults).sidebarWidthPx).toBe(SIDEBAR.MIN_WIDTH_PX);
         expect(mergePersisted({ sidebarWidthPx: 5000 }, defaults).sidebarWidthPx).toBe(SIDEBAR.MAX_WIDTH_PX);

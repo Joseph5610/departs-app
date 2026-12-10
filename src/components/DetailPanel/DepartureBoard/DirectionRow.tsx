@@ -1,4 +1,3 @@
-import type React from 'react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
@@ -39,10 +38,10 @@ interface DirectionRowProps {
     timeZone: string;
     highlightedTripId: string | null;
     onDepartureClick: DepartureClickHandler;
-    /** A line under the next departure, e.g. a link to the stop a pinned line leaves from. */
-    note?: React.ReactNode;
     /** The selected network on a board it shares with a neighbour, named on its own rows. */
     ownNetwork?: string;
+    /** False where every row is pinned (favourites), so the star says nothing. */
+    marksPinned?: boolean;
 }
 
 /**
@@ -53,7 +52,7 @@ interface DirectionRowProps {
  */
 export const DirectionRow = memo(({
     groupId, line, headsign, departures, routeColor, startsLine, isFirst,
-    isExpanded, isFiltered, onToggleGroup, boardStopId, inPlatformSection, timeZone, highlightedTripId, onDepartureClick, note, ownNetwork,
+    isExpanded, isFiltered, onToggleGroup, boardStopId, inPlatformSection, timeZone, highlightedTripId, onDepartureClick, ownNetwork, marksPinned,
 }: DirectionRowProps) => {
     const { t } = useTranslation();
     const pin = usePinLine(boardStopId, line, headsign);
@@ -78,13 +77,13 @@ export const DirectionRow = memo(({
                 isHighlighted={!!next.tripId && next.tripId === highlightedTripId}
                 onDepartureClick={onDepartureClick}
                 hidesBadge={!startsLine}
+                marksPinned={marksPinned}
                 network={next.city ?? ownNetwork}
                 // A pinned line belongs to the selected network; a neighbour's line on a shared board is not pinned from it.
                 action={next.city ? undefined : { onTrigger: pin.toggle, isActive: pin.isPinned, label: pin.label, swipeLabel: pin.swipeLabel }}
             >
-                {(showsChips || showsRows || hasMore || note) && (
+                {(showsChips || showsRows || hasMore) && (
                     <>
-                    {note}
                     {showsRows && (
                         <div className="flex flex-col">
                             {later.map(dep => (

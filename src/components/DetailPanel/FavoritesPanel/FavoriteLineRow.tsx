@@ -1,22 +1,17 @@
-import { useCallback, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
-import { ChevronRight } from 'lucide-react';
-import { navigate } from '@/lib/history';
-import { paths } from '@/lib/routes';
+import { useMemo } from 'react';
 import { safeHexColor } from '@/lib/color';
 import { nextDeparturesOf } from '@/domain/departures';
 import { lineColorAt } from '@/domain/stops';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { usePinLine } from '@/hooks/features/usePinLine';
+import { useOpenTrip } from '@/hooks/features/useOpenTrip';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
-import { Button } from '@/components/ui/button';
-import { LineBadge } from '@/components/LineBadge';
 import { DirectionRow } from '@/components/DetailPanel/DepartureBoard/DirectionRow';
 import { RowSeparator } from '@/components/DetailPanel/DepartureBoard/RowSeparator';
-import { BoardRow, BoardSection, RowHeadsign, RowTimeLine } from '@/components/DetailPanel/DepartureBoard/BoardRow';
-import type { BoardStop, FavoriteLine, Departure, DepartureClickHandler } from '@/types';
-import { useOpenStop } from '@/hooks/features/useOpenStop';
+import { BoardSection } from '@/components/DetailPanel/DepartureBoard/BoardRow';
+import { IdleLineRow } from '@/components/DetailPanel/DepartureBoard/IdleLineRow';
+import type { BoardStop, FavoriteLine, Departure } from '@/types';
 
 interface FavoriteLineRowProps {
     favorite: FavoriteLine;
@@ -25,11 +20,9 @@ interface FavoriteLineRowProps {
     isFirst: boolean;
 }
 
-/** A pinned line and direction at one stop, laid out like its row on the stop's board, with a way to that board. */
+/** A pinned line and direction at one stop, laid out like its row on the stop's board. */
 export const FavoriteLineRow = ({ favorite, stop, departures, isFirst }: FavoriteLineRowProps) => {
-    const { t } = useTranslation();
     const { timezone } = useCityConfig();
-    const openStop = useOpenStop();
     const pin = usePinLine(favorite.stopId, favorite.line, favorite.headsign);
 
     const next = useMemo(
@@ -37,36 +30,15 @@ export const FavoriteLineRow = ({ favorite, stop, departures, isFirst }: Favorit
         [departures, favorite.line, favorite.headsign],
     );
     const routeColor = safeHexColor(lineColorAt(stop, favorite.line, next[0])) || FALLBACK_ROUTE_COLOR;
-    const stopName = stop?.name;
 
-    const openBoard = () => openStop(favorite.stopId, { pos: stop?.pos, city: favorite.city, line: favorite.line });
-    const openTrip = useCallback<DepartureClickHandler>(
-        (tripId, vehicleId) => navigate(paths.trip(favorite.city, tripId, vehicleId)),
-        [favorite.city],
-    );
-
-    const boardLink = stopName && (
-        <Button
-            variant="ghost"
-            onClick={openBoard}
-            aria-label={t('favorites.openBoard')}
-            className="h-auto w-fit max-w-full justify-start gap-0.5 rounded-badge p-0 type-meta text-muted-foreground hover:bg-transparent hover:text-foreground"
-        >
-            <span className="truncate">{t('favorites.fromStop', { stop: stopName })}</span>
-            <ChevronRight size={14} strokeWidth={1.75} className="shrink-0" />
-        </Button>
-    );
+    const openTrip = useOpenTrip(favorite.city);
 
     if (next.length === 0) {
         return (
             <>
             {!isFirst && <RowSeparator />}
             <BoardSection>
-                <BoardRow action={{ onTrigger: pin.toggle, isActive: pin.isPinned, label: pin.label, swipeLabel: pin.swipeLabel }} below={boardLink}>
-                    <LineBadge name={favorite.line} routeColor={routeColor} size="lg" className="justify-self-start" />
-                    <RowHeadsign headsign={favorite.headsign} isPinned={pin.isPinned} />
-                    <RowTimeLine>{t('map.departures.noUpcoming')}</RowTimeLine>
-                </BoardRow>
+                <IdleLineRow line={favorite.line} headsign={favorite.headsign} routeColor={routeColor} action={{ onTrigger: pin.toggle, isActive: pin.isPinned, label: pin.label, swipeLabel: pin.swipeLabel }} />
             </BoardSection>
             </>
         );
@@ -87,7 +59,7 @@ export const FavoriteLineRow = ({ favorite, stop, departures, isFirst }: Favorit
             timeZone={timezone}
             highlightedTripId={null}
             onDepartureClick={openTrip}
-            note={boardLink}
+            marksPinned={false}
         />
     );
 };

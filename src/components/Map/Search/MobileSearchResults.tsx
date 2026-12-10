@@ -4,6 +4,7 @@ import { useHistoryLines } from '@/hooks/derived/useHistoryLines';
 import type { useSearch } from '@/hooks/features/useSearch';
 import { STOP_SEARCH } from '@/config/search';
 import { getStopDistanceInfo } from '@/domain/stops';
+import { useGeolocationStore } from '@/state/geolocationStore';
 import { WalkDistance } from '@/components/WalkDistance';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,8 @@ interface MobileSearchResultsProps {
 }
 
 const ResultRow = ({ row, location }: { row: SearchRow; location: [number, number] | null }) => {
-    const distance = row.stop ? getStopDistanceInfo(location, row.stop.pos) : null;
+    const accuracyM = useGeolocationStore(s => s.accuracyM);
+    const distance = row.stop ? getStopDistanceInfo(location, row.stop.pos, accuracyM) : null;
     return (
         <Item render={<button type="button" onClick={row.onSelect} data-testid={row.testId} />}>
             <ItemMedia variant="icon">{row.icon}</ItemMedia>

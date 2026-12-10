@@ -84,6 +84,9 @@ export interface BoardStop {
     stop?: Stop;
 }
 
+/** A stop as a glance shows it: favourites and nearby lists, whether a board or a single platform. */
+export type StopGlance = Pick<BoardStop, 'id' | 'name' | 'pos' | 'code' | 'lines'>;
+
 /** The stop a URL id opens. */
 export interface SelectedStop {
     /** The id as the URL gives it. */
