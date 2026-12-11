@@ -177,6 +177,8 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
         ...CITY_FACTS.jihlava,
         networkLabel: 'DPMJ',
         networkName: 'MHD Jihlava',
+        hasTripShapes: true,
+        hasNetworkLines: true,
         hasInfotexts: false,
         dataProvider: { nameKey: 'liveStatus.providerJihlava', url: 'https://opendata.jihlava.cz/' },
         attributions: [
