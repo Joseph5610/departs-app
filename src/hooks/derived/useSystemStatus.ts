@@ -4,14 +4,18 @@ import { useMemo } from 'react';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useVehicles } from '@/hooks/data/useVehicles';
 
-type SystemStatusType = 'offline' | 'app_error' | 'upstream_offline' | 'stale' | 'refreshing' | 'healthy';
+type SystemStatusType = 'offline' | 'app_error' | 'upstream_offline' | 'stale' | 'partial' | 'refreshing' | 'healthy';
 
 export interface SystemStatus {
     type: SystemStatusType;
     isOnline: boolean;
     isFetching: boolean;
     dataUpdatedAt: number;
+    /** Upstream sources down while the rest is live (`liveStatus.sources.<key>`). */
+    missingSources: string[];
 }
+
+const NO_SOURCES: string[] = [];
 
 /** Whole seconds until the next scheduled refresh, 0…intervalS; `now` (from useNow) may trail a just-arrived update. */
 export const secondsUntilRefresh = (dataUpdatedAt: number, now: number, intervalS: number): number =>
@@ -25,6 +29,7 @@ export const useSystemStatus = (): SystemStatus => {
         const feedStatus = vehicles?.status;
         const isStale = feedStatus === 'stale';
         const isUpstreamOffline = feedStatus === 'upstream_offline';
+        const missingSources = vehicles?.missing_sources ?? NO_SOURCES;
 
         let type: SystemStatusType = 'healthy';
 
@@ -36,6 +41,8 @@ export const useSystemStatus = (): SystemStatus => {
             type = 'upstream_offline';
         } else if (isStale) {
             type = 'stale';
+        } else if (missingSources.length > 0) {
+            type = 'partial';
         } else if (isFetching) {
             type = 'refreshing';
         }
@@ -44,7 +51,8 @@ export const useSystemStatus = (): SystemStatus => {
             type,
             isOnline,
             isFetching,
-            dataUpdatedAt
+            dataUpdatedAt,
+            missingSources
         };
     }, [isOnline, vehicles, isFetching, isError, error, dataUpdatedAt]);
 };

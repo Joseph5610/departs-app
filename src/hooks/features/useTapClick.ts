@@ -28,10 +28,11 @@ const useTapClick = (onTap: () => void) => {
 
 /** Tap handlers that open `dep`'s trip, for any element showing a departure; the trip learns the stop it was opened from. */
 export const useDepartureTap = (dep: Departure, onDepartureClick: DepartureClickHandler) => {
-    const { setBoardingStop } = useSelectionStore(s => s.actions);
+    const { setBoardingStop, setTripTwin } = useSelectionStore(s => s.actions);
     return useTapClick(() => {
         if (!dep.tripId) return;
         setBoardingStop(dep.tripId, dep.platformStopId ?? dep.stopId ?? null);
+        setTripTwin(dep.tripId, dep.twin ?? null);
         onDepartureClick(dep.tripId, dep.vehicleId, dep);
     });
 };

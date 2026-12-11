@@ -4,6 +4,21 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.105.0] - 2026-12-11
+
+### Added
+
+- The vehicle panel opens the same trip in the neighbouring network, for that network's zones, destination and fleet data, whether reached from the map or from a board both networks share.
+- Ústecký kraj (DÚK) route shapes drawn on OpenStreetMap.
+- Ústecký kraj's trolleybus wires and the Most–Litvínov tram drawn on the map at all times.
+- The live status says "Partly live" when a DÚK source (Ústí city transport, regional lines) sends no live data, and names it.
+
+### Fixed
+
+- A neighbouring network's vehicle the selected network also shows is drawn once, even with lagging positions or differing delays.
+- A vehicle detail that fails to load stays open with its error and a retry instead of closing with "vehicle not found".
+- DÚK boards show Portabo's live departures only, each once, at Portabo's platforms or the MHD platform.
+
 ## [0.104.9] - 2026-12-11
 
 ### Changed

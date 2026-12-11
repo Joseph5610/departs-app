@@ -15,6 +15,7 @@ import { formatTime, getLocalClock, type LocalClock } from '../../../_core/utils
 import { timeToSeconds, wrapDaySeconds } from '../../../../shared/time';
 import { getDukStationNames, getDukTrafficFeed, getDukTrafficSnapshot, type DukVehicleReport } from '../../../_feeds/duk/dukTrafficFeed';
 import { TripTrackLookup, type TripTrack } from '../../../_feeds/duk/dukTripTracks';
+import { getDukMissingSources } from '../../../_feeds/duk/dukHealth';
 import { DUK_STATE_MAPPING } from '../dukConstants';
 import { DukTripMatcher, type TripMatch } from './DukTripMatcher';
 import { DUK_CONFIG } from '../../../_feeds/duk/config';
@@ -26,6 +27,12 @@ const movementBearings = new MovementBearings(DUK_CONFIG.BEARING_MIN_MOVE_M, DUK
 
 /** The mapped fleet per traffic snapshot: built once per feed read, however many requests read it. */
 const collections = new WeakMap<object, AppVehicleCollection>();
+
+/** Whether a trip stop id, a node (`952`) or one of its posts (`952-92`), is at the feed's `node`. */
+const isAtNode = (stopId: string, node: number): boolean => {
+    const n = String(node);
+    return stopId === n || (stopId.startsWith(n) && stopId[n.length] === '-');
+};
 
 /** Reports by vehicle id, built once per cached feed and collected with it. */
 const reportIndexes = new WeakMap<DukVehicleReport[], Map<string, DukVehicleReport>>();
@@ -64,24 +71,29 @@ export class DukVehicleSource implements NetworkVehicles {
     private async build(snapshot: Snapshot<DukVehicleReport[]>): Promise<AppVehicleCollection> {
         const reports = snapshot.data;
         const ctx = getLocalClock(this.city.timezone);
-        const [routes, schedule, stationNames] = await Promise.all([
+        const [routes, schedule, stationNames, missingSources] = await Promise.all([
             getGtfsRoutes(this.city),
             getSchedule(this.city, ctx),
             getDukStationNames(this.city),
+            getDukMissingSources(this.city),
         ]);
 
         const tracks = await TripTrackLookup.create(this.city, schedule, ctx.mins);
         const matcher = schedule ? new DukTripMatcher(schedule) : null;
         const nowMs = Date.now();
 
-        const mapped = await Promise.all(reports.map(async (report) => {
+        const matches = reports.map(report => matcher?.matchReport(report, ctx) ?? null);
+        /** Trips a vehicle reports itself on; no other vehicle is moved onto one. */
+        const reportedTrips = new Set(matches.flatMap(match => (match ? [match.tripId] : [])));
+
+        const mapped = await Promise.all(reports.map(async (report, i) => {
             const timestampMs = report.timestamp ? Date.parse(report.timestamp) : NaN;
             const reportedMs = Number.isNaN(timestampMs) ? nowMs : timestampMs;
             if (nowMs - reportedMs > GTFS_CONFIG.VEHICLES_STALE_THRESHOLD_MS) return null;
 
-            const match = matcher?.matchReport(report, ctx) ?? null;
+            const match = matches[i] ?? null;
             // A train's number is unique in a day, so only a bus may be on another trip of its line than reported.
-            const tripId = matcher && report.lineNumber ? await this.runningTrip(report, match, matcher, ctx, tracks) : match?.tripId ?? null;
+            const tripId = matcher && report.lineNumber ? await this.runningTrip(report, match, matcher, ctx, tracks, reportedTrips) : match?.tripId ?? null;
             const routeId = (tripId && schedule ? routeIdOf(schedule, tripId) : undefined) ?? report.lineNumber;
             const route = routeId ? routes.routes[routeId] : undefined;
             const bearing = report.bearing ?? await this.deriveBearing(report, tripId, tracks);
@@ -89,7 +101,12 @@ export class DukVehicleSource implements NetworkVehicles {
         }));
         const features = mapped.filter((f): f is AppVehicleFeature => f !== null);
 
-        return { type: 'FeatureCollection', features, last_updated: new Date(nowMs).toISOString() };
+        return {
+            type: 'FeatureCollection',
+            features,
+            last_updated: new Date(nowMs).toISOString(),
+            ...(missingSources.length > 0 ? { missing_sources: missingSources } : {}),
+        };
     }
 
     /**
@@ -97,17 +114,19 @@ export class DukVehicleSource implements NetworkVehicles {
      * on other days (weekend numbers on a weekday evening) or later that day; then the line's trip
      * running now towards the vehicle's final stop, closest to where the vehicle is, wins.
      */
-    private async runningTrip(report: DukVehicleReport, match: TripMatch | null, matcher: DukTripMatcher, ctx: LocalClock, tracks: TripTrackLookup): Promise<string | null> {
+    private async runningTrip(report: DukVehicleReport, match: TripMatch | null, matcher: DukTripMatcher, ctx: LocalClock, tracks: TripTrackLookup, reportedTrips: ReadonlySet<string>): Promise<string | null> {
         const isMoving = report.state !== null && DUK_STATE_MAPPING[report.state] === 'on_track';
         if (!isMoving || !report.lineNumber) return match?.tripId ?? null;
         const reported = match ? await this.distanceFromSchedule(report, match, ctx, tracks) : null;
-        if (match && reported !== null && reported <= DUK_CONFIG.TRIP_FIT_M) return match.tripId;
+        // A late vehicle's trip can fall outside the timetable's window; only one placed far off is on another trip.
+        if (match && (reported === null || reported <= DUK_CONFIG.TRIP_FIT_M)) return match.tripId;
 
         let best = match?.tripId ?? null;
         let bestDistance: number = DUK_CONFIG.RUNNING_TRIP_FIT_M;
         for (const candidate of matcher.runningNow(report.lineNumber, ctx, DUK_CONFIG.SCHEDULE_FIT_MARGIN_S / 60)) {
+            if (reportedTrips.has(candidate.tripId)) continue;
             const lastStopId = await this.lastStopId(candidate.tripId, tracks);
-            if (report.finalNode !== null && lastStopId && !lastStopId.startsWith(`${report.finalNode}-`)) continue;
+            if (report.finalNode !== null && lastStopId && !isAtNode(lastStopId, report.finalNode)) continue;
             const distance = await this.distanceFromSchedule(report, candidate, ctx, tracks);
             if (distance !== null && distance < bestDistance) { bestDistance = distance; best = candidate.tripId; }
         }
@@ -224,12 +243,11 @@ export class DukVehicleSource implements NetworkVehicles {
      */
     private lastPassedIndex(report: DukVehicleReport, track: TripTrack): number | null {
         if (report.stationNode === null) return null;
-        const prefix = `${report.stationNode}-`;
         const dueSecs = getLocalClock(this.city.timezone).secs - (report.delay ?? 0);
         let reported = -1;
         let closestGap = Infinity;
         track.stopIds.forEach((id, i) => {
-            if (!id.startsWith(prefix)) return;
+            if (!isAtNode(id, report.stationNode!)) return;
             const gap = Math.abs(wrapDaySeconds(track.departureSecs[i] - dueSecs));
             if (gap < closestGap) { closestGap = gap; reported = i; }
         });

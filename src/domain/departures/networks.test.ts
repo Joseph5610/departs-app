@@ -32,7 +32,13 @@ describe('withNetworkDepartures', () => {
         const own = [train('brno-mesto', { line: 'S5', headsign: 'Staré Město u Uherského Hradiště' }), train('brno-brod', { line: 'S5', headsign: 'Uherský Brod' })];
         const other = [train('idzk-bojkovice', { line: 'S5', headsign: 'Bojkovice' }), train('idzk-mesto', { line: 'Sp5', headsign: 'St. Město u U.H.' })];
 
-        expect(withNetworkDepartures(own, other, 'idzk')).toBe(own);
+        expect(withNetworkDepartures(own, other, 'idzk').map(d => [d.tripId, d.twin?.tripId])).toEqual([['brno-mesto', 'idzk-mesto'], ['brno-brod', 'idzk-bojkovice']]);
+    });
+
+    // The trip's panel offers the same train in the other network (Mělník: PID and DÚK both list R23).
+    it('links a trip both networks list to the neighbour\'s copy', () => {
+        const result = withNetworkDepartures([train('pid')], [train('duk', { vehicleId: 'v1' })], 'duk');
+        expect(result.map(d => d.twin)).toEqual([{ city: 'duk', tripId: 'duk', vehicleId: 'v1' }]);
     });
 
     it('takes the neighbour\'s live delay where only its copy carries one, keeping the board\'s own row', () => {
@@ -63,9 +69,8 @@ describe('withNetworkDepartures', () => {
         expect(withNetworkDepartures(own, other, 'idzk')).toHaveLength(2);
     });
 
-    it('returns the board\'s own list itself when the neighbour adds nothing', () => {
+    it('returns the board\'s own list itself when the neighbour has nothing there', () => {
         const own = [train('brno')];
-        expect(withNetworkDepartures(own, [train('idzk')], 'idzk')).toBe(own);
         expect(withNetworkDepartures(own, [], 'idzk')).toBe(own);
     });
 });

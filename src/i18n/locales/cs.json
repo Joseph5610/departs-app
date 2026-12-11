@@ -183,6 +183,7 @@
       "lineTitle": "Linka <badge/>",
       "runNumber": "Oběh",
       "fleetRegisterLink": "Vozidlo na seznam-autobusu.cz",
+      "otherNetwork": "Zobrazit v {{network}}",
       "delaySource": {
         "live": "Zpoždění posílá přímo vozidlo v reálném čase.",
         "estimated": "Zpoždění odhadujeme z jízdního řádu a aktuální polohy vozidla.",
@@ -260,6 +261,7 @@
       "lineFilters": "Filtry linek",
       "platformSection": "Nástupiště {{code}}",
       "towardsSection": "Směr {{stop}}",
+      "otherSection": "Ostatní odjezdy",
       "stationNotices": "Změny provozu na nástupišti",
       "viewedTrip": "Prohlížený spoj",
       "watchedTrip": "Sledovaný spoj",
@@ -401,6 +403,9 @@
     "shareTrip": "Sdílet cestu"
   },
   "liveStatus": {
+    "partial": "Částečně live",
+    "partialDesc": "Živá data teď neposílá: {{sources}}. Jejich vozidla na mapě chybí a jejich odjezdy jsou jen podle jízdního řádu.",
+    "sources": {"usti_city": "MHD Ústí nad Labem", "duk_regional": "regionální linky DÚK"},
     "refreshing": "Aktualizace",
     "live": "Živě",
     "offline": "Offline",
@@ -434,7 +439,6 @@
   "toasts": {
     "geoNotSupported": "Váš prohlížeč nepodporuje geolokaci.",
     "geoError": "Nepodařilo se získat polohu. Zkontrolujte prosím oprávnění prohlížeče.",
-    "vehicleNotFound": "Vozidlo nebylo nalezeno. Pravděpodobně ještě nevyjelo.",
     "favoritesLimitReached": "Dosažen maximální limit 20 oblíbených zastávek."
   },
   "alerts": {
@@ -493,6 +497,8 @@
     "network": "Zkontrolujte připojení k internetu",
     "timeout": "Požadavek vypršel",
     "upstream": "Zdroj dát je momentálně nedostupný",
+    "tripNotFoundTitle": "Spoj nenalezen",
+    "tripNotFound": "Tento spoj už nejede nebo o něm nemáme údaje.",
     "notFoundTitle": "Zastávka se nenašla",
     "notFound": "Tato zastávka neexistuje nebo již neobsluhuje spoje.",
     "crash": {

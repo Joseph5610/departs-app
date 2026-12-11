@@ -33,7 +33,8 @@ const sameTripRank = (own: Departure, other: Departure, ownWords: Set<string>, o
 /**
  * The board's departures with those of a neighbouring network at the same place (`city`), in expected-time
  * order, each of the neighbour's tagged with its network. A trip both networks list (a train across the
- * border) shows once: the board's own, with the neighbour's live delay where only that carries one. Each departure
+ * border) shows once: the board's own, with the neighbour's live delay where only that carries one, and the
+ * neighbour's trip as its `twin`. Each departure
  * pairs with at most one of the other network's, surest pairs first.
  */
 export const withNetworkDepartures = (own: Departure[], other: Departure[], city: string | null): Departure[] => {
@@ -75,10 +76,13 @@ export const withNetworkDepartures = (own: Departure[], other: Departure[], city
     let replacedAny = false;
     const merged = own.map(dep => {
         const twin = pairedOwn.get(dep);
-        if (!twin || dep.delay !== null || twin.delay === null) return dep;
+        if (!twin) return dep;
         replacedAny = true;
+        const link = twin.tripId ? { twin: { city, tripId: twin.tripId, vehicleId: twin.vehicleId ?? null } } : {};
         // The board's own row stays, in its own line and spelling, with the neighbour's live delay.
-        return { ...dep, delay: twin.delay, timestamp: twin.timestamp };
+        return dep.delay !== null || twin.delay === null
+            ? { ...dep, ...link }
+            : { ...dep, ...link, delay: twin.delay, timestamp: twin.timestamp };
     });
     if (added.length === 0 && !replacedAny) return own;
     return sortByExpectedTime([...merged, ...added]);

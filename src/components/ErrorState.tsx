@@ -9,9 +9,11 @@ interface ErrorStateProps {
     error: AppError | null;
     onRetry?: () => void;
     title?: string;
+    /** What a 404 failed to find, for its texts. */
+    subject?: 'stop' | 'trip';
 }
 
-export const ErrorState = memo(({ error, onRetry, title }: ErrorStateProps) => {
+export const ErrorState = memo(({ error, onRetry, title, subject = 'stop' }: ErrorStateProps) => {
     const { t } = useTranslation();
 
     const isNetworkError = error?.code === AppErrorCode.NETWORK_ERROR;
@@ -25,8 +27,8 @@ export const ErrorState = memo(({ error, onRetry, title }: ErrorStateProps) => {
     let defaultTitle = t('errors.generic');
 
     if (isNotFound) {
-        message = t('errors.notFound');
-        defaultTitle = t('errors.notFoundTitle');
+        message = subject === 'trip' ? t('errors.tripNotFound') : t('errors.notFound');
+        defaultTitle = subject === 'trip' ? t('errors.tripNotFoundTitle') : t('errors.notFoundTitle');
     } else if (isNetworkError) {
         message = t('errors.network');
     } else if (isTimeout) {

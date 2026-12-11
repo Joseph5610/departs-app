@@ -50,16 +50,6 @@ function feedTimeMs(value: string | null | undefined): number | null {
     return Number.isNaN(ms) || ms <= 0 ? null : ms;
 }
 
-/** DÚK's name for a train line: boards and the official map say U4 where the feed says S4, or nothing. */
-function trainLineName(name: string | null | undefined, lineId: number | null | undefined): string {
-    const regional = /^S(\d+)$/.exec(name ?? '');
-    if (regional) return `${DUK_CONFIG.TRAIN_LINE_PREFIX}${regional[1]}`;
-    if (name) return name;
-    const { MIN, MAX, OFFSET } = DUK_CONFIG.TRAIN_LINE_IDS;
-    if (lineId != null && lineId >= MIN && lineId <= MAX) return `${DUK_CONFIG.TRAIN_LINE_PREFIX}${lineId - OFFSET}`;
-    return String(lineId ?? '');
-}
-
 /**
  * When the reported position was taken: the activity time, which moves on with every new position.
  * Trains' GPS times are rounded to the minute (often up), so they would tie or reorder positions.
@@ -87,7 +77,7 @@ function toReport(raw: unknown): DukVehicleReport | null {
         lineNumber: cisLineId ? String(cisLineId).padStart(DUK_CONFIG.LINE_NUMBER_LENGTH, '0') : null,
         tripNumber: num(raw.RouteID) ?? null,
         trainNumber: train ? Number(train[2]) : null,
-        lineName: cisLineId ? lineName || String(lineId ?? '') : trainLineName(lineName, lineId),
+        lineName: lineName || String(lineId ?? ''),
         delay: delay !== undefined ? delay * 60 : null,
         latitude,
         longitude,

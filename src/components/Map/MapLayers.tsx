@@ -50,6 +50,8 @@ import {
 import { stopHeatColor, stopLightColor, stopOfNetwork, platformSortKey, stopBadgeImage } from '@/lib/map/stopExpressions';
 import { useModeColors, useModeColorsOf } from '@/hooks/data/useNetworkCoverage';
 import { useStopBadgeColors } from '@/hooks/features/useStopBadgeColors';
+import { withoutTwinVehicles } from '@/domain/vehicles';
+import { SHARED_GROUND } from '@/config/map';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 import { safeHexColor } from '@/lib/color';
 import { AlertsLayer } from './AlertsLayer';
@@ -65,6 +67,8 @@ const platformFeatures = memoizeLast((platforms: readonly (Platform | Entrance)[
 const networkPins = memoizeLast(pinsByNetwork);
 const hazeNetworks = memoizeLast(leadingModeByNetwork);
 const starredStops = memoizeLast(favoriteMarks);
+const displayedVehicles = memoizeLast((own: Parameters<typeof withoutTwinVehicles>[1], overlay: Parameters<typeof withoutTwinVehicles>[0]) =>
+    withOverlay(own, withoutTwinVehicles(overlay, own, SHARED_GROUND.TWIN_VEHICLE)));
 
 /** A collection with a neighbouring network's features appended; the collection itself when there are none. */
 function withOverlay<T extends { features: unknown[] }>(own: T | null | undefined, overlay: T | null): T | null {
@@ -97,7 +101,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const hiddenNightLines = useHiddenNightLines();
     const networksInView = useNetworksInView();
     const overlay = useOverlayNetworks(networksInView);
-    const displayVehicles = useMemo(() => withOverlay(ownVehicles, overlay.vehicles), [ownVehicles, overlay.vehicles]);
+    const displayVehicles = displayedVehicles(ownVehicles, overlay.vehicles);
     const shown = shownStops(model, overlay.networks, stopTypeFilter);
     const stationsData = stationFeatures(shown.stations, hiddenNightLines);
     const stopsData = platformFeatures(shown.platforms, hiddenNightLines);
@@ -118,9 +122,11 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const textColor = MAP_LABEL_TEXT[resolvedTheme === 'dark' ? 'dark' : 'light'];
     const modeColors = useModeColors(selectedCity);
     useStopBadgeColors();
-    const lightColor = useMemo(() => stopLightColor(modeColors), [modeColors]);
     const networks = hazeNetworks(stationsData, selectedCity);
     const networkModeColors = useModeColorsOf(networks.map(n => n.city));
+    const lightColor = useMemo(
+        () => stopLightColor(modeColors, networks.map(({ city }, i) => ({ city, colors: networkModeColors[i] })), selectedCity),
+        [modeColors, networks, networkModeColors, selectedCity]);
     const hazes = useMemo(() => networks.map(({ city, mode }, i) => ({
         city,
         filter: stopOfNetwork(city, selectedCity),
@@ -169,8 +175,9 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     return (
         <>
             <Source id={MAP_SOURCES.NETWORK_LINES} type="geojson" data={network?.lines ?? EMPTY_FEATURE_COLLECTION}>
-                <Layer {...networkCasing} />
-                <Layer {...networkLine} />
+                {/* Under the basemap labels and the zoomed-out vehicle dots, which go in below the labels after it. */}
+                <Layer {...networkCasing} beforeId={labelLayerId} />
+                <Layer {...networkLine} beforeId={labelLayerId} />
             </Source>
 
             <Source id={MAP_SOURCES.ROUTE_SHAPE} type="geojson" data={routeShapeData || EMPTY_FEATURE_COLLECTION}>
