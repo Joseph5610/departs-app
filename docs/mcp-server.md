@@ -2,7 +2,7 @@
 
 departs.app runs a public [Model Context Protocol](https://modelcontextprotocol.io) server at `https://departs.app/mcp`. AI assistants such as Claude can connect to it and query live departures, vehicles and service alerts. Clients connect with the URL alone.
 
-It speaks MCP's **Streamable HTTP** transport and covers the public networks: Prague (PID), Brno (IDS JMK) and Prešov (DPMP).
+It speaks MCP's **Streamable HTTP** transport and covers the public networks: Prague (PID), Brno (IDS JMK), Prešov (DPMP) and Jihlava (DPMJ).
 
 ## Connect
 
@@ -33,7 +33,7 @@ Any MCP client that supports remote Streamable HTTP servers can use the URL `htt
 
 ## Tools
 
-Every tool takes an optional `city` (`prague`, `brno` or `presov`; default `prague`).
+Every tool takes an optional `city` (`prague`, `brno`, `presov` or `jihlava`; default `prague`).
 
 | Tool | What it returns |
 | ---- | --------------- |

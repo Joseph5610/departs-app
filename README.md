@@ -1,6 +1,6 @@
 # 🚉 departs.app
 
-Real-time public transport for Czech and Slovak cities: live departures, vehicles on a map and stop alerts, in an installable PWA. Live in Prague (PID), Brno (IDS JMK) and Prešov (DPMP).
+Real-time public transport for Czech and Slovak cities: live departures, vehicles on a map and stop alerts, in an installable PWA. Live in Prague (PID), Brno (IDS JMK), Prešov (DPMP) and Jihlava (DPMJ, beta).
 
 [![Live App](https://img.shields.io/badge/Live-departs.app-emerald.svg?style=for-the-badge)](https://departs.app)
 [![Docs](https://img.shields.io/badge/Docs-docs.departs.app-purple.svg?style=for-the-badge)](https://docs.departs.app)

@@ -10,7 +10,7 @@ import { TripTrackLookup } from '../../../_feeds/gtfs/tripTracks';
 import { getLocalClock } from '../../../_core/utils/time';
 import { JIHLAVA_CONFIG } from '../../../_feeds/jihlava/config';
 import { getElpStations, getJihlavaVehicleSnapshot, type JihlavaVehicleReport } from '../../../_feeds/jihlava/jihlavaVehicleFeed';
-import { matchJihlavaTrip } from './JihlavaTripMatcher';
+import { isAtReportedStop, matchJihlavaTrip } from './JihlavaTripMatcher';
 
 /** The mapped fleet per live-layer snapshot: built once per feed read, however many requests read it. */
 const collections = new WeakMap<object, AppVehicleCollection>();
@@ -52,9 +52,10 @@ export class JihlavaVehicleSource implements NetworkVehicles {
                 ?? routesByName[report.lineName.toUpperCase()]
                 ?? { name: report.lineName, type: JIHLAVA_CONFIG.VEHICLE_TYPES.get(report.kind) ?? 'bus' };
 
+            const atStop = trip ? isAtReportedStop(report, await tracks.track(trip.tripId)) : false;
             const vp: IVehiclePosition = {
                 position: { latitude: report.latitude, longitude: report.longitude, bearing: report.bearing ?? undefined },
-                currentStatus: VehicleStopStatus.IN_TRANSIT_TO,
+                currentStatus: atStop ? VehicleStopStatus.STOPPED_AT : VehicleStopStatus.IN_TRANSIT_TO,
                 timestamp: Math.floor(snapshot.fetchedAt / 1000),
                 vehicle: { id: report.vehicleId, label: report.vehicleId },
             };

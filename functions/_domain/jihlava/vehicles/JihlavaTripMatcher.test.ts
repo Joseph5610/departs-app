@@ -3,7 +3,7 @@ import type { Schedule } from '../../../_feeds/gtfs/schedule';
 import type { TripTrack } from '../../../_feeds/gtfs/tripTracks';
 import type { LocalClock } from '../../../_core/utils/time';
 import { toReport, type JihlavaVehicleReport } from '../../../_feeds/jihlava/jihlavaVehicleFeed';
-import { matchJihlavaTrip } from './JihlavaTripMatcher';
+import { isAtReportedStop, matchJihlavaTrip } from './JihlavaTripMatcher';
 
 const clock: LocalClock = { date: '20261211', previousDate: '20261210', secs: 605 * 60, mins: 605 };
 
@@ -37,7 +37,7 @@ const elpStations = new Map([[1, '2'], [2, '2'], [3, '3'], [6, '6']]);
 
 const report = (patch: Partial<JihlavaVehicleReport>): JihlavaVehicleReport => ({
     vehicleId: '11', lineName: 'A', delaySecs: 0, latitude: 49.4025, longitude: 15.59, bearing: 0,
-    lastStop: 3, finalStop: 1, finalName: 'Dopravní podnik', kind: 'trolejbus', ...patch,
+    lastStop: 3, lastPost: 1, speed: 20, finalStop: 1, finalName: 'Dopravní podnik', kind: 'trolejbus', ...patch,
 });
 
 describe('matchJihlavaTrip', () => {
@@ -69,5 +69,19 @@ describe('toReport', () => {
 
     it('skips a feature without a position', () => {
         expect(toReport({ attributes: { carnum: 11, linka: 'A', latitude: 0, longitude: 0 } })).toBeNull();
+    });
+});
+
+describe('isAtReportedStop', () => {
+    const atStop = track('2-1', [49.40, 49.405, 49.41]);
+
+    it('holds for a halted vehicle beside the platform it reports as its last', () => {
+        expect(isAtReportedStop(report({ lastStop: 4, lastPost: 2, speed: 0, latitude: 49.4052 }), atStop)).toBe(true);
+    });
+
+    it('does not hold while it moves, away from that platform, or at another post', () => {
+        expect(isAtReportedStop(report({ lastStop: 4, lastPost: 2, speed: 12, latitude: 49.4052 }), atStop)).toBe(false);
+        expect(isAtReportedStop(report({ lastStop: 4, lastPost: 2, speed: 0, latitude: 49.4075 }), atStop)).toBe(false);
+        expect(isAtReportedStop(report({ lastStop: 4, lastPost: 1, speed: 0, latitude: 49.4052 }), atStop)).toBe(false);
     });
 });

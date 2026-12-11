@@ -86,3 +86,10 @@ export async function matchJihlavaTrip(
     if (running || report.lastStop === null) return running;
     return waitingAtStart(report, stationOf(report.lastStop), stationOfStop, candidates, trackOf, clock, endsAt);
 }
+
+/** Whether a halted vehicle stands at the platform of its trip it reports as its last stop. */
+export function isAtReportedStop(report: JihlavaVehicleReport, track: TripTrack | null): boolean {
+    if (!track || report.speed !== 0 || report.lastStop === null || report.lastPost === null) return false;
+    const i = track.stopIds.indexOf(`${report.lastStop}-${report.lastPost}`);
+    return i >= 0 && distanceMeters(report.latitude, report.longitude, track.lat[i]!, track.lon[i]!) <= JIHLAVA_CONFIG.AT_STOP_M;
+}
