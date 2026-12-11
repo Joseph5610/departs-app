@@ -82,14 +82,18 @@ export class DukVehicleSource implements NetworkVehicles {
         const matcher = schedule ? new DukTripMatcher(schedule) : null;
         const nowMs = Date.now();
 
-        const mapped = await Promise.all(reports.map(async (report) => {
+        const matches = reports.map(report => matcher?.matchReport(report, ctx) ?? null);
+        /** Trips a vehicle reports itself on; no other vehicle is moved onto one. */
+        const reportedTrips = new Set(matches.flatMap(match => (match ? [match.tripId] : [])));
+
+        const mapped = await Promise.all(reports.map(async (report, i) => {
             const timestampMs = report.timestamp ? Date.parse(report.timestamp) : NaN;
             const reportedMs = Number.isNaN(timestampMs) ? nowMs : timestampMs;
             if (nowMs - reportedMs > GTFS_CONFIG.VEHICLES_STALE_THRESHOLD_MS) return null;
 
-            const match = matcher?.matchReport(report, ctx) ?? null;
+            const match = matches[i] ?? null;
             // A train's number is unique in a day, so only a bus may be on another trip of its line than reported.
-            const tripId = matcher && report.lineNumber ? await this.runningTrip(report, match, matcher, ctx, tracks) : match?.tripId ?? null;
+            const tripId = matcher && report.lineNumber ? await this.runningTrip(report, match, matcher, ctx, tracks, reportedTrips) : match?.tripId ?? null;
             const routeId = (tripId && schedule ? routeIdOf(schedule, tripId) : undefined) ?? report.lineNumber;
             const route = routeId ? routes.routes[routeId] : undefined;
             const bearing = report.bearing ?? await this.deriveBearing(report, tripId, tracks);
@@ -110,15 +114,17 @@ export class DukVehicleSource implements NetworkVehicles {
      * on other days (weekend numbers on a weekday evening) or later that day; then the line's trip
      * running now towards the vehicle's final stop, closest to where the vehicle is, wins.
      */
-    private async runningTrip(report: DukVehicleReport, match: TripMatch | null, matcher: DukTripMatcher, ctx: LocalClock, tracks: TripTrackLookup): Promise<string | null> {
+    private async runningTrip(report: DukVehicleReport, match: TripMatch | null, matcher: DukTripMatcher, ctx: LocalClock, tracks: TripTrackLookup, reportedTrips: ReadonlySet<string>): Promise<string | null> {
         const isMoving = report.state !== null && DUK_STATE_MAPPING[report.state] === 'on_track';
         if (!isMoving || !report.lineNumber) return match?.tripId ?? null;
         const reported = match ? await this.distanceFromSchedule(report, match, ctx, tracks) : null;
-        if (match && reported !== null && reported <= DUK_CONFIG.TRIP_FIT_M) return match.tripId;
+        // A late vehicle's trip can fall outside the timetable's window; only one placed far off is on another trip.
+        if (match && (reported === null || reported <= DUK_CONFIG.TRIP_FIT_M)) return match.tripId;
 
         let best = match?.tripId ?? null;
         let bestDistance: number = DUK_CONFIG.RUNNING_TRIP_FIT_M;
         for (const candidate of matcher.runningNow(report.lineNumber, ctx, DUK_CONFIG.SCHEDULE_FIT_MARGIN_S / 60)) {
+            if (reportedTrips.has(candidate.tripId)) continue;
             const lastStopId = await this.lastStopId(candidate.tripId, tracks);
             if (report.finalNode !== null && lastStopId && !isAtNode(lastStopId, report.finalNode)) continue;
             const distance = await this.distanceFromSchedule(report, candidate, ctx, tracks);
