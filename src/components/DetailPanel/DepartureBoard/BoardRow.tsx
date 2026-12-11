@@ -84,7 +84,8 @@ const SwipeBlock = ({ label, className, children }: { label: string; className: 
 const RowBody = ({ action, tripAction, below, className, children, outer, ...lead }: BoardRowProps & { outer?: React.ComponentProps<'div'> }) => {
     const { contentRef, handlers } = useSwipeAction(action?.onTrigger, tripAction?.onTrigger);
     return (
-        <div {...outer} {...handlers} className="group/row relative touch-pan-y">
+        // Pans only vertically where the row swipes sideways itself; otherwise a sideways drag stays the scroller's around it.
+        <div {...outer} {...handlers} className={cn("group/row relative", (action || tripAction) && "touch-pan-y")}>
             {action && (
                 <SwipeBlock label={action.swipeLabel} className="right-0 w-(--swipe-left,0px) bg-favorite/22 text-favorite group-data-armed/row:bg-favorite group-data-armed/row:text-on-favorite">
                     <Star size={20} strokeWidth={2} fill={action.isActive ? "currentColor" : "none"} className={SWIPE_ICON} />

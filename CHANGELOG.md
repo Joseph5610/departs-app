@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.104.8] - 2026-12-11
+
+### Fixed
+
+- A sideways swipe on a home card's departure row moves the cards instead of pressing the row, and a press shows only once a touch holds still.
+
 ## [0.104.7] - 2026-12-11
 
 ### Changed
