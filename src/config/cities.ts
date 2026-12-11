@@ -180,6 +180,7 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: false,
+        hasFleetRegister: true,
         dataProvider: { nameKey: 'liveStatus.providerJihlava', url: 'https://opendata.jihlava.cz/' },
         attributions: [
             { creator: 'Statutární město Jihlava', title: 'MHD aktuálně: zastávky a poloha vozidel MHD', url: 'https://opendata.jihlava.cz/', license: 'ccBySa4' },
