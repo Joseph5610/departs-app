@@ -45,7 +45,7 @@ export const HomeStopCard = ({ stop, lines, directions, isWaiting, isError, kind
     const openTrip = useOpenTrip();
 
     return (
-        <Card size="none" className="w-full gap-0 px-3.5 pt-3" data-testid={testId}>
+        <Card size="none" className="@container w-full gap-0 px-3.5 pt-3" data-testid={testId}>
             <StopGlanceHeader
                 stop={stop}
                 withDistance={kind === 'nearby'}
