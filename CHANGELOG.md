@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.104.9] - 2026-12-11
+
+### Changed
+
+- Nearby cards show the live mark before each next departure, like other rows, with their times set closer and smaller.
+
 ## [0.104.8] - 2026-12-11
 
 ### Fixed
