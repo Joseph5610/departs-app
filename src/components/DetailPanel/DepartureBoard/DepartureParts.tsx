@@ -3,20 +3,18 @@ import { Trans, useTranslation } from 'react-i18next';
 import { CornerDownRight, Hourglass } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { AnimatePresence, motion } from 'framer-motion';
-import { IconTooltip } from '@/components/IconTooltip';
 import { AmenityIcons } from '@/components/AmenityIcons';
 import { StruckTime } from '@/components/StruckTime';
-import { departureClock, feederNotice, liveStatus, type FeederNotice } from '@/domain/departures';
+import { departureClock, feederNotice, type FeederNotice } from '@/domain/departures';
 import type { TripMark } from '@/hooks/derived/useTripMark';
 import { useRecentDelta } from '@/hooks/features/useRecentDelta';
 import { useFlash } from '@/hooks/features/useFlash';
-import { useLiveStatusLabel } from '@/hooks/derived/useLiveStatusLabel';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { LineBadge } from '@/components/LineBadge';
 import { formatDelay } from '@/domain/delay';
 import type { Departure } from '@/types';
 import { Countdown } from '@/components/Countdown';
-import { LiveIndicator } from './LiveIndicator';
+import { LiveMark } from './LiveIndicator';
 
 /** The label a marked departure carries; the user's own trip has its filled bell instead. */
 const TRIP_MARK_LABEL: Record<TripMark, string | null> = {
@@ -45,16 +43,13 @@ export const LiveCountdown = ({ departure: dep, size }: { departure: Departure; 
     const isChanging = useRecentDelta(delta, dep.lastDelayUpdate);
     const trend = isChanging ? (delta > 0 ? 'up' : 'down') : null;
     const showsChange = useFlash(trend ? dep.lastDelayUpdate : undefined, DEPARTURES_CONFIG.DELAY_DELTA_FLASH_MS);
-    const statusLabel = useLiveStatusLabel(dep);
     if (dep.isCanceled) {
         return <span className="justify-self-end type-row text-destructive">{t('map.departures.canceled')}</span>;
     }
     return (
         // A fixed minimum width keeps the headsign column steady as the countdown ticks or rolls to a change.
         <span className={cn("flex items-center justify-end gap-1.25 justify-self-end", size === 'lg' ? "min-w-16" : "min-w-15")}>
-            {statusLabel ? (
-                <IconTooltip label={statusLabel}><LiveIndicator status={liveStatus(dep)} trend={trend} /></IconTooltip>
-            ) : <LiveIndicator status={liveStatus(dep)} trend={trend} />}
+            <LiveMark departure={dep} trend={trend} />
             <span className={cn(
                 "grid overflow-hidden text-right voice-countdown transition-colors duration-700",
                 size === 'lg' ? "h-6 type-section" : "h-5 type-headsign",

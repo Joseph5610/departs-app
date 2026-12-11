@@ -1,7 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/cn';
-import type { LiveStatus } from '@/domain/departures';
+import { liveStatus, type LiveStatus } from '@/domain/departures';
 import { LiveSignal } from '@/components/LiveSignal';
+import { IconTooltip } from '@/components/IconTooltip';
+import { useLiveStatusLabel } from '@/hooks/derived/useLiveStatusLabel';
+import type { Departure } from '@/types';
 
 const TRIANGLE = { up: 'M5 0.5 L9.8 9 H0.2 Z', down: 'M5 9.5 L9.8 1 H0.2 Z' } as const;
 
@@ -32,3 +35,10 @@ export const LiveIndicator = ({ status, trend }: { status: LiveStatus; trend: 'u
         </AnimatePresence>
     </span>
 );
+
+/** A departure's live indicator, its state in words on hover or tap. */
+export const LiveMark = ({ departure, trend = null }: { departure: Pick<Departure, 'isCanceled' | 'delay'>; trend?: 'up' | 'down' | null }) => {
+    const label = useLiveStatusLabel(departure);
+    const indicator = <LiveIndicator status={liveStatus(departure)} trend={trend} />;
+    return label ? <IconTooltip label={label}>{indicator}</IconTooltip> : indicator;
+};
