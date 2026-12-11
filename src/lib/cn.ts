@@ -11,7 +11,7 @@ export const cn = createCn({
             spacing: ['control-sm', 'control-md', 'control-lg', 'board-gutter', 'board-gap', 'board-badge-col', 'board-badge', 'board-tile'],
         },
         classGroups: {
-            'type-style': [{ type: ['display', 'title', 'section', 'headsign', 'row', 'field', 'group', 'meta', 'note', 'control', 'label', 'badge', 'micro', 'pill'] }],
+            'type-style': [{ type: ['display', 'title', 'section', 'headsign', 'headsign-sm', 'row', 'field', 'group', 'meta', 'note', 'control', 'label', 'badge', 'micro', 'pill'] }],
             'font-size': [{ text: ['micro', 'label', 'badge', 'caption', 'body-sm', 'title', 'board-display', 'board-headsign', 'board-badge', 'board-empty', 'board-notice', 'board-meta'] }],
         },
     },

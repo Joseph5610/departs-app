@@ -6,6 +6,7 @@ import { useInterchanges } from '@/hooks/derived/useInterchanges';
 import { useDepartureTap } from '@/hooks/features/useTapClick';
 import type { Departure, DepartureClickHandler } from '@/types';
 import { BoardRow, RowHeadsign } from './BoardRow';
+import { LiveMark } from './LiveIndicator';
 
 interface DirectionGlanceRowProps {
     line: string;
@@ -17,7 +18,7 @@ interface DirectionGlanceRowProps {
 }
 
 /**
- * A direction on one line of a board's grid: badge and headsign, then its next departure's minutes large and the one after
+ * A direction on one line of a board's grid: badge and headsign, then its next departure's minutes in bold behind its live mark and the one after
  * muted, the latter only where the nearest `@container` leaves the headsign room.
  */
 export const DirectionGlanceRow = ({ line, headsign, routeColor, departures: [next, after], onDepartureClick }: DirectionGlanceRowProps) => {
@@ -26,10 +27,12 @@ export const DirectionGlanceRow = ({ line, headsign, routeColor, departures: [ne
     return (
         <BoardRow role="button" tabIndex={0} {...tap} onKeyDown={activateOnKey} className="row-hover-board" data-testid={`glance-departure-${next.tripId}`}>
             <LineBadge name={line} routeColor={routeColor} size="lg" className="justify-self-start" />
-            <RowHeadsign headsign={headsign} isSingleLine><InterchangeBadges codes={forHeadsign(next.headsign, next.line)} /></RowHeadsign>
-            <span className="flex items-baseline gap-2 justify-self-end tabular-nums">
-                <span className="type-section"><MinutesUntil timestamp={next.timestamp} /></span>
-                {after && <span className="hidden min-w-12 text-right type-meta @[16rem]:block"><MinutesUntil timestamp={after.timestamp} tone="muted" /></span>}
+            <RowHeadsign headsign={headsign} isSingleLine isCompact><InterchangeBadges codes={forHeadsign(next.headsign, next.line)} /></RowHeadsign>
+            <span className="flex items-baseline gap-1.25 self-center justify-self-end tabular-nums">
+                <span className="self-center"><LiveMark departure={next} /></span>
+                <span className="type-headsign-sm font-bold"><MinutesUntil timestamp={next.timestamp} /></span>
+                {/* As wide as "20:47" or "35 min", so the bold times line up down the card. */}
+                {after && <span className="ml-0.5 hidden min-w-10 text-right type-meta @[16rem]:block"><MinutesUntil timestamp={after.timestamp} tone="muted" /></span>}
             </span>
         </BoardRow>
     );

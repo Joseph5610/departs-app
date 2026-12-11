@@ -383,6 +383,8 @@
   @media (width >= 48rem) { font-size: 0.875rem; line-height: 1.25rem; }
 }
 @utility type-headsign { font-size: 0.9375rem; line-height: 1.25rem; font-weight: 620; letter-spacing: -0.012em; }
+/* A headsign in a compact row, as on the home sheet's nearby cards. */
+@utility type-headsign-sm { font-size: 0.875rem; line-height: 1.25rem; font-weight: 620; letter-spacing: -0.008em; }
 @utility type-meta { font-size: 0.8125rem; line-height: 1.125rem; font-weight: 430; }
 @utility type-group { font-size: 0.8125rem; line-height: 1.125rem; font-weight: 610; }
 @utility type-pill { font-size: var(--text-label); line-height: 1rem; font-weight: 720; text-transform: uppercase; letter-spacing: 0.05em; font-feature-settings: "case", "tnum"; }
