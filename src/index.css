@@ -504,6 +504,7 @@
 
   &:active::before {
     background: var(--row-hover-fill, var(--fill-2));
+    transition-delay: var(--press-delay, 0ms);
   }
 }
 

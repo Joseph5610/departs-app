@@ -221,6 +221,31 @@ test.describe('Mobile home sheet', () => {
         await context.close();
     });
 
+    // A sideways swipe is the cards' scroll wherever it starts, a departure row included, and opens nothing.
+    test('swipes the cards from a departure row', async ({ browser }) => {
+        const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+        const page = await openPhone(context, ['S1', 'S2']);
+
+        await expect(page.getByTestId('home-sheet')).toBeVisible({ timeout: 30000 });
+        await page.getByTestId('home-sheet-grabber').click();
+        const row = page.locator('[data-testid^="favorite-departure-"]').first();
+        await expect(row).toBeVisible();
+        await page.waitForTimeout(800);
+        const box = (await row.boundingBox())!;
+        const cdp = await context.newCDPSession(page);
+        const [x, y] = [box.x + box.width * 0.7, box.y + box.height / 2];
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        for (let i = 1; i <= 12; i++) {
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - i * 22, y: y + i }] });
+            await page.waitForTimeout(16);
+        }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+        await expect.poll(() => page.getByTestId('home-card-carousel').evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+        await expect(page).not.toHaveURL(/\/trip\//);
+        await context.close();
+    });
+
     // At night a stop nearby with nothing leaving is no use, so it is not offered.
     test('leaves out nearby stops with nothing leaving', async ({ browser }) => {
         const context = await browser.newContext({
