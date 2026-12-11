@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import type { Schedule } from '../../../_feeds/gtfs/schedule';
+import type { TripTrack } from '../../../_feeds/gtfs/tripTracks';
+import type { LocalClock } from '../../../_core/utils/time';
+import { toReport, type JihlavaVehicleReport } from '../../../_feeds/jihlava/jihlavaVehicleFeed';
+import { matchJihlavaTrip } from './JihlavaTripMatcher';
+
+const clock: LocalClock = { date: '20261211', previousDate: '20261210', secs: 605 * 60, mins: 605 };
+
+const schedule: Schedule = {
+    days: ['20261211'],
+    routes: ['765101', '765104'],
+    trips: {
+        '1-765101-1': [600, 620, 1, 0],
+        '2-765101-1': [600, 620, 1, 0],
+        '1-765104-1': [600, 620, 1, 1],
+    },
+};
+const routes = { 765101: { name: 'A', type: 'trolleybus' }, 765104: { name: 'D', type: 'trolleybus' } };
+
+const track = (lastStopId: string, lat: number[]): TripTrack => ({
+    stopIds: ['3-1', '4-2', lastStopId],
+    lastArrivalSecs: 620 * 60,
+    departureSecs: [600 * 60, 610 * 60, 620 * 60],
+    lat,
+    lon: [15.59, 15.59, 15.59],
+});
+const tracks: Record<string, TripTrack> = {
+    // Both A trips run the same street at the same time, towards different termini.
+    '1-765101-1': track('2-1', [49.40, 49.405, 49.41]),
+    '2-765101-1': track('6-2', [49.40, 49.405, 49.41]),
+    '1-765104-1': track('1-1', [49.40, 49.405, 49.41]),
+};
+const trackOf = async (tripId: string) => tracks[tripId] ?? null;
+// ELP 1 is Dopravní podnik's arrival stop, merged into station 2.
+const elpStations = new Map([[1, '2'], [2, '2'], [3, '3'], [6, '6']]);
+
+const report = (patch: Partial<JihlavaVehicleReport>): JihlavaVehicleReport => ({
+    vehicleId: '11', lineName: 'A', delaySecs: 0, latitude: 49.4025, longitude: 15.59, bearing: 0,
+    lastStop: 3, finalStop: 1, finalName: 'Dopravní podnik', kind: 'trolejbus', ...patch,
+});
+
+describe('matchJihlavaTrip', () => {
+    it('matches the line\'s running trip towards the reported destination, through merged stops', async () => {
+        expect((await matchJihlavaTrip(report({}), schedule, routes, elpStations, trackOf, clock))?.tripId).toBe('1-765101-1');
+        expect((await matchJihlavaTrip(report({ finalStop: 6 }), schedule, routes, elpStations, trackOf, clock))?.tripId).toBe('2-765101-1');
+    });
+
+    it('matches by line name, whatever its case', async () => {
+        expect((await matchJihlavaTrip(report({ lineName: 'd' }), schedule, routes, elpStations, trackOf, clock))?.tripId).toBe('1-765104-1');
+    });
+
+    it('matches a vehicle still at the first stop after its departure time', async () => {
+        const late: LocalClock = { ...clock, secs: 621 * 60, mins: 621 };
+        expect((await matchJihlavaTrip(report({ latitude: 49.40, lastStop: 3 }), schedule, routes, elpStations, trackOf, late))?.tripId).toBe('1-765101-1');
+        expect(await matchJihlavaTrip(report({ latitude: 49.40, lastStop: 5 }), schedule, routes, elpStations, trackOf, late)).toBeNull();
+    });
+
+    it('matches nothing for a line without a timetable', async () => {
+        expect(await matchJihlavaTrip(report({ lineName: 'X' }), schedule, routes, elpStations, trackOf, clock)).toBeNull();
+    });
+});
+
+describe('toReport', () => {
+    it('reads a live layer feature, delay in seconds', () => {
+        const attributes = { carnum: 11, linka: 'A', delayinmins: 2, latitude: 49.41, longitude: 15.59, azimut: 225, laststopid: 13, finalstopid: 2, konecna: 'Dopravní podnik', typ: 'trolejbus' };
+        expect(toReport({ attributes })).toMatchObject({ vehicleId: '11', lineName: 'A', delaySecs: 120, bearing: 225, finalStop: 2, kind: 'trolejbus' });
+    });
+
+    it('skips a feature without a position', () => {
+        expect(toReport({ attributes: { carnum: 11, linka: 'A', latitude: 0, longitude: 0 } })).toBeNull();
+    });
+});

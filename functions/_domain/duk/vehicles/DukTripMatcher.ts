@@ -1,15 +1,11 @@
-import { dayBit, isWithinMatchWindow, operatesOnDay, type Schedule } from '../../../_feeds/gtfs/schedule';
+import { dayBit, isWithinMatchWindow, operatesOnDay, runningTrips, type Schedule, type TripOnClock } from '../../../_feeds/gtfs/schedule';
 import { DAY_MINS, type LocalClock } from '../../../_core/utils/time';
 import { DUK_CONFIG } from '../../../_feeds/duk/config';
 import type { DukVehicleReport } from '../../../_feeds/duk/dukTrafficFeed';
 
 const ANY_DAY = -1;
 
-export interface TripMatch {
-    tripId: string;
-    /** Added to the trip's own times to place them on today's clock: -1440 for yesterday's trips. */
-    offsetMins: number;
-}
+export type TripMatch = TripOnClock;
 
 /** line -> ids of its trips in the hour's schedule, built once per loaded schedule and collected with it. */
 const indexes = new WeakMap<Schedule, Map<string, string[]>>();
@@ -88,20 +84,6 @@ export class DukTripMatcher {
 
     /** The line's trips the timetable runs today (or yesterday past midnight) within `marginMins` of now. */
     runningNow(lineNumber: string, ctx: LocalClock, marginMins: number): TripMatch[] {
-        const out: TripMatch[] = [];
-        const days = [
-            { bit: dayBit(this.schedule, ctx.date), offsetMins: 0 },
-            { bit: dayBit(this.schedule, ctx.previousDate), offsetMins: -DAY_MINS },
-        ];
-        for (const tripId of this.tripsOf(lineNumber) ?? []) {
-            const window = this.schedule.trips[tripId];
-            for (const day of days) {
-                if (!day.bit || !operatesOnDay(window, day.bit)) continue;
-                if (ctx.mins >= window[0] + day.offsetMins - marginMins && ctx.mins <= window[1] + day.offsetMins + marginMins) {
-                    out.push({ tripId, offsetMins: day.offsetMins });
-                }
-            }
-        }
-        return out;
+        return runningTrips(this.schedule, this.tripsOf(lineNumber) ?? [], ctx, marginMins);
     }
 }

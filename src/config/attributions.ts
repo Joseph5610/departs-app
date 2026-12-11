@@ -1,5 +1,5 @@
 /** Terms upstream data is published under. */
-export type DataLicenseId = 'ccBy4' | 'odbl1' | 'czOpenData' | 'permission' | 'noRestrictions' | 'nonCommercial' | 'notStated';
+export type DataLicenseId = 'ccBy4' | 'ccBySa4' | 'odbl1' | 'czOpenData' | 'permission' | 'noRestrictions' | 'nonCommercial' | 'notStated';
 
 /**
  * One upstream data source, credited as its licence asks: who made it, what it is, where it is
@@ -18,6 +18,7 @@ export interface DataAttribution {
 /** Where each licence's text lives; labels are translated under `settings.attributions.licenses`. */
 export const DATA_LICENSE_URLS: Record<DataLicenseId, string | null> = {
     ccBy4: 'https://creativecommons.org/licenses/by/4.0/',
+    ccBySa4: 'https://creativecommons.org/licenses/by-sa/4.0/',
     odbl1: 'https://opendatacommons.org/licenses/odbl/1-0/',
     // Czech national open data terms: no copyrighted work and no protected database.
     czOpenData: 'https://data.gov.cz/podmínky-užití/neobsahuje-autorská-díla/',

@@ -104,6 +104,20 @@ export const CITY_FACTS = {
             stops: [],
         },
     },
+    jihlava: {
+        slug: 'jihlava',
+        name: 'Jihlava',
+        country: 'CZ',
+        timezone: 'Europe/Prague',
+        center: [15.5911, 49.3961],
+        bounds: [15.50, 49.33, 15.70, 49.46],
+        isBeta: true,
+        hasAlerts: false,
+        filters: {
+            vehicles: ['trolleybus', 'bus'],
+            stops: [],
+        },
+    },
 } satisfies Record<string, CityFacts>;
 
 export type CitySlug = keyof typeof CITY_FACTS;

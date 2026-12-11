@@ -96,3 +96,29 @@ export function operatesOnDay(trip: readonly number[], bit: number): boolean {
 export function flagsInclude(dayFlags: number, bit: number): boolean {
     return dayFlags === -1 || (dayFlags & bit) !== 0;
 }
+
+/** A trip placed on today's clock: `offsetMins` is added to its own times, -1440 for yesterday's run past midnight. */
+export interface TripOnClock {
+    tripId: string;
+    offsetMins: number;
+}
+
+/** Those of `tripIds` the timetable runs today, or yesterday past midnight, within `marginMins` of now. */
+export function runningTrips(schedule: Schedule, tripIds: Iterable<string>, clock: LocalClock, marginMins: number): TripOnClock[] {
+    const out: TripOnClock[] = [];
+    const days = [
+        { bit: dayBit(schedule, clock.date), offsetMins: 0 },
+        { bit: dayBit(schedule, clock.previousDate), offsetMins: -DAY_MINS },
+    ];
+    for (const tripId of tripIds) {
+        const window = schedule.trips[tripId];
+        if (!window) continue;
+        for (const day of days) {
+            if (!day.bit || !operatesOnDay(window, day.bit)) continue;
+            if (clock.mins >= window[0] + day.offsetMins - marginMins && clock.mins <= window[1] + day.offsetMins + marginMins) {
+                out.push({ tripId, offsetMins: day.offsetMins });
+            }
+        }
+    }
+    return out;
+}

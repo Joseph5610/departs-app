@@ -3,10 +3,13 @@ import type { CityConfig } from '../../_core/cityConfig';
 import { LruCache } from '../../_core/feed/LruCache';
 import { currentBuild } from '../../_core/staticData';
 import { MEMORY_CACHE_TTL } from '../../_core/feed/cacheManager';
-import type { Schedule } from '../gtfs/schedule';
-import { tripBucketId } from '../gtfs/config';
+import type { Schedule } from './schedule';
+import { GTFS_CONFIG, tripBucketId } from './config';
+import { getTripStops, isLocated } from './tripStops';
+import { timeToSeconds } from '../../../shared/time';
 import { isFields, type Fields } from '../../_core/utils/fields';
-import { DUK_CONFIG } from './config';
+
+const TRACKS = GTFS_CONFIG.TRACKS;
 
 /** Where a trip's timetable puts it: one entry per located stop, in travel order, absolute values. */
 export interface TripTrack {
@@ -40,14 +43,14 @@ const isRawTrack = (value: unknown): value is RawTrack =>
 
 /** Hour files are large, so an isolate keeps only the few it is actually serving from. */
 const hourFiles = new LruCache<HourTracks>({
-    maxEntries: DUK_CONFIG.TRACK_HOURS_CACHED,
+    maxEntries: TRACKS.HOURS_CACHED,
     ttlMs: MEMORY_CACHE_TTL.TWO_HOURS_MS,
 });
 
 /** An hour that just failed is not asked for again on the next poll. */
 const failedHours = new LruCache<true>({
-    maxEntries: DUK_CONFIG.HOURS_PER_DAY,
-    ttlMs: DUK_CONFIG.TRACK_FAILURE_TTL_MS,
+    maxEntries: TRACKS.HOURS_PER_DAY,
+    ttlMs: TRACKS.FAILURE_TTL_MS,
 });
 
 const fromDeltas = (values: number[], scale = 1): number[] => {
@@ -96,8 +99,8 @@ function decode(stops: unknown[], raw: unknown): TripTrack | null {
         stopIds,
         lastArrivalSecs,
         departureSecs: fromDeltas(secs),
-        lat: fromDeltas(lat, DUK_CONFIG.TRACK_COORD_SCALE),
-        lon: fromDeltas(lon, DUK_CONFIG.TRACK_COORD_SCALE),
+        lat: fromDeltas(lat, TRACKS.COORD_SCALE),
+        lon: fromDeltas(lon, TRACKS.COORD_SCALE),
     };
 }
 
@@ -117,14 +120,14 @@ async function loadHour(city: CityConfig, hour: number): Promise<HourTracks> {
 
     const res = await build.fetch(`tracks/${name}.json`).catch(() => null);
     if (!res || !res.ok) {
-        console.warn(`[DUK] No trip tracks for hour ${name}: ${res?.status ?? 'fetch failed'}`);
+        console.warn(`[${city.slug}] No trip tracks for hour ${name}: ${res?.status ?? 'fetch failed'}`);
         failedHours.set(cacheKey, true);
         return NO_TRACKS;
     }
 
     const parsed = tracksFileSchema.safeParse(await res.json().catch(() => null));
     if (!parsed.success) {
-        console.error(`[DUK] Malformed trip tracks for hour ${name}`);
+        console.error(`[${city.slug}] Malformed trip tracks for hour ${name}`);
         failedHours.set(cacheKey, true);
         return NO_TRACKS;
     }
@@ -139,7 +142,7 @@ async function loadHour(city: CityConfig, hour: number): Promise<HourTracks> {
  *
  * A vehicle's trip is usually running now, but one waiting at a terminus belongs to an hour still to
  * come. The first few such trips are left to their own small buckets; only an hour asked for more
- * often is loaded whole, and never more than `TRACK_HOURS_PER_REQUEST` of them.
+ * often is loaded whole, and never more than `TRACKS.HOURS_PER_REQUEST` of them.
  */
 export class TripTrackLookup {
     /** In-flight loads are shared: every vehicle of a request asks at the same moment. */
@@ -179,9 +182,14 @@ export class TripTrackLookup {
     allowBucketRead(tripId: string): boolean {
         const bucket = tripBucketId(tripId);
         if (this.bucketsRead.has(bucket)) return true;
-        if (this.bucketsRead.size >= DUK_CONFIG.TRACK_BUCKETS_PER_REQUEST) return false;
+        if (this.bucketsRead.size >= TRACKS.BUCKETS_PER_REQUEST) return false;
         this.bucketsRead.add(bucket);
         return true;
+    }
+
+    /** The trip's track from the hour files, else from its own bucket while this request may still read one. */
+    async track(tripId: string): Promise<TripTrack | null> {
+        return await this.get(tripId) ?? (this.allowBucketRead(tripId) ? await readTripTrack(this.city, tripId) : null);
     }
 
     async get(tripId: string): Promise<TripTrack | null> {
@@ -192,7 +200,7 @@ export class TripTrackLookup {
         const window = this.schedule?.trips[tripId];
         if (!window) return null;
 
-        const hour = Math.floor(window[0] / 60) % DUK_CONFIG.HOURS_PER_DAY;
+        const hour = Math.floor(window[0] / 60) % TRACKS.HOURS_PER_DAY;
         if (hour === this.currentHour) return null;
 
         let pending = this.hours.get(hour);
@@ -200,10 +208,25 @@ export class TripTrackLookup {
             let waiting = this.stragglers.get(hour);
             if (!waiting) this.stragglers.set(hour, waiting = new Set());
             waiting.add(tripId);
-            if (waiting.size <= DUK_CONFIG.TRACK_STRAGGLERS_PER_HOUR || this.hours.size >= DUK_CONFIG.TRACK_HOURS_PER_REQUEST) return null;
+            if (waiting.size <= TRACKS.STRAGGLERS_PER_HOUR || this.hours.size >= TRACKS.HOURS_PER_REQUEST) return null;
             pending = loadHour(this.city, hour);
             this.hours.set(hour, pending);
         }
         return (await pending).get(tripId) ?? null;
     }
+}
+
+/** A trip's track from its own bucket: one read, which also carries the stop sequences. */
+export async function readTripTrack(city: CityConfig, tripId: string): Promise<TripTrack | null> {
+    const stops = (await getTripStops(city, tripId)).filter(isLocated);
+    if (stops.length === 0) return null;
+    const last = stops[stops.length - 1];
+    return {
+        stopIds: stops.map(s => s.id),
+        sequence: stops.map(s => s.sequence),
+        lastArrivalSecs: timeToSeconds(last.arrival_time || last.departure_time),
+        departureSecs: stops.map(s => timeToSeconds(s.departure_time || s.arrival_time)),
+        lat: stops.map(s => s.coordinates[1]),
+        lon: stops.map(s => s.coordinates[0]),
+    };
 }

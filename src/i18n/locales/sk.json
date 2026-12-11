@@ -118,6 +118,7 @@
       "notice": "Údaje sú zobrazené upravené: prevedené, filtrované, spárované so zastávkami a nástupišťami a spojené so živými údajmi. Poskytovatelia údajov {{appName}} nijako nepodporujú ani neschvaľujú. Zdroje a zmeny sú <docs>zdokumentované tu</docs>.",
       "licenses": {
         "ccBy4": "CC BY 4.0",
+        "ccBySa4": "CC BY-SA 4.0",
         "odbl1": "ODbL 1.0",
         "czOpenData": "Otvorené dáta",
         "permission": "Použité so súhlasom",
@@ -143,7 +144,8 @@
       "brno": "Brno a Juhomoravský kraj",
       "presov": "MHD Prešov",
       "duk": "Ústecký kraj",
-      "idzk": "Zlínsky kraj"
+      "idzk": "Zlínsky kraj",
+      "jihlava": "MHD Jihlava"
     },
     "controls": {
       "myLocation": "Moja poloha",
@@ -422,6 +424,7 @@
     "providerDpmp": "Prešov MHD (DPMP)",
     "providerDuk": "Ústecký kraj DÚK (Portabo)",
     "providerIdzk": "Zlínsky kraj IDZK",
+    "providerJihlava": "Statutárne mesto Jihlava",
     "dataFreshness": "Vek dát",
     "nextRefreshIn": "ďalšie za {{seconds}}s",
     "secondsAgo": "pred {{seconds}}s",

@@ -1,0 +1,71 @@
+import { VehicleStopStatus, type IVehiclePosition } from '../../../_core/gtfsRtTypes';
+import type { AppVehicleCollection, AppVehicleFeature } from '../../../_core/types';
+import type { CityConfig } from '../../../_core/cityConfig';
+import { deriveAsync, type Snapshot } from '../../../_core/feed/source';
+import type { FleetBuild, NetworkVehicles } from '../../vehicles/vehicleSource';
+import { mapVehicle } from '../../gtfs/vehicles/vehiclesMapper';
+import { getGtfsRoutes, getRoutesByName, type GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
+import { getSchedule, routeIdOf } from '../../../_feeds/gtfs/schedule';
+import { TripTrackLookup } from '../../../_feeds/gtfs/tripTracks';
+import { getLocalClock } from '../../../_core/utils/time';
+import { JIHLAVA_CONFIG } from '../../../_feeds/jihlava/config';
+import { getElpStations, getJihlavaVehicleSnapshot, type JihlavaVehicleReport } from '../../../_feeds/jihlava/jihlavaVehicleFeed';
+import { matchJihlavaTrip } from './JihlavaTripMatcher';
+
+/** The mapped fleet per live-layer snapshot: built once per feed read, however many requests read it. */
+const collections = new WeakMap<object, AppVehicleCollection>();
+
+/**
+ * Vehicles for Jihlava from the city's live ArcGIS layer, matched to the JDF timetable by line,
+ * destination and position (see `matchJihlavaTrip`). Vehicles no trip fits are still shown, off track.
+ */
+export class JihlavaVehicleSource implements NetworkVehicles {
+    constructor(private readonly city: CityConfig) {}
+
+    /** The fleet of the latest snapshot; a failed read keeps serving the last good one. */
+    async buildFleet(): Promise<FleetBuild | null> {
+        const snapshot = await getJihlavaVehicleSnapshot(this.city).catch((err) => {
+            console.error(`Jihlava feed error for ${this.city.slug}:`, err.message);
+            return null;
+        });
+        if (!snapshot) return null;
+        return { collection: await deriveAsync(snapshot, collections, () => this.build(snapshot)) };
+    }
+
+    private async build(snapshot: Snapshot<JihlavaVehicleReport[]>): Promise<AppVehicleCollection> {
+        const ctx = getLocalClock(this.city.timezone);
+        const [routes, schedule, elpStations] = await Promise.all([
+            getGtfsRoutes(this.city),
+            getSchedule(this.city, ctx),
+            getElpStations(this.city),
+        ]);
+        const tracks = await TripTrackLookup.create(this.city, schedule, ctx.mins);
+        const routesByName = getRoutesByName(routes.routes);
+        const observedAt = new Date(snapshot.fetchedAt).toISOString();
+
+        const features = await Promise.all(snapshot.data.map(async (report): Promise<AppVehicleFeature> => {
+            const trip = schedule
+                ? await matchJihlavaTrip(report, schedule, routes.routes, elpStations, tripId => tracks.track(tripId), ctx)
+                : null;
+            const routeId = trip && schedule ? routeIdOf(schedule, trip.tripId) : undefined;
+            const route: GtfsRoute = (routeId ? routes.routes[routeId] : undefined)
+                ?? routesByName[report.lineName.toUpperCase()]
+                ?? { name: report.lineName, type: JIHLAVA_CONFIG.VEHICLE_TYPES.get(report.kind) ?? 'bus' };
+
+            const vp: IVehiclePosition = {
+                position: { latitude: report.latitude, longitude: report.longitude, bearing: report.bearing ?? undefined },
+                currentStatus: VehicleStopStatus.IN_TRANSIT_TO,
+                timestamp: Math.floor(snapshot.fetchedAt / 1000),
+                vehicle: { id: report.vehicleId, label: report.vehicleId },
+            };
+            const feature = mapVehicle(vp, trip?.tripId ?? `dummy-${report.vehicleId}`, route, observedAt, report.delaySecs);
+            const props = feature.properties;
+            if (!trip) props.state_position = 'off_track';
+            if (report.finalName) props.trip_headsign = report.finalName;
+            props.vehicle_descriptor = { operator: this.city.networkOperator };
+            return feature;
+        }));
+
+        return { type: 'FeatureCollection', features, last_updated: observedAt };
+    }
+}

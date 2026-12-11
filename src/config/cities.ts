@@ -173,6 +173,18 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
         ],
         debugFeedLabels: { vehicles: 'IDZK GTFS-RT VehiclePositions', alerts: 'IDZK GTFS-RT Alerts' },
     },
+    jihlava: {
+        ...CITY_FACTS.jihlava,
+        networkLabel: 'DPMJ',
+        networkName: 'MHD Jihlava',
+        hasInfotexts: false,
+        dataProvider: { nameKey: 'liveStatus.providerJihlava', url: 'https://opendata.jihlava.cz/' },
+        attributions: [
+            { creator: 'Statutární město Jihlava', title: 'MHD aktuálně: zastávky a poloha vozidel MHD', url: 'https://opendata.jihlava.cz/', license: 'ccBySa4' },
+            { creator: 'Ministerstvo dopravy ČR (CIS JŘ)', title: 'Jízdní řády veřejné linkové dopravy (JDF)', url: 'https://data.gov.cz/datová-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatové-sady%2F66003008%2F1463646434', license: 'czOpenData' },
+        ],
+        debugFeedLabels: { vehicles: 'Jihlava ArcGIS (MHD aktuálně) -> JSON', alerts: 'No alerts source' },
+    },
 } satisfies Record<string, CityConfig>);
 
 export const DEFAULT_CITY_SLUG = 'prague';

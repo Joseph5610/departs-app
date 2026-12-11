@@ -1,0 +1,22 @@
+/**
+ * Configuration for Jihlava (DPMJ): static data built from the national JDF export and the city's stop
+ * layer (departs-data `build-jihlava.ts`), with live positions from the city's ArcGIS layer.
+ */
+export const JIHLAVA_CONFIG = {
+    /** Fields read from the live layer; it carries no trip or timestamp, only line, destination and delay. */
+    VEHICLE_FIELDS: ['carnum', 'linka', 'delayinmins', 'latitude', 'longitude', 'azimut', 'laststopid', 'finalstopid', 'konecna', 'typ', 'state'],
+    /** How long a read of the live layer is shared; the layer refreshes about every 10 s. */
+    FEED_TTL_MS: 10_000,
+    /** ELP stop id -> station id file of the static data; mirrors ELP_STATIONS_FILE in departs-data. */
+    ELP_STATIONS_FILE: 'feed_index/elp_stations.json',
+    ELP_STATIONS_TTL_MS: 3_600_000,
+    /** The layer's vehicle kinds, for vehicles no timetable trip is found for. */
+    VEHICLE_TYPES: new Map<string, string>([['trolejbus', 'trolleybus'], ['autobus', 'bus']]),
+
+    /** How long before its first or after its last stop a trip still counts as running. */
+    SCHEDULE_FIT_MARGIN_S: 600,
+    /** A vehicle is on the line's trip towards its destination whose timetable puts it at most this far off. */
+    RUNNING_TRIP_FIT_M: 1_000,
+    /** A vehicle this close to a trip's first stop, reporting it as its last, may still be waiting to leave on it. */
+    AT_START_STOP_M: 300,
+} as const;
