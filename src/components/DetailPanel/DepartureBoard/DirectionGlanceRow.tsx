@@ -26,7 +26,7 @@ export const DirectionGlanceRow = ({ line, headsign, routeColor, departures: [ne
             <RowHeadsign headsign={headsign} isSingleLine><InterchangeBadges codes={forHeadsign(next.headsign, next.line)} /></RowHeadsign>
             <span className="flex items-baseline gap-2 justify-self-end tabular-nums">
                 <span className="type-section"><MinutesUntil timestamp={next.timestamp} /></span>
-                {after && <span className="min-w-12 type-meta"><MinutesUntil timestamp={after.timestamp} tone="muted" /></span>}
+                {after && <span className="min-w-12 text-right type-meta"><MinutesUntil timestamp={after.timestamp} tone="muted" /></span>}
             </span>
         </BoardRow>
     );
