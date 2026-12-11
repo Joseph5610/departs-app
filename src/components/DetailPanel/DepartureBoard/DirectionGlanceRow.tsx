@@ -16,7 +16,10 @@ interface DirectionGlanceRowProps {
     onDepartureClick: DepartureClickHandler;
 }
 
-/** A direction on one line of a board's grid: badge and headsign, then its next departure's minutes large and the one after muted. */
+/**
+ * A direction on one line of a board's grid: badge and headsign, then its next departure's minutes large and the one after
+ * muted, the latter only where the nearest `@container` leaves the headsign room.
+ */
 export const DirectionGlanceRow = ({ line, headsign, routeColor, departures: [next, after], onDepartureClick }: DirectionGlanceRowProps) => {
     const { forHeadsign } = useInterchanges();
     const tap = useDepartureTap(next, onDepartureClick);
@@ -26,7 +29,7 @@ export const DirectionGlanceRow = ({ line, headsign, routeColor, departures: [ne
             <RowHeadsign headsign={headsign} isSingleLine><InterchangeBadges codes={forHeadsign(next.headsign, next.line)} /></RowHeadsign>
             <span className="flex items-baseline gap-2 justify-self-end tabular-nums">
                 <span className="type-section"><MinutesUntil timestamp={next.timestamp} /></span>
-                {after && <span className="min-w-12 type-meta"><MinutesUntil timestamp={after.timestamp} tone="muted" /></span>}
+                {after && <span className="hidden min-w-12 text-right type-meta @[16rem]:block"><MinutesUntil timestamp={after.timestamp} tone="muted" /></span>}
             </span>
         </BoardRow>
     );
