@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- Nearby cards show the live mark before each next departure, like other rows, with their times set closer and smaller.
+- Nearby cards show the live mark before each next departure, like other rows, with times and headsigns set closer and one size smaller.
 
 ## [0.104.8] - 2026-12-11
 
