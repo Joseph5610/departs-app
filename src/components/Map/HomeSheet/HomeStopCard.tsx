@@ -51,8 +51,13 @@ export const HomeStopCard = ({ stop, lines, directions, isWaiting, isError, kind
                 withDistance={kind === 'nearby'}
                 onOpen={stop && (() => openStop(stop.id, { pos: stop.pos, line: lines?.length === 1 ? lines[0].line : undefined }))}
             />
-            {isWaiting || isError || directions.length === 0 ? (
-                <BoardStatusRow isLoading={isWaiting} className={cn(isError && 'text-destructive')}>{isError ? t('errors.generic') : t('map.departures.noUpcoming')}</BoardStatusRow>
+            {isWaiting ? (
+                <BoardStatusRow isLoading />
+            ) : isError || directions.length === 0 ? (
+                // No rows to line up with, so the status sits in the middle of the card, which may be stretched to its neighbours' height.
+                <p className={cn("flex flex-1 items-center justify-center px-2 pb-3 pt-2 text-center type-meta text-muted-foreground", isError && "text-destructive")}>
+                    {isError ? t('errors.generic') : t('map.departures.noUpcoming')}
+                </p>
             ) : directions.flatMap(({ line, headsign, departures }) => {
                 const routeColor = safeHexColor(lineColorAt(stop, line, departures[0])) || FALLBACK_ROUTE_COLOR;
                 if (departures.length === 0) return [<IdleLineRow key={`${line}|${headsign}`} line={line} headsign={headsign} routeColor={routeColor} />];

@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.104.6] - 2026-12-10
+
+### Changed
+
+- Home cards swipe with the phone's own scrolling, so they snap quickly, and nearby stops with nothing due are left out.
+
 ## [0.104.5] - 2026-12-09
 
 ### Changed

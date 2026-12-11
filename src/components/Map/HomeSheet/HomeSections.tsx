@@ -100,7 +100,11 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
         };
     }, [departuresByStop, isLoading, isError]);
     const favoriteCards = useMemo(() => homeFavorites.map(row => card(row.stop?.id ?? row.requestId, row.stop, row.lines, row.requestId, false)), [homeFavorites, card]);
-    const nearbyCards = useMemo(() => nearbyRows.map(n => card(n.stop.id, n.stop, null, n.stop.id, true)), [nearbyRows, card]);
+    // A nearby stop with nothing leaving is no use to walk to, so once its departures are in, it drops out.
+    const nearbyCards = useMemo(
+        () => nearbyRows.map(n => card(n.stop.id, n.stop, null, n.stop.id, true)).filter(c => c.isWaiting || c.isError || c.directions.length > 0),
+        [nearbyRows, card],
+    );
     // All cards share one badge column as wide as the badges they show, so their rows align like a board's.
     const badgeColumn = useMemo(
         () => badgeColumnStyle([...favoriteCards, ...nearbyCards].flatMap(c => c.directions.map(dir => dir.line))),
@@ -161,7 +165,7 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                         <Item>
                             <ItemMedia variant="icon"><MapPin size={20} strokeWidth={1.75} /></ItemMedia>
                             <ItemContent className="min-w-0">
-                                <ItemDescription className="type-meta">{t('home.noNearby')}</ItemDescription>
+                                <ItemDescription className="type-meta">{nearbyRows.length > 0 ? t('home.noNearbyDepartures') : t('home.noNearby')}</ItemDescription>
                             </ItemContent>
                         </Item>
                     </Card>

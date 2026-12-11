@@ -528,7 +528,8 @@
     "disruptions": "Disruptions",
     "customize": "Edit home",
     "customizeDone": "Done",
-    "showSection": "Show {{section}}"
+    "showSection": "Show {{section}}",
+    "noNearbyDepartures": "Nothing is leaving the stops nearby right now."
   },
   "feedback": {
     "title": "Send Feedback",

@@ -542,7 +542,8 @@
     "disruptions": "Mimoriadnosti",
     "customize": "Upraviť plochu",
     "customizeDone": "Hotovo",
-    "showSection": "Zobraziť sekciu {{section}}"
+    "showSection": "Zobraziť sekciu {{section}}",
+    "noNearbyDepartures": "Zo zastávok v okolí teraz nič neodchádza."
   },
   "feedback": {
     "title": "Odoslať spätnú väzbu",
