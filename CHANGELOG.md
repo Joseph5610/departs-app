@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.107.0] - 2026-12-12
+
+### Added
+
+- Jihlava closures and diversions from the city's transit map, shown as alerts and on the map.
+
 ## [0.106.1] - 2026-12-12
 
 ### Fixed

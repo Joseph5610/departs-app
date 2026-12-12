@@ -21,6 +21,18 @@ export const JIHLAVA_CONFIG = {
     LAST_STOP_FIT_MIN: 15,
     /** A vehicle at the first stop of its line's trip towards its destination waits for it when it leaves within this many minutes. */
     WAITING_TRIP_LEAD_MIN: 30,
+    /** The city's closure and event layers (points, then lines); each closure can appear in both, as one or several features. */
+    CLOSURE_LAYER_URLS: [
+        'https://gis.jihlava-city.cz/server1/rest/services/verejnost/Ji_MHD_aktualni/MapServer/1/query',
+        'https://gis.jihlava-city.cz/server1/rest/services/verejnost/Ji_MHD_aktualni/MapServer/48/query',
+    ],
+    CLOSURE_FIELDS: ['typ', 'popis', 'poznamka', 'datum_od', 'datum_do', 'globalid'],
+    /** The layers change a few times a month. */
+    CLOSURES_TTL_MS: 300_000,
+    /** Where a closure is published for people: the city's transit map. */
+    CLOSURES_LINK: 'https://sgis.jihlava-city.cz/web/mhd',
+    /** The layer's `typ` -> GTFS-RT effect (4 detour). */
+    CLOSURE_EFFECTS: new Map<string, string>([['uzavírka', '4']]),
     /** A halted vehicle this close to the platform it reports as its last stands at it. */
     AT_STOP_M: 50,
 } as const;
