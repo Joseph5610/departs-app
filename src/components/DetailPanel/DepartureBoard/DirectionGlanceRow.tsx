@@ -32,7 +32,7 @@ export const DirectionGlanceRow = ({ line, headsign, routeColor, departures: [ne
                 <span className="self-center"><LiveMark departure={next} /></span>
                 <span className="type-headsign-sm font-bold"><MinutesUntil timestamp={next.timestamp} /></span>
                 {/* As wide as "20:47" or "35 min", so the bold times line up down the card. */}
-                {after && <span className="ml-0.5 hidden min-w-10 text-right type-meta @[16rem]:block"><MinutesUntil timestamp={after.timestamp} tone="muted" /></span>}
+                {after && <span className="ml-0.5 hidden min-w-9 text-right type-note @[16rem]:block"><MinutesUntil timestamp={after.timestamp} tone="muted" /></span>}
             </span>
         </BoardRow>
     );
