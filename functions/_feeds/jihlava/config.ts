@@ -17,8 +17,8 @@ export const JIHLAVA_CONFIG = {
     SCHEDULE_FIT_MARGIN_S: 600,
     /** A vehicle is on the line's trip towards its destination whose timetable puts it at most this far off. */
     RUNNING_TRIP_FIT_M: 1_000,
-    /** A vehicle this close to a trip's first stop, reporting it as its last, may still be waiting to leave on it. */
-    AT_START_STOP_M: 300,
+    /** How many minutes the delay-shifted timetable may put a trip off the stretch after the vehicle's reported last stop. */
+    LAST_STOP_FIT_MIN: 15,
     /** A halted vehicle this close to the platform it reports as its last stands at it. */
     AT_STOP_M: 50,
 } as const;

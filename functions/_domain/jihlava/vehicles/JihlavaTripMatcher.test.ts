@@ -57,6 +57,12 @@ describe('matchJihlavaTrip', () => {
         expect(await matchJihlavaTrip(report({ latitude: 49.40, lastStop: 5 }), schedule, routes, elpStations, trackOf, late)).toBeNull();
     });
 
+    it('matches by the reported last stop and the time when the position stands still far off', async () => {
+        const later: LocalClock = { ...clock, secs: 614 * 60, mins: 614 };
+        expect((await matchJihlavaTrip(report({ latitude: 49.50, lastStop: 4 }), schedule, routes, elpStations, trackOf, later))?.tripId).toBe('1-765101-1');
+        expect(await matchJihlavaTrip(report({ latitude: 49.50, lastStop: 4, delaySecs: -30 * 60 }), schedule, routes, elpStations, trackOf, later)).toBeNull();
+    });
+
     it('matches nothing for a line without a timetable', async () => {
         expect(await matchJihlavaTrip(report({ lineName: 'X' }), schedule, routes, elpStations, trackOf, clock)).toBeNull();
     });

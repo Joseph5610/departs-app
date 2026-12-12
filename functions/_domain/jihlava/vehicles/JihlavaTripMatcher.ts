@@ -29,32 +29,42 @@ function tripsByLine(schedule: Schedule, routes: Record<string, GtfsRoute>): Map
     return index;
 }
 
-/** The candidate starting nearest now from the stop the vehicle still stands at: the layer holds its delay at zero until it leaves. */
-async function waitingAtStart(
+/**
+ * The candidate calling at the station the vehicle reports as its last stop whose timetable, shifted by
+ * the delay, has it between that stop and the next one now, or nearest to that, within `LAST_STOP_FIT_MIN`.
+ */
+async function lastStopTrip(
     report: JihlavaVehicleReport,
-    startStation: string,
+    lastStation: string,
     stationOfStop: (stopId: string) => string,
     candidates: readonly TripOnClock[],
     trackOf: (tripId: string) => Promise<TripTrack | null>,
     clock: LocalClock,
     endsAt: (stopId: string) => boolean
 ): Promise<TripOnClock | null> {
+    const due = clock.mins - (report.delaySecs ?? 0) / 60;
     let best: TripOnClock | null = null;
     let bestGap = Infinity;
     for (const candidate of candidates) {
         const track = await trackOf(candidate.tripId);
-        if (!track || stationOfStop(track.stopIds[0]) !== startStation || !endsAt(track.stopIds[track.stopIds.length - 1])) continue;
-        if (distanceMeters(report.latitude, report.longitude, track.lat[0], track.lon[0]) > JIHLAVA_CONFIG.AT_START_STOP_M) continue;
-        const gap = Math.abs(track.departureSecs[0] / 60 + candidate.offsetMins - clock.mins);
-        if (gap < bestGap) { bestGap = gap; best = candidate; }
+        if (!track || !endsAt(track.stopIds[track.stopIds.length - 1]!)) continue;
+        const at = (i: number) => track.departureSecs[i]! / 60 + candidate.offsetMins;
+        track.stopIds.forEach((stopId, i) => {
+            if (stationOfStop(stopId) !== lastStation) return;
+            const left = at(i);
+            const next = i + 1 < track.stopIds.length ? at(i + 1) : left;
+            const gap = due < left ? left - due : due > next ? due - next : 0;
+            if (gap <= JIHLAVA_CONFIG.LAST_STOP_FIT_MIN && gap < bestGap) { bestGap = gap; best = candidate; }
+        });
     }
     return best;
 }
 
 /**
- * The trip a Jihlava vehicle is on. The live layer names no trip, only the line, the destination and
- * the delay, so the line's trip running now towards that destination whose timetable, shifted by the
- * delay, puts it closest to the vehicle wins.
+ * The trip a Jihlava vehicle is on. The live layer names no trip, only the line, the destination, the
+ * last stop reached and the delay, and its positions can stand still for minutes. So the line's trip
+ * towards that destination due at that last stop now wins; without one, the trip whose timetable,
+ * shifted by the delay, puts it closest to the vehicle.
  */
 export async function matchJihlavaTrip(
     report: JihlavaVehicleReport,
@@ -75,7 +85,11 @@ export async function matchJihlavaTrip(
     const destination = report.finalStop !== null ? stationOf(report.finalStop) : null;
     const endsAt = (stopId: string) => destination === null || stationOfStop(stopId) === destination;
     const candidates = runningTrips(schedule, lineTrips, clock, marginSecs / 60);
-    const running = await closestRunningTrip(
+    if (report.lastStop !== null) {
+        const fromLastStop = await lastStopTrip(report, stationOf(report.lastStop), stationOfStop, candidates, trackOf, clock, endsAt);
+        if (fromLastStop) return fromLastStop;
+    }
+    return closestRunningTrip(
         { latitude: report.latitude, longitude: report.longitude, delaySecs: report.delaySecs },
         candidates,
         trackOf,
@@ -83,8 +97,6 @@ export async function matchJihlavaTrip(
         { marginSecs, maxDistanceM: JIHLAVA_CONFIG.RUNNING_TRIP_FIT_M },
         endsAt
     );
-    if (running || report.lastStop === null) return running;
-    return waitingAtStart(report, stationOf(report.lastStop), stationOfStop, candidates, trackOf, clock, endsAt);
 }
 
 /** Whether a halted vehicle stands at the platform of its trip it reports as its last stop. */
