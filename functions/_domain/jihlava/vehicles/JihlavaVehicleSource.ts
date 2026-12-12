@@ -9,8 +9,9 @@ import { getSchedule, routeIdOf } from '../../../_feeds/gtfs/schedule';
 import { TripTrackLookup } from '../../../_feeds/gtfs/tripTracks';
 import { getLocalClock } from '../../../_core/utils/time';
 import { JIHLAVA_CONFIG } from '../../../_feeds/jihlava/config';
-import { getElpStations, getJihlavaVehicleSnapshot, type JihlavaVehicleReport } from '../../../_feeds/jihlava/jihlavaVehicleFeed';
+import { getElpStations, getJihlavaVehicleFeed, getJihlavaVehicleSnapshot, type JihlavaVehicleReport } from '../../../_feeds/jihlava/jihlavaVehicleFeed';
 import { isAtReportedStop, matchJihlavaTrip } from './JihlavaTripMatcher';
+import type { KnownStop, KnownStopsOf } from '../../gtfs/vehicles/liveOnlyDetail';
 
 /** The mapped fleet per live-layer snapshot: built once per feed read, however many requests read it. */
 const collections = new WeakMap<object, AppVehicleCollection>();
@@ -70,3 +71,24 @@ export class JihlavaVehicleSource implements NetworkVehicles {
         return { type: 'FeatureCollection', features, last_updated: observedAt };
     }
 }
+
+/** The stops the live layer names for a vehicle: the last it reached and its destination, as stations. */
+export function knownStopsOfReport(report: JihlavaVehicleReport, elpStations: ReadonlyMap<number, string>): KnownStop[] {
+    const stationOf = (elp: number) => elpStations.get(elp) ?? String(elp);
+    const stops: KnownStop[] = [];
+    if (report.lastStop !== null) stops.push({ id: stationOf(report.lastStop), name: report.lastName || String(report.lastStop) });
+    if (report.finalStop !== null && (report.lastStop === null || stationOf(report.finalStop) !== stationOf(report.lastStop))) {
+        stops.push({ id: stationOf(report.finalStop), name: report.finalName || String(report.finalStop) });
+    }
+    return stops;
+}
+
+/** Where the live-only detail finds a vehicle's known stops. */
+export const jihlavaKnownStops = (city: CityConfig): KnownStopsOf => async (vehicleId) => {
+    const [reports, elpStations] = await Promise.all([
+        getJihlavaVehicleFeed(city).catch(() => null),
+        getElpStations(city),
+    ]);
+    const report = reports?.find(r => r.vehicleId === vehicleId);
+    return report ? knownStopsOfReport(report, elpStations) : [];
+};

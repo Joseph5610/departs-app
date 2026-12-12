@@ -4,6 +4,7 @@ import type { TripTrack } from '../../../_feeds/gtfs/tripTracks';
 import type { LocalClock } from '../../../_core/utils/time';
 import { toReport, type JihlavaVehicleReport } from '../../../_feeds/jihlava/jihlavaVehicleFeed';
 import { isAtReportedStop, matchJihlavaTrip } from './JihlavaTripMatcher';
+import { knownStopsOfReport } from './JihlavaVehicleSource';
 
 const clock: LocalClock = { date: '20261211', previousDate: '20261210', secs: 605 * 60, mins: 605 };
 
@@ -37,7 +38,7 @@ const elpStations = new Map([[1, '2'], [2, '2'], [3, '3'], [6, '6']]);
 
 const report = (patch: Partial<JihlavaVehicleReport>): JihlavaVehicleReport => ({
     vehicleId: '11', lineName: 'A', delaySecs: 0, latitude: 49.4025, longitude: 15.59, bearing: 0,
-    lastStop: 3, lastPost: 1, speed: 20, finalStop: 1, finalName: 'Dopravní podnik', kind: 'trolejbus', ...patch,
+    lastStop: 3, lastName: 'Masarykovo nám.horní', lastPost: 1, speed: 20, finalStop: 1, finalName: 'Dopravní podnik', kind: 'trolejbus', ...patch,
 });
 
 describe('matchJihlavaTrip', () => {
@@ -83,5 +84,18 @@ describe('isAtReportedStop', () => {
         expect(isAtReportedStop(report({ lastStop: 4, lastPost: 2, speed: 12, latitude: 49.4052 }), atStop)).toBe(false);
         expect(isAtReportedStop(report({ lastStop: 4, lastPost: 2, speed: 0, latitude: 49.4075 }), atStop)).toBe(false);
         expect(isAtReportedStop(report({ lastStop: 4, lastPost: 1, speed: 0, latitude: 49.4052 }), atStop)).toBe(false);
+    });
+});
+
+describe('knownStopsOfReport', () => {
+    it('names the last reached stop and the destination as their stations', () => {
+        expect(knownStopsOfReport(report({ lastStop: 3, lastName: 'Ke Skalce', finalStop: 1, finalName: 'Dopravní podnik' }), elpStations)).toEqual([
+            { id: '3', name: 'Ke Skalce' },
+            { id: '2', name: 'Dopravní podnik' },
+        ]);
+    });
+
+    it('names a destination once when the vehicle stands at its station', () => {
+        expect(knownStopsOfReport(report({ lastStop: 2, lastName: 'Dopravní podnik', finalStop: 1 }), elpStations)).toEqual([{ id: '2', name: 'Dopravní podnik' }]);
     });
 });

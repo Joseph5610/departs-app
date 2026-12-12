@@ -18,8 +18,9 @@ export interface JihlavaVehicleReport {
     latitude: number;
     longitude: number;
     bearing: number | null;
-    /** ELP id of the last stop reached. */
+    /** ELP id of the last stop reached, and its name. */
     lastStop: number | null;
+    lastName: string;
     /** ELP post (platform) of that stop. */
     lastPost: number | null;
     /** km/h. */
@@ -52,6 +53,7 @@ export function toReport(raw: unknown): JihlavaVehicleReport | null {
         longitude,
         bearing: num(a.azimut) ?? null,
         lastStop: num(a.laststopid) || null,
+        lastName: str(a.posledni)?.trim() ?? '',
         lastPost: num(a.lastpostid) ?? null,
         speed: num(a.speed) ?? null,
         finalStop: num(a.finalstopid) || null,

@@ -3,7 +3,8 @@ import { CITY_FACTS } from '../../shared/cities';
 import type { City } from './types';
 import { gtfsUseCases } from '../_domain/gtfs/useCases';
 import { noAlerts } from '../_domain/useCases';
-import { JihlavaVehicleSource } from '../_domain/jihlava/vehicles/JihlavaVehicleSource';
+import { jihlavaKnownStops, JihlavaVehicleSource } from '../_domain/jihlava/vehicles/JihlavaVehicleSource';
+import { LiveOnlyFallbackDetail } from '../_domain/gtfs/vehicles/liveOnlyDetail';
 import { getJihlavaVehicleFeed } from '../_feeds/jihlava/jihlavaVehicleFeed';
 
 const config: CityConfig = {
@@ -22,6 +23,7 @@ export const city: City = {
     config,
     create: () => gtfsUseCases(config, {
         vehicleSource: new JihlavaVehicleSource(config),
+        detail: (timetable, vehicles) => new LiveOnlyFallbackDetail(timetable, vehicles, config.timezone, jihlavaKnownStops(config)),
         alerts: noAlerts,
         debugFeed: {
             getRawFeed: async (_ctx, type) => (type === 'alerts' ? [] : getJihlavaVehicleFeed(config)),

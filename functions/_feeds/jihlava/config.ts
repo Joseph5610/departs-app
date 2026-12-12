@@ -4,7 +4,7 @@
  */
 export const JIHLAVA_CONFIG = {
     /** Fields read from the live layer; it carries no trip or timestamp, only line, destination and delay. */
-    VEHICLE_FIELDS: ['carnum', 'linka', 'delayinmins', 'latitude', 'longitude', 'azimut', 'laststopid', 'finalstopid', 'konecna', 'typ', 'lastpostid', 'speed'],
+    VEHICLE_FIELDS: ['carnum', 'linka', 'delayinmins', 'latitude', 'longitude', 'azimut', 'laststopid', 'finalstopid', 'konecna', 'typ', 'lastpostid', 'posledni', 'speed'],
     /** How long a read of the live layer is shared; the layer refreshes about every 10 s. */
     FEED_TTL_MS: 10_000,
     /** ELP stop id -> station id file of the static data; mirrors ELP_STATIONS_FILE in departs-data. */

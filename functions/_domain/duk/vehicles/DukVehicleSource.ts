@@ -1,8 +1,7 @@
 import { VehicleStopStatus, type IVehiclePosition } from '../../../_core/gtfsRtTypes';
-import type { AppVehicleCollection, AppVehicleDetail, AppVehicleFeature } from '../../../_core/types';
+import type { AppVehicleCollection, AppVehicleFeature } from '../../../_core/types';
 import type { CityConfig } from '../../../_core/cityConfig';
 import { deriveAsync, type Snapshot } from '../../../_core/feed/source';
-import type { VehiclesService } from '../../vehicles/VehiclesService';
 import type { FleetBuild, NetworkVehicles, SingleLiveVehicle } from '../../vehicles/vehicleSource';
 import { mapVehicle } from '../../gtfs/vehicles/vehiclesMapper';
 import { getGtfsRoutes, type GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
@@ -10,7 +9,7 @@ import { getSchedule, routeIdOf } from '../../../_feeds/gtfs/schedule';
 import { bearingDeg, distanceMeters, distanceToSegmentMeters } from '../../../../shared/geo';
 import { MovementBearings } from '../../../_core/utils/MovementBearings';
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
-import { formatTime, getLocalClock, type LocalClock } from '../../../_core/utils/time';
+import { getLocalClock, type LocalClock } from '../../../_core/utils/time';
 import { wrapDaySeconds } from '../../../../shared/time';
 import { getDukStationNames, getDukTrafficFeed, getDukTrafficSnapshot, type DukVehicleReport } from '../../../_feeds/duk/dukTrafficFeed';
 import { readTripTrack, TripTrackLookup, type TripTrack } from '../../../_feeds/gtfs/tripTracks';
@@ -19,6 +18,7 @@ import { getDukMissingSources } from '../../../_feeds/duk/dukHealth';
 import { DUK_STATE_MAPPING } from '../dukConstants';
 import { DukTripMatcher, type TripMatch } from './DukTripMatcher';
 import { DUK_CONFIG } from '../../../_feeds/duk/config';
+import type { KnownStop, KnownStopsOf } from '../../gtfs/vehicles/liveOnlyDetail';
 
 
 /** Headings from movement, where the feed has none. */
@@ -278,55 +278,20 @@ export class DukVehicleSource implements NetworkVehicles {
     }
 }
 
-/**
- * Detail for a DÚK vehicle the static data has no trip for: its live state plus the last reached and
- * final stop, with gaps marking the unknown rest of the route.
- */
-export async function getDukLiveOnlyDetail(
-    vehicles: VehiclesService,
-    city: CityConfig,
-    vehicleId: string | null,
-    tripId: string | null
-): Promise<AppVehicleDetail | null> {
-    const collection = await vehicles.getCachedMappedVehicles();
-    const feature = collection.features.find(f =>
-        (vehicleId && f.properties.vehicle_id === vehicleId) || (tripId && f.properties.gtfs_trip_id === tripId)
-    );
-    if (!feature?.properties.vehicle_id) return null;
-
+/** The stops the Portabo feed names for a vehicle: its last reached station, with its times, and its final one. */
+export const dukKnownStops = (city: CityConfig): KnownStopsOf => async (vehicleId) => {
     const [reports, stationNames] = await Promise.all([
         getDukTrafficFeed(city).catch(() => null),
         getDukStationNames(city),
     ]);
-    const report = reports ? getReportIndex(reports).get(feature.properties.vehicle_id) : undefined;
-
-    const features: NonNullable<AppVehicleDetail['stop_times']>['features'] = [];
-    const localTime = (ms: number | null) => (ms === null ? '' : formatTime(new Date(ms), city.timezone));
-    const addStop = (stopId: string, stopName: string, arrivalMs: number | null = null, departureMs: number | null = null) => {
-        features.push({
-            type: 'Feature',
-            properties: {
-                stop_id: stopId,
-                stop_name: stopName,
-                stop_sequence: features.length + 1,
-                arrival_time: localTime(arrivalMs),
-                departure_time: localTime(departureMs),
-            }
-        });
-    };
-
+    const report = reports ? getReportIndex(reports).get(vehicleId) : undefined;
+    const stops: KnownStop[] = [];
+    const nameOf = (node: number) => stationNames.get(node) ?? String(node);
     if (report?.stationNode != null) {
-        addStop('incomplete-gap-start', '...');
-        addStop(String(report.stationNode), stationNames.get(report.stationNode) ?? String(report.stationNode), report.stationArrivalMs, report.stationDepartureMs);
+        stops.push({ id: String(report.stationNode), name: nameOf(report.stationNode), arrivalMs: report.stationArrivalMs, departureMs: report.stationDepartureMs });
     }
     if (report?.finalNode != null && report.finalNode !== report.stationNode) {
-        addStop('incomplete-gap', '...');
-        addStop(String(report.finalNode), stationNames.get(report.finalNode) ?? String(report.finalNode));
+        stops.push({ id: String(report.finalNode), name: nameOf(report.finalNode) });
     }
-
-    return {
-        ...feature.properties,
-        geometry: feature.geometry,
-        stop_times: { features },
-    };
-}
+    return stops;
+};
