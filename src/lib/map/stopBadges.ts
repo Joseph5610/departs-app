@@ -7,6 +7,7 @@ import { getContrastColor } from '@/lib/color';
 import { TROLLEYBUS_ICON_NODE } from '@/lib/trolleybusGlyph';
 import { glyphOf, strokeGlyph, type GlyphNode } from './canvasGlyph';
 import { redrawOnFontLoad } from './canvasFont';
+import { readCanvas } from './canvasImage';
 
 /** Lucide glyphs (24-unit viewBox, 2-unit stroke), drawn on the canvas since map images cannot be SVG. */
 const BUS: GlyphNode[] = [
@@ -146,7 +147,10 @@ const drawStopBadge = (key: string, colorsOf: ModeColorsOf): ImageData | null =>
     ctx.restore();
     if (code) drawPlatformCircle(ctx, code, margin + width + codeGap, margin, size);
     if (star) drawStar(ctx, margin + width + (code ? codeGap + size : 0), margin, size * STOP_BADGE.STAR_RADIUS_SCALE);
-    return ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const image = readCanvas(ctx);
+    // A canvas Safari has dropped stays unreadable, so the next badge draws on a new one.
+    if (!image) sharedContext = undefined;
+    return image;
 };
 
 /** Each map's redraw of the badges it has drawn. */

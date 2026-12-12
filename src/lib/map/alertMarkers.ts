@@ -2,6 +2,7 @@ import type { Map } from 'maplibre-gl';
 import type { AlertIconKind } from '@/domain/alerts';
 import { ALERT_MARKER, MAP_ICONS } from '@/config/mapLayers';
 import { strokeGlyph, type GlyphNode } from './canvasGlyph';
+import { readAndReleaseCanvas } from './canvasImage';
 
 /** The Lucide glyphs AlertIcon draws for each kind (24-unit viewBox), for the canvas. */
 const GLYPHS: Record<AlertIconKind, GlyphNode[]> = {
@@ -70,7 +71,7 @@ const drawMarker = (glyph: GlyphNode[], { fill, ink }: { fill: string; ink: stri
 
     const glyphPx = size * ALERT_MARKER.GLYPH_SCALE;
     strokeGlyph(ctx, glyph, c - glyphPx / 2, c - glyphPx / 2, glyphPx, ink, ALERT_MARKER.GLYPH_STROKE);
-    return ctx.getImageData(0, 0, canvas.width, canvas.height);
+    return readAndReleaseCanvas(ctx);
 };
 
 /** Adds every kind's marker in every tone, named as the alerts layer asks for them. */
