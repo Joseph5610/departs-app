@@ -3,12 +3,12 @@
   "owner": {
     "name": "Joseph5610"
   },
-  "description": "Real-time Czech public transit (Prague PID & Brno IDS JMK) departures, live vehicle tracking, and traffic alerts.",
+  "description": "Real-time Czech and Slovak public transit departures, live vehicle tracking, and traffic alerts.",
   "plugins": [
     {
       "name": "departs-mcp",
       "displayName": "Departs.app Public Transit",
-      "description": "Real-time departures, vehicle tracking, and traffic alerts for Prague (PID) and Brno (IDS JMK).",
+      "description": "Real-time departures, vehicle tracking, and traffic alerts for Czech and Slovak cities.",
       "version": "1.0.0",
       "source": "./",
       "strict": false,

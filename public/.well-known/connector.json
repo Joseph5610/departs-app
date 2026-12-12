@@ -1,7 +1,7 @@
 {
   "name": "departs",
   "title": "Departs.app Public Transit",
-  "description": "Real-time Czech and Slovak public transit departures, vehicle tracking, and alerts for Prague, Brno & Prešov.",
+  "description": "Real-time Czech and Slovak public transit departures, vehicle tracking, and alerts for %SITE_CITIES%.",
   "endpoint": "%SITE_MCP_URL%",
   "authentication": {
     "type": "none"
