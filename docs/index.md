@@ -12,7 +12,7 @@ departs.app is a real-time public transport app for Czech and Slovak cities. It 
 | IDS JMK | Brno and South Moravia | Live |
 | DPMP | Prešov city transport | Live |
 | DPMJ | Jihlava city transport | Beta |
-| DÚK | Ústí nad Labem region | In development |
+| DÚK | Ústí nad Labem region | Beta |
 
 ## Features
 
