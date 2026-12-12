@@ -7,9 +7,10 @@ import { city as brno } from './brno';
 import { city as presov } from './presov';
 import { city as duk } from './duk';
 import { city as idzk } from './idzk';
+import { city as jihlava } from './jihlava';
 
 /** Every city's declaration lives in its own file here; this is the lookup by slug. */
-const CITIES: Record<string, City> = { prague, brno, presov, duk, idzk };
+const CITIES: Record<string, City> = { prague, brno, presov, duk, idzk, jihlava };
 
 export const CITY_REGISTRY: Record<string, CityConfig> = Object.fromEntries(
     Object.entries(CITIES).map(([slug, city]) => [slug, city.config])

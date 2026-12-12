@@ -30,7 +30,7 @@ Scheduled GitHub Actions in `departs-data` download each network's timetables, c
 
 ## 1. Choose the data source
 
-**Default: use ours.** `https://data.departs.app` is public, rebuilt daily and published under CC BY 4.0. Credit the sources as the [`departs-data` README](https://github.com/Joseph5610/departs-data#-license) lists them, then go to step 2.
+**Default: use ours.** `https://data.departs.app` is public and rebuilt daily. Reuse it on the terms the [`departs-data` README](https://github.com/Joseph5610/departs-data#-license) lists for each network, crediting the sources it names, then go to step 2.
 
 **Self-host** if you need your own schedule, networks or availability. Fork the [`departs-data` repository](https://github.com/Joseph5610/departs-data): its GitHub Actions build the data on a schedule and publish it to GitHub Pages. You can also run the build scripts yourself and host the output on any static host, in the layout `scripts/data-branch.sh publish` writes: each network's files under `<city>/<build>/` and `<city>/current.json` naming that build. The app reads nothing else. With a domain on Cloudflare, serve the data through a proxied `data.<domain>` to get the edge caching from the [Edge settings](./edge-settings.md#cache-rules).
 

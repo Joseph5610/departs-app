@@ -115,12 +115,13 @@
       "notice": "Data are shown modified: converted, filtered, matched to stops and platforms, and combined with live feeds. The data providers do not endorse {{appName}}. Sources and changes are <docs>documented here</docs>.",
       "licenses": {
         "ccBy4": "CC BY 4.0",
+        "ccBySa4": "CC BY-SA 4.0",
         "odbl1": "ODbL 1.0",
         "czOpenData": "Open data",
         "permission": "Used with permission",
         "noRestrictions": "No restrictions on use",
         "nonCommercial": "Non-commercial use only",
-        "notStated": "No licence stated"
+        "openData": "Open data"
       }
     },
     "refreshInterval": {
@@ -140,7 +141,8 @@
       "brno": "Brno & South Moravia",
       "presov": "MHD Prešov",
       "duk": "Ústí nad Labem Region",
-      "idzk": "Zlín Region"
+      "idzk": "Zlín Region",
+      "jihlava": "Jihlava city transit"
     },
     "controls": {
       "myLocation": "My Location",
@@ -410,6 +412,7 @@
     "providerDpmp": "Prešov MHD (DPMP)",
     "providerDuk": "Ústecký kraj DÚK (Portabo)",
     "providerIdzk": "Zlínský kraj IDZK",
+    "providerJihlava": "City of Jihlava",
     "dataFreshness": "Data freshness",
     "nextRefreshIn": "next in {{seconds}}s",
     "secondsAgo": "{{seconds}}s ago",

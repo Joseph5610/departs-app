@@ -94,7 +94,7 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
             { creator: 'Statutární město Brno, KORDIS JMK', title: 'IDS JMK timetables (GTFS, GTFS-RT)', url: 'https://data.brno.cz/datasets/379d2e9a7907460c8ca7fda1f3e84328', license: 'ccBy4' },
             { creator: 'Statutární město Brno, KORDIS JMK', title: 'Public transit vehicle positions', url: 'https://data.brno.cz/datasets/e8aa121910df41bb9a28e4ca34a263c7', license: 'ccBy4' },
             { creator: 'Lissy, FIT VUT Brno', title: 'Route shapes (Lissy API)', url: 'https://github.com/Jorgen98/Lissy', license: 'permission' },
-            { creator: 'KORDIS JMK, Statutární město Brno', title: 'IDS JMK – výluky a odklony', url: 'https://data.brno.cz/datasets/227c819ed9fc4d2e8498e9ea9c93c965', license: 'notStated' },
+            { creator: 'KORDIS JMK, Statutární město Brno', title: 'IDS JMK – výluky a odklony', url: 'https://data.brno.cz/datasets/227c819ed9fc4d2e8498e9ea9c93c965', license: 'openData' },
         ],
         debugFeedLabels: { vehicles: 'GTFS-RT -> JSON', alerts: 'GTFS-RT Alerts -> JSON' },
         enrichmentChannel: {
@@ -172,6 +172,21 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
             { creator: 'Koordinátor veřejné dopravy Zlínského kraje, s.r.o. (KOVED)', title: 'IDZK timetables, vehicle positions and service alerts (GTFS, GTFS-RT)', url: 'https://datahub.idzk.cz/', license: 'ccBy4' },
         ],
         debugFeedLabels: { vehicles: 'IDZK GTFS-RT VehiclePositions', alerts: 'IDZK GTFS-RT Alerts' },
+    },
+    jihlava: {
+        ...CITY_FACTS.jihlava,
+        networkLabel: 'DPMJ',
+        networkName: 'MHD Jihlava',
+        hasTripShapes: true,
+        hasNetworkLines: true,
+        hasInfotexts: false,
+        hasFleetRegister: true,
+        dataProvider: { nameKey: 'liveStatus.providerJihlava', url: 'https://opendata.jihlava.cz/' },
+        attributions: [
+            { creator: 'Statutární město Jihlava', title: 'MHD aktuálně: zastávky a poloha vozidel MHD', url: 'https://opendata.jihlava.cz/', license: 'ccBySa4' },
+            { creator: 'Ministerstvo dopravy ČR (CIS JŘ)', title: 'Jízdní řády veřejné linkové dopravy (JDF)', url: 'https://data.gov.cz/datová-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatové-sady%2F66003008%2F1463646434', license: 'czOpenData' },
+        ],
+        debugFeedLabels: { vehicles: 'Jihlava ArcGIS (MHD aktuálně) -> JSON', alerts: 'No alerts source' },
     },
 } satisfies Record<string, CityConfig>);
 

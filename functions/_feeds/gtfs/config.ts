@@ -1,7 +1,7 @@
 import { bucketOf } from "../../../shared/buckets";
 
 /**
- * Configuration constants for the GTFS stack (Brno, Prešov, DÚK).
+ * Configuration constants for the GTFS stack (Brno, Prešov, DÚK, Jihlava).
  */
 export const GTFS_CONFIG = {
     /** Time windows for filtering departures */
@@ -52,6 +52,23 @@ export const GTFS_CONFIG = {
 
     /** Stations' platform lists kept per isolate, read from the departure buckets. */
     STATION_PLATFORMS_CACHE_MAX_ENTRIES: 2048,
+
+    /** `tracks/<HH>.json`, where each trip should be, for networks whose feed names no trip (DÚK, Jihlava). */
+    TRACKS: {
+        /** Track files store coordinates as integers at this scale; mirrors TRACK_COORD_SCALE in departs-data. */
+        COORD_SCALE: 1_000_000,
+        HOURS_PER_DAY: 24,
+        /** Hour files an isolate keeps decoded; each is a few hundred kilobytes. */
+        HOURS_CACHED: 4,
+        /** Hour files one request may load: the hour it runs in, plus those its waiting vehicles start in. */
+        HOURS_PER_REQUEST: 3,
+        /** Trips of another hour read from their own buckets before that hour's file, forty times a bucket's size, is loaded instead. */
+        STRAGGLERS_PER_HOUR: 8,
+        /** How long an hour that failed to load is left alone, so one bad response is not retried per request. */
+        FAILURE_TTL_MS: 60_000,
+        /** Trip buckets one request may read when the hour file is missing; the subrequest limit is 50. */
+        BUCKETS_PER_REQUEST: 30,
+    },
 } as const;
 
 /*

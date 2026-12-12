@@ -1,24 +1,24 @@
 import { VehicleStopStatus, type IVehiclePosition } from '../../../_core/gtfsRtTypes';
-import type { AppVehicleCollection, AppVehicleDetail, AppVehicleFeature } from '../../../_core/types';
+import type { AppVehicleCollection, AppVehicleFeature } from '../../../_core/types';
 import type { CityConfig } from '../../../_core/cityConfig';
 import { deriveAsync, type Snapshot } from '../../../_core/feed/source';
-import type { VehiclesService } from '../../vehicles/VehiclesService';
 import type { FleetBuild, NetworkVehicles, SingleLiveVehicle } from '../../vehicles/vehicleSource';
 import { mapVehicle } from '../../gtfs/vehicles/vehiclesMapper';
 import { getGtfsRoutes, type GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
 import { getSchedule, routeIdOf } from '../../../_feeds/gtfs/schedule';
-import { getTripStops, isLocated } from '../../../_feeds/gtfs/tripStops';
 import { bearingDeg, distanceMeters, distanceToSegmentMeters } from '../../../../shared/geo';
 import { MovementBearings } from '../../../_core/utils/MovementBearings';
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
-import { formatTime, getLocalClock, type LocalClock } from '../../../_core/utils/time';
-import { timeToSeconds, wrapDaySeconds } from '../../../../shared/time';
+import { getLocalClock, type LocalClock } from '../../../_core/utils/time';
+import { wrapDaySeconds } from '../../../../shared/time';
 import { getDukStationNames, getDukTrafficFeed, getDukTrafficSnapshot, type DukVehicleReport } from '../../../_feeds/duk/dukTrafficFeed';
-import { TripTrackLookup, type TripTrack } from '../../../_feeds/duk/dukTripTracks';
+import { readTripTrack, TripTrackLookup, type TripTrack } from '../../../_feeds/gtfs/tripTracks';
+import { closestRunningTrip, distanceFromSchedule } from '../../gtfs/vehicles/scheduleFit';
 import { getDukMissingSources } from '../../../_feeds/duk/dukHealth';
 import { DUK_STATE_MAPPING } from '../dukConstants';
 import { DukTripMatcher, type TripMatch } from './DukTripMatcher';
 import { DUK_CONFIG } from '../../../_feeds/duk/config';
+import type { KnownStop, KnownStopsOf } from '../../gtfs/vehicles/liveOnlyDetail';
 
 
 /** Headings from movement, where the feed has none. */
@@ -117,60 +117,23 @@ export class DukVehicleSource implements NetworkVehicles {
     private async runningTrip(report: DukVehicleReport, match: TripMatch | null, matcher: DukTripMatcher, ctx: LocalClock, tracks: TripTrackLookup, reportedTrips: ReadonlySet<string>): Promise<string | null> {
         const isMoving = report.state !== null && DUK_STATE_MAPPING[report.state] === 'on_track';
         if (!isMoving || !report.lineNumber) return match?.tripId ?? null;
-        const reported = match ? await this.distanceFromSchedule(report, match, ctx, tracks) : null;
+        const position = { latitude: report.latitude, longitude: report.longitude, delaySecs: report.delay };
+        const marginSecs = DUK_CONFIG.SCHEDULE_FIT_MARGIN_S;
+        const reportedTrack = match ? await tracks.track(match.tripId) : null;
+        const reported = match && reportedTrack ? distanceFromSchedule(position, match, reportedTrack, ctx, marginSecs) : null;
         // A late vehicle's trip can fall outside the timetable's window; only one placed far off is on another trip.
         if (match && (reported === null || reported <= DUK_CONFIG.TRIP_FIT_M)) return match.tripId;
 
-        let best = match?.tripId ?? null;
-        let bestDistance: number = DUK_CONFIG.RUNNING_TRIP_FIT_M;
-        for (const candidate of matcher.runningNow(report.lineNumber, ctx, DUK_CONFIG.SCHEDULE_FIT_MARGIN_S / 60)) {
-            if (reportedTrips.has(candidate.tripId)) continue;
-            const lastStopId = await this.lastStopId(candidate.tripId, tracks);
-            if (report.finalNode !== null && lastStopId && !isAtNode(lastStopId, report.finalNode)) continue;
-            const distance = await this.distanceFromSchedule(report, candidate, ctx, tracks);
-            if (distance !== null && distance < bestDistance) { bestDistance = distance; best = candidate.tripId; }
-        }
-        return best;
-    }
-
-    /**
-     * The trip's final located stop. The hour's tracks hold every trip running in it, so a miss means
-     * the trip is not running now; only a missing file at all (data not rolled out yet) reads buckets.
-     */
-    private async lastStopId(tripId: string, tracks: TripTrackLookup): Promise<string | undefined> {
-        const track = await this.trackOf(tripId, tracks);
-        return track?.stopIds[track.stopIds.length - 1];
-    }
-
-    /** How far the vehicle is from where the trip's timetable, shifted by its delay, puts it now; null when it is not running now. */
-    private async distanceFromSchedule(report: DukVehicleReport, match: TripMatch, ctx: LocalClock, tracks: TripTrackLookup): Promise<number | null> {
-        const track = await this.trackOf(match.tripId, tracks);
-        if (!track || track.departureSecs.length === 0) return null;
-
-        const { departureSecs, lat, lon, lastArrivalSecs } = track;
-        const tripSecs = (ctx.mins - match.offsetMins) * 60 - (report.delay ?? 0);
-        const margin = DUK_CONFIG.SCHEDULE_FIT_MARGIN_S;
-        if (tripSecs < departureSecs[0] - margin || tripSecs > lastArrivalSecs + margin) return null;
-
-        let at = 0;
-        for (let i = 0; i < departureSecs.length; i++) if (departureSecs[i] <= tripSecs) at = i;
-        const next = Math.min(at + 1, departureSecs.length - 1);
-        return distanceToSegmentMeters(report.latitude, report.longitude, lat[at], lon[at], lat[next], lon[next]);
-    }
-
-    /** Only for trips the hour's track file does not cover, so a data rollout can lag a deploy. */
-    private async trackFromBucket(tripId: string): Promise<TripTrack | null> {
-        const stops = (await getTripStops(this.city, tripId)).filter(isLocated);
-        if (stops.length === 0) return null;
-        const last = stops[stops.length - 1];
-        return {
-            stopIds: stops.map(s => s.id),
-            sequence: stops.map(s => s.sequence),
-            lastArrivalSecs: timeToSeconds(last.arrival_time || last.departure_time),
-            departureSecs: stops.map(s => timeToSeconds(s.departure_time || s.arrival_time)),
-            lat: stops.map(s => s.coordinates[1]),
-            lon: stops.map(s => s.coordinates[0]),
-        };
+        const finalNode = report.finalNode;
+        const running = await closestRunningTrip(
+            position,
+            matcher.runningNow(report.lineNumber, ctx, marginSecs / 60).filter(candidate => !reportedTrips.has(candidate.tripId)),
+            tripId => tracks.track(tripId),
+            ctx,
+            { marginSecs, maxDistanceM: DUK_CONFIG.RUNNING_TRIP_FIT_M },
+            finalNode !== null ? stopId => isAtNode(stopId, finalNode) : undefined
+        );
+        return running?.tripId ?? match?.tripId ?? null;
     }
 
     private mapReport(
@@ -216,14 +179,9 @@ export class DukVehicleSource implements NetworkVehicles {
      */
     private async deriveBearing(report: DukVehicleReport, tripId: string | null, tracks: TripTrackLookup): Promise<number | null> {
         if (!tripId) return this.movementBearing(report);
-        const track = await this.trackOf(tripId, tracks);
+        const track = await tracks.track(tripId);
         if (!track) return this.movementBearing(report);
         return this.nextStopBearing(report, track) ?? this.legBearing(report, track) ?? this.movementBearing(report);
-    }
-
-    /** The hour's tracks cover every trip running now; a bucket is read only before the data is rolled out. */
-    private async trackOf(tripId: string, tracks: TripTrackLookup): Promise<TripTrack | null> {
-        return await tracks.get(tripId) ?? (tracks.allowBucketRead(tripId) ? await this.trackFromBucket(tripId) : null);
     }
 
     private nextStopBearing(report: DukVehicleReport, track: TripTrack): number | null {
@@ -309,7 +267,7 @@ export class DukVehicleSource implements NetworkVehicles {
         // One trip, so its own bucket is the cheap read here, and it carries the stop sequences the app shows.
         const [reports, track] = await Promise.all([
             getDukTrafficFeed(this.city).catch(() => null),
-            this.trackFromBucket(tripId),
+            readTripTrack(this.city, tripId),
         ]);
         const report = reports ? getReportIndex(reports).get(liveVehicleId) : undefined;
         const passed = report && track ? this.lastPassedIndex(report, track) : null;
@@ -320,55 +278,20 @@ export class DukVehicleSource implements NetworkVehicles {
     }
 }
 
-/**
- * Detail for a DÚK vehicle the static data has no trip for: its live state plus the last reached and
- * final stop, with gaps marking the unknown rest of the route.
- */
-export async function getDukLiveOnlyDetail(
-    vehicles: VehiclesService,
-    city: CityConfig,
-    vehicleId: string | null,
-    tripId: string | null
-): Promise<AppVehicleDetail | null> {
-    const collection = await vehicles.getCachedMappedVehicles();
-    const feature = collection.features.find(f =>
-        (vehicleId && f.properties.vehicle_id === vehicleId) || (tripId && f.properties.gtfs_trip_id === tripId)
-    );
-    if (!feature?.properties.vehicle_id) return null;
-
+/** The stops the Portabo feed names for a vehicle: its last reached station, with its times, and its final one. */
+export const dukKnownStops = (city: CityConfig): KnownStopsOf => async (vehicleId) => {
     const [reports, stationNames] = await Promise.all([
         getDukTrafficFeed(city).catch(() => null),
         getDukStationNames(city),
     ]);
-    const report = reports ? getReportIndex(reports).get(feature.properties.vehicle_id) : undefined;
-
-    const features: NonNullable<AppVehicleDetail['stop_times']>['features'] = [];
-    const localTime = (ms: number | null) => (ms === null ? '' : formatTime(new Date(ms), city.timezone));
-    const addStop = (stopId: string, stopName: string, arrivalMs: number | null = null, departureMs: number | null = null) => {
-        features.push({
-            type: 'Feature',
-            properties: {
-                stop_id: stopId,
-                stop_name: stopName,
-                stop_sequence: features.length + 1,
-                arrival_time: localTime(arrivalMs),
-                departure_time: localTime(departureMs),
-            }
-        });
-    };
-
+    const report = reports ? getReportIndex(reports).get(vehicleId) : undefined;
+    const stops: KnownStop[] = [];
+    const nameOf = (node: number) => stationNames.get(node) ?? String(node);
     if (report?.stationNode != null) {
-        addStop('incomplete-gap-start', '...');
-        addStop(String(report.stationNode), stationNames.get(report.stationNode) ?? String(report.stationNode), report.stationArrivalMs, report.stationDepartureMs);
+        stops.push({ id: String(report.stationNode), name: nameOf(report.stationNode), arrivalMs: report.stationArrivalMs, departureMs: report.stationDepartureMs });
     }
     if (report?.finalNode != null && report.finalNode !== report.stationNode) {
-        addStop('incomplete-gap', '...');
-        addStop(String(report.finalNode), stationNames.get(report.finalNode) ?? String(report.finalNode));
+        stops.push({ id: String(report.finalNode), name: nameOf(report.finalNode) });
     }
-
-    return {
-        ...feature.properties,
-        geometry: feature.geometry,
-        stop_times: { features },
-    };
-}
+    return stops;
+};
