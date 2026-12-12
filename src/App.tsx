@@ -9,6 +9,7 @@ import { DisruptionPushSync } from '@/components/Alerts/DisruptionPushSync';
 import { useCityConfig } from './hooks/data/useCities';
 import { pushChannelOf } from '@/domain/cities';
 import { SITE } from '@shared/site';
+import { cityNames } from '@shared/cities';
 import { BOARD_ROUTE, decodeRouteParam, paths } from './lib/routes';
 
 const TOASTER_MOBILE_OFFSET = { top: 'calc(env(safe-area-inset-top, 0px) + var(--top-controls-gap))' };
@@ -32,10 +33,10 @@ function App() {
         <h1>{SITE.TITLE}</h1>
         <p>
           Sledujte polohu vozidel MHD v reálném čase.
-          Aktuální odjezdy ze všech zastávek, informace o zpoždění a interaktivní mapa spojů pro Prahu (PID), Brno (IDS JMK) a Prešov (DPMP).
+          Aktuální odjezdy ze všech zastávek, informace o zpoždění a interaktivní mapa spojů: {cityNames('a')}.
         </p>
         <p>
-          Real-time visualization of Prague, Brno and Prešov public transport. Track live locations of vehicles,
+          Real-time visualization of public transport in {cityNames('and')}. Track live locations of vehicles,
           view upcoming departures, and check current delays on an interactive map.
         </p>
       </div>

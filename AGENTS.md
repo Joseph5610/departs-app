@@ -1,6 +1,6 @@
 # departs-app: rules for agents
 
-Real-time multi-city public transport PWA (Prague PID, Brno IDS JMK, Prešov DPMP, Ústecký kraj DÚK). Vite + React 19 + TypeScript + Tailwind v4 + shadcn/ui; backend on Cloudflare Pages Functions. Static GTFS-derived data (stops, routes, shapes, schedules) is built by the sibling repo `departs-data`; the app and `functions/` only read it. The rules below are mandatory; ESLint (`eslint.config.js`) enforces the ones marked so.
+Real-time public transport PWA for Czech and Slovak cities (`shared/cities.ts`). Vite + React 19 + TypeScript + Tailwind v4 + shadcn/ui; backend on Cloudflare Pages Functions. Static GTFS-derived data (stops, routes, shapes, schedules) is built by the sibling repo `departs-data`; the app and `functions/` only read it. The rules below are mandatory; ESLint (`eslint.config.js`) enforces the ones marked so.
 
 ## 1. Architecture
 

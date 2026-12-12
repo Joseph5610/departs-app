@@ -1,9 +1,12 @@
 import type { McpToolDefinition } from "./types";
 import { CITY_REGISTRY } from "../_cities";
 import { MCP_DEFAULTS } from "../_core/config";
+import { cityNames } from "../../shared/cities";
 
 /** Hidden regions are not offered to MCP clients until they launch. */
 const CITY_SLUGS = Object.values(CITY_REGISTRY).filter(city => !city.isHidden).map(city => city.slug);
+const CITIES = cityNames('or');
+const ALERT_CITIES = cityNames('or', city => city.hasAlerts === true);
 
 /**
  * Tool definitions exposed to Model Context Protocol (MCP) clients.
@@ -11,7 +14,7 @@ const CITY_SLUGS = Object.values(CITY_REGISTRY).filter(city => !city.isHidden).m
 export const MCP_TOOLS: McpToolDefinition[] = [
     {
         name: "search_stops",
-        description: "Search public transit stops/stations by name or query string in Prague (PID), Brno (IDS JMK) or Prešov (DPMP).",
+        description: `Search public transit stops/stations by name or query string in ${CITIES}.`,
         inputSchema: {
             type: "object",
             properties: {
@@ -34,7 +37,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     },
     {
         name: "get_next_departures",
-        description: "Get real-time upcoming public transit departures from a SPECIFIC stop name or stop ID in Prague (PID), Brno (IDS JMK) or Prešov (DPMP). Use when the user specifies a stop name (e.g., 'Hlavní nádraží', 'Sídliště Čakovice') or stop ID. Includes inline stop notice Banners/Infotexts.",
+        description: `Get real-time upcoming public transit departures from a SPECIFIC stop name or stop ID in ${CITIES}. Use when the user specifies a stop name (e.g., 'Hlavní nádraží', 'Sídliště Čakovice') or stop ID. Includes inline stop notice Banners/Infotexts.`,
         inputSchema: {
             type: "object",
             properties: {
@@ -76,7 +79,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     },
     {
         name: "get_nearest_departures",
-        description: "Get real-time upcoming departures for stops closest to a GEOGRAPHIC LOCATION (latitude and longitude) in Prague (PID), Brno (IDS JMK) or Prešov (DPMP). Use for proximity queries like: 'What departures are near me?', 'Will I catch the bus at 50.087, 14.421?', 'Any trams nearby?', 'Show closest departures to my location'. Can filter by route_type ('bus', 'tram', 'metro', 'train') or line number.",
+        description: `Get real-time upcoming departures for stops closest to a GEOGRAPHIC LOCATION (latitude and longitude) in ${CITIES}. Use for proximity queries like: 'What departures are near me?', 'Will I catch the bus at 50.087, 14.421?', 'Any trams nearby?', 'Show closest departures to my location'. Can filter by route_type ('bus', 'tram', 'metro', 'train') or line number.`,
         inputSchema: {
             type: "object",
             properties: {
@@ -115,7 +118,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     },
     {
         name: "search_nearest_stops",
-        description: "Find public transit stops/stations closest to a geographic location (latitude and longitude) in Prague (PID), Brno (IDS JMK) or Prešov (DPMP). Returns nearest stops with distance_meters, coordinates, and serving transit lines.",
+        description: `Find public transit stops/stations closest to a geographic location (latitude and longitude) in ${CITIES}. Returns nearest stops with distance_meters, coordinates, and serving transit lines.`,
         inputSchema: {
             type: "object",
             properties: {
@@ -146,7 +149,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     },
     {
         name: "get_realtime_vehicles",
-        description: "Get live vehicle positions, current delays, vehicle numbers, and status in Prague, Brno or Prešov.",
+        description: `Get live vehicle positions, current delays, vehicle numbers, and status in ${CITIES}.`,
         inputSchema: {
             type: "object",
             properties: {
@@ -172,7 +175,7 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     },
     {
         name: "get_service_alerts",
-        description: "Get active transit service disruptions, closures, detours, and news alerts for Prague or Brno.",
+        description: `Get active transit service disruptions, closures, detours, and news alerts for ${ALERT_CITIES}.`,
         inputSchema: {
             type: "object",
             properties: {

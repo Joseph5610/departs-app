@@ -6,8 +6,12 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import license from 'rollup-plugin-license'
 import { SITE, SITE_PLACEHOLDERS } from './shared/site.ts'
+import { cityNames } from './shared/cities.ts'
 
 const SITE_PLACEHOLDER = /%(SITE_[A-Z_]+)%/g
+
+/** `shared/site.ts` values plus the city list, so the public files never keep a copy of it. */
+const PLACEHOLDERS: Record<string, string> = { ...SITE_PLACEHOLDERS, SITE_CITIES: cityNames('and'), SITE_CITIES_CS: cityNames('a') }
 
 /** Licences a bundled dependency may carry; anything else fails the build. */
 const ALLOWED_LICENSES = '(MIT OR ISC OR BSD-2-Clause OR BSD-3-Clause OR Apache-2.0 OR 0BSD OR Unlicense OR OFL-1.1)'
@@ -31,7 +35,7 @@ const thirdPartyNotices = (bundled: LicenseNotice[]): string =>
 
 const fillSitePlaceholders = (text: string): string =>
   text.replace(SITE_PLACEHOLDER, (_match, key: string) => {
-    const value = SITE_PLACEHOLDERS[key]
+    const value = PLACEHOLDERS[key]
     if (value === undefined) throw new Error(`Unknown placeholder %${key}%; add it to SITE_PLACEHOLDERS in shared/site.ts`)
     return value
   })

@@ -1,6 +1,7 @@
 import type { PagesFunction } from "@cloudflare/workers-types";
 import type { Env } from "../_core/types";
 import { jsonRpcRequestSchema, toolCallParamsSchema } from "./types";
+import { cityNames } from "../../shared/cities";
 import { MCP_TOOLS } from "./tools";
 import { MCP_HEADERS, MAX_MCP_BODY_BYTES, readBoundedText } from "./utils";
 import { handleToolCall } from "./handlers";
@@ -27,7 +28,7 @@ export const handleMcpRequest: PagesFunction<Env> = async (ctx) => {
             status: "ok",
             name: "departs-mcp",
             version: "1.0.0",
-            description: "Remote Model Context Protocol (MCP) Server for real-time Czech public transit (Prague PID & Brno IDS JMK)",
+            description: `Remote Model Context Protocol (MCP) Server for real-time Czech and Slovak public transit in ${cityNames('and')}`,
             documentation: new URL(request.url).origin,
             endpoint: `${new URL(request.url).origin}/mcp`,
             tools_count: MCP_TOOLS.length

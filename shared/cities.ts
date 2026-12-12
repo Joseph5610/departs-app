@@ -121,3 +121,9 @@ export const CITY_FACTS = {
 } satisfies Record<string, CityFacts>;
 
 export type CitySlug = keyof typeof CITY_FACTS;
+
+/** The names of the cities offered to everyone (`include` narrows them), as a list joined by `conjunction`: "Praha, Brno and Jihlava". */
+export function cityNames(conjunction: string, include: (city: CityFacts) => boolean = () => true): string {
+    const names = Object.values(CITY_FACTS as Record<string, CityFacts>).filter(city => !city.isHidden && include(city)).map(city => city.name);
+    return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${conjunction} ${names[names.length - 1]}`;
+}

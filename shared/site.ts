@@ -16,7 +16,7 @@ export const SITE = {
     INSTALL_SHORT_NAME: 'Departs',
     /** Production origin; the ride-push Worker also reads `/api` from it unless its `API_ORIGIN` var says otherwise. */
     URL,
-    TITLE: `${NAME} — MHD Praha, Brno & Prešov LIVE`,
+    TITLE: `${NAME} — Odjezdy a vozy MHD naživo`,
     MCP_URL: `${URL}/mcp`,
     /** Base URL of the departs-data static files (per-city folders). */
     STATIC_DATA_URL: 'https://data.departs.app',
