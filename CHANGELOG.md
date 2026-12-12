@@ -14,6 +14,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - The selected vehicle no longer jumps back to an older position when its trip opens.
 
+## [0.105.2] - 2026-12-12
+
+### Fixed
+
+- The map no longer crashes on iPhone when Safari drops a stop badge canvas under memory pressure.
+
 ## [0.105.1] - 2026-12-12
 
 ### Changed
