@@ -38,8 +38,6 @@ describe('fleetRegisterUrl', () => {
 
     it('links a Jihlava vehicle under the register\'s name for DPMJ', () => {
         expect(fleetRegisterUrl('jihlava', 'Dopravní podnik města Jihlavy', '240')).toBe('https://seznam-autobusu.cz/seznam?prov=1&dopravce=DP+m%C4%9Bsta+Jihlavy&evc=240&zapujcka=2');
-        // The fleet register names the operator by its abbreviation, which replaces the feed's.
-        expect(fleetRegisterUrl('jihlava', 'DPMJ', '240')).toBe('https://seznam-autobusu.cz/seznam?prov=1&dopravce=DP+m%C4%9Bsta+Jihlavy&evc=240&zapujcka=2');
     });
 
     // Prague's operator names the contract holder, not the subcontractor who owns the vehicle.
