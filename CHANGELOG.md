@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - The MCP server's tool descriptions name every supported city, not only Prague, Brno and Prešov.
+- A Jihlava vehicle waiting at a terminus for its next trip shows that trip instead of being off-route.
 
 ## [0.106.0] - 2026-12-12
 

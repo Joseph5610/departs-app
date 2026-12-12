@@ -19,6 +19,8 @@ export const JIHLAVA_CONFIG = {
     RUNNING_TRIP_FIT_M: 1_000,
     /** How many minutes the delay-shifted timetable may put a trip off the stretch after the vehicle's reported last stop. */
     LAST_STOP_FIT_MIN: 15,
+    /** A vehicle at the first stop of its line's trip towards its destination waits for it when it leaves within this many minutes. */
+    WAITING_TRIP_LEAD_MIN: 30,
     /** A halted vehicle this close to the platform it reports as its last stands at it. */
     AT_STOP_M: 50,
 } as const;

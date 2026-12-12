@@ -80,6 +80,16 @@ describe('matchJihlavaTrip', () => {
         expect((await matchJihlavaTrip({ ...unknown, lastPost: 1 }, schedule, routes, elpStations, bothOf, clock))?.tripId).toBe('1-765101-1');
     });
 
+    it('matches the trip a vehicle waits for at its first stop, the layer naming that trip\'s destination already', async () => {
+        const waits: Schedule = { ...schedule, trips: { ...schedule.trips, '3-765101-1': [625, 645, 1, 0] } };
+        const withNext: Record<string, TripTrack> = { ...tracks, '3-765101-1': { ...track('6-2', [49.40, 49.405, 49.41]), stopIds: ['2-1', '4-2', '6-2'], departureSecs: [625 * 60, 635 * 60, 645 * 60], lastArrivalSecs: 645 * 60 } };
+        const nextOf = async (tripId: string) => withNext[tripId] ?? null;
+        const waiting = report({ latitude: 49.50, lastStop: 2, finalStop: 6, speed: 0 });
+        expect((await matchJihlavaTrip(waiting, waits, routes, elpStations, nextOf, clock))?.tripId).toBe('3-765101-1');
+        expect(await matchJihlavaTrip(waiting, waits, routes, elpStations, nextOf, { ...clock, secs: 590 * 60, mins: 590 })).toBeNull();
+        expect((await matchJihlavaTrip({ ...waiting, speed: 20 }, waits, routes, elpStations, nextOf, clock))?.tripId).not.toBe('3-765101-1');
+    });
+
     it('matches nothing for a line without a timetable', async () => {
         expect(await matchJihlavaTrip(report({ lineName: 'X' }), schedule, routes, elpStations, trackOf, clock)).toBeNull();
     });
