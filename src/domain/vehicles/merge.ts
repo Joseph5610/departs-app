@@ -5,8 +5,9 @@ import { hasPosition } from '@/lib/geo';
 import type { RouteLookup } from '@/domain/routes/metadata';
 
 /**
- * The selected vehicle merged from its sources: detail API over live stream over the route's IDs. A
- * static-fallback detail keeps the live position and delay. Push patches apply last.
+ * The selected vehicle merged from its sources: detail API over live stream over the route's IDs, except the
+ * position, which is the live stream's like the rest of the map. A static-fallback detail also keeps the live
+ * delay. Push patches apply last.
  */
 export const mergeSelectedVehicle = (
     tripId: string | null,
@@ -51,7 +52,8 @@ export const mergeSelectedVehicle = (
         }
     }
 
-    const geometry = [vehicleDetail?.geometry, liveMatch?.geometry].find((g) => hasPosition(g?.coordinates));
+    // The map draws the fleet from the stream; a detail read from another snapshot would pull the selected vehicle back.
+    const geometry = [liveMatch?.geometry, vehicleDetail?.geometry].find((g) => hasPosition(g?.coordinates));
     if (geometry) merged.geometry = geometry;
 
     if (metadata) {

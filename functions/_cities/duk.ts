@@ -3,8 +3,8 @@ import { CITY_FACTS } from '../../shared/cities';
 import type { City } from './types';
 import { gtfsUseCases } from '../_domain/gtfs/useCases';
 import { noAlerts } from '../_domain/useCases';
-import { DukVehicleSource } from '../_domain/duk/vehicles/DukVehicleSource';
-import { DukVehicleDetail } from '../_domain/duk/vehicles/DukVehicleDetail';
+import { dukKnownStops, DukVehicleSource } from '../_domain/duk/vehicles/DukVehicleSource';
+import { LiveOnlyFallbackDetail } from '../_domain/gtfs/vehicles/liveOnlyDetail';
 import { DukDeparturesService } from '../_domain/duk/departures/DukDeparturesService';
 import { getDukTrafficFeed } from '../_feeds/duk/dukTrafficFeed';
 
@@ -26,7 +26,7 @@ export const city: City = {
     create: () => gtfsUseCases(config, {
         vehicleSource: new DukVehicleSource(config),
         departures: (vehicles) => new DukDeparturesService(config, vehicles),
-        detail: (timetable, vehicles) => new DukVehicleDetail(config, timetable, vehicles),
+        detail: (timetable, vehicles) => new LiveOnlyFallbackDetail(timetable, vehicles, config.timezone, dukKnownStops(config)),
         alerts: noAlerts,
         debugFeed: {
             getRawFeed: async (_ctx, type) => (type === 'alerts' ? [] : getDukTrafficFeed(config)),

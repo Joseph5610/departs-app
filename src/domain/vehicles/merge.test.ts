@@ -72,6 +72,22 @@ describe('mergeSelectedVehicle', () => {
         expect(result).toMatchObject({ gtfs_trip_id: 'trip-1', vehicle_id: 'veh-1', delay: null });
     });
 
+    // The detail can come from an older snapshot than the map's fleet, which would pull the vehicle back.
+    it('keeps the live stream position over the detail position', () => {
+        const result = merge({
+            vehicles: [vehicle('trip-1', {}, [14.45, 50.1])],
+            detail: vehicleDetail({ geometry: { type: 'Point', coordinates: [14.40, 50.07] } }),
+        });
+
+        expect(result?.geometry?.coordinates).toEqual([14.45, 50.1]);
+    });
+
+    it('uses the detail position when the stream has none for the trip', () => {
+        const result = merge({ detail: vehicleDetail({ geometry: { type: 'Point', coordinates: [14.40, 50.07] } }) });
+
+        expect(result?.geometry?.coordinates).toEqual([14.40, 50.07]);
+    });
+
     it('falls back to the live position when the detail has a null-island point', () => {
         const result = merge({
             vehicles: [vehicle('trip-1', {}, [14.45, 50.1])],

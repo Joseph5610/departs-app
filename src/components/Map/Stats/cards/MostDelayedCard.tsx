@@ -57,34 +57,34 @@ export const MostDelayedCard = ({ stats }: MostDelayedCardProps) => {
     const displayedItems = (isDelayedExpanded ? filteredDelayed : filteredDelayed.slice(0, STATS_AGGREGATION.MOST_DELAYED_PREVIEW)).map(toRowItem);
 
     return (
-        <StatsCard icon={AlertTriangle} title={t('stats.biggestDelays')} iconClassName="text-destructive">
-            <div className="flex flex-col gap-3">
-                {delayTypes.length > 1 && (
+        <StatsCard icon={AlertTriangle} title={t('stats.biggestDelays')} iconClassName="text-destructive" flush>
+            {delayTypes.length > 1 && (
+                <div className="px-3.5 pb-3">
                     <ChipStrip>
                         <FilterChip label={t('common.all')} isActive={delayFilterType === 'all'} onClick={() => setDelayFilterType('all')} />
                         {delayTypes.map(tType => (
                             <FilterChip key={tType} icon={routeTypeIcon(tType)} label={t(getRouteTypeI18nKey(tType))} isActive={delayFilterType === tType} onClick={() => setDelayFilterType(tType)} />
                         ))}
                     </ChipStrip>
-                )}
-
-                <div className="flex flex-col -mx-3.5">
-                    {displayedItems.map(item => <VehicleMonitorRow key={item.id} item={item} />)}
                 </div>
+            )}
 
-                {filteredDelayed.length > STATS_AGGREGATION.MOST_DELAYED_PREVIEW && (
-                    <Button
-                        variant="link"
-                        size="inline"
-                        onClick={() => setIsDelayedExpanded(!isDelayedExpanded)}
-                        className="-mt-1 self-start"
-                    >
-                        {isDelayedExpanded
-                            ? t('stats.showLess')
-                            : t('stats.showMore', { count: filteredDelayed.length - STATS_AGGREGATION.MOST_DELAYED_PREVIEW })}
-                    </Button>
-                )}
+            <div className="flex flex-col">
+                {displayedItems.map(item => <VehicleMonitorRow key={item.id} item={item} />)}
             </div>
+
+            {filteredDelayed.length > STATS_AGGREGATION.MOST_DELAYED_PREVIEW && (
+                <Button
+                    variant="link"
+                    size="inline"
+                    onClick={() => setIsDelayedExpanded(!isDelayedExpanded)}
+                    className="mx-3.5 mt-2 mb-3.5"
+                >
+                    {isDelayedExpanded
+                        ? t('stats.showLess')
+                        : t('stats.showMore', { count: filteredDelayed.length - STATS_AGGREGATION.MOST_DELAYED_PREVIEW })}
+                </Button>
+            )}
         </StatsCard>
     );
 };

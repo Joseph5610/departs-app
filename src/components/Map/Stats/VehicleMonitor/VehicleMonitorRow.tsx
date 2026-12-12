@@ -7,11 +7,10 @@ import { Badge } from '@/components/ui/badge';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useSelectionStore } from '@/state/selectionStore';
 import { cn } from '@/lib/cn';
-import { Item } from '@/components/ui/item';
 import { delayMinutes, getDelayStatus } from '@/domain/delay';
 import { DELAY_FILL, DELAY_TONE } from '@/config/ui';
 import { vehicleDisplayNumber, type EnrichedVehicleItem } from '@/domain/vehicles';
-import { RowChevron } from '@/components/Chevrons';
+import { LinkRow } from '@/components/LinkRow';
 
 interface VehicleMonitorRowProps {
     item: EnrichedVehicleItem;
@@ -36,7 +35,7 @@ export const VehicleMonitorRow = memo(({ item }: VehicleMonitorRowProps) => {
     const displayId = item.vehicleId ? `#${vehicleDisplayNumber(item.vehicleId)}` : '—';
 
     return (
-        <Item render={<button type="button" onClick={handleClick} />} className="group justify-between [--row-sep:0.875rem]">
+        <LinkRow onClick={handleClick}>
             <div className="flex items-center gap-2.5 shrink-0 min-w-36">
                 <LineBadge
                     name={item.line}
@@ -52,7 +51,7 @@ export const VehicleMonitorRow = memo(({ item }: VehicleMonitorRowProps) => {
 
             <div className="flex items-center min-w-0 flex-1" />
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center shrink-0">
                 {delaySeconds === null ? (
                     <Badge variant="label" className="type-badge text-muted-foreground">
                         {t('map.vehicleDetails.notAvailable')}
@@ -69,10 +68,8 @@ export const VehicleMonitorRow = memo(({ item }: VehicleMonitorRowProps) => {
                                 : t('stats.onTime')}
                     </Badge>
                 )}
-
-                <RowChevron className="transition-colors group-hover:text-foreground" />
             </div>
-        </Item>
+        </LinkRow>
     );
 });
 
