@@ -21,6 +21,9 @@ import { StatsCard } from '@/components/Map/Stats/cards/StatsCard';
 import { FactRow } from '@/components/FactRow';
 import { DistributionBar } from '@/components/Map/Stats/DistributionBar';
 import { getRouteTypeI18nKey } from '@/domain/routes';
+import { useViewportStore } from '@/state/viewportStore';
+import { navigate } from '@/lib/history';
+import { paths } from '@/lib/routes';
 
 interface BusiestLinesCardProps {
     stats: CityStats;
@@ -28,7 +31,14 @@ interface BusiestLinesCardProps {
 
 const BusiestLinesCard = ({ stats }: BusiestLinesCardProps) => {
     const { t } = useTranslation();
+    const selectedCity = usePreferencesStore(s => s.selectedCity);
+    const setRouteFilter = useViewportStore(s => s.actions.setRouteFilter);
     if (!stats.busiest_lines || stats.busiest_lines.length === 0) return null;
+
+    const showOnMap = (line: string) => {
+        setRouteFilter([line]);
+        navigate(paths.city(selectedCity));
+    };
 
     return (
         <StatsCard icon={Hash} title={t('stats.busiestLines')} iconClassName="text-tint-amber" flush>
@@ -38,6 +48,7 @@ const BusiestLinesCard = ({ stats }: BusiestLinesCardProps) => {
                         key={item.line}
                         label={<LineBadge name={item.line} routeColor={item.route_color} size="row" />}
                         value={`${item.count} ${t('stats.cars')}`}
+                        onClick={() => showOnMap(item.line)}
                     />
                 ))}
             </div>
