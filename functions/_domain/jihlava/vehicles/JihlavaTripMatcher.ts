@@ -30,13 +30,12 @@ function tripsByLine(schedule: Schedule, routes: Record<string, GtfsRoute>): Map
 }
 
 /**
- * The candidate calling at the station the vehicle reports as its last stop whose timetable, shifted by
- * the delay, has it between that stop and the next one now, or nearest to that, within `LAST_STOP_FIT_MIN`.
+ * The candidate calling at the vehicle's last stop (`isLastStop`) whose timetable, shifted by the delay,
+ * has it between that stop and the next one now, or nearest to that, within `LAST_STOP_FIT_MIN`.
  */
 async function lastStopTrip(
     report: JihlavaVehicleReport,
-    lastStation: string,
-    stationOfStop: (stopId: string) => string,
+    isLastStop: (stopId: string) => boolean,
     candidates: readonly TripOnClock[],
     trackOf: (tripId: string) => Promise<TripTrack | null>,
     clock: LocalClock,
@@ -50,7 +49,7 @@ async function lastStopTrip(
         if (!track || !endsAt(track.stopIds[track.stopIds.length - 1]!)) continue;
         const at = (i: number) => track.departureSecs[i]! / 60 + candidate.offsetMins;
         track.stopIds.forEach((stopId, i) => {
-            if (stationOfStop(stopId) !== lastStation) return;
+            if (!isLastStop(stopId)) return;
             const left = at(i);
             const next = i + 1 < track.stopIds.length ? at(i + 1) : left;
             const gap = due < left ? left - due : due > next ? due - next : 0;
@@ -63,7 +62,8 @@ async function lastStopTrip(
 /**
  * The trip a Jihlava vehicle is on. The live layer names no trip, only the line, the destination, the
  * last stop reached and the delay, and its positions can stand still for minutes. So the line's trip
- * towards that destination due at that last stop now wins; without one, the trip whose timetable,
+ * towards that destination due at that last stop now wins, then one due at that very platform whatever
+ * its terminus; without one, the trip whose timetable,
  * shifted by the delay, puts it closest to the vehicle.
  */
 export async function matchJihlavaTrip(
@@ -86,8 +86,15 @@ export async function matchJihlavaTrip(
     const endsAt = (stopId: string) => destination === null || stationOfStop(stopId) === destination;
     const candidates = runningTrips(schedule, lineTrips, clock, marginSecs / 60);
     if (report.lastStop !== null) {
-        const fromLastStop = await lastStopTrip(report, stationOf(report.lastStop), stationOfStop, candidates, trackOf, clock, endsAt);
+        const lastStation = stationOf(report.lastStop);
+        const fromLastStop = await lastStopTrip(report, (stopId) => stationOfStop(stopId) === lastStation, candidates, trackOf, clock, endsAt);
         if (fromLastStop) return fromLastStop;
+        // The layer can name a terminus past the timetable's (a stretch the JDF leaves out); the exact platform keeps the direction.
+        if (report.lastPost !== null) {
+            const platform = `${report.lastStop}-${report.lastPost}`;
+            const atPlatform = await lastStopTrip(report, (stopId) => stopId === platform, candidates, trackOf, clock, () => true);
+            if (atPlatform) return atPlatform;
+        }
     }
     return closestRunningTrip(
         { latitude: report.latitude, longitude: report.longitude, delaySecs: report.delaySecs },

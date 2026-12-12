@@ -63,6 +63,14 @@ describe('matchJihlavaTrip', () => {
         expect(await matchJihlavaTrip(report({ latitude: 49.50, lastStop: 4, delaySecs: -30 * 60 }), schedule, routes, elpStations, trackOf, later)).toBeNull();
     });
 
+    // Line 9 runs on to Chlumova, a stretch its timetable leaves out, so no trip ends at the reported terminus.
+    it('matches a trip due at the exact reported platform when none ends at the reported terminus', async () => {
+        const later: LocalClock = { ...clock, secs: 614 * 60, mins: 614 };
+        const pastTerminus = report({ lineName: 'D', latitude: 49.50, lastStop: 4, finalStop: 6 });
+        expect((await matchJihlavaTrip({ ...pastTerminus, lastPost: 2 }, schedule, routes, elpStations, trackOf, later))?.tripId).toBe('1-765104-1');
+        expect(await matchJihlavaTrip({ ...pastTerminus, lastPost: 1 }, schedule, routes, elpStations, trackOf, later)).toBeNull();
+    });
+
     it('matches nothing for a line without a timetable', async () => {
         expect(await matchJihlavaTrip(report({ lineName: 'X' }), schedule, routes, elpStations, trackOf, clock)).toBeNull();
     });

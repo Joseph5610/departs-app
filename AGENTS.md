@@ -45,7 +45,7 @@ Transforms are pure. Non-trivial ones are plain functions in `src/domain/`; hook
 
 ### Vehicle data priority
 
-`useSelectedVehicle` merges sources in this order (`src/domain/vehicles/merge.ts`, covered by tests): 1. Detail API (`useVehicleDetail`), 2. live stream (`useVehicles`), 3. selection state (IDs). If the detail has `is_static_fallback: true`, the live position and delay from the stream win.
+`useSelectedVehicle` merges sources in this order (`src/domain/vehicles/merge.ts`, covered by tests): 1. Detail API (`useVehicleDetail`), 2. live stream (`useVehicles`), 3. selection state (IDs). The position is always the stream's, like the rest of the map; if the detail has `is_static_fallback: true`, the stream's delay wins too.
 
 ## 2. Map performance
 

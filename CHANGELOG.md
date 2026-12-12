@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Jihlava (beta): city transit timetables from the national JDF export, with live trolleybus and bus positions from the city's open data.
 
+### Fixed
+
+- The selected vehicle no longer jumps back to an older position when its trip opens.
+
 ## [0.105.1] - 2026-12-12
 
 ### Changed
