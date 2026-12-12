@@ -1,25 +1,23 @@
 import type React from 'react';
 import { Item } from '@/components/ui/item';
-import { RowChevron } from '@/components/Chevrons';
-import { Pressable } from '@/components/Pressable';
+import { LinkRow } from '@/components/LinkRow';
 
 interface FactRowProps {
     label: React.ReactNode;
     value: React.ReactNode;
-    /** Makes the row a button leading somewhere, with a chevron after its value. */
+    /** Makes the row lead somewhere (`LinkRow`). */
     onClick?: () => void;
 }
 
 /** One fact in a grouped card: what it is on the left, its value on the right (stats, opening hours). */
-export const FactRow = ({ label, value, onClick }: FactRowProps) => (
-    <Item
-        render={onClick ? <Pressable onClick={onClick} /> : undefined}
-        className="group justify-between gap-3 [--row-sep:0.875rem]"
-    >
-        <span className="flex min-w-0 items-center truncate type-row text-muted-foreground">{label}</span>
-        <span className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 truncate type-headsign tabular-nums text-foreground">{value}</span>
-            {onClick && <RowChevron className="transition-colors group-hover:text-foreground" />}
-        </span>
-    </Item>
-);
+export const FactRow = ({ label, value, onClick }: FactRowProps) => {
+    const content = (
+        <>
+            <span className="flex min-w-0 items-center truncate type-row text-muted-foreground">{label}</span>
+            <span className="ml-auto min-w-0 truncate type-headsign tabular-nums text-foreground">{value}</span>
+        </>
+    );
+    return onClick
+        ? <LinkRow onClick={onClick}>{content}</LinkRow>
+        : <Item className="justify-between gap-3 [--row-sep:0.875rem]">{content}</Item>;
+};
