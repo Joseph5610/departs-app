@@ -5,6 +5,10 @@
 export const JIHLAVA_CONFIG = {
     /** Fields read from the live layer; it carries no trip or timestamp, only line, destination and delay. */
     VEHICLE_FIELDS: ['carnum', 'linka', 'delayinmins', 'latitude', 'longitude', 'azimut', 'laststopid', 'finalstopid', 'konecna', 'typ', 'lastpostid', 'posledni', 'speed'],
+    /** The city's layer of vehicles waiting for their next trip; the running ones are the city's `realtimeUrl`. */
+    WAITING_LAYER_URL: 'https://gis.jihlava-city.cz/server1/rest/services/verejnost/Ji_MHD_aktualni/MapServer/2/query',
+    /** A waiting vehicle's next trip leaves within this many minutes of when its layer says. */
+    WAITING_START_TOLERANCE_MIN: 3,
     /** How long a read of the live layer is shared; the layer refreshes about every 10 s. */
     FEED_TTL_MS: 10_000,
     /** ELP stop id -> station id file of the static data; mirrors ELP_STATIONS_FILE in departs-data. */

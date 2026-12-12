@@ -30,13 +30,15 @@ export interface JihlavaVehicleReport {
     finalName: string;
     /** `trolejbus` or `autobus`. */
     kind: string;
+    /** From the layer of vehicles waiting for their next trip: `delaySecs` is then minus the time until it leaves. */
+    isWaiting: boolean;
 }
 
 /** Envelope only: the loop reads each feature field by field. */
 const layerSchema = z.object({ features: z.array(z.unknown()) });
 
 /** One feature's attributes; null without an id, a line or a position. */
-export function toReport(raw: unknown): JihlavaVehicleReport | null {
+export function toReport(raw: unknown, isWaiting = false): JihlavaVehicleReport | null {
     if (!isFields(raw) || !isFields(raw.attributes)) return null;
     const a = raw.attributes;
     const id = num(a.carnum);
@@ -59,10 +61,11 @@ export function toReport(raw: unknown): JihlavaVehicleReport | null {
         finalStop: num(a.finalstopid) || null,
         finalName: str(a.konecna)?.trim() ?? '',
         kind: str(a.typ) ?? '',
+        isWaiting,
     };
 }
 
-/** The live layer as a snapshot; a failed read keeps the last good one, null only when there has never been one. */
+/** The live layers (running and waiting vehicles) as one snapshot; a failed read keeps the last good one, null only when there has never been one. */
 export async function getJihlavaVehicleSnapshot(city: CityConfig): Promise<Snapshot<JihlavaVehicleReport[]> | null> {
     const url = city.feed?.realtimeUrl;
     if (!url) throw new ApiError(`No realtimeUrl configured for city: ${city.slug}`, 501);
@@ -71,31 +74,39 @@ export async function getJihlavaVehicleSnapshot(city: CityConfig): Promise<Snaps
         key: `jihlava_vehicles_${city.slug}`,
         ttlMs: JIHLAVA_CONFIG.FEED_TTL_MS,
         read: async () => {
-            const query = new URLSearchParams({
-                where: '1=1',
-                outFields: JIHLAVA_CONFIG.VEHICLE_FIELDS.join(','),
-                returnGeometry: 'false',
-                f: 'json',
-            });
-            const res = await appClient.fetch(`${url}?${query}`, { headers: { Accept: 'application/json' } }).catch((err) => {
-                console.warn(`[${city.slug}] Fetch error:`, err?.message || err);
-                return null;
-            });
-            if (!res || !res.ok) {
-                console.warn(`[${city.slug}] Failed to fetch vehicles: ${res?.status}`);
-                return null;
-            }
-            const parsed = layerSchema.safeParse(await res.json().catch(() => null));
-            if (!parsed.success) return null;
-
-            const out: JihlavaVehicleReport[] = [];
-            for (const raw of parsed.data.features) {
-                const report = toReport(raw);
-                if (report) out.push(report);
-            }
-            return out;
+            const [running, waiting] = await Promise.all([readLayer(city, url, false), readLayer(city, JIHLAVA_CONFIG.WAITING_LAYER_URL, true)]);
+            if (!running) return null;
+            // Waiting vehicles are an extra: a failed read of their layer must not cost the running ones.
+            const runningIds = new Set(running.map(report => report.vehicleId));
+            return [...running, ...(waiting ?? []).filter(report => !runningIds.has(report.vehicleId))];
         },
     })();
+}
+
+async function readLayer(city: CityConfig, url: string, isWaiting: boolean): Promise<JihlavaVehicleReport[] | null> {
+    const query = new URLSearchParams({
+        where: '1=1',
+        outFields: JIHLAVA_CONFIG.VEHICLE_FIELDS.join(','),
+        returnGeometry: 'false',
+        f: 'json',
+    });
+    const res = await appClient.fetch(`${url}?${query}`, { headers: { Accept: 'application/json' } }).catch((err) => {
+        console.warn(`[${city.slug}] Fetch error:`, err?.message || err);
+        return null;
+    });
+    if (!res || !res.ok) {
+        console.warn(`[${city.slug}] Failed to fetch vehicles: ${res?.status}`);
+        return null;
+    }
+    const parsed = layerSchema.safeParse(await res.json().catch(() => null));
+    if (!parsed.success) return null;
+
+    const out: JihlavaVehicleReport[] = [];
+    for (const raw of parsed.data.features) {
+        const report = toReport(raw, isWaiting);
+        if (report) out.push(report);
+    }
+    return out;
 }
 
 /** The live layer's reports alone. Throws when it has never been readable. */
