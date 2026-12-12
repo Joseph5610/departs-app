@@ -3,6 +3,7 @@ import { MAP_CANVAS_FONT, MAP_ICONS } from '@/config/mapLayers';
 import { provideStopBadges, type ModeColorsOf } from './stopBadges';
 import { addAlertMarkers } from './alertMarkers';
 import { redrawOnFontLoad } from './canvasFont';
+import { readAndReleaseCanvas } from './canvasImage';
 
 const ICON_SIZE_PX = 64;
 const TOILETS_FONT = `700 22px ${MAP_CANVAS_FONT}`;
@@ -15,8 +16,10 @@ const registerIcon = (map: Map, name: string, sdf: boolean, draw: (ctx: CanvasRe
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     draw(ctx);
+    const image = readAndReleaseCanvas(ctx);
+    if (!image) return;
     if (map.hasImage(name)) map.removeImage(name);
-    map.addImage(name, ctx.getImageData(0, 0, ICON_SIZE_PX, ICON_SIZE_PX), { sdf });
+    map.addImage(name, image, { sdf });
 };
 
 const roundRectPath = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius: number) => {
