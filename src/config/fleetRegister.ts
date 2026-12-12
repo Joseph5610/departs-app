@@ -9,9 +9,9 @@ export const FLEET_REGISTER = {
      */
     CARRIERS: new Map<string, Record<string, string>>([
         ['prague', { 'DP PRAHA': 'Dopravní podnik hl. m. Prahy' }],
-        ['brno', { DPMB: 'DPMB' }],
-        ['presov', { DPMP: 'DP mesta Prešov' }],
-        ['idzk', { DSZO: 'DSZO' }],
+        ['brno', { 'Dopravní podnik města Brna': 'DPMB' }],
+        ['presov', { 'Dopravný podnik mesta Prešov': 'DP mesta Prešov' }],
+        ['idzk', { 'Dopravní společnost Zlín - Otrokovice': 'DSZO' }],
         ['jihlava', { 'Dopravní podnik města Jihlavy': 'DP města Jihlavy' }],
     ] satisfies [CitySlug, Record<string, string>][]),
     /**

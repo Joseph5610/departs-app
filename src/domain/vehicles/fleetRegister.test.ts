@@ -25,15 +25,15 @@ describe('fleetRegisterUrl', () => {
     });
 
     it('links a Brno vehicle the fleet register names DPMB for', () => {
-        expect(fleetRegisterUrl('brno', 'DPMB', '2682')).toBe('https://seznam-autobusu.cz/seznam?prov=1&dopravce=DPMB&evc=2682&zapujcka=2');
+        expect(fleetRegisterUrl('brno', 'Dopravní podnik města Brna', '2682')).toBe('https://seznam-autobusu.cz/seznam?prov=1&dopravce=DPMB&evc=2682&zapujcka=2');
     });
 
     it('links Prešov vehicles under the register name, not the ambiguous DPMP', () => {
-        expect(fleetRegisterUrl('presov', 'DPMP', '428')).toBe('https://seznam-autobusu.cz/seznam?prov=1&dopravce=DP+mesta+Pre%C5%A1ov&evc=428&zapujcka=2');
+        expect(fleetRegisterUrl('presov', 'Dopravný podnik mesta Prešov', '428')).toBe('https://seznam-autobusu.cz/seznam?prov=1&dopravce=DP+mesta+Pre%C5%A1ov&evc=428&zapujcka=2');
     });
 
     it('links a Zlín vehicle the fleet register names DSZO for', () => {
-        expect(fleetRegisterUrl('idzk', 'DSZO', '228')).toBe('https://seznam-autobusu.cz/seznam?prov=1&dopravce=DSZO&evc=228&zapujcka=2');
+        expect(fleetRegisterUrl('idzk', 'Dopravní společnost Zlín - Otrokovice', '228')).toBe('https://seznam-autobusu.cz/seznam?prov=1&dopravce=DSZO&evc=228&zapujcka=2');
     });
 
     it('links a Jihlava vehicle under the register\'s name for DPMJ', () => {

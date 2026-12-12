@@ -8,7 +8,7 @@ import { getDpmpCsvFeed } from '../_feeds/dpmp/dpmpCsvFeed';
 
 const config: CityConfig = {
     ...CITY_FACTS.presov,
-    networkOperator: 'DPMP',
+    networkOperator: 'Dopravný podnik mesta Prešov',
     feed: {
         realtimeUrl: 'https://egov.presov.sk/geodatakatalog/dpmp.csv',
     }
