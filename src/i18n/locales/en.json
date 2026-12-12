@@ -121,7 +121,7 @@
         "permission": "Used with permission",
         "noRestrictions": "No restrictions on use",
         "nonCommercial": "Non-commercial use only",
-        "notStated": "No licence stated"
+        "openData": "Open data"
       }
     },
     "refreshInterval": {

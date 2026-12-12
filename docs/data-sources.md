@@ -6,7 +6,7 @@ The code is under the [MIT License](https://github.com/Joseph5610/departs-app/bl
 | --- | --- | --- |
 | Prague | [PID open data](https://pid.cz/o-systemu/opendata/) and PID realtime data via [Golemio](https://golemio.cz) (ROPID, Operátor ICT) | CC BY 4.0 |
 | Brno | [IDS JMK GTFS and GTFS-RT](https://data.brno.cz/datasets/379d2e9a7907460c8ca7fda1f3e84328), [vehicle positions](https://data.brno.cz/datasets/e8aa121910df41bb9a28e4ca34a263c7) (Statutární město Brno, KORDIS JMK) | CC BY 4.0 |
-| Brno | [IDS JMK – výluky a odklony](https://data.brno.cz/datasets/227c819ed9fc4d2e8498e9ea9c93c965) (KORDIS JMK, Statutární město Brno) | Open data, no licence named by the publisher |
+| Brno | [IDS JMK – výluky a odklony](https://data.brno.cz/datasets/227c819ed9fc4d2e8498e9ea9c93c965) (KORDIS JMK, Statutární město Brno) | Open data, as the publisher states it |
 | Brno | Route shapes from the Lissy API (FIT VUT Brno); the [Lissy](https://github.com/Jorgen98/Lissy) tool itself is GPL-3.0 | Used with the author's explicit permission |
 | Prešov | [GTFS – MHD Prešov](https://www.arcgis.com/home/item.html?id=f1033ca6c2f4461d9aba285e1c7cb079) and [on-line vehicle positions](https://egov.presov.sk/geodatakatalog/) (Dopravný podnik mesta Prešov, a.s.) | CC BY 4.0 |
 | Jihlava | [MHD Jihlava stops and on-line vehicle positions](https://gis.jihlava-city.cz/server1/rest/services/verejnost/Ji_MHD_aktualni/MapServer) (Statutární město Jihlava, Dopravní podnik města Jihlavy) | CC BY-SA 4.0 |

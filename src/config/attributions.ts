@@ -1,5 +1,5 @@
 /** Terms upstream data is published under. */
-export type DataLicenseId = 'ccBy4' | 'ccBySa4' | 'odbl1' | 'czOpenData' | 'permission' | 'noRestrictions' | 'nonCommercial' | 'notStated';
+export type DataLicenseId = 'ccBy4' | 'ccBySa4' | 'odbl1' | 'czOpenData' | 'permission' | 'noRestrictions' | 'nonCommercial' | 'openData';
 
 /**
  * One upstream data source, credited as its licence asks: who made it, what it is, where it is
@@ -27,7 +27,8 @@ export const DATA_LICENSE_URLS: Record<DataLicenseId, string | null> = {
     noRestrictions: null,
     // Free for any non-commercial use, as the publisher states; no named licence.
     nonCommercial: null,
-    notStated: null,
+    // Published as "open data" by the publisher, without a named licence.
+    openData: null,
 };
 
 /** Sources behind every city: the base map and place search. */
