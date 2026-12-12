@@ -3,7 +3,7 @@ import type { Schedule } from '../../../_feeds/gtfs/schedule';
 import type { TripTrack } from '../../../_feeds/gtfs/tripTracks';
 import type { LocalClock } from '../../../_core/utils/time';
 import { toReport, type JihlavaVehicleReport } from '../../../_feeds/jihlava/jihlavaVehicleFeed';
-import { isAtReportedStop, matchJihlavaTrip } from './JihlavaTripMatcher';
+import { assignTrips, isAtReportedStop, matchJihlavaTrip } from './JihlavaTripMatcher';
 import { knownStopsOfReport } from './JihlavaVehicleSource';
 
 const clock: LocalClock = { date: '20261211', previousDate: '20261210', secs: 605 * 60, mins: 605 };
@@ -71,8 +71,29 @@ describe('matchJihlavaTrip', () => {
         expect(await matchJihlavaTrip({ ...pastTerminus, lastPost: 1 }, schedule, routes, elpStations, trackOf, later)).toBeNull();
     });
 
+    it('tells the directions of a station apart by the platform when the destination is unknown', async () => {
+        // Station 2 holds post 1 of the trip ending there and post 2 of the one leaving it.
+        const both: Record<string, TripTrack> = { ...tracks, '1-765101-1': { ...tracks['1-765101-1']!, stopIds: ['3-1', '2-1', '9-1'] }, '2-765101-1': { ...tracks['2-765101-1']!, stopIds: ['3-2', '2-2', '9-2'] } };
+        const bothOf = async (tripId: string) => both[tripId] ?? null;
+        const unknown = report({ latitude: 49.50, lastStop: 2, finalStop: null });
+        expect((await matchJihlavaTrip({ ...unknown, lastPost: 2 }, schedule, routes, elpStations, bothOf, clock))?.tripId).toBe('2-765101-1');
+        expect((await matchJihlavaTrip({ ...unknown, lastPost: 1 }, schedule, routes, elpStations, bothOf, clock))?.tripId).toBe('1-765101-1');
+    });
+
     it('matches nothing for a line without a timetable', async () => {
         expect(await matchJihlavaTrip(report({ lineName: 'X' }), schedule, routes, elpStations, trackOf, clock)).toBeNull();
+    });
+});
+
+describe('assignTrips', () => {
+    const match = (report: JihlavaVehicleReport, taken: ReadonlySet<string>) =>
+        matchJihlavaTrip(report, schedule, routes, elpStations, trackOf, clock, taken);
+
+    it('leaves a trip two vehicles match to the surer one and matches the other again without it', async () => {
+        const onTime = report({ vehicleId: '11' });
+        const farOff = report({ vehicleId: '12', lastStop: null, latitude: 49.4030 });
+        const trips = await assignTrips([farOff, onTime], match);
+        expect(trips.map(trip => trip?.tripId ?? null)).toEqual([null, '1-765101-1']);
     });
 });
 
@@ -98,6 +119,11 @@ describe('isAtReportedStop', () => {
         expect(isAtReportedStop(report({ lastStop: 4, lastPost: 2, speed: 12, latitude: 49.4052 }), atStop)).toBe(false);
         expect(isAtReportedStop(report({ lastStop: 4, lastPost: 2, speed: 0, latitude: 49.4075 }), atStop)).toBe(false);
         expect(isAtReportedStop(report({ lastStop: 4, lastPost: 1, speed: 0, latitude: 49.4052 }), atStop)).toBe(false);
+    });
+
+    it('holds at either call of a platform a loop trip serves twice', () => {
+        const loop = { ...atStop, stopIds: ['4-2', '3-1', '4-2'] };
+        expect(isAtReportedStop(report({ lastStop: 4, lastPost: 2, speed: 0, latitude: 49.41 }), loop)).toBe(true);
     });
 });
 

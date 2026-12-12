@@ -34,6 +34,11 @@ export function distanceFromSchedule(position: ReportedPosition, trip: TripOnClo
     return distanceToSegmentMeters(position.latitude, position.longitude, lat[at], lon[at], lat[next], lon[next]);
 }
 
+/** A candidate trip and how far its timetable puts it from the vehicle now. */
+export interface ScheduleFit extends TripOnClock {
+    distanceM: number;
+}
+
 /**
  * The candidate whose timetable puts it closest to the vehicle now, within `maxDistanceM`; null when none fits.
  * `endsAt` keeps only trips whose last located stop is the vehicle's reported destination.
@@ -45,8 +50,8 @@ export async function closestRunningTrip(
     clock: LocalClock,
     options: ScheduleFitOptions,
     endsAt?: (stopId: string) => boolean
-): Promise<TripOnClock | null> {
-    let best: TripOnClock | null = null;
+): Promise<ScheduleFit | null> {
+    let best: ScheduleFit | null = null;
     let bestDistance = options.maxDistanceM;
     for (const candidate of candidates) {
         const track = await trackOf(candidate.tripId);
@@ -54,7 +59,7 @@ export async function closestRunningTrip(
         const lastStopId = track.stopIds[track.stopIds.length - 1];
         if (endsAt && lastStopId && !endsAt(lastStopId)) continue;
         const distance = distanceFromSchedule(position, candidate, track, clock, options.marginSecs);
-        if (distance !== null && distance < bestDistance) { bestDistance = distance; best = candidate; }
+        if (distance !== null && distance < bestDistance) { bestDistance = distance; best = { ...candidate, distanceM: distance }; }
     }
     return best;
 }

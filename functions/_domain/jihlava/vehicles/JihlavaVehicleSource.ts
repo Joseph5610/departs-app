@@ -10,7 +10,7 @@ import { TripTrackLookup } from '../../../_feeds/gtfs/tripTracks';
 import { getLocalClock } from '../../../_core/utils/time';
 import { JIHLAVA_CONFIG } from '../../../_feeds/jihlava/config';
 import { getElpStations, getJihlavaVehicleFeed, getJihlavaVehicleSnapshot, type JihlavaVehicleReport } from '../../../_feeds/jihlava/jihlavaVehicleFeed';
-import { isAtReportedStop, matchJihlavaTrip } from './JihlavaTripMatcher';
+import { assignTrips, isAtReportedStop, matchJihlavaTrip } from './JihlavaTripMatcher';
 import type { KnownStop, KnownStopsOf } from '../../gtfs/vehicles/liveOnlyDetail';
 
 /** The mapped fleet per live-layer snapshot: built once per feed read, however many requests read it. */
@@ -34,7 +34,8 @@ export class JihlavaVehicleSource implements NetworkVehicles {
     }
 
     private async build(snapshot: Snapshot<JihlavaVehicleReport[]>): Promise<AppVehicleCollection> {
-        const ctx = getLocalClock(this.city.timezone);
+        // A failed read keeps serving the last snapshot, so its positions are placed at the time they were read.
+        const ctx = getLocalClock(this.city.timezone, snapshot.fetchedAt);
         const [routes, schedule, elpStations] = await Promise.all([
             getGtfsRoutes(this.city),
             getSchedule(this.city, ctx),
@@ -44,10 +45,12 @@ export class JihlavaVehicleSource implements NetworkVehicles {
         const routesByName = getRoutesByName(routes.routes);
         const observedAt = new Date(snapshot.fetchedAt).toISOString();
 
-        const features = await Promise.all(snapshot.data.map(async (report): Promise<AppVehicleFeature> => {
-            const trip = schedule
-                ? await matchJihlavaTrip(report, schedule, routes.routes, elpStations, tripId => tracks.track(tripId), ctx)
-                : null;
+        const trips = schedule
+            ? await assignTrips(snapshot.data, (report, taken) => matchJihlavaTrip(report, schedule, routes.routes, elpStations, tripId => tracks.track(tripId), ctx, taken))
+            : [];
+
+        const features = await Promise.all(snapshot.data.map(async (report, i): Promise<AppVehicleFeature> => {
+            const trip = trips[i] ?? null;
             const routeId = trip && schedule ? routeIdOf(schedule, trip.tripId) : undefined;
             const route: GtfsRoute = (routeId ? routes.routes[routeId] : undefined)
                 ?? routesByName[report.lineName.toUpperCase()]

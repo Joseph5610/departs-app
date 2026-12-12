@@ -19,7 +19,7 @@ test.describe('Statistics', () => {
 
         await page.goto('/prague/stats');
         const card = page.locator('[data-slot="card"]').filter({ hasText: 'Busiest Lines' });
-        await card.getByRole('button').filter({ hasText: '2 cars' }).evaluate(row => (row as HTMLButtonElement).click());
+        await card.getByRole('button').filter({ hasText: '2 cars' }).click();
 
         await expect(page).not.toHaveURL(/\/stats/);
         await expect(page.getByText('on the map')).toBeVisible();
