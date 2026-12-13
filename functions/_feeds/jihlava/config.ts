@@ -33,8 +33,8 @@ export const JIHLAVA_CONFIG = {
     CLOSURE_FIELDS: ['typ', 'popis', 'poznamka', 'datum_od', 'datum_do', 'globalid'],
     /** The layers change a few times a month. */
     CLOSURES_TTL_MS: 300_000,
-    /** Where a closure is published for people: the city's transit map. */
-    CLOSURES_LINK: 'https://sgis.jihlava-city.cz/web/mhd',
+    /** Where closures are published for people: the operator's website. */
+    CLOSURES_LINK: 'https://www.dpmj.cz/dp',
     /** The layer's `typ` -> GTFS-RT effect (4 detour). */
     CLOSURE_EFFECTS: new Map<string, string>([['uzavírka', '4']]),
     /** A halted vehicle this close to the platform it reports as its last stands at it. */
