@@ -6,7 +6,7 @@ export interface ColoredNetwork {
     colors: string[];
 }
 
-/** The network with each piece lacking its own colour painted in its mode's colour (the stop badges' tile colour). */
+/** The network with each piece lacking its own colour painted in its network's mode colour. */
 export function colorNetwork(network: NetworkLineCollection, modeColors: Readonly<Record<RouteType, string>>): ColoredNetwork {
     const colors = new Set<string>();
     const features = network.features.map(f => {
