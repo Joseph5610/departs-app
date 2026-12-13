@@ -4,6 +4,13 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.108.0] - 2026-12-13
+
+### Changed
+
+- Buses are the same blue in every network outside Prague; DÚK trams match Brno's and DÚK and Jihlava trolleybuses match Prešov's.
+- Softer stop haze and vehicle outlines on the map.
+
 ## [0.107.0] - 2026-12-12
 
 ### Added
