@@ -59,8 +59,15 @@ function reportTime(activity: string | null | undefined, gps: string | null | un
     return ms !== null && ms <= Date.now() + DUK_CONFIG.MAX_CLOCK_SKEW_MS ? new Date(ms).toISOString() : null;
 }
 
+/** A train's name when the timetable does not know its trip: its U line, else its number. */
+function trainLineName(lineId: number | undefined, trainNumber: number | null): string {
+    const { MIN, MAX, OFFSET, PREFIX } = DUK_CONFIG.TRAIN_LINE_IDS;
+    if (lineId !== undefined && lineId >= MIN && lineId <= MAX) return `${PREFIX}${lineId - OFFSET}`;
+    return String(trainNumber ?? lineId ?? '');
+}
+
 /** One vehicle of the traffic list, every field type-checked as it is read; null without an id or a position. */
-function toReport(raw: unknown): DukVehicleReport | null {
+export function toReport(raw: unknown): DukVehicleReport | null {
     if (!isFields(raw)) return null;
     const id = num(raw.ID);
     const latitude = num(raw.Latitude);
@@ -72,12 +79,14 @@ function toReport(raw: unknown): DukVehicleReport | null {
     const delay = num(raw.Delay);
     const feedTripId = str(raw.qride_tripID) || null;
     const train = !cisLineId && feedTripId ? DUK_CONFIG.FEED_TRAIN_PATTERN.exec(feedTripId) : null;
+    // A train without qride fields carries its number in RouteID.
+    const trainNumber = cisLineId ? null : train ? Number(train[2]) : num(raw.RouteID) ?? null;
     return {
         vehicleId: String(id),
         lineNumber: cisLineId ? String(cisLineId).padStart(DUK_CONFIG.LINE_NUMBER_LENGTH, '0') : null,
         tripNumber: num(raw.RouteID) ?? null,
-        trainNumber: train ? Number(train[2]) : null,
-        lineName: lineName || String(lineId ?? ''),
+        trainNumber,
+        lineName: lineName || (cisLineId ? String(lineId ?? '') : trainLineName(lineId, trainNumber)),
         delay: delay !== undefined ? delay * 60 : null,
         latitude,
         longitude,
