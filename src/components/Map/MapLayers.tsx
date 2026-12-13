@@ -46,10 +46,9 @@ import {
     MAP_SOURCES,
     MAP_LABEL_HALO,
     MAP_LABEL_TEXT,
+    STOP_BADGE,
 } from '@/config/mapLayers';
 import { stopHeatColor, stopLightColor, stopOfNetwork, platformSortKey, stopBadgeImage } from '@/lib/map/stopExpressions';
-import { useModeColors, useModeColorsOf } from '@/hooks/data/useNetworkCoverage';
-import { useStopBadgeColors } from '@/hooks/features/useStopBadgeColors';
 import { withoutTwinVehicles } from '@/domain/vehicles';
 import { SHARED_GROUND } from '@/config/map';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
@@ -106,8 +105,8 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const stationsData = stationFeatures(shown.stations, hiddenNightLines);
     const stopsData = platformFeatures(shown.platforms, hiddenNightLines);
     const starred = starredStops(networkPins(favoriteStops, selectedCity, model, overlay.networks));
-    const stationBadgeImage = useMemo(() => stopBadgeImage(selectedCity, starred.stationIds), [selectedCity, starred.stationIds]);
-    const platformBadgeImage = useMemo(() => stopBadgeImage(selectedCity, starred.platformIds), [selectedCity, starred.platformIds]);
+    const stationBadgeImage = useMemo(() => stopBadgeImage(starred.stationIds), [starred.stationIds]);
+    const platformBadgeImage = useMemo(() => stopBadgeImage(starred.platformIds), [starred.platformIds]);
     const platformOrder = useMemo(() => platformSortKey(starred.platformIds), [starred.platformIds]);
     const routeShapeData = useRouteShape();
     const network = useNetworkLayer();
@@ -120,18 +119,12 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const { resolvedTheme } = useTheme();
     const haloColor = MAP_LABEL_HALO[resolvedTheme === 'dark' ? 'dark' : 'light'];
     const textColor = MAP_LABEL_TEXT[resolvedTheme === 'dark' ? 'dark' : 'light'];
-    const modeColors = useModeColors(selectedCity);
-    useStopBadgeColors();
     const networks = hazeNetworks(stationsData, selectedCity);
-    const networkModeColors = useModeColorsOf(networks.map(n => n.city));
-    const lightColor = useMemo(
-        () => stopLightColor(modeColors, networks.map(({ city }, i) => ({ city, colors: networkModeColors[i] })), selectedCity),
-        [modeColors, networks, networkModeColors, selectedCity]);
-    const hazes = useMemo(() => networks.map(({ city, mode }, i) => ({
+    const hazes = useMemo(() => networks.map(({ city, mode }) => ({
         city,
         filter: stopOfNetwork(city, selectedCity),
-        color: stopHeatColor((networkModeColors[i] ?? modeColors)[mode], resolvedTheme === 'light' ? 'light' : 'dark'),
-    })), [networks, networkModeColors, modeColors, selectedCity, resolvedTheme]);
+        color: stopHeatColor(STOP_BADGE.MODE_COLORS[mode], resolvedTheme === 'light' ? 'light' : 'dark'),
+    })), [networks, selectedCity, resolvedTheme]);
 
     const routeColor = safeHexColor(routeShapeData?.features[0]?.properties?.route_color);
     const routeLine = useMemo(() => createRouteLine(routeColor, resolvedTheme === 'light' ? 'light' : 'dark'), [routeColor, resolvedTheme]);
@@ -230,7 +223,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
                         paint={{ ...stopHeat.paint, 'heatmap-color': haze.color }}
                     />
                 ))}
-                <Layer {...stopLights} beforeId={vehicleDots.id} paint={{ ...stopLights.paint, 'circle-color': lightColor }} />
+                <Layer {...stopLights} beforeId={vehicleDots.id} paint={{ ...stopLights.paint, 'circle-color': stopLightColor }} />
                 <Layer
                     {...stationBadges}
                     layout={{ ...stationBadges.layout, 'icon-image': stationBadgeImage, 'text-field': stationText }}

@@ -50,9 +50,6 @@ const drawGlyph = (ctx: CanvasRenderingContext2D, nodes: GlyphNode[], x: number,
     strokeGlyph(ctx, nodes, x + (size - glyphPx) / 2, (size - glyphPx) / 2, glyphPx, color, STOP_BADGE.GLYPH_STROKE);
 };
 
-/** A city's colour for every mode, as its badges' tiles wear it. */
-export type ModeColorsOf = (city: string) => Readonly<Record<RouteType, string>>;
-
 /** `letter` centred on its ink, not its line box, in a `size` square at (`x`, `y`); longer codes set smaller. */
 const drawLetter = (ctx: CanvasRenderingContext2D, letter: string, x: number, size: number, color: string, y = 0, inset = 1) => {
     const scale = (STOP_BADGE.LETTER_SCALES[Math.min(letter.length, STOP_BADGE.LETTER_SCALES.length) - 1] ?? 1) * inset;
@@ -69,10 +66,10 @@ const drawLetter = (ctx: CanvasRenderingContext2D, letter: string, x: number, si
 };
 
 /** One tile: `tram`, `bus`..., or a metro line `metro/B/F8B322` lettered in its own colour. */
-const drawTile = (ctx: CanvasRenderingContext2D, tile: string, colors: Record<RouteType, string>, x: number, size: number) => {
+const drawTile = (ctx: CanvasRenderingContext2D, tile: string, x: number, size: number) => {
     const [token, metroLine, metroColor] = tile.split(TILE_PART_SEPARATOR);
     const mode = isRouteType(token) ? token : 'unknown';
-    const fill = mode === 'metro' && metroColor ? `#${metroColor}` : colors[mode];
+    const fill = mode === 'metro' && metroColor ? `#${metroColor}` : STOP_BADGE.MODE_COLORS[mode];
     const ink = getContrastColor(fill);
     ctx.fillStyle = fill;
     ctx.fillRect(x, 0, size, size);
@@ -117,13 +114,12 @@ const badgeContext = () => (sharedContext === undefined
     : sharedContext);
 
 /**
- * The image for the id's `<city>:<star>:<platform code>:<badges>` part: one pill of joined mode tiles (one grey tile for a stop
+ * The image for the id's `<star>:<platform code>:<badges>` part: one pill of joined mode tiles (one grey tile for a stop
  * with no lines), a platform's code in a circle beside it. A starred one gets a margin on every side, so its
  * centre, and so its place on the map, stays put.
  */
-const drawStopBadge = (key: string, colorsOf: ModeColorsOf): ImageData | null => {
-    const [city, star, code, badges] = key.split(':');
-    const colors = colorsOf(city);
+const drawStopBadge = (key: string): ImageData | null => {
+    const [star, code, badges] = key.split(':');
     const tiles = badges ? badges.split(STOP_BADGE_SEPARATOR) : ['unknown'];
     const size = STOP_BADGE.TILE_PX * STOP_BADGE.PIXEL_RATIO;
     const divider = STOP_BADGE.DIVIDER_PX * STOP_BADGE.PIXEL_RATIO;
@@ -141,7 +137,7 @@ const drawStopBadge = (key: string, colorsOf: ModeColorsOf): ImageData | null =>
     ctx.beginPath();
     ctx.roundRect(0, 0, width, size, size * STOP_BADGE.RADIUS_SCALE);
     ctx.clip();
-    tiles.forEach((tile, i) => drawTile(ctx, tile, colors, i * size, size));
+    tiles.forEach((tile, i) => drawTile(ctx, tile, i * size, size));
     ctx.fillStyle = STOP_BADGE.DIVIDER_COLOR;
     for (let i = 1; i < tiles.length; i++) ctx.fillRect(i * size - divider / 2, 0, divider, size);
     ctx.restore();
@@ -153,17 +149,14 @@ const drawStopBadge = (key: string, colorsOf: ModeColorsOf): ImageData | null =>
     return image;
 };
 
-/** Each map's redraw of the badges it has drawn. */
-const redrawers = new WeakMap<Map, () => void>();
-
 /**
  * Draws stop badge images the first time a layer asks for one, since the mode combinations are only known from
  * the data. Badges drawn before the badge face has loaded fall back to another font, so they are redrawn once it has.
  */
-export const provideStopBadges = (map: Map, colorsOf: ModeColorsOf) => {
+export const provideStopBadges = (map: Map) => {
     const font = `700 16px ${STOP_BADGE.FONT}`;
     const drawn = new Set<string>();
-    const draw = (id: string) => drawStopBadge(id.slice(MAP_ICONS.STOP_BADGE_PREFIX.length), colorsOf);
+    const draw = (id: string) => drawStopBadge(id.slice(MAP_ICONS.STOP_BADGE_PREFIX.length));
     const redraw = () => {
         for (const id of drawn) {
             const image = draw(id);
@@ -171,7 +164,6 @@ export const provideStopBadges = (map: Map, colorsOf: ModeColorsOf) => {
             if (image && map.hasImage(id)) map.updateImage(id, image);
         }
     };
-    redrawers.set(map, redraw);
 
     map.setMissingStyleImageResolver((id) => {
         if (!id.startsWith(MAP_ICONS.STOP_BADGE_PREFIX) || map.hasImage(id)) return;
@@ -183,6 +175,3 @@ export const provideStopBadges = (map: Map, colorsOf: ModeColorsOf) => {
 
     redrawOnFontLoad(map, font, redraw);
 };
-
-/** Redraws the map's stop badges in the mode colours a network's coverage file has since brought. */
-export const redrawStopBadges = (map: Map) => redrawers.get(map)?.();

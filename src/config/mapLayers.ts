@@ -189,6 +189,8 @@ const MAP_TOKENS = {
     },
     colors: {
         stroke: '#000000',
+        /** A vehicle dot's rim: a step off black, so it stays soft on light dots yet rims the darkest line colours. */
+        vehicleRim: '#18181b',
         routeDefault: '#ffffff',
         vehicleLabelText: '#f8fafc',
     },
@@ -231,7 +233,7 @@ export const STOP_HEAT = {
     radius: { 5: 4, 8: 9, 11: 22, 13: 28 },
     intensity: { 5: 0.04, 8: 0.12, 11: 0.5, 13: 0.6 },
     /** Haze opacity by zoom: fading in from `fromZoom`, full when zoomed out, receding as stations spread apart, gone at the badges. */
-    opacity: { 5: 0, 6: 1, 10: 1, 12: 0.4 },
+    opacity: { 5: 0, 6: 0.9, 10: 0.9, 12: 0.35 },
     /** Haze colour by density: alpha of the network's muted colour, then of its own, then of it lightened by `brighten`. */
     ramp: { sparse: [0.08, 0.18], mid: [0.3, 0.5], dense: [0.6, 0.75], peak: 0.95, brighten: 0.25 },
     lights: { radius: { 5: 0.6, 8: 1.1, 11: 2.2, 12: 3, 13: 4 }, blur: 0.3, opacity: { 5: 0.45, 10: 0.6, 12: 0.7 }, brighten: 0.2 },
@@ -484,7 +486,7 @@ const createVehicleLayers = (sourceId: string, ids: { point: string; direction: 
                 : ['interpolate', ['linear'], ['zoom'], MAP_TOKENS.zoom.vehicles.min, 8, MAP_TOKENS.zoom.vehicles.max, 14],
             'circle-color': ROUTE_COLOR,
             'circle-stroke-width': shrinkToDots ? ['interpolate', ['linear'], ['zoom'], dots, 0.75, labels.to, 1.5] : 1.5,
-            'circle-stroke-color': MAP_TOKENS.colors.stroke,
+            'circle-stroke-color': MAP_TOKENS.colors.vehicleRim,
             'circle-opacity': 1
         }
     };

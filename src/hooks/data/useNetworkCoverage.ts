@@ -50,7 +50,7 @@ export function useNetworkCoverage(): ReadonlyMap<string, NetworkCoverage> {
     return toMap(...cities.map((city, i): [string, NetworkCoverage | undefined] => [city.slug, results[i]?.data]));
 }
 
-/** The network's colour for every mode (stop badges, network lines), as departs-data publishes it. */
+/** The network's colour for every mode (network lines, unlisted lines), as departs-data publishes it; stops wear the app's own `STOP_BADGE.MODE_COLORS`. */
 export function useModeColors(city: string): Readonly<Record<RouteType, string>> {
     const { data } = useQuery({ ...coverageQueryOptions(city), enabled: !!city, select: modeColorsOf });
     return data ?? STOP_BADGE.MODE_COLORS;

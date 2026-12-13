@@ -1,6 +1,6 @@
 import type { Map } from 'maplibre-gl';
 import { MAP_CANVAS_FONT, MAP_ICONS } from '@/config/mapLayers';
-import { provideStopBadges, type ModeColorsOf } from './stopBadges';
+import { provideStopBadges } from './stopBadges';
 import { addAlertMarkers } from './alertMarkers';
 import { redrawOnFontLoad } from './canvasFont';
 import { readAndReleaseCanvas } from './canvasImage';
@@ -140,7 +140,7 @@ const drawIndoorTickets = (ctx: CanvasRenderingContext2D) => {
     ctx.globalCompositeOperation = 'source-over';
 };
 
-export const addAllIcons = (map: Map, modeColorsOf: ModeColorsOf) => {
+export const addAllIcons = (map: Map) => {
     registerIcon(map, MAP_ICONS.VEHICLE_ARROW, true, drawArrow);
     registerIcon(map, MAP_ICONS.POS_MACHINE, false, drawPosMachine);
     registerIcon(map, MAP_ICONS.POS_INFO, false, drawPosInfo);
@@ -150,5 +150,5 @@ export const addAllIcons = (map: Map, modeColorsOf: ModeColorsOf) => {
     redrawOnFontLoad(map, TOILETS_FONT, () => registerIcon(map, MAP_ICONS.INDOOR_TOILETS, true, drawIndoorToilets));
     registerIcon(map, MAP_ICONS.INDOOR_TICKETS, true, drawIndoorTickets);
     addAlertMarkers(map);
-    provideStopBadges(map, modeColorsOf);
+    provideStopBadges(map);
 };
