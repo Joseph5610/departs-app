@@ -3,7 +3,6 @@ import { z } from 'zod/mini';
 import { useMemo } from 'react';
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { useCityConfig } from './useCities';
 import { useModeColors, useModeColorsOf } from './useNetworkCoverage';
 import { QUERY_TIMING_MS } from '@/config/data';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
@@ -55,8 +54,7 @@ export const routesQueryOptions = (city: string) => queryOptions({
 export function useRouteMetadata(city?: string | null): RouteMetadata {
     const ownCity = usePreferencesStore(s => s.selectedCity);
     const selectedCity = city === undefined ? ownCity : city;
-    const modeColors = useModeColors(selectedCity ?? '');
-    const typeColors = useCityConfig(selectedCity ?? undefined).colorsUnlistedLines ? modeColors : NO_TYPE_COLORS;
+    const typeColors = unlistedLineColors(selectedCity ?? '', useModeColors(selectedCity ?? ''));
 
     const { data } = useQuery({ ...routesQueryOptions(selectedCity ?? ''), enabled: !!selectedCity });
 

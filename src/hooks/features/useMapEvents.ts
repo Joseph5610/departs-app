@@ -1,9 +1,11 @@
 import type { Map } from 'maplibre-gl';
 import { useCallback, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSelectionStore } from '@/state/selectionStore';
 import { useViewportStore } from '@/state/viewportStore';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { addAllIcons } from '@/lib/map/icons';
+import { coverageQueryOptions, modeColorsOf } from '@/hooks/data/useNetworkCoverage';
 import { snapBoundsToTiles } from '@/lib/map/view';
 import { VEHICLE_BOUNDS_GRID, MAP_DATA } from '@/config/map';
 
@@ -20,6 +22,7 @@ const viewBoxOf = (map: Map): string => {
  * Used by the Map component to decouple event logic from the UI.
  */
 export const useMapEvents = () => {
+    const queryClient = useQueryClient();
     const { setMapLoaded, setLabelLayerId } = useMapMetadataStore(s => s.actions);
 
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -98,7 +101,7 @@ export const useMapEvents = () => {
             const firstLabelLayer = layers.find(layer => layer.type === 'symbol' && layer.layout?.['text-field']);
             if (firstLabelLayer) setLabelLayerId(firstLabelLayer.id);
         }
-        addAllIcons(map);
+        addAllIcons(map, city => modeColorsOf(queryClient.getQueryData(coverageQueryOptions(city).queryKey)));
         setMapLoaded(true);
 
         vpActions.setViewBox(viewBoxOf(map));
@@ -107,7 +110,7 @@ export const useMapEvents = () => {
             vpActions.setBounds(initialBounds);
             vpActions.setDebouncedBounds(initialBounds);
         }
-    }, [vpActions, getRoundedBounds, setLabelLayerId, setMapLoaded]);
+    }, [vpActions, getRoundedBounds, setLabelLayerId, setMapLoaded, queryClient]);
 
     return { onMove, onMoveEnd, onLoad, onDragStart };
 };
