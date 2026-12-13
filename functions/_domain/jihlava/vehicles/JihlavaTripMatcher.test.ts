@@ -38,7 +38,7 @@ const elpStations = new Map([[1, '2'], [2, '2'], [3, '3'], [6, '6']]);
 
 const report = (patch: Partial<JihlavaVehicleReport>): JihlavaVehicleReport => ({
     vehicleId: '11', lineName: 'A', delaySecs: 0, latitude: 49.4025, longitude: 15.59, bearing: 0,
-    lastStop: 3, lastName: 'Masarykovo nám.horní', lastPost: 1, speed: 20, finalStop: 1, finalName: 'Dopravní podnik', kind: 'trolejbus', ...patch,
+    lastStop: 3, lastName: 'Masarykovo nám.horní', lastPost: 1, speed: 20, finalStop: 1, finalName: 'Dopravní podnik', kind: 'trolejbus', isWaiting: false, ...patch,
 });
 
 describe('matchJihlavaTrip', () => {
@@ -90,6 +90,17 @@ describe('matchJihlavaTrip', () => {
         expect((await matchJihlavaTrip({ ...waiting, speed: 20 }, waits, routes, elpStations, nextOf, clock))?.tripId).not.toBe('3-765101-1');
     });
 
+    it('matches a vehicle of the waiting layer to the trip leaving when that layer says', async () => {
+        const waits: Schedule = { ...schedule, trips: { ...schedule.trips, '3-765101-1': [625, 645, 1, 0], '4-765101-1': [640, 660, 1, 0] } };
+        const next = (start: number): TripTrack => ({ ...track('6-2', [49.40, 49.405, 49.41]), stopIds: ['2-1', '4-2', '6-2'], departureSecs: [start * 60, (start + 10) * 60, (start + 20) * 60], lastArrivalSecs: (start + 20) * 60 });
+        const withNext: Record<string, TripTrack> = { ...tracks, '3-765101-1': next(625), '4-765101-1': next(640) };
+        const nextOf = async (tripId: string) => withNext[tripId] ?? null;
+        const waiting = report({ isWaiting: true, lastStop: 2, finalStop: 6, speed: 122 });
+        expect((await matchJihlavaTrip({ ...waiting, delaySecs: -35 * 60 }, waits, routes, elpStations, nextOf, clock))?.tripId).toBe('4-765101-1');
+        expect((await matchJihlavaTrip({ ...waiting, delaySecs: -20 * 60 }, waits, routes, elpStations, nextOf, clock))?.tripId).toBe('3-765101-1');
+        expect(await matchJihlavaTrip({ ...waiting, delaySecs: -28 * 60 }, waits, routes, elpStations, nextOf, clock)).toBeNull();
+    });
+
     it('matches nothing for a line without a timetable', async () => {
         expect(await matchJihlavaTrip(report({ lineName: 'X' }), schedule, routes, elpStations, trackOf, clock)).toBeNull();
     });
@@ -110,7 +121,8 @@ describe('assignTrips', () => {
 describe('toReport', () => {
     it('reads a live layer feature, delay in seconds', () => {
         const attributes = { carnum: 11, linka: 'A', delayinmins: 2, latitude: 49.41, longitude: 15.59, azimut: 225, laststopid: 13, finalstopid: 2, konecna: 'Dopravní podnik', typ: 'trolejbus' };
-        expect(toReport({ attributes })).toMatchObject({ vehicleId: '11', lineName: 'A', delaySecs: 120, bearing: 225, finalStop: 2, kind: 'trolejbus' });
+        expect(toReport({ attributes })).toMatchObject({ vehicleId: '11', lineName: 'A', delaySecs: 120, bearing: 225, finalStop: 2, kind: 'trolejbus', isWaiting: false });
+        expect(toReport({ attributes }, true)).toMatchObject({ isWaiting: true });
     });
 
     it('skips a feature without a position', () => {

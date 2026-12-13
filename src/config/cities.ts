@@ -186,7 +186,7 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
             { creator: 'Statutární město Jihlava', title: 'MHD aktuálně: zastávky a poloha vozidel MHD', url: 'https://opendata.jihlava.cz/', license: 'ccBySa4' },
             { creator: 'Ministerstvo dopravy ČR (CIS JŘ)', title: 'Jízdní řády veřejné linkové dopravy (JDF)', url: 'https://data.gov.cz/datová-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatové-sady%2F66003008%2F1463646434', license: 'czOpenData' },
         ],
-        debugFeedLabels: { vehicles: 'Jihlava ArcGIS (MHD aktuálně) -> JSON', alerts: 'No alerts source' },
+        debugFeedLabels: { vehicles: 'Jihlava ArcGIS (MHD aktuálně) -> JSON', alerts: 'Jihlava ArcGIS closures (points, lines) -> JSON' },
     },
 } satisfies Record<string, CityConfig>);
 

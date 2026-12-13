@@ -13,7 +13,7 @@ departs.app changes this data before showing it: timetables are converted, filte
 | Prague (PID) | [Golemio API](https://api.golemio.cz/) (needs an API key) | Pages Functions |
 | Brno (IDS JMK) | KORDIS GTFS-RT; the daily gis.brno.cz diversions layer (alert dates, upcoming closures); the gis.brno.cz vehicle stream | Pages Functions; the browser (vehicle stream) |
 | Prešov (DPMP) | DPMP on-line vehicle positions (CSV) | Pages Functions |
-| Jihlava (DPMJ) | The city's ArcGIS layer of DPMJ vehicle positions | Pages Functions |
+| Jihlava (DPMJ) | The city's ArcGIS layers of DPMJ vehicle positions and of closures | Pages Functions |
 | Zlínský kraj (IDZK) | IDZK GTFS-RT vehicle positions, trip updates and service alerts | Pages Functions |
 | Ústecký kraj (DÚK) | Portabo departure boards and vehicle positions | Pages Functions |
 

@@ -63,9 +63,11 @@ export class JihlavaVehicleSource implements NetworkVehicles {
                 timestamp: Math.floor(snapshot.fetchedAt / 1000),
                 vehicle: { id: report.vehicleId, label: report.vehicleId },
             };
-            const feature = mapVehicle(vp, trip?.tripId ?? `dummy-${report.vehicleId}`, route, observedAt, report.delaySecs);
+            // A waiting vehicle's negative delay is the time until it leaves; only a late start is a delay.
+            const delaySecs = report.isWaiting ? Math.max(report.delaySecs ?? 0, 0) : report.delaySecs;
+            const feature = mapVehicle(vp, trip?.tripId ?? `dummy-${report.vehicleId}`, route, observedAt, delaySecs, report.isWaiting);
             const props = feature.properties;
-            if (!trip) props.state_position = 'off_track';
+            if (!trip && !report.isWaiting) props.state_position = 'off_track';
             if (report.finalName) props.trip_headsign = report.finalName;
             props.vehicle_descriptor = { operator: this.city.networkOperator };
             return feature;

@@ -68,22 +68,28 @@ async function lastStopTrip(
 }
 
 /**
- * The trip leaving soonest, within `WAITING_TRIP_LEAD_MIN`, from the vehicle's last stop (`isFirstStop`) as its
- * first stop towards its destination: the layer names the next trip's destination while the vehicle waits for it.
+ * A trip leaving the vehicle's last stop (`isFirstStop`) as its first stop towards its destination: the layer names
+ * the next trip's destination while the vehicle waits for it. With `startsAt` (minutes on the clock) the one leaving
+ * nearest to then, within `WAITING_START_TOLERANCE_MIN`; else the one leaving soonest, within `WAITING_TRIP_LEAD_MIN`.
  */
 async function waitingTrip(
     isFirstStop: (stopId: string) => boolean,
     candidates: readonly TripOnClock[],
     trackOf: (tripId: string) => Promise<TripTrack | null>,
     clock: LocalClock,
-    endsAt: (stopId: string) => boolean
-): Promise<{ trip: TripOnClock; leadMins: number } | null> {
-    let best: { trip: TripOnClock; leadMins: number } | null = null;
+    endsAt: (stopId: string) => boolean,
+    startsAt: number | null
+): Promise<{ trip: TripOnClock; offMins: number } | null> {
+    let best: { trip: TripOnClock; offMins: number } | null = null;
     for (const candidate of candidates) {
         const track = await trackOf(candidate.tripId);
         if (!track || !isFirstStop(track.stopIds[0]!) || !endsAt(track.stopIds[track.stopIds.length - 1]!)) continue;
-        const leadMins = track.departureSecs[0]! / 60 + candidate.offsetMins - clock.mins;
-        if (leadMins >= 0 && leadMins <= JIHLAVA_CONFIG.WAITING_TRIP_LEAD_MIN && (!best || leadMins < best.leadMins)) best = { trip: candidate, leadMins };
+        const start = track.departureSecs[0]! / 60 + candidate.offsetMins;
+        const offMins = startsAt !== null ? Math.abs(start - startsAt) : start - clock.mins;
+        const fits = startsAt !== null
+            ? offMins <= JIHLAVA_CONFIG.WAITING_START_TOLERANCE_MIN
+            : offMins >= 0 && offMins <= JIHLAVA_CONFIG.WAITING_TRIP_LEAD_MIN;
+        if (fits && (!best || offMins < best.offMins)) best = { trip: candidate, offMins };
     }
     return best;
 }
@@ -93,7 +99,8 @@ async function waitingTrip(
  * last stop reached and the delay, and its positions can stand still for minutes. So the line's trip
  * towards that destination due at that last stop now wins, then one due at that very platform whatever
  * its terminus; without one, the trip whose timetable, shifted by the delay, puts it closest to the vehicle.
- * A halted vehicle not on such a trip waits for the next one leaving its stop. Trips in `taken` belong to other vehicles.
+ * A halted vehicle not on such a trip waits for the next one leaving its stop; one from the layer of waiting vehicles
+ * waits for the trip leaving when that layer says. Trips in `taken` belong to other vehicles.
  */
 export async function matchJihlavaTrip(
     report: JihlavaVehicleReport,
@@ -114,7 +121,18 @@ export async function matchJihlavaTrip(
     };
     const destination = report.finalStop !== null ? stationOf(report.finalStop) : null;
     const endsAt = (stopId: string) => destination === null || stationOfStop(stopId) === destination;
-    const candidates = runningTrips(schedule, lineTrips, clock, marginSecs / 60).filter(candidate => !taken.has(candidate.tripId));
+    const notTaken = (candidate: TripOnClock) => !taken.has(candidate.tripId);
+    if (report.isWaiting) {
+        // Its layer gives the delay as minus the time until the trip leaves.
+        const startsIn = -(report.delaySecs ?? 0) / 60;
+        if (report.lastStop === null || destination === null) return null;
+        const lastStation = stationOf(report.lastStop);
+        const margin = Math.max(startsIn, 0) + JIHLAVA_CONFIG.WAITING_START_TOLERANCE_MIN;
+        const upcoming = runningTrips(schedule, lineTrips, clock, margin).filter(notTaken);
+        const waiting = await waitingTrip((stopId) => stationOfStop(stopId) === lastStation, upcoming, trackOf, clock, endsAt, clock.mins + startsIn);
+        return waiting ? { ...waiting.trip, rank: RANK.WAITING + waiting.offMins } : null;
+    }
+    const candidates = runningTrips(schedule, lineTrips, clock, marginSecs / 60).filter(notTaken);
     if (report.lastStop !== null) {
         const lastStation = stationOf(report.lastStop);
         // A station holds both directions' platforms, so without a destination only the exact platform tells them apart.
@@ -124,9 +142,9 @@ export async function matchJihlavaTrip(
         }
         // A halted vehicle at a terminus already names its next trip's destination, so the trip it just ended no longer fits.
         if (destination !== null && !report.speed) {
-            const upcoming = runningTrips(schedule, lineTrips, clock, JIHLAVA_CONFIG.WAITING_TRIP_LEAD_MIN).filter(candidate => !taken.has(candidate.tripId));
-            const waiting = await waitingTrip((stopId) => stationOfStop(stopId) === lastStation, upcoming, trackOf, clock, endsAt);
-            if (waiting) return { ...waiting.trip, rank: RANK.WAITING + waiting.leadMins };
+            const upcoming = runningTrips(schedule, lineTrips, clock, JIHLAVA_CONFIG.WAITING_TRIP_LEAD_MIN).filter(notTaken);
+            const waiting = await waitingTrip((stopId) => stationOfStop(stopId) === lastStation, upcoming, trackOf, clock, endsAt, null);
+            if (waiting) return { ...waiting.trip, rank: RANK.WAITING + waiting.offMins };
         }
         // The layer can name a terminus past the timetable's (a stretch the JDF leaves out); the exact platform keeps the direction.
         if (report.lastPost !== null) {
