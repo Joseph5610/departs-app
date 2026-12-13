@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.108.1] - 2026-12-14
+
+### Fixed
+
+- Ústecký kraj (DÚK) trains are matched to the timetable and named by their line again after Portabo stopped sending train references.
+
 ## [0.108.0] - 2026-12-13
 
 ### Changed

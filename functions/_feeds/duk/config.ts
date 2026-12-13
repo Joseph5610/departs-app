@@ -13,6 +13,9 @@ export const DUK_CONFIG = {
     /** How long before its first or after its last stop a trip still counts as running. */
     SCHEDULE_FIT_MARGIN_S: 600,
 
+    /** Feed `LineID`s of DÚK's U train lines, numbered `OFFSET + n` (901 = U1); 95x are other trains. */
+    TRAIN_LINE_IDS: { MIN: 901, MAX: 949, OFFSET: 900, PREFIX: 'U' },
+
     /** A feed time further ahead of now than this is a broken clock, not a newer position. */
     MAX_CLOCK_SKEW_MS: 120_000,
     /** Portabo drops a source for minutes at a time (DPmÚL, ~3 min); a vehicle missing from a read is kept this long past its own last report. */
