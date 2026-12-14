@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { czechPlateOf, fleetRegisterUrl, vehicleIdentifiers } from './fleetRegister';
+import { canReportVehicleModel, czechPlateOf, fleetRegisterUrl, vehicleIdentifiers, vehicleReference } from './fleetRegister';
 
 describe('czechPlateOf', () => {
     it('spaces a plate the feed sends packed', () => {
@@ -75,5 +75,39 @@ describe('vehicleIdentifiers', () => {
 
     it('falls back to the vehicle id without a registration and drops empty facts', () => {
         expect(vehicleIdentifiers('7203', undefined, '0')).toEqual({ fleetNumber: '7203', plate: undefined, run: undefined });
+    });
+});
+
+describe('canReportVehicleModel', () => {
+    it('asks about a bus, tram or trolleybus with an id and no model', () => {
+        expect(canReportVehicleModel('bus', undefined, '21679')).toBe(true);
+        expect(canReportVehicleModel('tram', '', '1083')).toBe(true);
+        expect(canReportVehicleModel('trolleybus', null, '3601')).toBe(true);
+    });
+
+    it('stays quiet when the model is known or the vehicle has no id', () => {
+        expect(canReportVehicleModel('bus', 'Iveco Crossway LE', '21679')).toBe(false);
+        expect(canReportVehicleModel('bus', undefined, '0')).toBe(false);
+        expect(canReportVehicleModel('bus', undefined, null)).toBe(false);
+    });
+
+    it('never asks about a train, whose id is its train number', () => {
+        expect(canReportVehicleModel('train', undefined, '6421')).toBe(false);
+        expect(canReportVehicleModel('metro', undefined, '12')).toBe(false);
+    });
+});
+
+describe('vehicleReference', () => {
+    it('adds the plate a rider reads on the vehicle', () => {
+        expect(vehicleReference('21679', vehicleIdentifiers('21679', '1BJ4870', undefined))).toBe('21679 (1BJ 4870)');
+    });
+
+    it('adds a fleet number that differs from the feed id', () => {
+        expect(vehicleReference('300411', vehicleIdentifiers('300411', '1083', undefined))).toBe('300411 (1083)');
+    });
+
+    it('keeps the bare id when the registration repeats it or is empty', () => {
+        expect(vehicleReference('1083', vehicleIdentifiers('1083', '1083', undefined))).toBe('1083');
+        expect(vehicleReference('1083', vehicleIdentifiers('1083', 0, undefined))).toBe('1083');
     });
 });

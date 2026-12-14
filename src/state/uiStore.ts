@@ -1,9 +1,13 @@
 import { create } from 'zustand';
-import type { MyTripTarget } from '@/types';
+import type { FeedbackPayload, MyTripTarget } from '@/types';
+
+/** What the feedback form opens with, when a screen asks for one particular report. */
+export type FeedbackDraft = Pick<FeedbackPayload, 'type' | 'message' | 'includeDiagnostics'>;
 
 interface UiState {
     isSettingsOpen: boolean;
     isFeedbackOpen: boolean;
+    feedbackDraft: FeedbackDraft | null;
     isAlertsOpen: boolean;
     /** Alert to scroll to and expand when the alerts modal opens. */
     focusedAlertGuid: string | null;
@@ -19,6 +23,10 @@ interface UiState {
 interface UiActions {
     setIsSettingsOpen: (open: boolean) => void;
     setIsFeedbackOpen: (open: boolean) => void;
+    /** Opens the form with a draft; the same draft again keeps what the rider has typed into it. */
+    openFeedbackDraft: (draft: FeedbackDraft) => void;
+    /** Closes the form after a report was sent, dropping its draft. */
+    finishFeedback: () => void;
     setIsAlertsOpen: (open: boolean) => void;
     openAlert: (guid: string) => void;
     setIsMcpModalOpen: (open: boolean) => void;
@@ -36,6 +44,7 @@ export interface UiStore extends UiState {
 export const useUiStore = create<UiStore>()((set) => ({
     isSettingsOpen: false,
     isFeedbackOpen: false,
+    feedbackDraft: null,
     isAlertsOpen: false,
     focusedAlertGuid: null,
     isMcpModalOpen: false,
@@ -45,7 +54,12 @@ export const useUiStore = create<UiStore>()((set) => ({
 
     actions: {
         setIsSettingsOpen: (open) => set({ isSettingsOpen: open }),
-        setIsFeedbackOpen: (open) => set({ isFeedbackOpen: open }),
+        setIsFeedbackOpen: (open) => set(open ? { isFeedbackOpen: true, feedbackDraft: null } : { isFeedbackOpen: false }),
+        openFeedbackDraft: (draft) => set(s => ({
+            isFeedbackOpen: true,
+            feedbackDraft: s.feedbackDraft?.message === draft.message ? s.feedbackDraft : draft,
+        })),
+        finishFeedback: () => set({ isFeedbackOpen: false, feedbackDraft: null }),
         setIsAlertsOpen: (open) => set(open ? { isAlertsOpen: true } : { isAlertsOpen: false, focusedAlertGuid: null }),
         openAlert: (guid) => set({ isAlertsOpen: true, focusedAlertGuid: guid }),
         setIsMcpModalOpen: (open) => set({ isMcpModalOpen: open }),

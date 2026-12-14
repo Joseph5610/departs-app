@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, useCallback, memo } from 'react';
+import { useState, useRef, useMemo, useCallback, useEffect, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -36,12 +36,15 @@ import { CodeBlock, CodeBlockContent } from '@/components/ui/code-block';
 const baseFormSchema = feedbackPayloadSchema.omit({ diagnostics: true, turnstileToken: true });
 type FormValues = z.infer<typeof baseFormSchema>;
 
+const EMPTY_FORM: FormValues = { type: 'other', message: '', email: '', includeDiagnostics: true };
+
 const FIELD_LABEL = 'type-label text-muted-foreground px-0.5';
 
 export const FeedbackModal = memo(() => {
     const { t } = useTranslation();
     const isOpen = useUiStore(s => s.isFeedbackOpen);
-    const { setIsFeedbackOpen } = useUiStore(s => s.actions);
+    const draft = useUiStore(s => s.feedbackDraft);
+    const { setIsFeedbackOpen, finishFeedback } = useUiStore(s => s.actions);
     const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
     const turnstileRef = useRef<TurnstileInstance>(null);
 
@@ -54,14 +57,17 @@ export const FeedbackModal = memo(() => {
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
-        defaultValues: {
-            type: 'other',
-            message: '',
-            email: '',
-            includeDiagnostics: true,
-        },
+        defaultValues: EMPTY_FORM,
         mode: 'onChange'
     });
+
+    // Leaving a draft (the menu opens the form) empties it; closing keeps it, with what was typed.
+    const drafted = useRef(false);
+    useEffect(() => {
+        if (draft) form.reset({ ...EMPTY_FORM, ...draft });
+        else if (drafted.current) form.reset(EMPTY_FORM);
+        drafted.current = !!draft;
+    }, [draft, form]);
 
     const diagnosticSnapshot = useMemo(() => {
         return isOpen ? getDiagnosticSnapshot() : undefined;
@@ -76,12 +82,12 @@ export const FeedbackModal = memo(() => {
             }),
         onSuccess: () => {
             toast.success(t('feedback.success'));
-            form.reset();
+            form.reset(EMPTY_FORM);
             setTurnstileToken(null);
             if (turnstileRef.current) {
                 turnstileRef.current.reset();
             }
-            setIsFeedbackOpen(false);
+            finishFeedback();
         },
         onError: () => {
             toast.error(t('feedback.error'));

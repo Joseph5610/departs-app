@@ -207,7 +207,8 @@
         "body": "It reached {{stop}} at {{time}}.",
         "bodyNoTime": "It reached its last stop, {{stop}}.",
         "nextTrip": "Follow the vehicle, now line {{line}}"
-      }
+      },
+      "reportMissingModel": "Report the missing vehicle model"
     },
     "departures": {
       "noUpcoming": "No upcoming departures found.",
@@ -563,7 +564,8 @@
       "invalidEmail": "Enter a valid email address."
     },
     "unavailable": "Feedback is temporarily unavailable. Please try again later.",
-    "privacyNote": "Reports are kept for 12 months."
+    "privacyNote": "Reports are kept for 12 months.",
+    "missingModelDraft": "Missing vehicle model\nVehicle ID: {{vehicle}}\nLine: {{line}}\nOperator: {{operator}}\nCity: {{city}}\n\nVehicle model (if you know it, e.g. Iveco Crossway LE 12M): "
   },
   "stats": {
     "movementState": "Movement State",

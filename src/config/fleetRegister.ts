@@ -1,4 +1,5 @@
 import type { CitySlug } from '@shared/cities';
+import type { AppRouteType } from '@shared/api';
 
 /** seznam-autobusu.cz, the fan-run Czech fleet register a vehicle number links to. */
 export const FLEET_REGISTER = {
@@ -23,3 +24,6 @@ export const FLEET_REGISTER = {
         ['idzk', 1],
     ] satisfies [CitySlug, number][]),
 };
+
+/** Modes whose feed vehicle id names one physical vehicle, so a rider can tell its model; a train's id is its train number. */
+export const MODEL_REPORT_ROUTE_TYPES: ReadonlySet<AppRouteType> = new Set(['bus', 'tram', 'trolleybus']);
