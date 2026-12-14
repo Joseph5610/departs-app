@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.108.3] - 2026-12-14
+
+### Changed
+
+- Brno route shapes are drawn on OpenStreetMap, trolleybuses and lines into Slovakia and Austria included.
+
 ## [0.108.2] - 2026-12-14
 
 ### Fixed
