@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- Brno (IDS JMK) vehicles waiting hours before their trip are no longer shown on an unrelated running trip that one of their recycled feed ids happens to name.
+- Brno (IDS JMK) vehicles are no longer shown on an unrelated running trip that one of their recycled feed ids happens to name, whether they wait hours or minutes before their own.
 
 ## [0.108.1] - 2026-12-14
 

@@ -167,7 +167,7 @@ export class KordisVehicleMapping implements VehicleMapping {
      *
      * KORDIS sometimes broadcasts the current export's ids and sometimes lags one or more exports behind;
      * when several readings of an id run at once, the feed-wide majority decides which one it means. A tie
-     * goes to the newer numbering. `decisive` when the winner holds a clear majority of the votes, so that
+     * goes to the newer numbering. `decisive` when the winner holds a majority of the votes, so that
      * the other readings are mostly recycled ids landing on unrelated trips.
      */
     private feedReading(claims: TripClaim[], readingCount: number): { preferred: number; decisive: boolean } {
@@ -185,7 +185,7 @@ export class KordisVehicleMapping implements VehicleMapping {
             total += votes[reading];
             if (votes[reading] > votes[preferred]) preferred = reading;
         }
-        return { preferred, decisive: total > 0 && votes[preferred] >= total * KORDIS_CONFIG.DECISIVE_FEED_READING_SHARE };
+        return { preferred, decisive: total > 0 && votes[preferred] > total * KORDIS_CONFIG.DECISIVE_FEED_READING_SHARE };
     }
 
     /**
