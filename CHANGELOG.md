@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.108.2] - 2026-12-14
+
+### Fixed
+
+- Brno (IDS JMK) vehicles waiting hours before their trip are no longer shown on an unrelated running trip that one of their recycled feed ids happens to name.
+
 ## [0.108.1] - 2026-12-14
 
 ### Fixed

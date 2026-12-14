@@ -138,7 +138,7 @@ export class KordisVehicleMapping implements VehicleMapping {
         }
 
         const { preferred, decisive } = this.feedReading(claims, 1 + mappingSchedule.tripAliases.length);
-        const eligible = this.withoutFallbacks(claims, entities, mappingSchedule, preferred);
+        const eligible = this.withoutFallbacks(withoutOutvoted(claims), entities, mappingSchedule, preferred);
         const order = claimOrder(eligible, preferred, decisive);
 
         const tripOf: Array<string | undefined> = new Array(entities.length);
@@ -231,6 +231,30 @@ function sortedByLabel(byVehicle: Map<string, number[]>): Array<[string, number[
     }
     numeric.sort((a, b) => Number(a[0]) - Number(b[0]));
     return [...numeric, ...rest];
+}
+
+/**
+ * Keeps only a vehicle's claims on the trip most of its entities name, where at least two agree.
+ *
+ * Each of a vehicle's entities carries the run's id in a different export numbering, so the true trip is
+ * the one several of them read to; a trip named by one entity alone is a recycled id landing on an unrelated
+ * run, however much nearer its window is.
+ */
+function withoutOutvoted(claims: TripClaim[]): TripClaim[] {
+    const support = new Map<string, number>();
+    for (const claim of claims) {
+        const key = `${claim.label}\n${claim.tripId}`;
+        support.set(key, (support.get(key) ?? 0) + 1);
+    }
+    const best = new Map<string, number>();
+    for (const [key, count] of support) {
+        const label = key.slice(0, key.indexOf('\n'));
+        if (count > (best.get(label) ?? 0)) best.set(label, count);
+    }
+    return claims.filter((claim) => {
+        const top = best.get(claim.label) ?? 0;
+        return top < 2 || support.get(`${claim.label}\n${claim.tripId}`) === top;
+    });
 }
 
 /** Whether the claim's trip is the one `reading` of the entity's raw id names. */
