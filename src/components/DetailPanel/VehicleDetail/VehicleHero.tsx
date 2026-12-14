@@ -1,6 +1,6 @@
 import { Children, Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Info, MapPin, MapPinOff, History, ArrowLeftRight } from 'lucide-react';
+import { Info, MapPin, MapPinOff, History, ArrowLeftRight, CircleQuestionMark } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { secondsSince } from '@/domain/time';
 import { Card } from '@/components/ui/card';
@@ -18,7 +18,7 @@ import { delayMinutes, getDelayStatus } from '@/domain/delay';
 import { DELAY_TONE } from '@/config/ui';
 import { safeHexColor } from '@/lib/color';
 import { getRouteTypeI18nKey } from '@/domain/routes';
-import { delaySourceOf, fleetRegisterUrl, vehicleIdentifiers, vehicleNotice, type DelaySource } from '@/domain/vehicles';
+import { canReportVehicleModel, delaySourceOf, fleetRegisterUrl, vehicleIdentifiers, vehicleNotice, vehicleReference, type DelaySource, type VehicleIdentifiers } from '@/domain/vehicles';
 import { useNow } from '@/hooks/useNow';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { HeroFooter } from '@/components/DetailPanel/HeroFooter';
@@ -27,6 +27,7 @@ import { TapHint } from '@/components/TapHint';
 import { useVehicleTwin } from '@/hooks/derived/useVehicleTwin';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { useSelectionStore } from '@/state/selectionStore';
+import { useUiStore } from '@/state/uiStore';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 import { navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
@@ -131,7 +132,17 @@ export const VehicleHero = ({
             {descriptor ? (
                 <HeroFooter className="mt-auto flex items-center justify-between gap-3">
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="type-meta font-medium text-foreground">{vehicleTypeLabel}</span>
+                        <div className="flex items-center gap-1.5">
+                            <span className="type-meta font-medium text-foreground">{vehicleTypeLabel}</span>
+                            {!isDetailLoading && displayVehicle.vehicle_id && canReportVehicleModel(displayVehicle.route_type, descriptor.vehicle_type, displayVehicle.vehicle_id) && (
+                                <MissingModelReport
+                                    vehicleId={displayVehicle.vehicle_id}
+                                    ids={ids}
+                                    line={displayVehicle.route_short_name}
+                                    operator={descriptor.operator}
+                                />
+                            )}
+                        </div>
                         {descriptor.operator && (
                             <span className="line-clamp-1 type-note text-muted-foreground">{descriptor.operator}</span>
                         )}
@@ -177,6 +188,37 @@ const VehicleTwinLink = () => {
             <ArrowLeftRight strokeWidth={1.75} className="size-3.75" />
             {t('map.vehicleDetails.otherNetwork', { network })}
         </Button>
+    );
+};
+
+/** Opens the feedback form filled in for this vehicle, so a rider who knows its model can name it. */
+const MissingModelReport = ({ vehicleId, ids, line, operator }: {
+    vehicleId: string;
+    ids: VehicleIdentifiers;
+    line: string;
+    operator?: string;
+}) => {
+    const { t } = useTranslation();
+    const city = usePreferencesStore(s => s.selectedCity);
+    const openFeedbackDraft = useUiStore(s => s.actions.openFeedbackDraft);
+    const cityName = FRONTEND_CITIES_CONFIG[city]?.name ?? city;
+    const report = () => openFeedbackDraft({
+        type: 'other',
+        message: t('feedback.missingModelDraft', {
+            vehicle: vehicleReference(vehicleId, ids),
+            line,
+            operator: operator ?? '–',
+            city: `${cityName} (${city})`,
+        }),
+        includeDiagnostics: false,
+    });
+    const label = t('map.vehicleDetails.reportMissingModel');
+    return (
+        <ButtonTooltip label={label}>
+            <Button variant="quiet" size="inline" onClick={report} aria-label={label}>
+                <CircleQuestionMark strokeWidth={1.5} className="size-3.75" />
+            </Button>
+        </ButtonTooltip>
     );
 };
 

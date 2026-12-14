@@ -1,4 +1,5 @@
-import { FLEET_REGISTER } from '@/config/fleetRegister';
+import type { AppRouteType } from '@shared/api';
+import { FLEET_REGISTER, MODEL_REPORT_ROUTE_TYPES } from '@/config/fleetRegister';
 
 const CZ_PLATE = /^([0-9][A-Z][0-9A-Z]) ?([0-9]{4})$/;
 const CZ_ELECTRIC_PLATE = /^EL ?([0-9]{3}[A-Z]{2})$/;
@@ -61,4 +62,17 @@ export const vehicleIdentifiers = (
     const plate = reg ? czechPlateOf(reg) ?? undefined : undefined;
     const fleetNumber = plate ? undefined : reg ?? id;
     return { fleetNumber, plate, run: present(runNumber) };
+};
+
+/** Whether a rider is asked for the vehicle's model: none is known, and its id names one physical vehicle. */
+export const canReportVehicleModel = (
+    routeType: AppRouteType,
+    vehicleType: string | null | undefined,
+    vehicleId: string | null | undefined,
+): boolean => !vehicleType?.trim() && present(vehicleId) !== undefined && MODEL_REPORT_ROUTE_TYPES.has(routeType);
+
+/** The feed's vehicle id, followed by the plate or fleet number a rider reads on the vehicle when that differs. */
+export const vehicleReference = (vehicleId: string, ids: VehicleIdentifiers): string => {
+    const readable = ids.plate ?? ids.fleetNumber;
+    return readable && readable !== vehicleId ? `${vehicleId} (${readable})` : vehicleId;
 };

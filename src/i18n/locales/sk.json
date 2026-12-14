@@ -212,7 +212,8 @@
         "body": "Na zastávku {{stop}} prišiel o {{time}}.",
         "bodyNoTime": "Dorazil na konečnú zastávku {{stop}}.",
         "nextTrip": "Sledovať vozidlo, teraz linka {{line}}"
-      }
+      },
+      "reportMissingModel": "Chýba typ vozidla, nahlásiť"
     },
     "departures": {
       "noUpcoming": "Nenašli sa žiadne najbližšie odchody.",
@@ -577,7 +578,8 @@
       "invalidEmail": "Zadajte platnú e-mailovú adresu."
     },
     "unavailable": "Spätnú väzbu teraz nie je možné odoslať. Skúste to prosím neskôr.",
-    "privacyNote": "Hlásenia uchovávame 12 mesiacov."
+    "privacyNote": "Hlásenia uchovávame 12 mesiacov.",
+    "missingModelDraft": "Chýba typ vozidla\nID vozidla: {{vehicle}}\nLinka: {{line}}\nDopravca: {{operator}}\nMesto: {{city}}\n\nTyp vozidla (ak ho poznáte, napr. Iveco Crossway LE 12M): "
   },
   "stats": {
     "movementState": "Stav pohybu",

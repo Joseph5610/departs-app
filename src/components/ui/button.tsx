@@ -17,6 +17,8 @@ const buttonVariants = cva(
         /** A bare control: no fill until hovered or pressed. */
         ghost: "text-muted-foreground hover:bg-fill-2 hover:text-foreground active:bg-fill-2 aria-expanded:bg-fill-2",
         link: "text-tint-mint underline-offset-4 hover:underline",
+        /** An icon as quiet as the amenity icons beside it, until hovered. */
+        quiet: "text-muted-foreground opacity-70 transition-[color,opacity] hover:text-foreground hover:opacity-100",
         /** A chip-shaped control, such as "more of these" after a row of chips. */
         pill: "bg-fill text-muted-foreground tabular-nums hover:bg-fill-2 hover:text-foreground",
       },

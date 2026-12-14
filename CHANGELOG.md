@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.109.0] - 2026-12-14
+
+### Added
+
+- A vehicle with no known model offers a feedback report already filled in with its ID, line and operator, so riders can report it.
+
 ## [0.108.3] - 2026-12-14
 
 ### Changed
