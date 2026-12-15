@@ -11,10 +11,11 @@ const isOfflineAnswer = (res: Response) => /(?:^|[\s,])max-age=0(?:,|$)/.test(re
  * One network's fleet through its own route, a subrequest: it is answered from that URL's edge cache, and
  * a build runs in that request, under its own CPU limit, never summed with the other networks' here.
  */
-async function readFleet(origin: string, slug: string): Promise<NetworkFleetBody> {
+async function readFleet(origin: string, slug: string, cookie: string | null): Promise<NetworkFleetBody> {
     try {
         // Spliced as JSON unparsed: only the route's own JSON answer will do, never a login page it redirects to.
-        const res = await fetch(`${origin}/api/${slug}/vehicles`, { redirect: 'manual' });
+        // A preview behind Cloudflare Access admits the subrequest only with the caller's sign-in cookie.
+        const res = await fetch(`${origin}/api/${slug}/vehicles`, { redirect: 'manual', headers: cookie ? { Cookie: cookie } : {} });
         if (res.status !== 200 || !res.headers.get('Content-Type')?.startsWith('application/json')) return { slug, body: null };
         return { slug, body: { body: await res.text(), offline: isOfflineAnswer(res) } };
     } catch {
@@ -28,7 +29,7 @@ export const onRequest: PagesFunction<Env> = async ({ request }) => {
     const regions = parseRegions(url.searchParams.get('regions'), slug => getCityConfig(slug) !== null);
     if (!regions) return createErrorResponse('regions must be known city slugs, comma-separated in ascending order', 400);
 
-    const fleets = await Promise.all(regions.map(slug => readFleet(url.origin, slug)));
+    const fleets = await Promise.all(regions.map(slug => readFleet(url.origin, slug, request.headers.get('Cookie'))));
     const { body, offline } = networkFleetsBody(fleets);
     return createJsonBodyResponse(body, offline ? 0 : CACHE_TTL.VEHICLES);
 };
