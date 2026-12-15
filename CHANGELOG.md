@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.110.0] - 2026-12-18
+
+### Fixed
+
+- The map polls the selected network's fleet together with those of the networks sharing its ground in one request, so their vehicles show wherever they run, not only where they have stops in view.
+
 ## [0.109.3] - 2026-12-18
 
 ### Fixed

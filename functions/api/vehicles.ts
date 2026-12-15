@@ -13,8 +13,9 @@ const isOfflineAnswer = (res: Response) => /(?:^|[\s,])max-age=0(?:,|$)/.test(re
  */
 async function readFleet(origin: string, slug: string): Promise<NetworkFleetBody> {
     try {
-        const res = await fetch(`${origin}/api/${slug}/vehicles`);
-        if (!res.ok) return { slug, body: null };
+        // Spliced as JSON unparsed: only the route's own JSON answer will do, never a login page it redirects to.
+        const res = await fetch(`${origin}/api/${slug}/vehicles`, { redirect: 'manual' });
+        if (res.status !== 200 || !res.headers.get('Content-Type')?.startsWith('application/json')) return { slug, body: null };
         return { slug, body: { body: await res.text(), offline: isOfflineAnswer(res) } };
     } catch {
         return { slug, body: null };

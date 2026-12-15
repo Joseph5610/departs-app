@@ -97,6 +97,28 @@ export const networksInView = (cities: CityExtent[], coverages: ReadonlyMap<stri
         .map(city => city.slug);
 };
 
+/** Whether two networks have stops in a common coverage cell; walks the smaller grid. */
+const sharesGround = (a: NetworkCoverage, b: NetworkCoverage): boolean => {
+    if (a.cell !== b.cell) return false;
+    const [small, large] = Object.keys(a.cells).length <= Object.keys(b.cells).length ? [a, b] : [b, a];
+    return Object.keys(small.cells).some(key => key in large.cells);
+};
+
+/**
+ * The networks sharing ground with `selectedSlug` (DÚK and IDZK beside PID, IDZK beside Brno): their vehicles
+ * run on the selected network's map wherever they are, also where they have no stop in view.
+ */
+export const neighbourNetworks = (cities: CityExtent[], coverages: ReadonlyMap<string, NetworkCoverage>, selectedSlug: string): string[] => {
+    const own = coverages.get(selectedSlug);
+    if (!own) return [];
+    return cities
+        .filter(city => {
+            const coverage = coverages.get(city.slug);
+            return city.slug !== selectedSlug && !!coverage && sharesGround(own, coverage);
+        })
+        .map(city => city.slug);
+};
+
 /** Whether a city is offered for picking: hidden ones only on a device that unlocked them with `?beta=<slug>`. */
 export const isCityVisible = (city: { slug: string; isHidden?: boolean }, unlockedCities: readonly string[]): boolean =>
     !city.isHidden || unlockedCities.includes(city.slug);

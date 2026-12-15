@@ -6,7 +6,7 @@ import { useStopSearch } from '@/hooks/derived/useStopSearch';
 import { usePosSearch } from '@/hooks/derived/usePosSearch';
 import { useGeocoding, useRememberedPlace, type GeocodingResult } from '@/hooks/data/useGeocoding';
 import { useStops } from '@/hooks/data/useStops';
-import { useOverlayNetworks } from '@/hooks/data/useOverlayNetworks';
+import { useOverlayStops } from '@/hooks/data/useOverlayNetworks';
 import { useNetworksInView } from '@/hooks/derived/useNetworksInView';
 import { useVehicles } from '@/hooks/data/useVehicles';
 import { useRouteMetadata } from '@/hooks/data/useRouteMetadata';
@@ -61,7 +61,7 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
 
     const { model } = useStops();
     const neighbours = useNetworksInView();
-    const overlay = useOverlayNetworks(neighbours).networks;
+    const overlay = useOverlayStops(neighbours);
     const { query, setQuery, results: stopResults, searchIndex } = useStopSearch(searchable(model, overlay));
     const geocodingResults = useGeocoding(query, userLocation, searchArea(selectedCity, neighbours));
     const posResults = usePosSearch(query, isOpen);

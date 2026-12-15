@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mockCityStops, mockCoverage } from '../fixtures/stops';
 import { SearchPage } from '../page-objects/SearchPage';
+import { routeFleets } from '../fixtures/vehicles';
 
 /** Uherské Hradiště, which IDS JMK and IDZK both serve, and Kunovice next to it, which only IDZK does. */
 const HRADISTE: [number, number] = [17.4672, 49.0700];
@@ -32,7 +33,7 @@ const openBrnoAtBorder = async (page: Page) => {
     await mockCoverage(page, 'brno', HRADISTE);
     await mockCoverage(page, 'idzk', HRADISTE);
     await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
-    await page.route('**/api/*/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [] }) }));
+    await routeFleets(page);
     await page.goto('/brno/stop/U31027?beta=idzk');
 };
 

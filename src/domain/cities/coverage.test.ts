@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NetworkCoverage } from '@/types';
-import { findCityAt, isCityVisible, stopsInBox, nearestCityCentreIn, pickCity, type Box } from './coverage';
+import { findCityAt, isCityVisible, stopsInBox, nearestCityCentreIn, neighbourNetworks, pickCity, type Box } from './coverage';
 
 const city = (slug: string, center: [number, number]) => ({ slug, center, bounds: [center[0] - 1, center[1] - 1, center[0] + 1, center[1] + 1] as [number, number, number, number] });
 
@@ -45,6 +45,26 @@ describe('pickCity', () => {
     it('finds the network at a point, keeping the selected one where it runs a fair share', () => {
         expect(findCityAt(cities, coverages, [13.5, 50.5])?.slug).toBe('prague');
         expect(findCityAt(cities, coverages, [13.5, 50.5], 'duk')?.slug).toBe('duk');
+    });
+});
+
+describe('neighbourNetworks', () => {
+    // IDZK stops at Brno's main station; Jihlava's grid touches neither.
+    const grids = new Map<string, NetworkCoverage>([
+        ['brno', { cell: 0.05, cells: { '332|983': 900, '334|983': 40 } }],
+        ['idzk', { cell: 0.05, cells: { '332|983': 5, '339|985': 7 } }],
+        ['jihlava', { cell: 0.05, cells: { '311|988': 300 } }],
+    ]);
+    const networks = [city('brno', [16.6, 49.2]), city('idzk', [17.67, 49.23]), city('jihlava', [15.59, 49.4]), city('presov', [21.24, 49.0])];
+
+    it('pairs the networks that have stops in a common cell, both ways', () => {
+        expect(neighbourNetworks(networks, grids, 'brno')).toEqual(['idzk']);
+        expect(neighbourNetworks(networks, grids, 'idzk')).toEqual(['brno']);
+    });
+
+    it('gives none to a network sharing no cell, or whose grid has not loaded', () => {
+        expect(neighbourNetworks(networks, grids, 'jihlava')).toEqual([]);
+        expect(neighbourNetworks(networks, grids, 'presov')).toEqual([]);
     });
 });
 

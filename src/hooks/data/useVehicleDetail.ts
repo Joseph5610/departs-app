@@ -9,6 +9,7 @@ import { apiFetch } from '@/lib/apiClient';
 import { enrichVehicleDetailRouteMetadata } from '@/domain/vehicles';
 import { useRouteMetadata } from './useRouteMetadata';
 import { networkVehiclesReaderOptions } from './useVehicles';
+import { useFleetRegions } from './useFleetRegions';
 import { queryKeys } from '@/lib/queryKeys';
 
 const fetchVehicleDetail = async (city: string, vehicleId: string | null, tripId: string): Promise<VehicleDetail> => {
@@ -22,9 +23,10 @@ export const useTripDetail = (city: string, tripId: string | null, vehicleId: st
     const refreshMs = usePreferencesStore(s => s.refreshIntervalS) * 1000;
     const selectedCity = usePreferencesStore(s => s.selectedCity);
     const { byShortName, byId } = useRouteMetadata();
+    const regions = useFleetRegions();
     const { dataUpdatedAt: fleetUpdatedAt, isError: isFleetFailing } = useQuery({
-        ...networkVehiclesReaderOptions(city),
-        enabled: !!city && city === selectedCity,
+        ...networkVehiclesReaderOptions(selectedCity, regions),
+        enabled: !!city && city === selectedCity && !!regions,
         notifyOnChangeProps: ['dataUpdatedAt', 'isError'],
     });
 

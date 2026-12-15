@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Platform, StopModel } from '@/types';
-import { useOverlayNetworks } from '@/hooks/data/useOverlayNetworks';
+import { useOverlayStops } from '@/hooks/data/useOverlayNetworks';
 import { useNetworksInView } from './useNetworksInView';
 import { useSelectedStop } from './useSelectedStop';
 import { indexBoardable, platformTwins, selectStop, stopTwin } from '@/domain/stops';
@@ -30,7 +30,7 @@ const stationGrid = memoizeLast((networks: readonly StopModel[]) =>
 export const useStopTwin = (): StopTwin | null => {
     const stop = useSelectedStop();
     const networks = useNetworksInView();
-    const overlay = useOverlayNetworks(networks).networks;
+    const overlay = useOverlayStops(networks);
 
     return useMemo(() => {
         if (!stop?.board) return null;

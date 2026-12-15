@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { routeFleets } from '../fixtures/vehicles';
 
 const vehicle = (id: string, line: string, lon: number) => ({
     type: 'Feature',
@@ -15,7 +16,7 @@ test.describe('Statistics', () => {
             window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague' }, version: 0 }));
         });
         const features = [vehicle('1', '22', 14.42), vehicle('2', '22', 14.43), vehicle('3', '9', 14.44)];
-        await page.route('**/api/*/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features }) }));
+        await routeFleets(page, { prague: features });
 
         await page.goto('/prague/stats');
         const card = page.locator('[data-slot="card"]').filter({ hasText: 'Busiest Lines' });
