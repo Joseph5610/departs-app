@@ -3,7 +3,7 @@ import type { MapRef } from 'react-map-gl/maplibre';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { VehicleCollection, VehicleFeature } from '@/types';
 import { VEHICLE_ANIMATION } from '@/config/map';
-import { MAP_SOURCES } from '@/config/mapLayers';
+import { MAP_SOURCES, VEHICLE_LABELS_MIN_ZOOM } from '@/config/mapLayers';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 
 interface TrackedPosition {
@@ -64,8 +64,8 @@ interface Track {
 
 const emptyTrack = (): Track => ({ positions: new Map(), targets: new Map(), times: new Map(), lastSeen: new Map() });
 
-/** Folds a new batch of features into a track, starting slides from where each vehicle is currently shown. */
-const advanceTrack = (prev: Track, features: VehicleFeature[], collectionTime: number | undefined, now: number): Track => {
+/** Folds a new batch of features into a track, starting slides from where each vehicle is currently shown, or jumping there without `slides`. */
+const advanceTrack = (prev: Track, features: VehicleFeature[], collectionTime: number | undefined, now: number, slides: boolean): Track => {
     const next = emptyTrack();
 
     for (const f of features) {
@@ -102,7 +102,7 @@ const advanceTrack = (prev: Track, features: VehicleFeature[], collectionTime: n
 
         if (distSq === 0 && prevPos.bearing === endBearing) {
             next.positions.set(id, prevPos);
-        } else if (distSq > VEHICLE_ANIMATION.MAX_SLIDE_DISTANCE_SQ) {
+        } else if (!slides || distSq > VEHICLE_ANIMATION.MAX_SLIDE_DISTANCE_SQ) {
             next.positions.set(id, { coords: endCoords, bearing: endBearing });
         } else {
             next.targets.set(id, { startCoords: prevPos.coords, endCoords, startBearing: prevPos.bearing, endBearing, startTime: now });
@@ -170,7 +170,9 @@ const useAnimatedSource = (
         if (!map) return;
 
         const features = collection?.features || [];
-        trackRef.current = advanceTrack(trackRef.current, features, parseTime(collection?.last_updated), performance.now());
+        // Dots too small to see move, or too many to re-send each frame, jump in one update.
+        const slides = map.getZoom() >= VEHICLE_LABELS_MIN_ZOOM && features.length <= VEHICLE_ANIMATION.MAX_SLIDING_VEHICLES;
+        trackRef.current = advanceTrack(trackRef.current, features, parseTime(collection?.last_updated), performance.now(), slides);
 
         let isFirstFrame = true;
 

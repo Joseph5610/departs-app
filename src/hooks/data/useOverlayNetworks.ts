@@ -38,10 +38,11 @@ export const useOverlayVehicles = (): VehicleCollection | null => {
     const routeFilter = useViewportStore(s => s.routeFilter);
     const routeTypeFilter = usePreferencesStore(s => s.routeTypeFilter);
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const regions = useFleetRegions();
+    const scope = useFleetRegions();
+    const { regions } = scope;
     const others = useMemo(() => (regions ? regions.split(',').filter(city => city !== selectedCity) : NONE), [regions, selectedCity]);
 
-    const { data: fleets } = useQuery({ ...networkVehiclesReaderOptions(selectedCity, regions), enabled: !!regions });
+    const { data: fleets } = useQuery({ ...networkVehiclesReaderOptions(selectedCity, scope), enabled: !!regions });
     const routes = useQueries({ queries: others.map(city => routesQueryOptions(city)) });
     const modeColors = useModeColorsOf(others);
 

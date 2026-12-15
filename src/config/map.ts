@@ -59,6 +59,8 @@ export const VEHICLE_ANIMATION = {
     MAX_SLIDE_DISTANCE_SQ: 0.0002,
     /** How long an off-screen vehicle's last shown position and time are remembered; must exceed QUERY_TIMING_MS.LIVE_GC. */
     ABSENT_MEMORY_MS: 2 * 60 * 1000,
+    /** Above this many vehicles shown they jump instead of sliding: a slide re-sends every vehicle to the map each frame. */
+    MAX_SLIDING_VEHICLES: 1000,
 };
 
 /** The pulsing ring around the selected vehicle on the map. */

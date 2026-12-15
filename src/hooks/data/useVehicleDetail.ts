@@ -23,10 +23,10 @@ export const useTripDetail = (city: string, tripId: string | null, vehicleId: st
     const refreshMs = usePreferencesStore(s => s.refreshIntervalS) * 1000;
     const selectedCity = usePreferencesStore(s => s.selectedCity);
     const { byShortName, byId } = useRouteMetadata();
-    const regions = useFleetRegions();
+    const scope = useFleetRegions();
     const { dataUpdatedAt: fleetUpdatedAt, isError: isFleetFailing } = useQuery({
-        ...networkVehiclesReaderOptions(selectedCity, regions),
-        enabled: !!city && city === selectedCity && !!regions,
+        ...networkVehiclesReaderOptions(selectedCity, scope),
+        enabled: !!city && city === selectedCity && !!scope.regions,
         notifyOnChangeProps: ['dataUpdatedAt', 'isError'],
     });
 

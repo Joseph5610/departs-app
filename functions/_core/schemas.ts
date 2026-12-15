@@ -18,7 +18,7 @@ const arrayParam = () => z._default(
 );
 
 /** `south,west,north,east` — NOT the lon-first order `CityConfig.bounds` stores. */
-const isValidBounds = (value: string): boolean => {
+export const isValidBounds = (value: string): boolean => {
     const parts = value.split(',');
     return parts.length === 4 && parts.every(part => part.trim() !== '' && Number.isFinite(Number(part)));
 };

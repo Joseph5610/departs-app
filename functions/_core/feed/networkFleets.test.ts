@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { networkFleetsBody, parseRegions } from './networkFleets';
+import { fleetPath, networkFleetsBody, parseRegions } from './networkFleets';
 
 const known = (slug: string) => ['brno', 'idzk', 'prague'].includes(slug);
 const brno = '{"type":"FeatureCollection","features":[{"id":1}],"status":"ok"}';
@@ -41,5 +41,18 @@ describe('parseRegions', () => {
         expect(parseRegions('brno,brno', known)).toBeNull();
         expect(parseRegions('brno,xx', known)).toBeNull();
         expect(parseRegions(null, known)).toBeNull();
+    });
+});
+
+describe('fleetPath', () => {
+    const bounds = '48.9,15.4,49.6,17.6';
+
+    it('reads the whole network in full and only the view of the others', () => {
+        expect(fleetPath('brno', 'brno', bounds)).toBe('/api/brno/vehicles');
+        expect(fleetPath('prague', 'brno', bounds)).toBe(`/api/prague/vehicles?bounds=${bounds}`);
+    });
+
+    it('reads every network in full without a view', () => {
+        expect(fleetPath('prague', 'brno', null)).toBe('/api/prague/vehicles');
     });
 });

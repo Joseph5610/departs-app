@@ -29,3 +29,12 @@ export function parseRegions(param: string | null, isKnown: (slug: string) => bo
     const isCanonical = slugs.every((slug, i) => isKnown(slug) && (i === 0 || slugs[i - 1] < slug));
     return isCanonical ? slugs : null;
 }
+
+/**
+ * The `/api/{city}/vehicles` path one network is read from: the `whole` network's full fleet, which every client of
+ * that city shares, and only the vehicles within `bounds` of each other network, so a fleet barely in view costs little.
+ */
+export function fleetPath(slug: string, whole: string | null, bounds: string | null): string {
+    const path = `/api/${slug}/vehicles`;
+    return bounds && slug !== whole ? `${path}?bounds=${bounds}` : path;
+}

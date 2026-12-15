@@ -222,6 +222,8 @@ const MAP_TOKENS = {
 
 /** The zoom from which platforms are drawn instead of their station's badge. */
 export const PLATFORMS_MIN_ZOOM = MAP_TOKENS.zoom.platforms;
+/** Below this zoom the fleet is plain dots without line numbers. */
+export const VEHICLE_LABELS_MIN_ZOOM = MAP_TOKENS.zoom.vehicleDots.labels.from;
 
 /**
  * Below the badges' zoom, stations are a soft density haze per network with each station a faint point of light

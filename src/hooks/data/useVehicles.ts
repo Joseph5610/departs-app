@@ -11,7 +11,7 @@ import { memoizeLast } from '@/lib/memoize';
 import { useRouteMetadata } from './useRouteMetadata';
 import { useCityConfig } from './useCities';
 import { useStopTimeSlice } from './useStopTimeSlice';
-import { useFleetRegions } from './useFleetRegions';
+import { useFleetRegions, type FleetScope } from './useFleetRegions';
 import { LIVE_FETCH_OPTIONS, QUERY_TIMING_MS, LIVE_VEHICLES_CONFIG } from '@/config/data';
 import { apiFetch } from '@/lib/apiClient';
 import { queryKeys } from '@/lib/queryKeys';
@@ -22,8 +22,9 @@ import { queryKeys } from '@/lib/queryKeys';
  * positions are held, so it is retried and one failed backend refresh does not blank the map; past
  * MAX_KEPT_AGE_MS it is shown. Another network's outage keeps its last positions quietly.
  */
-const fetchFleets = async (selectedCity: string, regions: string, client: QueryClient, queryKey: QueryKey): Promise<NetworkFleets> => {
-    const answer = await apiFetch<AppNetworkFleets>(`/vehicles?regions=${regions}`, LIVE_FETCH_OPTIONS);
+const fetchFleets = async (selectedCity: string, { regions, bounds }: FleetScope, client: QueryClient, queryKey: QueryKey): Promise<NetworkFleets> => {
+    const view = bounds ? `&whole=${selectedCity}&bounds=${bounds}` : '';
+    const answer = await apiFetch<AppNetworkFleets>(`/vehicles?regions=${regions}${view}`, LIVE_FETCH_OPTIONS);
     const previous = client.getQueryData<NetworkFleets>(queryKey);
     const { fleets, held } = readNetworkFleets(answer, previous, Date.now(), LIVE_VEHICLES_CONFIG.MAX_KEPT_AGE_MS);
     if (held.includes(selectedCity)) throw createAppError('Vehicle source offline', { code: AppErrorCode.UPSTREAM_ERROR, isUpstream: true });
@@ -31,12 +32,13 @@ const fetchFleets = async (selectedCity: string, regions: string, client: QueryC
 };
 
 /**
- * One query for the map, the stats views and the other networks' vehicles. Its URL names only the networks
- * in view, never the view itself, so clients looking at the same area share it and the edge cache answers most polls.
+ * One query for the map, the stats views and the other networks' vehicles. Its URL names the networks in view
+ * and, only with others than the selected one, the tile-snapped view they are cut to, so clients looking at the
+ * same area share it and the edge cache answers most polls.
  */
-export const networkVehiclesQueryOptions = (selectedCity: string, regions: string, refreshMs: number) => queryOptions<NetworkFleets, AppError>({
-    queryKey: queryKeys.vehicles(selectedCity, regions),
-    queryFn: ({ client, queryKey }) => fetchFleets(selectedCity, regions, client, queryKey),
+export const networkVehiclesQueryOptions = (selectedCity: string, scope: FleetScope, refreshMs: number) => queryOptions<NetworkFleets, AppError>({
+    queryKey: queryKeys.vehicles(selectedCity, scope.regions, scope.bounds),
+    queryFn: ({ client, queryKey }) => fetchFleets(selectedCity, scope, client, queryKey),
     refetchInterval: refreshMs,
     staleTime: QUERY_TIMING_MS.LIVE_STALE,
     gcTime: QUERY_TIMING_MS.LIVE_GC,
@@ -49,8 +51,8 @@ export const networkVehiclesQueryOptions = (selectedCity: string, regions: strin
  * The same fleet query for a consumer that only reads it (a trip's detail, the push patches): it never polls, as
  * `refetchInterval` runs per subscriber and timers out of step would fetch the fleet once each. The map polls it.
  */
-export const networkVehiclesReaderOptions = (selectedCity: string, regions: string) => queryOptions<NetworkFleets, AppError>({
-    ...networkVehiclesQueryOptions(selectedCity, regions, 0),
+export const networkVehiclesReaderOptions = (selectedCity: string, scope: FleetScope) => queryOptions<NetworkFleets, AppError>({
+    ...networkVehiclesQueryOptions(selectedCity, scope, 0),
     refetchInterval: false,
     refetchOnMount: false,
 });
@@ -85,10 +87,10 @@ const usePatchesFor = (fleet: VehicleCollection | null | undefined, fleetUpdated
  */
 export const useEnrichmentPatches = (enabled = true) => {
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const regions = useFleetRegions();
+    const scope = useFleetRegions();
     const { data, dataUpdatedAt } = useQuery({
-        ...networkVehiclesReaderOptions(selectedCity, regions),
-        enabled: enabled && !!regions,
+        ...networkVehiclesReaderOptions(selectedCity, scope),
+        enabled: enabled && !!scope.regions,
     });
     return usePatchesFor(fleetOf(data, selectedCity), dataUpdatedAt);
 };
@@ -108,10 +110,10 @@ export const useVehicles = () => {
     const { byShortName, byId } = useRouteMetadata();
 
     // Not tied to the map view: the stats views read the same fleet while the map is elsewhere.
-    const regions = useFleetRegions();
+    const scope = useFleetRegions();
     const query = useQuery({
-        ...networkVehiclesQueryOptions(selectedCity, regions, refreshMs),
-        enabled: !!regions,
+        ...networkVehiclesQueryOptions(selectedCity, scope, refreshMs),
+        enabled: !!scope.regions,
     });
     const fleet = fleetOf(query.data, selectedCity);
     const { byTripId, byVehicleId } = usePatchesFor(fleet, query.dataUpdatedAt);
