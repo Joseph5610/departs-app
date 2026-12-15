@@ -97,26 +97,29 @@ export const networksInView = (cities: CityExtent[], coverages: ReadonlyMap<stri
         .map(city => city.slug);
 };
 
-/** Whether two networks have stops in a common coverage cell; walks the smaller grid. */
-const sharesGround = (a: NetworkCoverage, b: NetworkCoverage): boolean => {
-    if (a.cell !== b.cell) return false;
-    const [small, large] = Object.keys(a.cells).length <= Object.keys(b.cells).length ? [a, b] : [b, a];
-    return Object.keys(small.cells).some(key => key in large.cells);
+/** The box a network's stops span, `[west, south, east, north]`: its vehicles run anywhere in it, between its stops too. */
+export const coverageReach = (coverage: NetworkCoverage): Box => {
+    const { cell } = coverage;
+    const [minX, minY, maxX, maxY] = parseCoverage(coverage).extent;
+    return [minX * cell, minY * cell, (maxX + 1) * cell, (maxY + 1) * cell];
 };
 
+const overlaps = ([w1, s1, e1, n1]: Box, [w2, s2, e2, n2]: Box): boolean => w1 <= e2 && e1 >= w2 && s1 <= n2 && n1 >= s2;
+
 /**
- * The networks sharing ground with `selectedSlug` (DÚK and IDZK beside PID, IDZK beside Brno): their vehicles
- * run on the selected network's map wherever they are, also where they have no stop in view.
+ * The networks whose vehicles can be in the `south,west,north,east` view: the selected one, and every network
+ * whose reach overlaps it (IDZK's buses on the D1 by Brno, Jihlava's beside Brno's, DÚK's lines in Prague),
+ * sorted. Only the selected one with no view yet.
  */
-export const neighbourNetworks = (cities: CityExtent[], coverages: ReadonlyMap<string, NetworkCoverage>, selectedSlug: string): string[] => {
-    const own = coverages.get(selectedSlug);
-    if (!own) return [];
-    return cities
-        .filter(city => {
-            const coverage = coverages.get(city.slug);
-            return city.slug !== selectedSlug && !!coverage && sharesGround(own, coverage);
-        })
-        .map(city => city.slug);
+export const fleetsInView = (cities: CityExtent[], coverages: ReadonlyMap<string, NetworkCoverage>, selectedSlug: string, bounds: string | null): string[] => {
+    if (!bounds) return [selectedSlug];
+    const [south, west, north, east] = bounds.split(',').map(Number);
+    const view: Box = [west, south, east, north];
+    const others = cities.filter(city => {
+        const coverage = coverages.get(city.slug);
+        return city.slug !== selectedSlug && !!coverage && overlaps(coverageReach(coverage), view);
+    });
+    return [selectedSlug, ...others.map(city => city.slug)].sort();
 };
 
 /** Whether a city is offered for picking: hidden ones only on a device that unlocked them with `?beta=<slug>`. */

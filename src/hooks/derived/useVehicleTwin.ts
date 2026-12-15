@@ -1,4 +1,4 @@
-import { useNeighbourVehicles } from '@/hooks/data/useOverlayNetworks';
+import { useOverlayVehicles } from '@/hooks/data/useOverlayNetworks';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { useSelectionStore } from '@/state/selectionStore';
 import { useSelectedVehicle } from './useSelectedVehicle';
@@ -24,6 +24,6 @@ export const useVehicleTwin = (): TripTwin | null => {
     const vehicle = useSelectedVehicle();
     const { tripId } = useRouteParams();
     const fromBoard = useSelectionStore(s => s.tripTwin);
-    return twinOnMap(vehicle, useNeighbourVehicles())
+    return twinOnMap(vehicle, useOverlayVehicles())
         ?? (fromBoard && fromBoard.tripId === tripId ? fromBoard.twin : null);
 };

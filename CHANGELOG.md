@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- The map polls the selected network's fleet together with those of the networks sharing its ground in one request, so their vehicles show wherever they run, not only where they have stops in view.
+- The map polls the selected network's fleet and every other network reaching into the view in one request, so their vehicles show between their stops too and at every zoom.
 
 ## [0.109.3] - 2026-12-18
 

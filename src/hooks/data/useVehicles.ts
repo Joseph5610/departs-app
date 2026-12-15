@@ -17,10 +17,10 @@ import { apiFetch } from '@/lib/apiClient';
 import { queryKeys } from '@/lib/queryKeys';
 
 /**
- * The fleets of the selected city and the networks sharing its ground, in one request, each network read on
+ * The fleets of the selected city and the other networks in view (`useFleetRegions`), in one request, each read on
  * its own (`readNetworkFleets`). The selected city's `upstream_offline` answer is thrown while its recent
  * positions are held, so it is retried and one failed backend refresh does not blank the map; past
- * MAX_KEPT_AGE_MS it is shown. A neighbour's outage keeps its last positions quietly.
+ * MAX_KEPT_AGE_MS it is shown. Another network's outage keeps its last positions quietly.
  */
 const fetchFleets = async (selectedCity: string, regions: string, client: QueryClient, queryKey: QueryKey): Promise<NetworkFleets> => {
     const answer = await apiFetch<AppNetworkFleets>(`/vehicles?regions=${regions}`, LIVE_FETCH_OPTIONS);
@@ -31,8 +31,8 @@ const fetchFleets = async (selectedCity: string, regions: string, client: QueryC
 };
 
 /**
- * One query for the map, the stats views and the neighbours' vehicles. It carries no viewport or filter
- * parameters, so every client of a city requests the same URL and the edge cache answers most polls.
+ * One query for the map, the stats views and the other networks' vehicles. Its URL names only the networks
+ * in view, never the view itself, so clients looking at the same area share it and the edge cache answers most polls.
  */
 export const networkVehiclesQueryOptions = (selectedCity: string, regions: string, refreshMs: number) => queryOptions<NetworkFleets, AppError>({
     queryKey: queryKeys.vehicles(selectedCity, regions),

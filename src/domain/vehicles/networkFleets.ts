@@ -2,7 +2,7 @@ import type { AppNetworkFleets } from '@shared/api';
 import type { VehicleCollection } from '@/types';
 import { withPositions } from './viewFilter';
 
-/** The fleets of the selected network and its neighbours, by network slug, as one poll read them. */
+/** The fleets of the selected network and the others in view, by network slug, as one poll read them. */
 export type NetworkFleets = Readonly<Record<string, VehicleCollection>>;
 
 export interface ReadFleets {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NetworkCoverage } from '@/types';
-import { findCityAt, isCityVisible, stopsInBox, nearestCityCentreIn, neighbourNetworks, pickCity, type Box } from './coverage';
+import { findCityAt, isCityVisible, stopsInBox, nearestCityCentreIn, fleetsInView, pickCity, type Box } from './coverage';
 
 const city = (slug: string, center: [number, number]) => ({ slug, center, bounds: [center[0] - 1, center[1] - 1, center[0] + 1, center[1] + 1] as [number, number, number, number] });
 
@@ -48,23 +48,26 @@ describe('pickCity', () => {
     });
 });
 
-describe('neighbourNetworks', () => {
-    // IDZK stops at Brno's main station; Jihlava's grid touches neither.
+describe('fleetsInView', () => {
+    // IDZK stops at Brno's main station and in Zlín, so its buses run the D1 past Šlapanice between them.
     const grids = new Map<string, NetworkCoverage>([
-        ['brno', { cell: 0.05, cells: { '332|983': 900, '334|983': 40 } }],
-        ['idzk', { cell: 0.05, cells: { '332|983': 5, '339|985': 7 } }],
+        ['brno', { cell: 0.05, cells: { '332|983': 900 } }],
+        ['idzk', { cell: 0.05, cells: { '332|983': 5, '353|984': 300 } }],
         ['jihlava', { cell: 0.05, cells: { '311|988': 300 } }],
     ]);
     const networks = [city('brno', [16.6, 49.2]), city('idzk', [17.67, 49.23]), city('jihlava', [15.59, 49.4]), city('presov', [21.24, 49.0])];
 
-    it('pairs the networks that have stops in a common cell, both ways', () => {
-        expect(neighbourNetworks(networks, grids, 'brno')).toEqual(['idzk']);
-        expect(neighbourNetworks(networks, grids, 'idzk')).toEqual(['brno']);
+    it('takes a network whose stops lie on both sides of the view, though none in it', () => {
+        expect(fleetsInView(networks, grids, 'brno', '49.15,16.70,49.22,16.84')).toEqual(['brno', 'idzk']);
     });
 
-    it('gives none to a network sharing no cell, or whose grid has not loaded', () => {
-        expect(neighbourNetworks(networks, grids, 'jihlava')).toEqual([]);
-        expect(neighbourNetworks(networks, grids, 'presov')).toEqual([]);
+    it('takes a network with no ground in common with the selected one once the view reaches it', () => {
+        expect(fleetsInView(networks, grids, 'brno', '49.10,15.40,49.50,16.70')).toEqual(['brno', 'idzk', 'jihlava']);
+    });
+
+    it('keeps the selected network alone where no other reaches, or before the map has a view', () => {
+        expect(fleetsInView(networks, grids, 'presov', '48.9,21.1,49.1,21.4')).toEqual(['presov']);
+        expect(fleetsInView(networks, grids, 'brno', null)).toEqual(['brno']);
     });
 });
 

@@ -29,24 +29,24 @@ const concatVehicles = memoizeLast(concatCollections<VehicleCollection>);
 const presentModels = memoizeLast((...models: Array<StopModel | null>): StopModel[] => models.filter((m): m is StopModel => !!m));
 
 /**
- * The vehicles in view of the networks sharing the selected city's ground, wherever they run, each carrying
- * its `city_slug` so opening one moves the selection to its network. They come with the selected city's own
- * fleet in its one poll (`useVehicles` polls it; this only reads it).
+ * The other networks' vehicles in view, each carrying its `city_slug` so opening one moves the selection to
+ * its network. They come with the selected city's own fleet in its one poll (`useVehicles` polls it; this
+ * only reads it).
  */
-export const useNeighbourVehicles = (): VehicleCollection | null => {
+export const useOverlayVehicles = (): VehicleCollection | null => {
     const bounds = useViewportStore(s => s.debouncedBounds);
     const routeFilter = useViewportStore(s => s.routeFilter);
     const routeTypeFilter = usePreferencesStore(s => s.routeTypeFilter);
     const selectedCity = usePreferencesStore(s => s.selectedCity);
     const regions = useFleetRegions();
-    const neighbours = useMemo(() => (regions ? regions.split(',').filter(city => city !== selectedCity) : NONE), [regions, selectedCity]);
+    const others = useMemo(() => (regions ? regions.split(',').filter(city => city !== selectedCity) : NONE), [regions, selectedCity]);
 
     const { data: fleets } = useQuery({ ...networkVehiclesReaderOptions(selectedCity, regions), enabled: !!regions });
-    const routes = useQueries({ queries: neighbours.map(city => routesQueryOptions(city)) });
-    const modeColors = useModeColorsOf(neighbours);
+    const routes = useQueries({ queries: others.map(city => routesQueryOptions(city)) });
+    const modeColors = useModeColorsOf(others);
 
     // Narrowed exactly as the selected city's own fleet (`useVehicles`): zoomed out, with no bounds, the whole fleet shows.
-    return concatVehicles(...neighbours.map((city, i) => {
+    return concatVehicles(...others.map((city, i) => {
         const p = pipelineOf(city);
         const routeData = routes[i]?.data;
         const metadata = routeData ? buildRouteMetadata(routeData, unlistedLineColors(city, modeColors[i])) : null;
