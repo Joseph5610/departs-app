@@ -59,6 +59,20 @@ export const snapBoundsToTiles = (
     return [tileYToLat(maxY, n), tileXToLon(minX, n), tileYToLat(minY, n), tileXToLon(maxX, n)];
 };
 
+/**
+ * A `south,west,north,east` view box snapped outward to map tiles about its own size, for a zoomed-out view the
+ * vehicle bounds grid leaves out: pans within those tiles keep one request.
+ */
+export const snapViewBox = (viewBox: string): string => {
+    const [south, west, north, east] = viewBox.split(',').map(Number);
+    const tileZoom = Math.max(0, Math.floor(Math.log2(360 / Math.max(east - west, 1e-6))));
+    return snapBoundsToTiles(south, west, north, east, tileZoom).map(v => v.toFixed(5)).join(',');
+};
+
+/** The view the other networks' fleets are cut to: the vehicle bounds, or zoomed out the snapped view box. */
+export const fleetCutBounds = (debouncedBounds: string | null, viewBox: string | null): string | null =>
+    debouncedBounds ?? (viewBox ? snapViewBox(viewBox) : null);
+
 /** Camera move to a city's overview, for opening or switching a city. */
 export const cityOverviewCamera = (center: [number, number]) => ({
     center,

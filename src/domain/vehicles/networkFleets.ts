@@ -42,3 +42,29 @@ export function readNetworkFleets(answer: AppNetworkFleets, previous: NetworkFle
 
 /** One network's fleet out of the polled networks'. */
 export const fleetOf = (fleets: NetworkFleets | undefined, city: string): VehicleCollection | null => fleets?.[city] ?? null;
+
+/** Whether the selected network has no fresh fleet in a poll: held back from an outage, or not read at all. */
+export const isFleetDown = ({ fleets, held }: ReadFleets, city: string): boolean => held.includes(city) || !fleets[city];
+
+const fleetsQuery = (regions: readonly string[]) => `/vehicles?regions=${regions.join(',')}`;
+
+/**
+ * One fleet poll's `/api/vehicles` request: the selected network whole, and with others, those cut to `bounds`,
+ * so a network barely in view costs little. Without bounds every fleet is read whole.
+ */
+export function fleetPollPath(regions: readonly string[], selected: string, bounds: string | null): string {
+    return regions.length > 1 && bounds ? `${fleetsQuery(regions)}&whole=${selected}&bounds=${bounds}` : fleetsQuery(regions);
+}
+
+/** The request that cuts only the other networks to a new view after a pan; null with no others or no view. */
+export function recutPath(regions: readonly string[], selected: string, bounds: string | null): string | null {
+    const others = regions.filter(city => city !== selected);
+    return others.length && bounds ? `${fleetsQuery(others)}&bounds=${bounds}` : null;
+}
+
+/** The polled fleets with the other networks recut to a new view; the selected network's fleet is kept as it is. */
+export function withRecutFleets(current: NetworkFleets, recut: NetworkFleets, selected: string): NetworkFleets {
+    const next: Record<string, VehicleCollection> = { ...current };
+    for (const [city, fleet] of Object.entries(recut)) if (city !== selected && city in current) next[city] = fleet;
+    return next;
+}
