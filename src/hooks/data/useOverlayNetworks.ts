@@ -45,9 +45,8 @@ export const useNeighbourVehicles = (): VehicleCollection | null => {
     const routes = useQueries({ queries: neighbours.map(city => routesQueryOptions(city)) });
     const modeColors = useModeColorsOf(neighbours);
 
-    // No bounds zoomed out too far for vehicles: none is shown, as for the selected city's own.
+    // Narrowed exactly as the selected city's own fleet (`useVehicles`): zoomed out, with no bounds, the whole fleet shows.
     return concatVehicles(...neighbours.map((city, i) => {
-        if (!bounds) return null;
         const p = pipelineOf(city);
         const routeData = routes[i]?.data;
         const metadata = routeData ? buildRouteMetadata(routeData, unlistedLineColors(city, modeColors[i])) : null;

@@ -50,6 +50,14 @@ export function useNetworkCoverage(): ReadonlyMap<string, NetworkCoverage> {
     return toMap(...cities.map((city, i): [string, NetworkCoverage | undefined] => [city.slug, results[i]?.data]));
 }
 
+const isSettled = (results: Array<{ isPending: boolean }>): boolean => results.every(result => !result.isPending);
+
+/** Whether every pickable network's coverage has loaded or failed, so the networks sharing ground are known. */
+export function useNetworkCoverageSettled(): boolean {
+    const cities = useVisibleCities();
+    return useQueries({ queries: cities.map(city => coverageQueryOptions(city.slug)), combine: isSettled });
+}
+
 /** The network's colour for every mode (stop badges, network lines), as departs-data publishes it. */
 export function useModeColors(city: string): Readonly<Record<RouteType, string>> {
     const { data } = useQuery({ ...coverageQueryOptions(city), enabled: !!city, select: modeColorsOf });
