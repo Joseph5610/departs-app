@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.109.2] - 2026-12-16
+
+### Fixed
+
+- Zlín city-bus and trolleybus trips open again: their new trip ids contain `/`, which the API stripped.
+
 ## [0.109.0] - 2026-12-14
 
 ### Added
