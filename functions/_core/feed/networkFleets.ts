@@ -22,35 +22,14 @@ export function networkFleetsBody(fleets: readonly NetworkFleetBody[]): Vehicles
     };
 }
 
-export interface FleetQuery {
-    regions: string[];
-    /** The network read in full; with `bounds`, the others are cut to them. */
-    whole: string | null;
-    bounds: string | null;
-}
-
 /**
- * The `/api/vehicles` query, or the reason it is refused: `regions` known slugs strictly ascending (one URL per set,
- * for the cache), `whole` one of them, `bounds` four numbers.
+ * The `/api/vehicles` networks, or the reason they are refused: known slugs strictly ascending, so each set has one
+ * URL, which every client polling it shares through the edge cache.
  */
-export function parseFleetQuery(params: URLSearchParams, isKnown: (slug: string) => boolean, isValidBounds: (bounds: string) => boolean): FleetQuery | string {
+export function parseRegions(params: URLSearchParams, isKnown: (slug: string) => boolean): string[] | string {
     const slugs = params.get('regions')?.split(',') ?? [];
     const isCanonical = slugs.length > 0 && slugs.every((slug, i) => isKnown(slug) && (i === 0 || slugs[i - 1] < slug));
-    if (!isCanonical) return 'regions must be known city slugs, comma-separated in ascending order';
-    const whole = params.get('whole');
-    if (whole !== null && !slugs.includes(whole)) return 'whole must be one of regions';
-    const bounds = params.get('bounds');
-    if (bounds !== null && !isValidBounds(bounds)) return 'bounds must be four comma-separated numbers: south,west,north,east';
-    return { regions: slugs, whole, bounds };
-}
-
-/**
- * The `/api/{city}/vehicles` path one network is read from: the `whole` network's full fleet, which every client of
- * that city shares, and only the vehicles within `bounds` of each other network, so a fleet barely in view costs little.
- */
-export function fleetPath(slug: string, whole: string | null, bounds: string | null): string {
-    const path = `/api/${slug}/vehicles`;
-    return bounds && slug !== whole ? `${path}?bounds=${bounds}` : path;
+    return isCanonical ? slugs : 'regions must be known city slugs, comma-separated in ascending order';
 }
 
 /** The Cloudflare Access sign-in a preview (`*.pages.dev`) needs on a subrequest; production forwards no cookie. */

@@ -2,9 +2,8 @@ import type { Env } from "../_core/types";
 import { CACHE_TTL } from "../_core/config";
 import { createErrorResponse, createJsonBodyResponse } from "../_core/apiUtils";
 import { getCityConfig, getCityUseCases } from "../_cities/index";
-import { accessCookie, fleetPath, networkFleetsBody, parseFleetQuery, type NetworkFleetBody } from "../_core/feed/networkFleets";
+import { accessCookie, networkFleetsBody, parseRegions, type NetworkFleetBody } from "../_core/feed/networkFleets";
 import { vehiclesBody, type VehiclesBody } from "../_core/feed/vehiclesBody";
-import { isValidBounds } from "../_core/schemas";
 
 /** An answer the city's own route marked uncacheable is its offline one (`/api/{city}/vehicles`). */
 const isOfflineAnswer = (res: Response) => /(?:^|[\s,])max-age=0(?:,|$)/.test(res.headers.get('Cache-Control') ?? '');
@@ -36,22 +35,16 @@ async function readInPlace(url: URL, env: Env, waitUntil: (promise: Promise<unkn
     }
 }
 
-/**
- * `/api/vehicles?regions=brno,idzk&whole=brno&bounds=s,w,n,e`: the map's fleets of several networks in one poll,
- * `whole` in full and the others within `bounds`; every one in full without `bounds`.
- */
+/** `/api/vehicles?regions=brno,idzk`: the whole fleets of several networks, for the map's one poll. */
 export const onRequest: PagesFunction<Env> = async ({ request, env, waitUntil }) => {
     const url = new URL(request.url);
-    const query = parseFleetQuery(url.searchParams, slug => getCityConfig(slug) !== null, isValidBounds);
-    if (typeof query === 'string') return createErrorResponse(query, 400);
+    const regions = parseRegions(url.searchParams, slug => getCityConfig(slug) !== null);
+    if (typeof regions === 'string') return createErrorResponse(regions, 400);
 
     const cookie = accessCookie(url.hostname, request.headers.get('Cookie'));
-    const fleets = await Promise.all(query.regions.map(async (slug): Promise<NetworkFleetBody> => {
-        const route = new URL(fleetPath(slug, query.whole, query.bounds), url.origin);
-        const body = await readRoute(route, cookie)
-            // The selected network must not go missing; another one cut to the view can wait for the next poll.
-            ?? (route.search ? null : await readInPlace(route, env, waitUntil));
-        return { slug, body };
+    const fleets = await Promise.all(regions.map(async (slug): Promise<NetworkFleetBody> => {
+        const route = new URL(`/api/${slug}/vehicles`, url.origin);
+        return { slug, body: (await readRoute(route, cookie)) ?? (await readInPlace(route, env, waitUntil)) };
     }));
     const { body, offline } = networkFleetsBody(fleets);
     return createJsonBodyResponse(body, offline ? 0 : CACHE_TTL.VEHICLES_COMBINED, { revalidate: false });

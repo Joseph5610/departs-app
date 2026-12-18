@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accessCookie, fleetPath, networkFleetsBody, parseFleetQuery } from './networkFleets';
+import { accessCookie, networkFleetsBody, parseRegions } from './networkFleets';
 
 const known = (slug: string) => ['brno', 'idzk', 'prague'].includes(slug);
 const brno = '{"type":"FeatureCollection","features":[{"id":1}],"status":"ok"}';
@@ -31,35 +31,15 @@ describe('networkFleetsBody', () => {
     });
 });
 
-describe('parseFleetQuery', () => {
-    const isBounds = (b: string) => b.split(',').length === 4;
-    const parse = (query: string) => parseFleetQuery(new URLSearchParams(query), known, isBounds);
+describe('parseRegions', () => {
+    const parse = (query: string) => parseRegions(new URLSearchParams(query), known);
 
-    it('takes known slugs in ascending order, a whole network among them and bounds', () => {
-        expect(parse('regions=brno,idzk&whole=brno&bounds=1,2,3,4')).toEqual({ regions: ['brno', 'idzk'], whole: 'brno', bounds: '1,2,3,4' });
-        expect(parse('regions=brno')).toEqual({ regions: ['brno'], whole: null, bounds: null });
+    it('takes known slugs in ascending order', () => {
+        expect(parse('regions=brno,idzk')).toEqual(['brno', 'idzk']);
     });
 
     it('refuses an unsorted, repeated, unknown or missing list, so each set has one cached URL', () => {
         for (const query of ['regions=idzk,brno', 'regions=brno,brno', 'regions=brno,xx', '']) expect(typeof parse(query)).toBe('string');
-    });
-
-    it('refuses a whole network it does not read, or malformed bounds', () => {
-        expect(typeof parse('regions=brno,idzk&whole=prague')).toBe('string');
-        expect(typeof parse('regions=brno,idzk&whole=brno&bounds=1,2')).toBe('string');
-    });
-});
-
-describe('fleetPath', () => {
-    const bounds = '48.9,15.4,49.6,17.6';
-
-    it('reads the whole network in full and only the view of the others', () => {
-        expect(fleetPath('brno', 'brno', bounds)).toBe('/api/brno/vehicles');
-        expect(fleetPath('prague', 'brno', bounds)).toBe(`/api/prague/vehicles?bounds=${bounds}`);
-    });
-
-    it('reads every network in full without a view', () => {
-        expect(fleetPath('prague', 'brno', null)).toBe('/api/prague/vehicles');
     });
 });
 
