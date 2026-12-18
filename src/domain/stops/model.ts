@@ -60,6 +60,7 @@ export const buildStopModel = (file: StopsFile, routes: Readonly<Record<string, 
 
     const stationsById = new Map(stations.map(s => [s.id, s]));
     const byId = new Map<string, Stop>(stationsById);
+    for (const s of file.stations) for (const alias of s.aliases ?? []) if (!byId.has(alias)) byId.set(alias, stationsById.get(s.id)!);
     for (const p of platforms) for (const id of platformIds(p)) byId.set(id, p);
     return { stations, platforms, entrances, byId, stationsById };
 };

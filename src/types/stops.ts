@@ -131,6 +131,8 @@ export interface StopsFile {
 
 export interface StopsFileStation {
     id: string;
+    /** Ids of stations merged into this one (IDZK city-line stations), which links and favorites may still name. */
+    aliases?: string[];
     name: string;
     pos: [number, number];
 }
