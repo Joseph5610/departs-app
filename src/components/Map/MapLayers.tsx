@@ -20,7 +20,7 @@ import { useMapFilters } from '@/hooks/derived/useMapFilters';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
 import { useHiddenNightLines } from '@/hooks/derived/useHiddenNightLines';
 import { useVehicleAnimation } from '@/hooks/features/useVehicleAnimation';
-import { useFleetRecut } from '@/hooks/features/useFleetRecut';
+import { useFleetPoll } from '@/hooks/features/useFleetPoll';
 import {
     stopHeat,
     stopLights,
@@ -106,7 +106,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const networksInView = useNetworksInView();
     const overlayStops = useOverlayStops(networksInView);
     const overlayVehicles = useOverlayVehicles();
-    useFleetRecut();
+    useFleetPoll();
     const displayVehicles = displayedVehicles(ownVehicles, overlayVehicles);
     const shown = shownStops(model, overlayStops, stopTypeFilter);
     const stationsData = stationFeatures(shown.stations, hiddenNightLines);

@@ -11,7 +11,7 @@ import { memoizeLast } from '@/lib/memoize';
 import { useRouteMetadata } from './useRouteMetadata';
 import { useCityConfig } from './useCities';
 import { useStopTimeSlice } from './useStopTimeSlice';
-import { useFleetRegions, useIsViewTooWide } from './useFleetRegions';
+import { useFleetRegions } from './useFleetRegions';
 import { fleetCutBounds } from '@/lib/map/view';
 import { LIVE_FETCH_OPTIONS, QUERY_TIMING_MS, LIVE_VEHICLES_CONFIG } from '@/config/data';
 import { apiFetch } from '@/lib/apiClient';
@@ -53,7 +53,8 @@ export const networkVehiclesQueryOptions = (selectedCity: string, regions: strin
     queryKey: queryKeys.vehicles(selectedCity),
     queryFn: ({ client, queryKey }) => fetchFleets(selectedCity, regions, client, queryKey),
     refetchInterval: refreshMs,
-    staleTime: QUERY_TIMING_MS.LIVE_STALE,
+    // Refetched on focus only once a poll is overdue (back from the background), not on every click into the page.
+    staleTime: Math.max(refreshMs, QUERY_TIMING_MS.LIVE_STALE),
     gcTime: QUERY_TIMING_MS.LIVE_GC,
     placeholderData: keepPreviousData,
     // The next poll is the retry: an immediate one only doubles the load on a struggling backend.
@@ -68,6 +69,7 @@ export const networkVehiclesReaderOptions = (selectedCity: string, regions: stri
     ...networkVehiclesQueryOptions(selectedCity, regions, 0),
     refetchInterval: false,
     refetchOnMount: false,
+    refetchOnWindowFocus: false,
 });
 
 const setFleets = (client: QueryClient, queryKey: QueryKey, fleets: NetworkFleets) =>
@@ -143,16 +145,13 @@ export const useVehicles = () => {
     const routeFilter = useViewportStore(s => s.routeFilter);
     const routeTypeFilter = usePreferencesStore(s => s.routeTypeFilter);
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const refreshMs = usePreferencesStore(s => s.refreshIntervalS) * 1000;
 
     const { byShortName, byId } = useRouteMetadata();
 
-    // Not tied to the map view: the stats views read the same fleet while the map is elsewhere.
+    // Read only: `useFleetPoll` alone polls, so the consumers' timers never fetch the fleet out of step.
     const regions = useFleetRegions();
-    // Zoomed out too far, no vehicle is shown: the poll pauses and resumes once the map zooms back in.
-    const isTooWide = useIsViewTooWide();
     const query = useQuery({
-        ...networkVehiclesQueryOptions(selectedCity, regions, isTooWide ? 0 : refreshMs),
+        ...networkVehiclesReaderOptions(selectedCity, regions),
         enabled: !!regions,
     });
     const fleet = fleetOf(query.data, selectedCity);
