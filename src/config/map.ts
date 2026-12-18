@@ -41,6 +41,11 @@ export const MAP_CAMERA = {
     STOP_ZOOM_IN_MS: 500,
 };
 
+/** The map shows no vehicles, and polls no other network, over a view wider than this (about all of Czechia). */
+export const FLEET_VIEW = {
+    MAX_SPAN_DEG: 5,
+};
+
 export const SHARED_GROUND = {
     /** The selected network stays selected while it has at least this share of the busiest network's stops in view. */
     KEEP_SELECTED_SHARE: 0.05,

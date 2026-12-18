@@ -62,9 +62,13 @@ export function recutPath(regions: readonly string[], selected: string, bounds: 
     return others.length && bounds ? `${fleetsQuery(others)}&bounds=${bounds}` : null;
 }
 
-/** The polled fleets with the other networks recut to a new view; the selected network's fleet is kept as it is. */
+/**
+ * The polled fleets with the other networks replaced by a recut's (those now in view, cut to it); the selected
+ * network's fleet is kept as it is, and a network the recut no longer names is dropped.
+ */
 export function withRecutFleets(current: NetworkFleets, recut: NetworkFleets, selected: string): NetworkFleets {
-    const next: Record<string, VehicleCollection> = { ...current };
-    for (const [city, fleet] of Object.entries(recut)) if (city !== selected && city in current) next[city] = fleet;
+    const next: Record<string, VehicleCollection> = {};
+    if (current[selected]) next[selected] = current[selected];
+    for (const [city, fleet] of Object.entries(recut)) if (city !== selected) next[city] = fleet;
     return next;
 }

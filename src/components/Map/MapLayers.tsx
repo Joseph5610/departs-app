@@ -53,6 +53,7 @@ import { useModeColors, useModeColorsOf } from '@/hooks/data/useNetworkCoverage'
 import { useStopBadgeColors } from '@/hooks/features/useStopBadgeColors';
 import { withoutTwinVehicles } from '@/domain/vehicles';
 import { SHARED_GROUND } from '@/config/map';
+import { useIsViewTooWide } from '@/hooks/data/useFleetRegions';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 import { safeHexColor } from '@/lib/color';
 import { AlertsLayer } from './AlertsLayer';
@@ -86,7 +87,9 @@ function withOverlay<T extends { features: unknown[] }>(own: T | null | undefine
  * and memo keeps parent re-renders out.
  */
 export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
-    const showVehicles = usePreferencesStore(s => s.showVehicles);
+    const vehiclesOn = usePreferencesStore(s => s.showVehicles);
+    const isTooWide = useIsViewTooWide();
+    const showVehicles = vehiclesOn && !isTooWide;
     const showStops = usePreferencesStore(s => s.showStops);
     const showStopLabels = usePreferencesStore(s => s.showStopLabels);
     const stopTypeFilter = usePreferencesStore(s => s.stopTypeFilter);

@@ -106,6 +106,13 @@ export const coverageReach = (coverage: NetworkCoverage): Box => {
 
 const overlaps = ([w1, s1, e1, n1]: Box, [w2, s2, e2, n2]: Box): boolean => w1 <= e2 && e1 >= w2 && s1 <= n2 && n1 >= s2;
 
+/** Whether a `south,west,north,east` view spans more than `maxSpanDeg` of longitude: too far out to show vehicles. */
+export const isViewTooWide = (bounds: string | null, maxSpanDeg: number): boolean => {
+    if (!bounds) return false;
+    const [, west, , east] = bounds.split(',').map(Number);
+    return east - west > maxSpanDeg;
+};
+
 /**
  * The networks whose vehicles can be in the `south,west,north,east` view: the selected one, and every network
  * whose reach overlaps it (IDZK's buses on the D1 by Brno, Jihlava's beside Brno's, DÚK's lines in Prague),

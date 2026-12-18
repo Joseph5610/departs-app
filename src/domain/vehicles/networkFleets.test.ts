@@ -80,10 +80,15 @@ describe('recutPath', () => {
 describe('withRecutFleets', () => {
     it('replaces the other networks and keeps the selected fleet itself', () => {
         const current = { brno: fleet('ok', 0, ['b1']), idzk: fleet('ok', 0, ['z-west']) };
-        const recut = { idzk: fleet('ok', 0, ['z-east']), brno: fleet('ok', 0, ['b-other']), jihlava: fleet('ok', 0, ['j1']) };
+        const recut = { idzk: fleet('ok', 0, ['z-east']), brno: fleet('ok', 0, ['b-other']) };
         const next = withRecutFleets(current, recut, 'brno');
         expect(next.brno).toBe(current.brno);
         expect(next.idzk).toBe(recut.idzk);
-        expect(Object.keys(next)).toEqual(['brno', 'idzk']);
+    });
+
+    it('adds a network come into view and drops one gone from it', () => {
+        const current = { brno: fleet('ok', 0, ['b1']), idzk: fleet('ok', 0, ['z1']) };
+        const next = withRecutFleets(current, { jihlava: fleet('ok', 0, ['j1']) }, 'brno');
+        expect(Object.keys(next).sort()).toEqual(['brno', 'jihlava']);
     });
 });

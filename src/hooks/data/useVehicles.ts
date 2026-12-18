@@ -11,14 +11,14 @@ import { memoizeLast } from '@/lib/memoize';
 import { useRouteMetadata } from './useRouteMetadata';
 import { useCityConfig } from './useCities';
 import { useStopTimeSlice } from './useStopTimeSlice';
-import { useFleetRegions } from './useFleetRegions';
+import { useFleetRegions, useIsViewTooWide } from './useFleetRegions';
 import { fleetCutBounds } from '@/lib/map/view';
 import { LIVE_FETCH_OPTIONS, QUERY_TIMING_MS, LIVE_VEHICLES_CONFIG } from '@/config/data';
 import { apiFetch } from '@/lib/apiClient';
 import { queryKeys } from '@/lib/queryKeys';
 
-/** The view each cached poll's other networks were cut to, so a pan recuts them only once the view really moved. */
-const cutOf = new WeakMap<NetworkFleets, string | null>();
+/** The networks and view the cached fleets of each selected city were last read for, to recut only when either moved. */
+const cutByCity = new Map<string, { regions: string; bounds: string | null }>();
 
 /** The view, read when a request starts, so panning never re-keys the poll. */
 const currentCutBounds = () => {
@@ -40,17 +40,17 @@ const fetchFleets = async (selectedCity: string, regions: string, client: QueryC
     const read = readNetworkFleets(answer, client.getQueryData<NetworkFleets>(queryKey), Date.now(), LIVE_VEHICLES_CONFIG.MAX_KEPT_AGE_MS);
     const kept = read.fleets[selectedCity];
     if (isFleetDown(read, selectedCity) && kept?.status !== 'upstream_offline') throw offline();
-    cutOf.set(read.fleets, bounds);
+    cutByCity.set(selectedCity, { regions, bounds });
     return read.fleets;
 };
 
 /**
- * One query for the map, the stats views and the other networks' vehicles. Its key names the networks only: the
- * view the others are cut to is read per request and recut on a pan (`recutOtherFleets`), so a pan never refetches
- * the selected city's whole fleet. Its URL is one per set of networks and tile-snapped view, which the edge cache shares.
+ * One query for the map, the stats views and the other networks' vehicles, keyed by the selected city alone: the
+ * networks and view are read per request, and a pan or a network coming into view only recuts the others
+ * (`recutOtherFleets`), so neither refetches the selected city's whole fleet nor resets its refresh time.
  */
 export const networkVehiclesQueryOptions = (selectedCity: string, regions: string, refreshMs: number) => queryOptions<NetworkFleets, AppError>({
-    queryKey: queryKeys.vehicles(selectedCity, regions),
+    queryKey: queryKeys.vehicles(selectedCity),
     queryFn: ({ client, queryKey }) => fetchFleets(selectedCity, regions, client, queryKey),
     refetchInterval: refreshMs,
     staleTime: QUERY_TIMING_MS.LIVE_STALE,
@@ -70,23 +70,26 @@ export const networkVehiclesReaderOptions = (selectedCity: string, regions: stri
     refetchOnMount: false,
 });
 
+const setFleets = (client: QueryClient, queryKey: QueryKey, fleets: NetworkFleets) =>
+    client.setQueryData(queryKey, fleets, { updatedAt: client.getQueryState(queryKey)?.dataUpdatedAt });
+
 /**
- * Cuts the other networks of the cached poll to `bounds` once the view moved off the one they were cut to, without
- * the selected city's fleet, which keeps its object and refresh time. A failed recut is left to the next poll.
+ * Brings the cached fleets' other networks to `regions` cut to `bounds` once either moved off what they were read
+ * for, without the selected city's fleet, which keeps its object and refresh time. Networks gone from view are
+ * dropped without a request. A failed recut is left to the next poll.
  */
 export const recutOtherFleets = async (client: QueryClient, selectedCity: string, regions: string, bounds: string | null, signal: AbortSignal) => {
-    const queryKey = queryKeys.vehicles(selectedCity, regions);
-    const cached = client.getQueryData<NetworkFleets>(queryKey);
+    const queryKey = queryKeys.vehicles(selectedCity);
+    const cut = cutByCity.get(selectedCity);
+    if (!client.getQueryData<NetworkFleets>(queryKey) || (cut?.regions === regions && cut.bounds === bounds)) return;
     const path = recutPath(regions.split(','), selectedCity, bounds);
-    if (!cached || !path || cutOf.get(cached) === bounds) return;
     try {
-        const answer = await apiFetch<AppNetworkFleets>(path, { ...LIVE_FETCH_OPTIONS, signal });
+        const answer = path ? await apiFetch<AppNetworkFleets>(path, { ...LIVE_FETCH_OPTIONS, signal }) : { networks: {} };
         const current = client.getQueryData<NetworkFleets>(queryKey);
         if (!current || signal.aborted) return;
         const { fleets } = readNetworkFleets(answer, current, Date.now(), LIVE_VEHICLES_CONFIG.MAX_KEPT_AGE_MS);
-        const next = withRecutFleets(current, fleets, selectedCity);
-        cutOf.set(next, bounds);
-        client.setQueryData(queryKey, next, { updatedAt: client.getQueryState(queryKey)?.dataUpdatedAt });
+        cutByCity.set(selectedCity, { regions, bounds });
+        setFleets(client, queryKey, withRecutFleets(current, fleets, selectedCity));
     } catch {
         // The next poll reads the view anew.
     }
@@ -146,8 +149,10 @@ export const useVehicles = () => {
 
     // Not tied to the map view: the stats views read the same fleet while the map is elsewhere.
     const regions = useFleetRegions();
+    // Zoomed out too far, no vehicle is shown: the poll pauses and resumes once the map zooms back in.
+    const isTooWide = useIsViewTooWide();
     const query = useQuery({
-        ...networkVehiclesQueryOptions(selectedCity, regions, refreshMs),
+        ...networkVehiclesQueryOptions(selectedCity, regions, isTooWide ? 0 : refreshMs),
         enabled: !!regions,
     });
     const fleet = fleetOf(query.data, selectedCity);
