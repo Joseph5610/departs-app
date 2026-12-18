@@ -1,7 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { hlavniNadrazi, mockStops } from '../fixtures/stops';
 import { MapPage } from '../page-objects/MapPage';
-import { routeFleets } from '../fixtures/vehicles';
 
 /** `HH:MM:SS` in Prague, `offsetMin` from now. */
 const pragueTime = (offsetMin: number) => new Date(Date.now() + offsetMin * 60_000).toLocaleTimeString('en-GB', { timeZone: 'Europe/Prague', hour12: false });
@@ -31,7 +30,7 @@ async function openTrip(page: Page, { isStatic }: { isStatic: boolean }) {
             })),
         },
     };
-    await routeFleets(page);
+    await page.route('**/api/*/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [] }) }));
     await page.route('**/api/*/vehicle-detail*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(detail) }));
     await page.goto('/prague/trip/trip-1/veh-1');
 }

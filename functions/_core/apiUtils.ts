@@ -83,12 +83,11 @@ export function createSuccessResponse(data: unknown, maxAge: number = 10): Respo
  *
  * @param body Serialized JSON body
  * @param maxAge Cache max-age in seconds (default: 10)
- * @param revalidate Whether the edge may serve it stale while it refetches; off for an answer built from cached answers
  * @returns Response object
  */
-export function createJsonBodyResponse(body: BodyInit, maxAge: number = 10, { revalidate = true }: { revalidate?: boolean } = {}): Response {
+export function createJsonBodyResponse(body: BodyInit, maxAge: number = 10): Response {
     // Without `stale-while-revalidate` (capped at 60s), a TTL equal to the poll interval expires as each poll arrives.
-    const staleWhileRevalidate = revalidate ? Math.min(maxAge, 60) : 0;
+    const staleWhileRevalidate = Math.min(maxAge, 60);
     // An uncacheable answer (max-age 0, e.g. an offline feed) must not be revived on error either.
     const staleIfError = maxAge > 0 ? `, stale-if-error=${CACHE_TTL.STALE_IF_ERROR}` : '';
     const cacheControl = `public, max-age=${maxAge}, s-maxage=${maxAge}, stale-while-revalidate=${staleWhileRevalidate}${staleIfError}`;

@@ -21,8 +21,6 @@ export const STATIC_DATA_CONFIG = {
 export const CACHE_TTL = {
     DEPARTURES: 10,
     VEHICLES: 10,
-    /** `/api/vehicles` splices answers the edge already holds for `VEHICLES`; its own cache adds to their age, so it stays short. */
-    VEHICLES_COMBINED: 2,
     VEHICLE_DETAIL: 10,
     INFOTEXTS: 900, // 15m
     CITIES: 43200, // 12h

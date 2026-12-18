@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mockCityStops, mockCoverage } from '../fixtures/stops';
-import { routeFleets } from '../fixtures/vehicles';
 
 /** Uherské Hradiště, where IDS JMK and IDZK trains stop at one platform. */
 const PLATFORM: [number, number] = [17.4672, 49.0700];
@@ -39,7 +38,7 @@ const openSharedBoard = async (page: Page) => {
     await mockCoverage(page, 'idzk', PLATFORM);
     await page.route('**/api/brno/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: BRNO_DEPARTURES }) }));
     await page.route('**/api/idzk/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: IDZK_DEPARTURES }) }));
-    await routeFleets(page);
+    await page.route('**/api/*/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [] }) }));
     await page.goto(`/brno/stop/${BRNO_STATION}?beta=idzk`);
 };
 
@@ -120,7 +119,7 @@ const openBrankovice = async (page: Page, city: 'brno' | 'idzk') => {
         ({ tripId, line, headsign, type: 'bus', directionId: '0', isCanceled: false, scheduled: at(minutes), timestamp: at(minutes), delay: 0, stopId, platformStopId });
     await page.route('**/api/brno/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [bus('brno-651', '651', 'Nesovice, železniční stanice', 4, 'U3001Z1', 'U3001')] }) }));
     await page.route('**/api/idzk/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [bus('idzk-995', '995', 'Zlín,aut.nádr.', 6, 'P1', 'ST3001')] }) }));
-    await routeFleets(page);
+    await page.route('**/api/*/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [] }) }));
     await page.goto(city === 'brno' ? '/brno/stop/U3001?beta=idzk' : '/idzk/stop/ST3001?beta=idzk');
 };
 

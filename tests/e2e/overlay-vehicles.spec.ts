@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { mockCityStops, mockCoverage } from '../fixtures/stops';
-import { routeFleets } from '../fixtures/vehicles';
 
 /** Brno's main station, where IDZK's buses to Zlín also stop. */
 const HLAVNI: [number, number] = [16.6126, 49.1906];
@@ -23,15 +22,15 @@ test.describe('Vehicles of another network', () => {
         });
         await mockCoverage(page, 'brno', HLAVNI);
         await mockCoverage(page, 'idzk', HLAVNI, ZLIN);
-        await routeFleets(page);
-        const polls: string[] = [];
+        await page.route('**/api/*/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [], status: 'ok' }) }));
+        const polled = new Set<string>();
         page.on('request', request => {
-            const regions = new URL(request.url()).pathname === '/api/vehicles' ? new URL(request.url()).searchParams.get('regions') : null;
-            if (regions) polls.push(regions);
+            const city = new URL(request.url()).pathname.match(/^\/api\/([^/]+)\/vehicles$/)?.[1];
+            if (city) polled.add(city);
         });
 
         await page.goto('/brno?beta=idzk');
 
-        await expect.poll(() => polls.at(-1), { timeout: 30000 }).toBe('brno,idzk');
+        await expect.poll(() => [...polled].sort(), { timeout: 30000 }).toEqual(['brno', 'idzk']);
     });
 });

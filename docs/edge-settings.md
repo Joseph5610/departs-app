@@ -28,8 +28,6 @@ Security > Security rules. The free plan allows one rule.
 
 It catches scrapers and runaway clients; the app's own polling stays well below it.
 
-`/api/vehicles?regions=…` reads each network through its own `/api/{city}/vehicles` as a subrequest. Those subrequests come from Cloudflare's addresses, shared by every user of a data center, so leave them out of the rule: add `and not any(http.request.headers["cf-worker"][*] eq "<domain>")` to its match. Cloudflare sets `CF-Worker` itself, so a client cannot forge it. **Check:** with the map open, the Function logs show no blocked `/api/<city>/vehicles` subrequest.
-
 ## Redirects
 
 Account level: Bulk Redirects.

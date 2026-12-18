@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { routeFleets } from '../fixtures/vehicles';
 
 test.describe('Fleet poll', () => {
     // A refetch out of the interval's step left the countdown at 0 until the next tick.
@@ -8,11 +7,11 @@ test.describe('Fleet poll', () => {
         await page.addInitScript(() => {
             window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague', refreshIntervalS: 10 }, version: 0 }));
         });
-        await routeFleets(page);
+        await page.route('**/api/*/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [], status: 'ok' }) }));
         const polls: number[] = [];
         page.on('request', request => {
             const url = new URL(request.url());
-            if (url.pathname === '/api/vehicles') polls.push(Date.now());
+            if (url.pathname === '/api/prague/vehicles') polls.push(Date.now());
         });
 
         await page.goto('/prague');

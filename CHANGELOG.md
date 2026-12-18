@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- The map polls the selected network's fleet and every other network reaching into the view in one request, so their vehicles show between their stops too and at every zoom.
+- Each poll fetches the fleet of every network reaching into the view, so their vehicles show between their stops too and at every zoom.
 - Vehicles jump instead of sliding when zoomed out or over a thousand are shown, and zoomed out over all of Czechia they are hidden and not polled, so the map stays light on a phone.
 - Vehicles are fetched once per refresh interval, no longer again each time the page regains focus, so the live countdown no longer sits at 0s.
 

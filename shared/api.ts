@@ -96,13 +96,6 @@ export interface AppVehicleCollection {
     missing_sources?: string[];
 }
 
-/** `/api/vehicles?regions=…`: each asked network's fleet as its own `/api/{city}/vehicles` answers it. */
-export interface AppNetworkFleets {
-    networks: Record<string, AppVehicleCollection>;
-    /** Networks whose fleet could not be read this time; the client keeps their last positions. */
-    failed?: string[];
-}
-
 export interface AppVehicleProperties {
     vehicle_id?: string | null;
     gtfs_trip_id: string;

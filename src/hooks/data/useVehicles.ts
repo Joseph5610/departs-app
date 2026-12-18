@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { useQuery, keepPreviousData, queryOptions, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { type VehicleCollection, AppErrorCode, createAppError, type AppError } from '@/types';
-import type { AppNetworkFleets } from '@shared/api';
+import type { AppVehicleCollection } from '@shared/api';
 import { useViewportStore } from '@/state/viewportStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useEnrichmentStore } from '@/state/enrichmentStore';
 import { enrichVehicleCollection } from '@/domain/realtime';
-import { enrichVehicleRouteMetadata, readNetworkFleets, fleetOf, fleetPollPath, isFleetDown, type NetworkFleets, indexVehicles, filterVehiclesToView, estimateFleetDelays, withEstimatedPatches, indexStopTimeSlice } from '@/domain/vehicles';
+import { enrichVehicleRouteMetadata, readNetworkFleets, collectFleetAnswers, fleetOf, isFleetDown, type NetworkFleets, indexVehicles, filterVehiclesToView, estimateFleetDelays, withEstimatedPatches, indexStopTimeSlice } from '@/domain/vehicles';
 import { memoizeLast } from '@/lib/memoize';
 import { useRouteMetadata } from './useRouteMetadata';
 import { useCityConfig } from './useCities';
@@ -19,16 +19,21 @@ import { queryKeys } from '@/lib/queryKeys';
 const offline = () => createAppError('Vehicle source offline', { code: AppErrorCode.UPSTREAM_ERROR, isUpstream: true });
 
 /**
- * The fleets of the selected city and the other networks in view (`useFleetRegions`), in one request, each read on
- * its own (`readNetworkFleets`). The selected city's outage is thrown, so the poll reads as failing and is retried:
- * its recent positions are held meanwhile, so one failed backend refresh does not blank the map; past
- * MAX_KEPT_AGE_MS an `upstream_offline` answer is shown. Another network's outage keeps its last positions quietly.
+ * The fleets of the selected city and the other networks in view (`useFleetRegions`), each from its own edge-cached
+ * `/api/{city}/vehicles`, requested in parallel and read on its own (`readNetworkFleets`). The selected city's
+ * outage is thrown, so the poll reads as failing and is retried: its recent positions are held meanwhile, so one
+ * failed backend refresh does not blank the map; past MAX_KEPT_AGE_MS an `upstream_offline` answer is shown.
+ * Another network's outage keeps its last positions quietly.
  */
 const fetchFleets = async (selectedCity: string, regions: string, client: QueryClient, queryKey: QueryKey): Promise<NetworkFleets> => {
-    const answer = await apiFetch<AppNetworkFleets>(fleetPollPath(regions), LIVE_FETCH_OPTIONS);
-    const read = readNetworkFleets(answer, client.getQueryData<NetworkFleets>(queryKey), Date.now(), LIVE_VEHICLES_CONFIG.MAX_KEPT_AGE_MS);
+    const slugs = regions.split(',');
+    const settled = await Promise.allSettled(slugs.map(slug => apiFetch<AppVehicleCollection>(`/${slug}/vehicles`, LIVE_FETCH_OPTIONS)));
+    const read = readNetworkFleets(collectFleetAnswers(slugs, settled), client.getQueryData<NetworkFleets>(queryKey), Date.now(), LIVE_VEHICLES_CONFIG.MAX_KEPT_AGE_MS);
     const kept = read.fleets[selectedCity];
-    if (isFleetDown(read, selectedCity) && kept?.status !== 'upstream_offline') throw offline();
+    if (isFleetDown(read, selectedCity) && kept?.status !== 'upstream_offline') {
+        const own = settled[slugs.indexOf(selectedCity)];
+        throw own?.status === 'rejected' ? own.reason : offline();
+    }
     return read.fleets;
 };
 

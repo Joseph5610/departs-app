@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AppVehicleCollection } from '@shared/api';
 import type { VehicleCollection } from '@/types';
 import { NOW, at, vehicle } from '@/test/factories';
-import { isFleetDown, readNetworkFleets } from './networkFleets';
+import { collectFleetAnswers, isFleetDown, readNetworkFleets } from './networkFleets';
 
 const MAX_KEPT_MS = 5 * 60_000;
 const fleet = (status: AppVehicleCollection['status'], updatedOffsetMs: number, tripIds: string[]): VehicleCollection =>
@@ -49,5 +49,13 @@ describe('isFleetDown', () => {
     it('counts a network whose positions are held as down', () => {
         const read = readNetworkFleets({ networks: {}, failed: ['brno'] }, { brno: fleet('ok', -60_000, ['b-old']) }, NOW, MAX_KEPT_MS);
         expect(isFleetDown(read, 'brno')).toBe(true);
+    });
+});
+
+describe('collectFleetAnswers', () => {
+    it('keys each answer by its network and lists the requests that failed', () => {
+        const brno = fleet('ok', 0, ['b1']);
+        const answers = collectFleetAnswers(['brno', 'idzk'], [{ status: 'fulfilled', value: brno }, { status: 'rejected', reason: new Error('down') }]);
+        expect(answers).toEqual({ networks: { brno }, failed: ['idzk'] });
     });
 });
