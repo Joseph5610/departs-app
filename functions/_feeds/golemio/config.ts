@@ -11,8 +11,10 @@ export const GOLEMIO_CONFIG = {
     CONNECTION_BUCKETS_DIR: 'connection_buckets',
     /** Must match departs-data's `CONNECTION_BUCKET_COUNT`. */
     CONNECTION_BUCKET_COUNT: 256,
-    /** Parsed buckets kept per isolate; each is a few KB. */
-    CONNECTION_BUCKETS_CACHED: 128,
+    /** Parsed buckets kept per isolate; each is a few KB, so all of them fit. */
+    CONNECTION_BUCKETS_CACHED: 256,
+    /** Bucket files one request may fetch, under the Worker's 50 subrequests; the rest come from memory on the next poll. */
+    CONNECTION_BUCKETS_PER_REQUEST: 32,
     /** Trips whose GTFS stop ids are kept in memory for the vehicle detail. */
     TRIP_STOP_IDS_CACHED: 256,
     /** How long a trip whose stop ids couldn't be read waits before the next try. */

@@ -28,10 +28,8 @@ export interface LiveConnections {
 const buckets = new LruCache<LiveConnections>({ maxEntries: GOLEMIO_CONFIG.CONNECTION_BUCKETS_CACHED, ttlMs: MEMORY_CACHE_TTL.TWO_HOURS_MS });
 
 /** One bucket file; null when it cannot be read. Only parsed files are kept, never a read under way. */
-async function getBucket(build: StaticBuild, bucketId: string): Promise<LiveConnections | null> {
+async function fetchBucket(build: StaticBuild, bucketId: string): Promise<LiveConnections | null> {
     const key = `${build.key}:${bucketId}`;
-    const held = buckets.get(key);
-    if (held) return held;
     try {
         const res = await build.fetch(`${GOLEMIO_CONFIG.CONNECTION_BUCKETS_DIR}/${bucketId}.json`);
         if (!res.ok) {
@@ -57,7 +55,16 @@ export async function getLiveConnections(tripIds: Iterable<string | undefined>):
     for (const tripId of tripIds) if (tripId) bucketIds.add(bucketOf(tripId, GOLEMIO_CONFIG.CONNECTION_BUCKET_COUNT));
 
     const build = await currentBuild('prague');
-    const files = (await Promise.all(Array.from(bucketIds, (bucketId) => getBucket(build, bucketId)))).filter((file): file is LiveConnections => file !== null);
+    const files: LiveConnections[] = [];
+    const missing: string[] = [];
+    for (const bucketId of bucketIds) {
+        const held = buckets.get(`${build.key}:${bucketId}`);
+        if (held) files.push(held);
+        else missing.push(bucketId);
+    }
+    // Past the cap a board shows some trips without connections until a later poll has fetched the rest.
+    const fetched = await Promise.all(missing.slice(0, GOLEMIO_CONFIG.CONNECTION_BUCKETS_PER_REQUEST).map(bucketId => fetchBucket(build, bucketId)));
+    for (const file of fetched) if (file) files.push(file);
     if (files.length === 0) return null;
     if (files.length === 1) return files[0];
     return { days: files[0].days, trips: Object.assign({}, ...files.map(file => file.trips)) };
