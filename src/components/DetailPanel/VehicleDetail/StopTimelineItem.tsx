@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { stopDisplayTimes } from '@/domain/vehicles';
+import { isTimelineGap, stopDisplayTimes } from '@/domain/vehicles';
 import { useInterchanges } from '@/hooks/derived/useInterchanges';
 import { InterchangeBadges } from '@/components/InterchangeBadges';
 import { stopClock } from '@/domain/delay';
@@ -42,7 +42,7 @@ export const StopTimelineItem = memo(({ stop, routeName, isPast, effectiveSequen
 
     const rawStopId = stop.properties.stop_id ? String(stop.properties.stop_id) : '';
 
-    if (rawStopId.startsWith('incomplete-gap')) {
+    if (isTimelineGap(rawStopId)) {
         return (
             <div className="flex items-center relative py-2 opacity-50">
                 <div className="absolute -left-4.75 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-foreground/30 z-10" />
