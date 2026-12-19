@@ -52,10 +52,11 @@ export const LiveStatus = () => {
                 "pt-[calc(var(--top-controls-gap)+env(safe-area-inset-top,0))] transition-all duration-300 ease-in-out md:p-0 md:top-[calc(var(--chrome-top)+4rem)]"
             )}
         >
-            <div className="pointer-events-auto animate-in fade-in slide-in-from-top-2 duration-300">
+            {/* The fill sits on the button over the glass: on the glass itself it would replace the solid material. */}
+            <div className="glassy rounded-full pointer-events-auto animate-in fade-in slide-in-from-top-2 duration-300">
                 <Pressable
                     onClick={() => setIsModalOpen(true)}
-                    className="glassy hit-target px-3 py-1.5 rounded-full hover:bg-fill active:bg-fill-2 transition-colors focus-visible:ring-primary/50 flex items-center"
+                    className="hit-target px-3 py-1.5 rounded-full hover:bg-fill-2 active:bg-fill-2 transition-colors focus-visible:ring-primary/50 flex items-center"
                 >
                     <div className={cn("flex items-center gap-1.5 h-3", config.color)}>
                         {config.icon}

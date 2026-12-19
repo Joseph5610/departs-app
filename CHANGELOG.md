@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.110.7] - 2026-12-19
+
+### Fixed
+
+- The live status pill on the map stays solid on hover instead of turning see-through.
+
 ## [0.110.6] - 2026-12-19
 
 ### Changed
