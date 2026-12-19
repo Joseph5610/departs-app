@@ -123,3 +123,23 @@ describe('KordisVehicleMapping.assignAll', () => {
             .toEqual({ '7001': '1', '7002': '2', '7003': '3', '7004': '104', '7009': '9' });
     });
 });
+
+describe('KordisVehicleMapping.isInStep', () => {
+    const FAR: ScheduleTrip = [800, 860, -1, 0];
+    const trips = { run: RUNNING, soon: STARTS_SOON, ended: JUST_ENDED, far: FAR, evening: EVENING };
+    const inStep = (tripIds: string[]) => new KordisVehicleMapping().isInStep(tripIds, mappingSchedule(trips, []));
+    const fleet = (counts: Record<string, number>) => Object.entries(counts).flatMap(([tripId, n]) => Array<string>(n).fill(tripId));
+
+    it('holds while most vehicles drive a trip running, about to start or just ended', () => {
+        expect(inStep(fleet({ run: 10, soon: 4, ended: 4, far: 6 }))).toBe(true);
+    });
+
+    // A feed on an export the static data lacks lands its recycled ids on trips hours away.
+    it('fails when most vehicles are matched to trips far from now', () => {
+        expect(inStep(fleet({ run: 8, far: 8, evening: 8 }))).toBe(false);
+    });
+
+    it('does not judge a fleet too small to tell', () => {
+        expect(inStep(fleet({ far: 10 }))).toBe(true);
+    });
+});
