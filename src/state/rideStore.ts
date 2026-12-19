@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { MyTrip, Ride } from '@/types';
+import type { MyTrip } from '@/types';
 import { followKey, tripPushKey } from '@/domain/rides';
 import { MY_TRIP_CONFIG } from '@/config/transit';
 
@@ -74,16 +74,6 @@ export const useRideStore = create<RideStore>()(
             name: 'departs-ride',
             storage: createJSONStorage(() => localStorage),
             version: 4,
-            migrate: (persisted) => {
-                const old = persisted as { ride?: Ride | null; trips?: MyTrip[]; followed?: Ride | MyTrip | null; unfollowedKey?: string | null } | null;
-                const asTrip = (ride: Ride): MyTrip => ({ board: null, toEnd: false, ...ride });
-                const ride = old?.ride ?? null;
-                return {
-                    trips: old?.trips ?? (ride ? [asTrip(ride)] : []),
-                    followed: old?.followed ? asTrip(old.followed) : null,
-                    unfollowedKey: old?.unfollowedKey ?? null,
-                };
-            },
             partialize: (state) => ({ trips: state.trips, followed: state.followed, unfollowedKey: state.unfollowedKey, withdrawals: state.withdrawals }),
         }
     )

@@ -34,6 +34,21 @@ const stationPlatforms = new LruCache<string[]>({
     ttlMs: MEMORY_CACHE_TTL.TWO_HOURS_MS
 });
 
+/** Buckets just read, settled only: a board reads its bucket for the station lookup and then again for its rows. */
+const recentBuckets = new LruCache<DepartureBucket>({
+    maxEntries: GTFS_CONFIG.RECENT_BUCKETS_MAX_ENTRIES,
+    ttlMs: GTFS_CONFIG.RECENT_BUCKETS_TTL_MS
+});
+
+async function loadBucket(build: StaticBuild, bucketId: string): Promise<DepartureBucket | null> {
+    const key = `${build.key}:${bucketId}`;
+    const held = recentBuckets.get(key);
+    if (held) return held;
+    const bucket = await fetchBucket(build, bucketId);
+    if (bucket) recentBuckets.set(key, bucket);
+    return bucket;
+}
+
 /** A departure bucket, its station lists kept for `getStationPlatforms`; null when it cannot be read. */
 async function fetchBucket(build: StaticBuild, bucketId: string): Promise<DepartureBucket | null> {
     try {
@@ -60,7 +75,7 @@ export async function getStationPlatforms(city: CityConfig, ids: string[]): Prom
     }
     const bucketIds = new Set(missing.map(id => departuresBucketId(id, NO_PARENTS)));
     await Promise.all(Array.from(bucketIds, async (bucketId) => {
-        const bucket = await fetchBucket(build, bucketId);
+        const bucket = await loadBucket(build, bucketId);
         // A bucket with a station list names every station hashed into it, so an id it lacks is no station.
         if (!bucket?.[BUCKET_STATIONS_KEY]) return;
         for (const id of missing) {
@@ -121,7 +136,7 @@ export async function getDepartureRows(city: CityConfig, stopIds: string[], pare
     }
 
     await Promise.all(Array.from(byBucket, async ([bucketId, ids]) => {
-        const bucket = await fetchBucket(build, bucketId);
+        const bucket = await loadBucket(build, bucketId);
         if (!bucket) return;
         for (const [id, tuples] of rowsInBucket(bucket, ids)) {
             if (tuples) rowsByStop.set(`${build.key}:${id}`, tuples);

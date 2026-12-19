@@ -248,18 +248,6 @@ describe('trip watch alarms', () => {
         expect(await add(storage, 'd0', NOW)).toBe(204);
     });
 
-    // A rider stored before 0.88 has no phase: it is aboard, with `next` already sent or not.
-    it('carries on a rider registered before 0.88', async () => {
-        await storage.put('trip', { city: 'prague', tripId: 'trip-1' });
-        await storage.put(`rider:${endpoint('a')}`, {
-            subscription: { endpoint: endpoint('a'), keys: { p256dh: 'p', auth: 'a' } }, exitSequence: 6, texts: TEXTS,
-            navigate: '', revision: null, alerted: ['next'], expiresAt: NOW + 240 * MIN,
-        });
-        storage.alarm = NOW + 21 * MIN;
-        const { delivered } = await run(storage, {});
-        expect(titles(delivered)).toEqual(['arrived']);
-    });
-
     it('forgets the trip once its last rider is removed', async () => {
         await add(storage, 'a', NOW);
         await handleRequest(storage, { action: 'remove', endpoint: endpoint('a') }, NOW);

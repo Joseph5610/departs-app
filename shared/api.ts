@@ -201,7 +201,6 @@ export interface AppInfotext {
     text: string;
     textEn: string | null;
     priority: 'low' | 'normal' | 'high';
-    displayType: 'inline' | 'general';
     relatedStopIds: string[];
     /** ISO 8601 instant. */
     valid_from: string;

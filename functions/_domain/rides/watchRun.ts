@@ -65,9 +65,6 @@ const ridePayload = (rider: Rider, alert: TripAlert, tripId: string, minutes: nu
     return declarativePush({ title: fill(text.title), body: fill(text.body), ...RIDE_PUSH.ALERT_OPTIONS[alert], navigate: rider.navigate, tag: tripNotificationTag(tag, tripId) });
 };
 
-/** A rider's phase; one registered before 0.88 is aboard, with `next` sent or not (gone `MAX_AGE_MS` after that deploy). */
-const phaseOf = (rider: Rider & { alerted?: string[] }): RiderPhase => rider.phase ?? (rider.alerted?.includes('next') ? 'near' : 'ride');
-
 const RIDER_PREFIX = 'rider:';
 const riderKey = (endpoint: string) => `${RIDER_PREFIX}${endpoint}`;
 
@@ -133,7 +130,7 @@ export const runAlarm = async (storage: WatchStorage, ports: WatchPorts, now: nu
 
     let next = Number.POSITIVE_INFINITY;
     for (const [key, rider] of riders) {
-        const step = riderStep({ ...rider, phase: phaseOf(rider) }, observation, now);
+        const step = riderStep(rider, observation, now);
         let outcome: 'sent' | 'gone' | 'refused' | 'replaced' = 'sent';
         for (const alert of step.send) {
             const payload = ridePayload(rider, alert, trip.tripId, rider.board ? minutesUntilDeparture(observation, timingOf(rider.board), now) : 0);

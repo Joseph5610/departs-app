@@ -3,7 +3,6 @@ import { isFields, str } from '../../../_core/utils/fields';
 export interface GolemioInfotext {
     id: string;
     priority: 'low' | 'normal' | 'high';
-    display_type: 'inline' | 'general';
     text: string;
     text_en: string | null;
     related_stops: { id: string; name: string; platform_code: string | null }[];
@@ -12,7 +11,6 @@ export interface GolemioInfotext {
 }
 
 const PRIORITIES = ['low', 'normal', 'high'] as const;
-const DISPLAY_TYPES = ['inline', 'general'] as const;
 
 /** A string or an explicit null; undefined for anything else, a missing key included. */
 const strOrNull = (v: unknown): string | null | undefined => (v === null ? null : str(v));
@@ -28,7 +26,7 @@ function readRelatedStop(raw: unknown): GolemioInfotext['related_stops'][number]
 
 /**
  * One PID infotext, every field type-checked as it is read; null when a required one is missing or of
- * the wrong type. An unknown priority or display type falls back to `normal` and `general`.
+ * the wrong type. An unknown priority falls back to `normal`.
  */
 export function readInfotext(raw: unknown): GolemioInfotext | null {
     if (!isFields(raw) || !Array.isArray(raw.related_stops)) return null;
@@ -47,7 +45,6 @@ export function readInfotext(raw: unknown): GolemioInfotext | null {
     return {
         id,
         priority: PRIORITIES.find(p => p === raw.priority) ?? 'normal',
-        display_type: DISPLAY_TYPES.find(t => t === raw.display_type) ?? 'general',
         text,
         text_en: textEn,
         related_stops: relatedStops,
