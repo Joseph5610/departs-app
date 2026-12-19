@@ -178,7 +178,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                     </div>
                 )}
                 <div>
-                    <div className="relative -mr-2.5 overflow-hidden! pr-2.5 pl-7" style={{ '--line': routeColor }}>
+                    <div className="relative -mx-2.5 overflow-hidden! pr-2.5 pl-9.5" style={{ '--line': routeColor }}>
                         <div className="relative">
                         {currentSequence !== null && pastStopsCount > 0 && (
                             <>

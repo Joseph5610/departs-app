@@ -16,13 +16,13 @@ export const TimelineVehicleMarker = ({ tripId, atStop }: { tripId: string; atSt
             atStop ? "top-1/2" : "top-0"
         )}
     >
-        <AnimatePresence initial={false}>
+        <AnimatePresence>
             {atStop ? (
                 <motion.span
                     key="ripple"
-                    className="absolute inset-0 rounded-full bg-(--line)"
+                    className="absolute inset-0 rounded-full border-2 border-foreground/70"
                     initial={{ scale: 1, opacity: 0 }}
-                    animate={{ scale: [1, 2.8], opacity: [0.7, 0] }}
+                    animate={{ scale: [1, 2.4], opacity: [0.7, 0] }}
                     exit={{ opacity: 0, transition: { duration: 0.2 } }}
                     transition={{ duration: 1.8, repeat: Infinity, ease: 'easeOut', delay: 0.4 }}
                 />
