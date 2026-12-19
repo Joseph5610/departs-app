@@ -161,7 +161,7 @@ export async function getDukTrafficFeed(city: CityConfig): Promise<DukVehicleRep
     return snapshot.data;
 }
 
-/** The names as departs-data publishes them, a fraction of the size of Portabo's stop list; null before that file is rolled out. */
+/** The names as departs-data publishes them; null when the file cannot be read. */
 async function readPublishedStationNames(build: StaticBuild): Promise<Map<number, string> | null> {
     const res = await build.fetch(DUK_CONFIG.STATION_NAMES_FILE).catch(() => null);
     if (!res || !res.ok) return null;
@@ -177,33 +177,13 @@ async function readPublishedStationNames(build: StaticBuild): Promise<Map<number
     return names.size > 0 ? names : null;
 }
 
-/** The names from Portabo's own stop list, for a data rollout that lags a deploy. */
-async function readPortaboStationNames(city: CityConfig, stationsUrl: string): Promise<Map<number, string>> {
-    const names = new Map<number, string>();
-    try {
-        const res = await appClient.fetch(stationsUrl, { headers: { Accept: 'application/json' } });
-        if (!res.ok) return names;
-        for (const item of listOf(await res.json(), 'ItemList') ?? []) {
-            if (!isFields(item)) continue;
-            const { Node, Name } = item;
-            if (typeof Node === 'number' && typeof Name === 'string' && Name && !names.has(Node)) names.set(Node, Name);
-        }
-    } catch (e) {
-        console.warn(`[DUK] Station names fetch failed for ${city.slug}:`, e);
-    }
-    return names;
-}
-
 /** Portabo node id -> stop name, used for the headsign of vehicles. Empty when unavailable. */
 export async function getDukStationNames(city: CityConfig): Promise<Map<number, string>> {
-    const baseUrl = city.feed?.baseUrl;
-    if (!baseUrl) return new Map();
-
     const build = await currentBuild(city.slug);
     return getOrFetch<Map<number, string>>(
         `${build.key}/station_names`,
         DUK_CONFIG.STATION_NAMES_TTL_MS,
-        async () => await readPublishedStationNames(build) ?? readPortaboStationNames(city, `${baseUrl}/GetStations`),
+        async () => await readPublishedStationNames(build) ?? new Map(),
         (names) => !names || names.size === 0
     );
 }
