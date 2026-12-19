@@ -76,10 +76,10 @@ export function mapGolemioVehicleDetail(data: GolemioVehicleDetailPayload, tripI
     const route_type = normalizeRouteType(strOrNum(p.route_type) || '');
     const trip_headsign = str(p.trip_headsign) || '';
     const bearing = num(p.bearing) ?? null;
-    const delay = num(p.delay) ?? 0;
+    const delay = num(p.delay) ?? null;
     const state_position = vehicleState(p.state_position);
 
-    const run_number = strOrNum(p.run_number) ?? '';
+    const run_number = strOrNum(p.run_number) ?? undefined;
     const last_stop_sequence = num(data.last_stop_sequence) ?? num(p.last_stop_sequence) ?? 0;
     const origin_timestamp = str(data.origin_timestamp) ?? str(p.origin_timestamp);
 

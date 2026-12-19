@@ -243,6 +243,35 @@ export function toMcpDeparture(d: AppDeparture, timezone: string, nowMs: number)
     };
 }
 
+/** Departures given the code of the platform they leave from (`codes` by platform stop id), where their feed sends only its id. */
+export function fillPlatformCodes(departures: AppDeparture[], codes: ReadonlyMap<string, string>): AppDeparture[] {
+    return departures.map(d => {
+        const platformId = d.platformStopId ?? d.stopId;
+        const code = !d.platform && platformId ? codes.get(platformId) : undefined;
+        return code ? { ...d, platform: code } : d;
+    });
+}
+
+/**
+ * Departures given their platform's code from the city's stop index where the feed names only the platform
+ * (IDS JMK, DPMP, DÚK): the app does this on the client from `stops.json`, an MCP client cannot.
+ */
+export async function withPlatformCodes(citySlug: string, departures: AppDeparture[]): Promise<AppDeparture[]> {
+    const ids = [...new Set(departures.flatMap(d => (!d.platform && (d.platformStopId ?? d.stopId)) || []))];
+    if (ids.length === 0) return departures;
+    const { city, search: pending } = stopSearchOf(citySlug);
+    const search = await pending;
+    const found = ids.map(id => search.byId(id));
+    const stops = await stopsAt(city, search, found.filter((i): i is number => i !== null));
+    const codes = new Map<string, string>();
+    ids.forEach((id, k) => {
+        const index = found[k];
+        const code = index === null ? null : stops.get(index)?.platformCode;
+        if (code) codes.set(id, code);
+    });
+    return fillPlatformCodes(departures, codes);
+}
+
 /**
  * A stop's departures, narrowed by the tool's optional `line` and `route_type` arguments and
  * capped at `limit`. Each of `stopIds` is one `stopId` value (`departureValuesOf`), answered on its own.

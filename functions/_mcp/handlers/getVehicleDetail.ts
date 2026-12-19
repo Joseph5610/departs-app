@@ -2,6 +2,7 @@ import type { CityUseCases } from "../../_domain/useCases";
 import { stringArg } from "../validation";
 import type { McpContext } from "../types";
 import { buildRequestContext, getMcpTimeContext } from "../utils";
+import { ApiError } from "../../_core/errors";
 
 /**
  * Handles the 'get_vehicle_detail' MCP tool invocation.
@@ -28,7 +29,15 @@ export async function handleGetVehicleDetail(
     if (args.vehicle_id) searchParams.vehicleId = String(args.vehicle_id);
 
     const detailCtx = buildRequestContext(ctx, searchParams);
-    const detailData = await city.detail.getVehicleDetail(detailCtx);
+    let detailData;
+    try {
+        detailData = await city.detail.getVehicleDetail(detailCtx);
+    } catch (e) {
+        if (e instanceof ApiError && e.status === 404) {
+            return { error: `No trip '${tripId}' found in ${resolvedCity}. Take trip_id from get_next_departures or get_realtime_vehicles.` };
+        }
+        throw e;
+    }
 
     return {
         city: resolvedCity,

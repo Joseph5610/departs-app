@@ -9,7 +9,7 @@ export const boardingKey = (dep: Pick<Departure, 'platform' | 'platformDirection
     dep.platform ?? (dep.platformDirection ? `${DIRECTION_KEY_PREFIX}${dep.platformDirection}` : '');
 
 /**
- * Departures a feed sends with only their platform's stop id (IDS JMK, DPMP, DÚK), given that platform's
+ * Departures a feed sends with only their platform's stop id (IDS JMK, DPMP, DÚK where Portabo names no post), given that platform's
  * code from the stop list, or, for a platform without one, the direction it serves.
  */
 export const withStopPlatforms = (departures: Departure[], model: StopModel | null | undefined): Departure[] =>
