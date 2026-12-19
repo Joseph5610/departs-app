@@ -38,7 +38,7 @@ function withNetworkOperator(detail: VehicleDetailUseCase, operator: string): Ve
 const built = new WeakMap<Env, Map<City, CityUseCases>>();
 
 /** A city's use-cases, built once per `env`: they hold no request state, so requests share them. */
-export function useCasesOf(city: City, env: Env): CityUseCases {
+export async function useCasesOf(city: City, env: Env): Promise<CityUseCases> {
     let byCity = built.get(env);
     if (!byCity) {
         byCity = new Map();
@@ -46,7 +46,10 @@ export function useCasesOf(city: City, env: Env): CityUseCases {
     }
     let useCases = byCity.get(city);
     if (!useCases) {
-        const created = city.create(env);
+        const created = (await city.load())(env);
+        // Requests that awaited the import together keep the first build, so the city's caches are shared.
+        useCases = byCity.get(city);
+        if (useCases) return useCases;
         const operator = city.config.networkOperator;
         useCases = operator ? { ...created, detail: withNetworkOperator(created.detail, operator) } : created;
         byCity.set(city, useCases);
@@ -55,7 +58,7 @@ export function useCasesOf(city: City, env: Env): CityUseCases {
 }
 
 /** The use-cases that answer for a city. Throws for a slug that is not registered. */
-export function getCityUseCases(slug: string, env: Env): CityUseCases {
+export function getCityUseCases(slug: string, env: Env): Promise<CityUseCases> {
     const city = getCity(slug);
     if (!city) throw new Error(`Unknown city: ${slug}`);
     return useCasesOf(city, env);

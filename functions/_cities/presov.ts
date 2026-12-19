@@ -1,12 +1,8 @@
 import type { CityConfig } from '../_core/cityConfig';
 import { CITY_FACTS } from '../../shared/cities';
 import type { City } from './types';
-import { gtfsUseCases } from '../_domain/gtfs/useCases';
-import { noAlerts } from '../_domain/useCases';
-import { DpmpVehicleSource } from '../_domain/dpmp/vehicles/DpmpVehicleSource';
-import { getDpmpCsvFeed } from '../_feeds/dpmp/dpmpCsvFeed';
 
-const config: CityConfig = {
+export const config: CityConfig = {
     ...CITY_FACTS.presov,
     networkOperator: 'Dopravný podnik mesta Prešov',
     feed: {
@@ -20,11 +16,5 @@ const config: CityConfig = {
  */
 export const city: City = {
     config,
-    create: (env) => gtfsUseCases(config, {
-        vehicleSource: new DpmpVehicleSource(config, env.DPMP_REALTIME_URL),
-        alerts: noAlerts,
-        debugFeed: {
-            getRawFeed: async (_ctx, type) => (type === 'alerts' ? [] : getDpmpCsvFeed(config, env.DPMP_REALTIME_URL)),
-        },
-    }),
+    load: () => import('./presovWiring').then(m => m.create),
 };

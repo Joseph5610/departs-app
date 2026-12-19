@@ -1,14 +1,8 @@
 import type { CityConfig } from '../_core/cityConfig';
 import { CITY_FACTS } from '../../shared/cities';
 import type { City } from './types';
-import { gtfsUseCases } from '../_domain/gtfs/useCases';
-import { GtfsRtVehicleSource } from '../_domain/gtfs/vehicles/GtfsRtVehicleSource';
-import { KordisVehicleMapping } from '../_domain/kordis/index/KordisVehicleMapping';
-import { createKordisAlertsMapper } from '../_domain/kordis/alerts/kordisAlertsMapper';
-import { KordisAlertsService } from '../_domain/kordis/alerts/KordisAlertsService';
-import { AlertsService } from '../_domain/gtfs/alerts/AlertsService';
 
-const config: CityConfig = {
+export const config: CityConfig = {
     ...CITY_FACTS.brno,
     networkOperator: 'IDS JMK',
     feed: {
@@ -23,8 +17,5 @@ const config: CityConfig = {
  */
 export const city: City = {
     config,
-    create: () => gtfsUseCases(config, {
-        vehicleSource: new GtfsRtVehicleSource(config, new KordisVehicleMapping()),
-        alerts: new KordisAlertsService(new AlertsService(config, createKordisAlertsMapper()), config.timezone),
-    }),
+    load: () => import('./brnoWiring').then(m => m.create),
 };

@@ -85,13 +85,13 @@ export function buildRequestContext(ctx: McpContext, searchParams?: Record<strin
 }
 
 /** The use-cases of the requested city, or the default one. */
-export function resolveCity(citySlug: string | undefined, env: Env): { city: CityUseCases; citySlug: string } {
+export async function resolveCity(citySlug: string | undefined, env: Env): Promise<{ city: CityUseCases; citySlug: string }> {
     const slug = (citySlug || MCP_DEFAULTS.CITY).toLowerCase();
     const cityConfig = getCityConfig(slug);
     if (!cityConfig) {
         throw new Error(`Unsupported city '${citySlug}'. Supported cities: ${Object.keys(CITY_REGISTRY).join(', ')}.`);
     }
-    return { city: getCityUseCases(slug, env), citySlug: slug };
+    return { city: await getCityUseCases(slug, env), citySlug: slug };
 }
 
 /** A stop nearest a point, with the `stopId` its departures are asked for: a platform names its station. */
