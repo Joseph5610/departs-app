@@ -3,7 +3,7 @@ import { CACHE_TTL } from '../../_core/config';
 import { getResponseGeneratedAt } from '../../_core/ApiClient';
 import { createSource, type Snapshot } from '../../_core/feed/source';
 import { golemioClient } from './GolemioClient';
-import { golemioVehiclePositionsSchema, type GolemioVehiclePositionsPayload } from './schemas/vehicles';
+import { readVehiclePositionsPayload, type GolemioVehiclePositionsPayload } from './schemas/vehicles';
 
 /** Golemio's vehicle positions as last read: the payload as received, and validated. */
 export interface GolemioVehiclePositions {
@@ -48,11 +48,11 @@ async function readVehiclePositions(env: Env): Promise<GolemioVehiclePositions |
     });
     if (payload === null) return null;
 
-    const parsed = golemioVehiclePositionsSchema.safeParse(payload);
-    if (!parsed.success) {
-        console.error("Critical Golemio vehicles structural change:", parsed.error);
+    const data = readVehiclePositionsPayload(payload);
+    if (!data) {
+        console.error("Critical Golemio vehicles structural change: no features list");
         return null;
     }
 
-    return { payload, data: parsed.data, generatedAt: getResponseGeneratedAt(response) };
+    return { payload, data, generatedAt: getResponseGeneratedAt(response) };
 }

@@ -3,7 +3,7 @@ import { CACHE_TTL, ERROR_MESSAGES } from '../../_core/config';
 import { ApiError } from '../../_core/errors';
 import { GOLEMIO_CONFIG } from './config';
 import { golemioClient } from './GolemioClient';
-import { golemioDepartureBoardsSchema, readDepartureItem, type GolemioDepartureItem } from './schemas/departures';
+import { readDepartureBoards, readDepartureItem, type GolemioDepartureItem } from './schemas/departures';
 
 /**
  * Departure boards for groups of platform ids, one board per group in request order. A malformed
@@ -27,15 +27,13 @@ export async function getDepartureBoards(env: Env, stopIdGroups: string[][]): Pr
         throw new ApiError(errorMsg, status);
     }
 
-    const rawData = await response.json();
-
-    const parsed = golemioDepartureBoardsSchema.safeParse(rawData);
-    if (!parsed.success) {
-        console.error("Critical Golemio structural change:", parsed.error);
+    const boards = readDepartureBoards(await response.json());
+    if (!boards) {
+        console.error("Critical Golemio structural change: departure boards are not a list of lists");
         throw new ApiError(ERROR_MESSAGES.UPSTREAM_ERROR(502), 502);
     }
 
-    return parsed.data.map(group => {
+    return boards.map(group => {
         const items: GolemioDepartureItem[] = [];
         for (const raw of group) {
             const item = readDepartureItem(raw);

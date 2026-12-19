@@ -1,4 +1,4 @@
-/** Which fleet vehicles one map view shows, as both the app and the server's `/vehicles` filters apply it. Plain TypeScript without imports. */
+/** Which fleet vehicles one map view shows, as the app's map and the MCP line filter apply it. Plain TypeScript without imports. */
 
 /** `[south, west, north, east]` */
 export type Bounds = readonly [number, number, number, number];

@@ -1,8 +1,7 @@
 import type { AppVehicleState } from '../types';
 /**
- * Typed reads over an object zod has only shape-checked (or not checked at all), for upstream lists
- * too large to validate field by field within a request's CPU budget (Golemio's fleet, Portabo's
- * traffic): the envelope is checked and every field is read defensively here instead.
+ * Typed reads over upstream feeds: only the envelope is checked (`listOf`), and every field is read
+ * defensively here, as validating thousands of items per request costs more CPU than it has.
  */
 
 export type Fields = Record<string, unknown>;
@@ -12,6 +11,14 @@ export const str = (v: unknown): string | undefined => (typeof v === 'string' ? 
 export const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
 export const bool = (v: unknown): boolean | undefined => (typeof v === 'boolean' ? v : undefined);
 export const strOrNum = (v: unknown): string | number | undefined => (typeof v === 'string' || typeof v === 'number' ? v : undefined);
+
+/** An envelope's list under `key`: empty when it is missing or null, null when the envelope is not an object or the field not a list. */
+export function listOf(envelope: unknown, key: string): unknown[] | null {
+    if (!isFields(envelope)) return null;
+    const list = envelope[key];
+    if (list == null) return [];
+    return Array.isArray(list) ? list : null;
+}
 
 /** A GeoJSON Point, read field-by-field; anything else (wrong type, missing coordinate) is null. */
 export function readPoint(v: unknown): { type: 'Point'; coordinates: [number, number] } | null {

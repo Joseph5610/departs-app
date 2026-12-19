@@ -2,6 +2,7 @@ import type { CityUseCases } from "../../_domain/useCases";
 import type { McpContext } from "../types";
 import { MCP_DEFAULTS } from "../../_core/config";
 import { buildRequestContext } from "../utils";
+import { isInView, vehicleView } from "../../../shared/vehicleView";
 
 /**
  * Handles the 'get_realtime_vehicles' MCP tool invocation.
@@ -20,18 +21,14 @@ export async function handleGetRealtimeVehicles(
     resolvedCity: string
 ): Promise<unknown> {
     const limit = Number(args.limit) || MCP_DEFAULTS.VEHICLES_LIMIT;
-    const searchParams: Record<string, string> = {};
 
     // No bounds filter — the path already scopes to the city, and CityConfig.bounds frames the map view,
     // not the fleet; applying it dropped every regional vehicle outside the centre.
-    if (args.line) {
-        searchParams.routeShortName = String(args.line);
-    }
-
-    const vehiclesCtx = buildRequestContext(ctx, searchParams);
-    const vehiclesData = await city.vehicles.getVehicles(vehiclesCtx);
+    const vehiclesData = await city.vehicles.getVehicles(buildRequestContext(ctx));
 
     let vehicles = vehiclesData?.features || [];
+    const lineView = args.line ? vehicleView(null, [String(args.line).trim()], null) : null;
+    if (lineView) vehicles = vehicles.filter(v => isInView(lineView, v));
 
     if (args.min_delay !== undefined) {
         const minDelay = Number(args.min_delay);

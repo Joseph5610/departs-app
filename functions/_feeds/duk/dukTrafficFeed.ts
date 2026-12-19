@@ -1,18 +1,11 @@
-import * as z from 'zod/mini';
 import { MEMORY_CACHE_TTL, getOrFetch } from '../../_core/feed/cacheManager';
 import { createSource, type Snapshot } from '../../_core/feed/source';
 import { appClient } from '../../_core/ApiClient';
 import type { CityConfig } from '../../_core/cityConfig';
 import { ApiError } from '../../_core/errors';
 import { currentBuild, type StaticBuild } from '../../_core/staticData';
-import { bool, isFields, num, str } from '../../_core/utils/fields';
+import { bool, isFields, listOf, num, str } from '../../_core/utils/fields';
 import { DUK_CONFIG } from './config';
-
-/** Shape check only: `toReport` type-checks each field it reads, at a fraction of a per-vehicle schema's cost. */
-const trafficSchema = z.lazy(() => z.object({ VehicleList: z.nullish(z.array(z.unknown())) }));
-
-/** Shape check only: thousands of stations validated field by field cost several times the parse; the loop checks the two it reads. */
-const stationsSchema = z.lazy(() => z.object({ ItemList: z.nullish(z.array(z.unknown())) }));
 
 /** One vehicle report from the Portabo `GetTraffic` feed. */
 export interface DukVehicleReport {
@@ -144,11 +137,11 @@ export async function getDukTrafficSnapshot(city: CityConfig): Promise<Snapshot<
                 return null;
             }
 
-            const parsed = trafficSchema.safeParse(await res.json());
-            if (!parsed.success) return null;
+            const vehicles = listOf(await res.json(), 'VehicleList');
+            if (!vehicles) return null;
 
             const out: DukVehicleReport[] = [];
-            for (const raw of parsed.data.VehicleList ?? []) {
+            for (const raw of vehicles) {
                 const report = toReport(raw);
                 if (report) out.push(report);
             }
@@ -190,9 +183,7 @@ async function readPortaboStationNames(city: CityConfig, stationsUrl: string): P
     try {
         const res = await appClient.fetch(stationsUrl, { headers: { Accept: 'application/json' } });
         if (!res.ok) return names;
-        const parsed = stationsSchema.safeParse(await res.json());
-        if (!parsed.success) return names;
-        for (const item of parsed.data.ItemList ?? []) {
+        for (const item of listOf(await res.json(), 'ItemList') ?? []) {
             if (!isFields(item)) continue;
             const { Node, Name } = item;
             if (typeof Node === 'number' && typeof Name === 'string' && Name && !names.has(Node)) names.set(Node, Name);

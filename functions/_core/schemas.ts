@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
-import { API_LIMITS } from './config';
+import { API_LIMITS, ERROR_MESSAGES } from './config';
+import { ApiError } from './errors';
 
 /**
  * Zod schemas for validating incoming URL query parameters.
@@ -16,26 +17,6 @@ const arrayParam = () => z._default(
     ),
     [],
 );
-
-/** `south,west,north,east` — NOT the lon-first order `CityConfig.bounds` stores. */
-const isValidBounds = (value: string): boolean => {
-    const parts = value.split(',');
-    return parts.length === 4 && parts.every(part => part.trim() !== '' && Number.isFinite(Number(part)));
-};
-
-/** Splits an already-validated `bounds` param into `[south, west, north, east]`. */
-export function parseBoundsParam(bounds: string): [number, number, number, number] {
-    const [south, west, north, east] = bounds.split(',').map(Number);
-    return [south, west, north, east];
-}
-
-export const vehicleQuerySchema = z.lazy(() => z.object({
-    bounds: z.nullable(z.optional(
-        z.string().check(z.refine(isValidBounds, 'bounds must be four comma-separated numbers: south,west,north,east')),
-    )),
-    routeType: arrayParam(),
-    routeShortName: arrayParam(),
-}));
 
 export const vehicleDetailQuerySchema = z.lazy(() => z.object({
     vehicleId: z.pipe(z.nullable(z.optional(z.string())), z.transform(val => val ? sanitizeId(val) : null)),
@@ -66,5 +47,7 @@ export function parseSearchParams<T extends z.ZodMiniType>(
         const values = searchParams.getAll(key);
         obj[key] = values.length === 1 ? values[0] : values;
     }
-    return schema.parse(obj);
+    const parsed = schema.safeParse(obj);
+    if (!parsed.success) throw new ApiError(ERROR_MESSAGES.INVALID_REQUEST_PARAMETERS, 400);
+    return parsed.data;
 }
