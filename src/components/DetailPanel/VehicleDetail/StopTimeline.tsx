@@ -16,7 +16,7 @@ import { StopTimelineItem } from './StopTimelineItem';
 import { boardingAt, countStopsLeft, exitArrival, followKey, isOnJourney, journeyMark, journeySpan, linkSequence, stopDepartureClock } from '@/domain/rides';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { useNowEvery } from '@/hooks/useNow';
-import { firstTransferSequence as firstTransfer, hasFullTimetable, lastStopOf, nextStopSequence as nextSequence, splitTimeline } from '@/domain/vehicles';
+import { firstTransferSequence as firstTransfer, hasFullTimetable, lastStopOf, splitTimeline, vehicleMarker } from '@/domain/vehicles';
 import { StopConnections, StopContinuation } from './StopTransfers';
 import type { TimelineStop, StopTimelineProps } from './types';
 import { paths } from '@/lib/routes';
@@ -30,9 +30,11 @@ import { boardableStopId, indexBoardable } from '@/domain/stops';
 import { CloseIcon } from '@/components/CloseIcon';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { ExpandChevron } from '@/components/Chevrons';
+import { TIMELINE_GLIDE } from '@/config/ui';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 
 /** The trip's stops on a vertical line, with past stops collapsed behind a toggle. */
-export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effectiveSequence, delay, liveDelay, tripId, vehicleId, hasEnded }: StopTimelineProps) => {
+export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effectiveSequence, statePosition, delay, liveDelay, tripId, vehicleId, hasEnded }: StopTimelineProps) => {
     const { t } = useTranslation();
     const [showPastStops, setShowPastStops] = useState(false);
     const searchString = useSearch();
@@ -76,7 +78,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
     /** An ended trip has no current or next stop: its whole run shows as past, nothing collapsed. */
     const currentSequence = hasEnded ? null : effectiveSequence;
 
-    const nextStopSequence = useMemo(() => nextSequence(stopTimes, currentSequence), [stopTimes, currentSequence]);
+    const vehicle = useMemo(() => vehicleMarker(stopTimes, currentSequence, statePosition), [stopTimes, currentSequence, statePosition]);
 
     /** Only the first upcoming stop with transfers starts expanded, so long lists stay scannable. */
     const firstTransferSequence = useMemo(() => (hasEnded ? null : firstTransfer(stopTimes, currentSequence)), [stopTimes, currentSequence, hasEnded]);
@@ -127,6 +129,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
     if (!stopTimes.length) return null;
 
     return (
+        <MotionConfig reducedMotion="user">
         <Collapsible open={showPastStops} onOpenChange={setShowPastStops}>
             <div className="flex flex-col gap-3">
                 {!hasEnded && (myTrip || hasFullTimetable(stopTimes)) && (
@@ -194,9 +197,10 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                                         key={`past-${stop.properties.stop_sequence || idx}`}
                                         stop={stop}
                                         routeName={routeName}
+                                        tripId={tripId}
                                         isPast={true}
                                         effectiveSequence={currentSequence}
-                                        nextStopSequence={nextStopSequence}
+                                        vehicle={vehicle}
                                         delay={delay}
                                         liveDelay={liveDelay}
                                         isFirstTransfer={false}
@@ -211,14 +215,17 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
 
                         <div className="relative">
                         <div className={cn("absolute top-5 bottom-5 -left-4.75 w-1.5 rounded-full", hasEnded ? "bg-fill-2" : "bg-(--line)")} />
+                        <AnimatePresence initial={false}>
                         {upcomingStops.map((stop, idx) => (
+                            // A stop the vehicle leaves behind folds away instead of jumping the list up.
+                            <motion.div key={`future-${stop.properties.stop_sequence || idx}`} exit={{ height: 0, opacity: 0, transition: { height: TIMELINE_GLIDE, opacity: { duration: 0.12 } } }}>
                                 <StopTimelineItem
-                                    key={`future-${stop.properties.stop_sequence || idx}`}
                                     stop={stop}
                                     routeName={routeName}
+                                    tripId={tripId}
                                     isPast={hasEnded}
                                     effectiveSequence={currentSequence}
-                                    nextStopSequence={nextStopSequence}
+                                    vehicle={vehicle}
                                     delay={delay}
                                     liveDelay={liveDelay}
                                     isFirstTransfer={Number(stop.properties.stop_sequence) === firstTransferSequence}
@@ -227,8 +234,10 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                                     isOnJourney={!hasEnded && isOnJourney(Number(stop.properties.stop_sequence), journey)}
                                     onOpenStop={openStop}
                                 />
+                            </motion.div>
                             ))
                         }
+                        </AnimatePresence>
                         </div>
                     </div>
 
@@ -252,5 +261,6 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                 </div>
             </div>
         </Collapsible>
+        </MotionConfig>
     );
 };

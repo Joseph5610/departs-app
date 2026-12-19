@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stopTime } from '@/test/factories';
-import { firstTransferSequence, nextStopSequence, splitTimeline, stopDisplayTimes } from './timeline';
+import { firstTransferSequence, nextStopSequence, splitTimeline, stopDisplayTimes, vehicleMarker } from './timeline';
 import { isTripEnded } from './tripEnd';
 import { liveDelayOf, vehicleNotice } from './status';
 
@@ -13,6 +13,13 @@ describe('timeline positions', () => {
         expect(nextStopSequence(stops, 3)).toBe(5);
         expect(nextStopSequence(stops, 5)).toBeNull();
         expect(nextStopSequence(stops, null)).toBeNull();
+    });
+
+    it('draws a standing vehicle at its stop and a moving one on the way to the next', () => {
+        expect(vehicleMarker(stops, 3, 'at_stop')).toEqual({ sequence: 3, atStop: true });
+        expect(vehicleMarker(stops, 3, 'on_track')).toEqual({ sequence: 5, atStop: false });
+        expect(vehicleMarker(stops, 5, 'on_track')).toEqual({ sequence: 5, atStop: true });
+        expect(vehicleMarker(stops, null, 'at_stop')).toBeNull();
     });
 
     it('splits the stops the vehicle left from those ahead, all ahead before it starts', () => {

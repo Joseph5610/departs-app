@@ -18,6 +18,8 @@ export interface StopTimelineProps {
     /** The line's colour, which the route's rail is drawn in. */
     routeColor: string;
     effectiveSequence: DisplayVehicle['effectiveSequence'];
+    /** The live vehicle's state, which tells standing at its last stop from travelling on. */
+    statePosition: DisplayVehicle['state_position'];
     delay?: number | null;
     /** What onward transfers are weighed against; null keeps them on the timetable. */
     liveDelay: number | null;

@@ -19,6 +19,23 @@ export const nextStopSequence = (stops: StopTimeFeature[], current: number | nul
     return next;
 };
 
+/** Where the timeline draws the vehicle: standing at the stop `sequence`, or on the way to it. */
+export interface VehicleMarker {
+    sequence: number;
+    atStop: boolean;
+}
+
+/**
+ * The vehicle on the timeline from its last reached stop `current`: there while the feed says it stands at it,
+ * otherwise on the way to the next stop; a vehicle past its last stop stays drawn at it.
+ */
+export const vehicleMarker = (stops: StopTimeFeature[], current: number | null, state: string | null | undefined): VehicleMarker | null => {
+    if (current === null) return null;
+    if (state === 'at_stop') return { sequence: current, atStop: true };
+    const next = nextStopSequence(stops, current);
+    return next === null ? { sequence: current, atStop: true } : { sequence: next, atStop: false };
+};
+
 /** The first stop from `current` on with transfers, in timetable order. */
 export const firstTransferSequence = (stops: StopTimeFeature[], current: number | null): number | null => {
     const first = stops.find((s) => Number(s.properties.stop_sequence) >= (current ?? 0) && !!s.properties.connections?.length);

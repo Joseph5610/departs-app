@@ -1,8 +1,7 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { isTimelineGap, stopDisplayTimes } from '@/domain/vehicles';
+import { isTimelineGap, stopDisplayTimes, type VehicleMarker } from '@/domain/vehicles';
 import { useInterchanges } from '@/hooks/derived/useInterchanges';
 import { InterchangeBadges } from '@/components/InterchangeBadges';
 import { stopClock } from '@/domain/delay';
@@ -12,13 +11,16 @@ import type { TimelineStop } from './types';
 import type { JourneyMark } from '@/types';
 import { Pressable } from '@/components/Pressable';
 import { RequestStopMark } from '@/components/RequestStopMark';
+import { TimelineVehicleMarker } from './TimelineVehicleMarker';
 
-export const StopTimelineItem = memo(({ stop, routeName, isPast, effectiveSequence, nextStopSequence, delay, liveDelay, isFirstTransfer, isLastStop, exitKind, isOnJourney = false, onOpenStop }: {
+export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effectiveSequence, vehicle, delay, liveDelay, isFirstTransfer, isLastStop, exitKind, isOnJourney = false, onOpenStop }: {
     stop: TimelineStop,
     routeName: string,
+    tripId: string,
     isPast: boolean,
     effectiveSequence: number | null,
-    nextStopSequence: number | null,
+    /** Where the live vehicle is drawn; null without a live position. */
+    vehicle: VehicleMarker | null,
     delay?: number | null,
     /** The trip's live delay, which onward transfers are weighed against; null keeps them on the timetable. */
     liveDelay: number | null,
@@ -36,7 +38,10 @@ export const StopTimelineItem = memo(({ stop, routeName, isPast, effectiveSequen
     const { forStop } = useInterchanges();
     const stopSeq = Number(stop.properties.stop_sequence);
     const isCurrent = stopSeq === effectiveSequence;
-    const isNext = stopSeq === nextStopSequence;
+    const hasVehicle = vehicle?.sequence === stopSeq;
+    /** The stop the vehicle is heading to; the one it just left reads as behind it. */
+    const isNext = hasVehicle && !vehicle.atStop;
+    const isLeft = isCurrent && !!vehicle && !vehicle.atStop;
     const isExit = exitKind !== null;
     const showZone = !!stop.properties.zone_id;
 
@@ -53,7 +58,7 @@ export const StopTimelineItem = memo(({ stop, routeName, isPast, effectiveSequen
         );
     }
 
-    const nameClass = isCurrent ? "text-foreground font-semibold" : isNext ? "text-foreground font-semibold" : isPast ? "text-label-3 font-normal" : "text-foreground font-medium";
+    const nameClass = isLeft ? "text-muted-foreground font-medium" : isCurrent ? "text-foreground font-semibold" : isNext ? "text-foreground font-semibold" : isPast ? "text-label-3 font-normal" : "text-foreground font-medium";
     const clock = stopClock(stopDisplayTimes(stop, isPast, isCurrent, isLastStop, delay));
 
     return (
@@ -71,15 +76,7 @@ export const StopTimelineItem = memo(({ stop, routeName, isPast, effectiveSequen
                         : isPast ? "bg-label-3" : "bg-white ring ring-black/40"
                 )} />
 
-                {isCurrent && (
-                    <div className="absolute -left-5.75 top-1/2 size-3.5 -translate-y-1/2 rounded-full z-10 bg-white ring-3 ring-(--line) inset-ring inset-ring-black/40" />
-                )}
-
-                {isNext && !isExit && (
-                    <div className="absolute -left-6 -top-4 z-20 text-white drop-shadow-md motion-safe:animate-slide-down-fade">
-                        <ChevronDown size={16} strokeWidth={3} />
-                    </div>
-                )}
+                {hasVehicle && <TimelineVehicleMarker tripId={tripId} atStop={vehicle.atStop} />}
 
                 <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1.5 min-w-0 pr-2 flex-1">
                     {showZone ? (
