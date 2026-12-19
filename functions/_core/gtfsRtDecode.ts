@@ -284,24 +284,56 @@ function predictedStops(stops: [string, number][]): Map<string, number> {
 function readTripUpdate(r: Reader, end: number, delays: TripDelays): void {
     let trip: GtfsRt.ITripDescriptor = {};
     let tripDelay: number | null = null;
-    let firstStopDelay: number | null = null;
-    const stops: [string, number][] = [];
+    // `[start, end, start, end, ...]` of each StopTimeUpdate: a trip's stops are decoded only once asked for.
+    const stopRanges: number[] = [];
     while (r.pos < end) {
         const tag = r.varint();
         const field = tag >>> 3;
         if (field === 1) trip = readTrip(r, r.end());
         else if (field === 2) {
-            const delay = readStopTimeUpdate(r, r.end(), stops);
-            firstStopDelay ??= delay;
+            const stopEnd = r.end();
+            stopRanges.push(r.pos, stopEnd);
+            r.pos = stopEnd;
         }
         else if (field === 5) tripDelay = r.int32();
         else r.skip(tag & 7);
     }
     if (!trip.tripId) return;
-    const delay: TripDelay = { delay: tripDelay ?? firstStopDelay };
-    if (stops.length > 0) delay.stops = predictedStops(stops);
+    const delay: TripDelay = { delay: tripDelay ?? firstStopDelay(r.buf, stopRanges) };
+    if (stopRanges.length > 0) defineLazyStops(delay, r.buf, stopRanges);
     if (trip.scheduleRelationship === TRIP_CANCELED || trip.scheduleRelationship === TRIP_DELETED) delay.canceled = true;
     delays.set(trip.tripId, delay);
+}
+
+/** The delay of the first stop update that states one, read up to there only. */
+function firstStopDelay(buf: Uint8Array, ranges: number[]): number | null {
+    const r = new Reader(buf);
+    const ignored: [string, number][] = [];
+    for (let i = 0; i < ranges.length; i += 2) {
+        r.pos = ranges[i]!;
+        const delay = readStopTimeUpdate(r, ranges[i + 1]!, ignored);
+        if (delay !== null) return delay;
+    }
+    return null;
+}
+
+/** `delay.stops` as a property decoded on first read and then kept: most trips are never asked for a stop. */
+function defineLazyStops(delay: TripDelay, buf: Uint8Array, ranges: number[]): void {
+    Object.defineProperty(delay, 'stops', {
+        enumerable: true,
+        configurable: true,
+        get() {
+            const r = new Reader(buf);
+            const stops: [string, number][] = [];
+            for (let i = 0; i < ranges.length; i += 2) {
+                r.pos = ranges[i]!;
+                readStopTimeUpdate(r, ranges[i + 1]!, stops);
+            }
+            const value = stops.length > 0 ? predictedStops(stops) : undefined;
+            Object.defineProperty(delay, 'stops', { value, enumerable: true, writable: true, configurable: true });
+            return value;
+        },
+    });
 }
 
 /** The delays of a GTFS-RT TripUpdates feed by trip id; vehicle and alert entities are skipped unread. */

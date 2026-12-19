@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - The live status pill on the map stays solid on hover instead of turning see-through.
 
+## [0.110.7] - 2026-12-19
+
+### Changed
+
+- GTFS-RT trip updates decode a trip's stop delays only when they are read, so a Zlín fleet build skips most of the feed.
+
 ## [0.110.6] - 2026-12-19
 
 ### Changed
