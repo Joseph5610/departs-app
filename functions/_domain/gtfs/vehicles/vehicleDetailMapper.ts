@@ -35,7 +35,7 @@ export function mapVehicleDetail(
         origin_timestamp: undefined,
         vehicle_descriptor: {
             operator: undefined,
-            vehicle_registration_number: String(vehicleId || '')
+            vehicle_registration_number: vehicleId ? String(vehicleId) : undefined
         },
         last_stop_sequence: undefined,
         stop_times: {
@@ -56,8 +56,6 @@ function buildStopFeatures(stations: Station[]) {
                 stop_sequence: s.sequence,
                 arrival_time: toClockTime(s.arrival_time),
                 departure_time: toClockTime(s.departure_time),
-                realtime_arrival_time: toClockTime(s.arrival_time),
-                realtime_departure_time: toClockTime(s.departure_time),
                 is_request_stop: s.is_request_stop,
                 zone_id: s.zone_id ?? undefined
             }

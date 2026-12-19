@@ -2,7 +2,7 @@ import type { CityUseCases } from "../../_domain/useCases";
 import { stringArg } from "../validation";
 import type { McpContext } from "../types";
 import { MCP_DEFAULTS } from "../../_core/config";
-import { resolveStationByName, nearestStops, departureValuesOf, loadStopDepartures, loadInfotexts, toMcpStopInfotexts, getMcpTimeContext, toMcpDeparture } from "../utils";
+import { resolveStationByName, nearestStops, departureValuesOf, loadStopDepartures, withPlatformCodes, loadInfotexts, toMcpStopInfotexts, getMcpTimeContext, toMcpDeparture } from "../utils";
 
 /**
  * Handles the 'get_next_departures' MCP tool invocation.
@@ -56,7 +56,8 @@ export async function handleGetNextDepartures(
     }
 
     const [departures, infotexts] = await Promise.all([
-        departureValuesOf(resolvedCity, departuresId ?? stopId).then(values => loadStopDepartures(ctx, city, values, args, limit)),
+        departureValuesOf(resolvedCity, departuresId ?? stopId).then(values => loadStopDepartures(ctx, city, values, args, limit))
+            .then(rows => withPlatformCodes(resolvedCity, rows)),
         loadInfotexts(ctx, city, resolvedCity)
     ]);
 

@@ -4,6 +4,13 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.110.2] - 2026-12-19
+
+### Fixed
+
+- MCP departures in Brno, Prešov and Ústecký kraj name their platform, Prague connections give times past midnight as `00:30` in the API and MCP alike and an unknown trip reads as not found.
+- A timetable-only trip outside Prague no longer reports its timetable as expected times, and an unknown delay, vehicle or run number reads as unknown rather than `0` or an empty string.
+
 ## [0.110.1] - 2026-12-19
 
 ### Fixed

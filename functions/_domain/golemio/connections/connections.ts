@@ -1,6 +1,6 @@
 import type { AppContinuation, AppDepartureFeeder, AppStopConnection, AppVehicleDetail } from "../../../_core/types";
 import type { ContinuationRow, FeederRow, LiveConnections, TripConnections } from "../../../_feeds/golemio/connections";
-import { getPreviousDateString, type LocalClock } from "../../../_core/utils/time";
+import { getPreviousDateString, toClockTime, type LocalClock } from "../../../_core/utils/time";
 import { DAY_S, timeToSeconds } from "../../../../shared/time";
 import { normalizeRouteType } from "../../../_core/utils/routeTypes";
 
@@ -24,7 +24,7 @@ function serviceDayBit(file: LiveConnections, trip: TripConnections, localDate: 
 const isPastMidnight = (time: string | null | undefined): boolean => !!time && timeToSeconds(time) >= DAY_S;
 
 function toContinuation([tripId, line, routeType, headsign, departureTime]: ContinuationRow): AppContinuation {
-    return { trip_id: tripId, line, type: normalizeRouteType(routeType), headsign, departure_time: departureTime };
+    return { trip_id: tripId, line, type: normalizeRouteType(routeType), headsign, departure_time: toClockTime(departureTime) };
 }
 
 /**
@@ -92,7 +92,7 @@ export function attachTripConnections(detail: AppVehicleDetail, file: LiveConnec
                 line,
                 type: normalizeRouteType(routeType),
                 headsign,
-                departure_time: departureTime,
+                departure_time: toClockTime(departureTime),
                 delay: null,
                 max_wait_s: maxWaitS,
                 min_transfer_s: minTransferS,

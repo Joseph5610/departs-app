@@ -38,7 +38,7 @@ export function mapVehicle(
         },
         properties: {
             gtfs_trip_id: tripId,
-            vehicle_id: vehicleLabel.toString(),
+            vehicle_id: vehicleLabel ? String(vehicleLabel) : null,
             
             route_short_name: route.short_name || route.name || '',
             route_type: normalizeRouteType(route.type),

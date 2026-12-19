@@ -2,7 +2,7 @@ import type { CityUseCases } from "../../_domain/useCases";
 import { locationArg } from "../validation";
 import type { McpContext } from "../types";
 import { MCP_DEFAULTS } from "../../_core/config";
-import { nearestStops, loadStopDepartures, loadInfotexts, toMcpStopInfotexts, getMcpTimeContext, toMcpDeparture } from "../utils";
+import { nearestStops, loadStopDepartures, withPlatformCodes, loadInfotexts, toMcpStopInfotexts, getMcpTimeContext, toMcpDeparture } from "../utils";
 
 /**
  * Handles the 'get_nearest_departures' MCP tool invocation.
@@ -44,7 +44,7 @@ export async function handleGetNearestDepartures(
         const sId = stop.id;
 
         try {
-            const departures = await loadStopDepartures(ctx, city, [departuresId], args, limit);
+            const departures = await withPlatformCodes(resolvedCity, await loadStopDepartures(ctx, city, [departuresId], args, limit));
             const stopInfotexts = toMcpStopInfotexts(infotexts, sId);
             if (departures.length === 0 && stopInfotexts.length === 0) return null;
 
