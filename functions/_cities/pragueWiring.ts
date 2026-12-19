@@ -16,7 +16,7 @@ export const create: (env: Env) => CityUseCases = (env) => {
     const alerts = new GolemioAlertsService(config);
     return {
         vehicles,
-        departures: new GolemioDeparturesService(),
+        departures: new GolemioDeparturesService(config),
         detail: new GolemioVehicleDetailService(vehicles),
         alerts,
         infotexts: new InfotextsService(),

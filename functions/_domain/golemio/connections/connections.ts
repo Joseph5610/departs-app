@@ -1,5 +1,5 @@
-import type { AppContinuation, AppDepartureFeeder, AppStopConnection, AppVehicleDetail } from "../../../_core/types";
-import type { ContinuationRow, FeederRow, LiveConnections, TripConnections } from "../../../_feeds/golemio/connections";
+import type { AppContinuation, AppStopConnection, AppVehicleDetail } from "../../../_core/types";
+import type { ContinuationRow, LiveConnections, TripConnections } from "../../../_feeds/golemio/connections";
 import { getPreviousDateString, toClockTime, type LocalClock } from "../../../_core/utils/time";
 import { DAY_S, timeToSeconds } from "../../../../shared/time";
 import { normalizeRouteType } from "../../../_core/utils/routeTypes";
@@ -25,49 +25,6 @@ const isPastMidnight = (time: string | null | undefined): boolean => !!time && t
 
 function toContinuation([tripId, line, routeType, headsign, departureTime]: ContinuationRow): AppContinuation {
     return { trip_id: tripId, line, type: normalizeRouteType(routeType), headsign, departure_time: toClockTime(departureTime) };
-}
-
-/**
- * Feeders and continuation for one departure; its own stop id is the platform it leaves from.
- *
- * Feeders' timestamps are already resolved per day at build time (`FeederRow`), so unlike
- * continuations this needs no day-of-week matching - a trip_id may have two rows (today's and
- * tomorrow's occurrence) if it runs both days; whichever's baked-in time is closest to this
- * departure's own scheduled time is the relevant one.
- */
-export function departureConnections(
-    file: LiveConnections | null,
-    tripId: string | undefined,
-    stopId: string | undefined,
-    scheduledIso: string
-): { connections?: AppDepartureFeeder[]; continues_as?: AppContinuation } {
-    const trip = file && tripId ? file.trips[tripId] : undefined;
-    if (!file || !trip) return {};
-
-    const rows = stopId ? trip.in?.[stopId] : undefined;
-    const scheduledMs = Date.parse(scheduledIso);
-
-    const byLine = new Map<string, FeederRow>();
-    for (const row of rows ?? []) {
-        const existing = byLine.get(row[1]);
-        if (!existing || Math.abs(row[3] - scheduledMs) < Math.abs(existing[3] - scheduledMs)) byLine.set(row[1], row);
-    }
-
-    const connections: AppDepartureFeeder[] = [];
-    for (const [feederTripId, line, routeType, arrivalMs, minTransferS, maxWaitS] of byLine.values()) {
-        connections.push({
-            line,
-            type: normalizeRouteType(routeType),
-            trip_id: feederTripId,
-            base_hold_s: Math.round((arrivalMs + minTransferS * 1000 - scheduledMs) / 1000),
-            max_wait_s: maxWaitS,
-        });
-    }
-
-    return {
-        ...(connections.length > 0 ? { connections } : {}),
-        ...(trip.continues ? { continues_as: toContinuation(trip.continues) } : {}),
-    };
 }
 
 /** Sets onward connections on each stop of the trip and the continuation on its last stop. */

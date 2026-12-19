@@ -125,7 +125,7 @@ export function mapDepartures(
  * arrives exactly on schedule. The frontend adds the feeder's live delay to get the real hold -
  * this is pure scheduling arithmetic, no live lookup, so it costs nothing on a cold isolate.
  */
-function mapFeeders(
+export function mapFeeders(
     feeders: GtfsFeederTuple[],
     scheduledMs: number,
     routes: Record<string, GtfsRoute>

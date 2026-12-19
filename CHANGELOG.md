@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.110.8] - 2026-12-19
+
+### Changed
+
+- Prague boards read their held connections and through-running from one station file, as the other cities do, instead of up to 32 files per board.
+
 ## [0.110.7] - 2026-12-19
 
 ### Fixed
