@@ -101,12 +101,12 @@ export const ROUTES: Record<string, RouteInfo> = {
 const STOP_POS: [number, number] = [14.42, 50.08];
 
 type PlatformSpec = Omit<StopsFilePlatform, 'station' | 'pos' | 'routes'> & { pos?: [number, number]; routes?: string[] };
-type StationSpec = { id: string; name?: string; pos?: [number, number]; platforms: PlatformSpec[] };
+type StationSpec = { id: string; aliases?: string[]; name?: string; pos?: [number, number]; platforms: PlatformSpec[] };
 
 /** A `stops.json` of these stations, each platform at its station's position unless given its own; names default to the id. */
 export const stopsFile = (stations: StationSpec[], entrances: StopsFile['entrances'] = []): StopsFile => ({
     version: 1,
-    stations: stations.map(s => ({ id: s.id, name: s.name ?? s.id, pos: s.pos ?? STOP_POS })),
+    stations: stations.map(s => ({ id: s.id, aliases: s.aliases, name: s.name ?? s.id, pos: s.pos ?? STOP_POS })),
     platforms: stations.flatMap(s => s.platforms.map(({ pos, routes, ...p }) => ({ ...p, station: s.id, pos: pos ?? s.pos ?? STOP_POS, routes: routes ?? [] }))),
     entrances,
 });

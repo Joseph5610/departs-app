@@ -57,6 +57,12 @@ describe('resolveStop', () => {
         expect(resolveStop(model, 'P1,P2')).toMatchObject({ kind: 'section', id: 'P1,P2', name: 'S', platforms: [{ id: 'P1' }, { id: 'P2' }] });
     });
 
+    // IDZK merges a city-line station into the regional one only on the days their names match; links to either must keep opening it.
+    it('opens a station by the id of a station merged into it', () => {
+        const model = stopModel([{ id: 'ST42001', aliases: ['mhd_57'], platforms: [{ id: 'mhd_5701' }] }]);
+        expect(resolveStop(model, 'mhd_57')).toMatchObject({ kind: 'station', id: 'ST42001' });
+    });
+
     it('is null for an id the model does not know', () => {
         expect(resolveStop(andel(), 'X9')).toBeNull();
     });

@@ -4,6 +4,25 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.109.5] - 2026-12-18
+
+### Fixed
+
+- Prague boards of several stops show held connections and through-running again, instead of losing them past the Worker's subrequest limit.
+
+## [0.109.4] - 2026-12-18
+
+### Fixed
+
+- A vehicle not matched to any timetable trip no longer offers "I'm taking this trip".
+
+## [0.109.3] - 2026-12-18
+
+### Fixed
+
+- A Zlín stop link or favourite keeps opening its stop when the timetable merges its city-line station into the regional one.
+- Stops are downloaded again as soon as a new data build is published, not a day later.
+
 ## [0.109.2] - 2026-12-16
 
 ### Fixed

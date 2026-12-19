@@ -10,18 +10,21 @@ import { createDevicePersister, deviceCacheStaleTime } from '@/lib/deviceCache';
 import { buildStopModel, selectStop } from '@/domain/stops';
 import { queryKeys } from '@/lib/queryKeys';
 import { routesQueryOptions } from './useRouteMetadata';
-import { fetchStaticData } from './useDataBuild';
+import { dataBuildQueryOptions, fetchBuildFile, useDataBuild } from './useDataBuild';
 
 /** A city's stop files as fetched, kept on the device; what the app builds from them is derived on every load. */
 interface StopFiles {
     file: StopsFile;
     routes: Record<string, RouteInfo>;
+    /** The data build `file` is from; absent in copies saved before it was recorded. */
+    build?: string;
 }
 
 /** Checks the stop files' shape; departs-data validates every station and platform before publishing them. */
 const stopFilesSchema = z.object({
     file: z.looseObject({ version: z.literal(DEVICE_CACHE.STOPS_FILE_VERSION) }),
     routes: z.record(z.string(), z.looseObject({})),
+    build: z.optional(z.string()),
 });
 
 const stopsPersister = createDevicePersister((data): StopFiles => {
@@ -36,12 +39,13 @@ const selectModel = (files: StopFiles): StopModel => getOrCreate(models, files, 
 export const stopsQueryOptions = (city: string) => queryOptions<StopFiles, AppError, StopModel>({
     queryKey: queryKeys.stops(city, DEVICE_CACHE.VERSION),
     queryFn: async ({ client, signal }) => {
+        const build = await client.fetchQuery(dataBuildQueryOptions(city));
         const [file, routes] = await Promise.all([
-            fetchStaticData<StopsFile>(client, city, 'stops.json', signal),
+            fetchBuildFile<StopsFile>(client, city, build, 'stops.json', signal),
             client.query({ ...routesQueryOptions(city), staleTime: 'static' }),
         ]);
         if (file.version !== DEVICE_CACHE.STOPS_FILE_VERSION) throw new Error(`Unsupported stops.json version for ${city}`);
-        return { file, routes };
+        return { file, routes, build };
     },
     select: selectModel,
     staleTime: deviceCacheStaleTime(QUERY_TIMING_MS.STOPS_STALE),
@@ -64,6 +68,17 @@ export const useStops = () => {
     const isLoading = query.isLoading;
 
     return useMemo(() => ({ model, updatedAt, isLoading }), [model, updatedAt, isLoading]);
+};
+
+/**
+ * Whether the selected city's stops on hand are from an older data build than the published one: a new build may
+ * merge, split or rename stops, so links resolved against the old copy open nothing.
+ */
+export const useStopsBuildOutdated = (): boolean => {
+    const city = usePreferencesStore(s => s.selectedCity);
+    const current = useDataBuild(city);
+    const held = useQuery({ ...stopsQueryOptions(city), select: (files: StopFiles) => files.build ?? null }).data;
+    return current !== undefined && held !== undefined && held !== current;
 };
 
 /** The stop `stopId` opens in the selected city, with the id its departures are requested by. */
