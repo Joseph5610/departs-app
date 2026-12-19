@@ -1,7 +1,7 @@
 {
   "name": "departs-app",
   "private": true,
-  "version": "0.110.4",
+  "version": "0.110.5",
   "engines": {
     "node": ">=24.0.0"
   },
@@ -31,7 +31,8 @@
   "scripts": {
     "dev": "wrangler pages dev --proxy 5173 --binding DPMP_REALTIME_URL=http://127.0.0.1:5173/__dev/dpmp.csv -- npm run dev:vite",
     "dev:vite": "NODE_OPTIONS='' vite --port 5173 --strictPort --host 127.0.0.1",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && npm run build:worker",
+    "build:worker": "wrangler pages functions build --minify --outdir dist/_worker.js --output-routes-path dist/_routes.json",
     "lint": "eslint .",
     "preview": "vite preview",
     "vapid": "node workers/ride-push/generateVapidKeys.ts",

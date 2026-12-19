@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.110.5] - 2026-12-19
+
+### Changed
+
+- The API ships as a minified Pages `_worker.js` built from `functions/`, so every fresh isolate compiles less than half the code.
+
 ## [0.110.4] - 2026-12-19
 
 ### Changed
