@@ -20,7 +20,7 @@ export interface TripTrack {
     lon: number[];
 }
 
-/** `tracks/<hour>.json` as departs-data writes it. */
+/** `tracks/<hour>.json` as departs-data writes it: each trip a `RawTrack`, or one as a JSON string, parsed only when the trip is asked for. */
 interface TracksFile {
     stops: string[];
     trips: Record<string, unknown>;
@@ -72,7 +72,7 @@ class HourTracks {
     get(tripId: string): TripTrack | undefined {
         let track = this.decoded.get(tripId);
         if (track === undefined) {
-            track = this.file ? decode(this.file.stops, this.file.trips[tripId]) : null;
+            track = this.file ? decodeTrack(this.file.stops, this.file.trips[tripId]) : null;
             this.decoded.set(tripId, track);
         }
         return track ?? undefined;
@@ -81,7 +81,17 @@ class HourTracks {
 
 const NO_TRACKS = new HourTracks();
 
-function decode(stops: string[], raw: unknown): TripTrack | null {
+function parseRawTrack(text: string): unknown {
+    try {
+        return JSON.parse(text);
+    } catch {
+        return null;
+    }
+}
+
+/** A trip of an hour file, from either form departs-data writes; null when it is not a well-formed track. */
+export function decodeTrack(stops: string[], stored: unknown): TripTrack | null {
+    const raw = typeof stored === 'string' ? parseRawTrack(stored) : stored;
     if (!isRawTrack(raw)) return null;
     const [lastArrivalSecs, stopIdx, secs, lat, lon] = raw;
     // The four arrays describe the same stops, so a short one would silently produce NaN distances.
