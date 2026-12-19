@@ -11,7 +11,7 @@ import { MovementBearings } from '../../../_core/utils/MovementBearings';
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
 import { getLocalClock, type LocalClock } from '../../../_core/utils/time';
 import { wrapDaySeconds } from '../../../../shared/time';
-import { getDukStationNames, getDukTrafficFeed, getDukTrafficSnapshot, type DukVehicleReport } from '../../../_feeds/duk/dukTrafficFeed';
+import { getDukStationNames, getDukTrafficFeed, getDukTrafficSnapshot, type DukStationNames, type DukVehicleReport } from '../../../_feeds/duk/dukTrafficFeed';
 import { readTripTrack, TripTrackLookup, type TripTrack } from '../../../_feeds/gtfs/tripTracks';
 import { closestRunningTrip, distanceFromSchedule } from '../../gtfs/vehicles/scheduleFit';
 import { getDukMissingSources } from '../../../_feeds/duk/dukHealth';
@@ -141,7 +141,7 @@ export class DukVehicleSource implements NetworkVehicles {
         timestampMs: number,
         matchedTripId: string | null,
         timetableRoute: GtfsRoute | undefined,
-        stationNames: Map<number, string>
+        stationNames: DukStationNames
     ): AppVehicleFeature {
         const state = report.state !== null ? DUK_STATE_MAPPING[report.state] : undefined;
         const vp: IVehiclePosition = {
@@ -162,7 +162,7 @@ export class DukVehicleSource implements NetworkVehicles {
         if (state === 'off_track') props.state_position = 'off_track';
         else if (!state) props.state_position = 'unknown';
 
-        const headsign = report.finalNode !== null ? stationNames.get(report.finalNode) : undefined;
+        const headsign = report.finalNode !== null ? stationNames[report.finalNode] || undefined : undefined;
         if (headsign) props.trip_headsign = headsign;
 
         props.vehicle_descriptor = {
@@ -286,7 +286,7 @@ export const dukKnownStops = (city: CityConfig): KnownStopsOf => async (vehicleI
     ]);
     const report = reports ? getReportIndex(reports).get(vehicleId) : undefined;
     const stops: KnownStop[] = [];
-    const nameOf = (node: number) => stationNames.get(node) ?? String(node);
+    const nameOf = (node: number) => stationNames[node] || String(node);
     if (report?.stationNode != null) {
         stops.push({ id: String(report.stationNode), name: nameOf(report.stationNode), arrivalMs: report.stationArrivalMs, departureMs: report.stationDepartureMs });
     }

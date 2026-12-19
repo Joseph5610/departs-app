@@ -162,28 +162,29 @@ export async function getDukTrafficFeed(city: CityConfig): Promise<DukVehicleRep
 }
 
 /** The names as departs-data publishes them; null when the file cannot be read. */
-async function readPublishedStationNames(build: StaticBuild): Promise<Map<number, string> | null> {
+async function readPublishedStationNames(build: StaticBuild): Promise<DukStationNames | null> {
     const res = await build.fetch(DUK_CONFIG.STATION_NAMES_FILE).catch(() => null);
     if (!res || !res.ok) return null;
     // `feed_index/station_names.json`: Portabo node id -> stop name, as departs-data writes it.
-    const file = await res.json().catch(() => null) as Record<string, string> | null;
-    if (!file) return null;
+    const file = await res.json().catch(() => null) as DukStationNames | null;
+    return file && hasNames(file) ? file : null;
+}
 
-    const names = new Map<number, string>();
-    for (const node in file) {
-        const name = file[node];
-        if (name) names.set(Number(node), name);
-    }
-    return names.size > 0 ? names : null;
+/** Portabo node id -> stop name, read as published: a cold isolate would spend more copying it into a Map than parsing it. */
+export type DukStationNames = Readonly<Record<string, string>>;
+
+function hasNames(names: DukStationNames): boolean {
+    for (const _ in names) return true;
+    return false;
 }
 
 /** Portabo node id -> stop name, used for the headsign of vehicles. Empty when unavailable. */
-export async function getDukStationNames(city: CityConfig): Promise<Map<number, string>> {
+export async function getDukStationNames(city: CityConfig): Promise<DukStationNames> {
     const build = await currentBuild(city.slug);
-    return getOrFetch<Map<number, string>>(
+    return getOrFetch<DukStationNames>(
         `${build.key}/station_names`,
         DUK_CONFIG.STATION_NAMES_TTL_MS,
-        async () => await readPublishedStationNames(build) ?? new Map(),
-        (names) => !names || names.size === 0
+        async () => await readPublishedStationNames(build) ?? {},
+        (names) => !names || !hasNames(names)
     );
 }
