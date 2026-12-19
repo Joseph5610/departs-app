@@ -2,7 +2,7 @@ import type { AppDeparture, AppDepartureResponse, AppVehicleProperties, CityRequ
 import type { CityConfig } from '../../../_core/cityConfig';
 import { ApiError } from '../../../_core/errors';
 import { ERROR_MESSAGES } from '../../../_core/config';
-import { departuresQuerySchema, parseSearchParams } from '../../../_core/schemas';
+import { parseDeparturesQuery } from '../../../_core/schemas';
 import { normalizeRouteType } from '../../../_core/utils/routeTypes';
 import { boardVehicles, collectDepartureTuples, collectTripIds } from '../../gtfs/departures/DeparturesService';
 import type { DeparturesUseCase } from '../../useCases';
@@ -44,7 +44,7 @@ export class DukDeparturesService implements DeparturesUseCase {
     ) {}
 
     async getDepartures(ctx: CityRequestContext): Promise<AppDepartureResponse> {
-        const { stopId: stopIds } = parseSearchParams(ctx.url.searchParams, departuresQuerySchema);
+        const { stopId: stopIds } = parseDeparturesQuery(ctx.url.searchParams);
         if (!stopIds || stopIds.length === 0) {
             throw new ApiError(ERROR_MESSAGES.MISSING_PARAMS, 400);
         }

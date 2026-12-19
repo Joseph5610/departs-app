@@ -5,7 +5,7 @@ import { getTrip } from '../../../_feeds/gtfs/tripStops';
 import { getLocalClock } from '../../../_core/utils/time';
 import { mapVehicleDetail } from './vehicleDetailMapper';
 import { attachTripConnections } from './tripConnectionsMapper';
-import { vehicleDetailQuerySchema, parseSearchParams } from '../../../_core/schemas';
+import { parseVehicleDetailQuery } from '../../../_core/schemas';
 import { ApiError } from '../../../_core/errors';
 import { ERROR_MESSAGES } from '../../../_core/config';
 import type { VehicleDetailEnricher } from './VehicleDetailEnricher';
@@ -23,7 +23,7 @@ export class VehicleDetailService implements VehicleDetailUseCase {
     ) {}
 
     async getVehicleDetail(ctx: CityRequestContext): Promise<AppVehicleDetail> {
-        const { vehicleId: rawVehicleId, tripId } = parseSearchParams(ctx.url.searchParams, vehicleDetailQuerySchema);
+        const { vehicleId: rawVehicleId, tripId } = parseVehicleDetailQuery(ctx.url.searchParams);
         const vehicleId = rawVehicleId || null;
 
         const [{ stations, service }, { routes }] = await Promise.all([

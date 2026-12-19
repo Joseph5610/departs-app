@@ -1,53 +1,46 @@
-import * as z from 'zod/mini';
 import { API_LIMITS, ERROR_MESSAGES } from './config';
 import { ApiError } from './errors';
 
-/**
- * Zod schemas for validating incoming URL query parameters.
- */
+/** Validation of the URL query parameters the read endpoints take; any other parameter is ignored. */
 
 // Strips everything but id characters; never allow `.`, so no id can hold `..` (IDZK trip ids contain `/`).
 const sanitizeId = (id: string) => id.replace(/[^a-zA-Z0-9_,:/-]/g, '');
 
-/** A query param given once or repeated, always as an array. */
-const arrayParam = () => z._default(
-    z.pipe(
-        z.pipe(z.union([z.string(), z.array(z.string())]), z.transform((val) => (Array.isArray(val) ? val : [val]))),
-        z.transform(arr => arr.map(sanitizeId).filter(id => id.length > 0)),
-    ),
-    [],
-);
+const invalid = () => new ApiError(ERROR_MESSAGES.INVALID_REQUEST_PARAMETERS, 400);
 
-export const vehicleDetailQuerySchema = z.lazy(() => z.object({
-    vehicleId: z.pipe(z.nullable(z.optional(z.string())), z.transform(val => val ? sanitizeId(val) : null)),
-    tripId: z.pipe(z.string(), z.transform(sanitizeId)).check(z.refine(val => val.length > 0, "Valid tripId is required")),
-}));
+/** A parameter that may be given once at most; repeating it is invalid. */
+function single(params: URLSearchParams, key: string): string | null {
+    const values = params.getAll(key);
+    if (values.length > 1) throw invalid();
+    return values[0] ?? null;
+}
 
-export const departuresQuerySchema = z.lazy(() => z.object({
-    stopId: arrayParam().check(z.refine(
-        ids => ids.length <= API_LIMITS.DEPARTURE_STOP_IDS,
-        `A departures request may name at most ${API_LIMITS.DEPARTURE_STOP_IDS} stops.`
-    )),
-    perLine: z.optional(z.pipe(z.string(), z.transform(Number)).check(z.refine(
-        n => Number.isInteger(n) && n >= 1 && n <= API_LIMITS.DEPARTURE_PER_LINE_MAX,
-        `perLine must be an integer from 1 to ${API_LIMITS.DEPARTURE_PER_LINE_MAX}.`
-    ))),
-}));
+export interface VehicleDetailQuery {
+    vehicleId: string | null;
+    tripId: string;
+}
 
-/**
- * Safely converts URLSearchParams to a plain object handling duplicate keys
- * as arrays, and parses it with the provided Zod schema.
- */
-export function parseSearchParams<T extends z.ZodMiniType>(
-    searchParams: URLSearchParams,
-    schema: T
-): z.output<T> {
-    const obj: Record<string, string | string[]> = {};
-    for (const key of searchParams.keys()) {
-        const values = searchParams.getAll(key);
-        obj[key] = values.length === 1 ? values[0] : values;
-    }
-    const parsed = schema.safeParse(obj);
-    if (!parsed.success) throw new ApiError(ERROR_MESSAGES.INVALID_REQUEST_PARAMETERS, 400);
-    return parsed.data;
+/** `tripId` (required, non-empty once sanitized) and an optional `vehicleId`; throws a 400 otherwise. */
+export function parseVehicleDetailQuery(params: URLSearchParams): VehicleDetailQuery {
+    const vehicleId = single(params, 'vehicleId');
+    const rawTripId = single(params, 'tripId');
+    const tripId = rawTripId === null ? '' : sanitizeId(rawTripId);
+    if (!tripId) throw invalid();
+    return { vehicleId: vehicleId ? sanitizeId(vehicleId) : null, tripId };
+}
+
+export interface DeparturesQuery {
+    stopId: string[];
+    perLine?: number;
+}
+
+/** Repeatable `stopId` (sanitized, at most `DEPARTURE_STOP_IDS`) and an optional integer `perLine`; throws a 400 otherwise. */
+export function parseDeparturesQuery(params: URLSearchParams): DeparturesQuery {
+    const stopId = params.getAll('stopId').map(sanitizeId).filter(id => id.length > 0);
+    if (stopId.length > API_LIMITS.DEPARTURE_STOP_IDS) throw invalid();
+    const rawPerLine = single(params, 'perLine');
+    if (rawPerLine === null) return { stopId };
+    const perLine = Number(rawPerLine);
+    if (!Number.isInteger(perLine) || perLine < 1 || perLine > API_LIMITS.DEPARTURE_PER_LINE_MAX) throw invalid();
+    return { stopId, perLine };
 }

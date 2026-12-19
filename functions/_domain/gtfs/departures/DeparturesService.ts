@@ -5,7 +5,7 @@ import { mapDepartures } from './departuresMapper';
 import type { GtfsDepartureTuple } from '../../../_feeds/gtfs/types';
 import { ApiError } from '../../../_core/errors';
 import { ERROR_MESSAGES } from '../../../_core/config';
-import { departuresQuerySchema, parseSearchParams } from '../../../_core/schemas';
+import { parseDeparturesQuery } from '../../../_core/schemas';
 import { getDepartureRows } from '../../../_feeds/gtfs/departureRows';
 import { getGtfsRtTripDelays } from '../../../_feeds/gtfs/gtfsRtTripUpdates';
 import { resolveStopTargets } from '../index/stopTargets';
@@ -67,7 +67,7 @@ export class DeparturesService implements DeparturesUseCase {
     ) {}
 
     async getDepartures(ctx: CityRequestContext): Promise<AppDepartureResponse> {
-        const { stopId: stopIds } = parseSearchParams(ctx.url.searchParams, departuresQuerySchema);
+        const { stopId: stopIds } = parseDeparturesQuery(ctx.url.searchParams);
 
         if (!stopIds || stopIds.length === 0) {
             throw new ApiError(ERROR_MESSAGES.MISSING_PARAMS, 400);

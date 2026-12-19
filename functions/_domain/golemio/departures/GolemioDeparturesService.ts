@@ -4,7 +4,7 @@ import { ERROR_MESSAGES } from "../../../_core/config";
 import { ApiError } from "../../../_core/errors";
 import { getDepartureBoards } from "../../../_feeds/golemio/departures";
 import { mapGolemioDepartures } from "./golemioDeparturesMapper";
-import { departuresQuerySchema, parseSearchParams } from "../../../_core/schemas";
+import { parseDeparturesQuery } from "../../../_core/schemas";
 import { requestParts } from '../../../../shared/stopIds';
 import { getLiveConnections } from "../../../_feeds/golemio/connections";
 import { GOLEMIO_CONFIG } from "../../../_feeds/golemio/config";
@@ -20,7 +20,7 @@ export class GolemioDeparturesService implements DeparturesUseCase {
      * @throws {ApiError} If stopId is missing or upstream fetch fails
      */
     async getDepartures(ctx: CityRequestContext): Promise<AppDepartureResponse> {
-        const { stopId: rawStopIds } = parseSearchParams(ctx.url.searchParams, departuresQuerySchema);
+        const { stopId: rawStopIds } = parseDeparturesQuery(ctx.url.searchParams);
         const stopIds = rawStopIds.filter((id): id is string => !!id);
 
         if (stopIds.length === 0) {

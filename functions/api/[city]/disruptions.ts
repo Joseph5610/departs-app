@@ -1,5 +1,4 @@
 import { createErrorResponse, forwardToWatch, readJsonBody } from "../../_core/apiUtils";
-import { disruptionPushRequestSchema } from "../../_core/disruptionSchemas";
 import type { Env } from "../../_core/types";
 import { isDeviceKey } from "../../_core/push/webPush";
 import { getCity, getCityConfig } from "../../_cities";
@@ -14,6 +13,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env, params }
 
     const json = await readJsonBody(request, DISRUPTION_PUSH.MAX_BODY_BYTES);
     if (json instanceof Response) return json;
+    const { disruptionPushRequestSchema } = await import("../../_core/disruptionSchemas");
     const parsed = disruptionPushRequestSchema.safeParse(json);
     if (!parsed.success) return createErrorResponse('Invalid payload.', 400);
     const body = parsed.data;

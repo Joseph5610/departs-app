@@ -1,10 +1,6 @@
-import * as z from 'zod/mini';
-import { feedbackPayloadSchema } from "../_core/feedbackSchemas";
 import { createErrorResponse } from "../_core/apiUtils";
 import { API_LIMITS, ERROR_MESSAGES } from "../_core/config";
 import type { Env } from "../_core/types";
-
-const turnstileOutcomeSchema = z.object({ success: z.boolean(), 'error-codes': z.optional(z.array(z.string())) });
 
 /**
  * Verifies the Cloudflare Turnstile token to ensure the request is from a human.
@@ -26,6 +22,7 @@ async function verifyTurnstile(token: string, secret: string, ip: string) {
     method: 'POST',
   });
 
+  const { turnstileOutcomeSchema } = await import("../_core/feedbackSchemas");
   const outcome = turnstileOutcomeSchema.safeParse(await result.json().catch(() => null));
   if (!outcome.success || !outcome.data.success) {
     console.error('Turnstile verification failed:', outcome.success ? outcome.data : outcome.error);
@@ -52,6 +49,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   try {
     const rawBody = await context.request.json();
     
+    const { feedbackPayloadSchema } = await import("../_core/feedbackSchemas");
     const parsed = feedbackPayloadSchema.safeParse(rawBody);
     if (!parsed.success) {
       return createErrorResponse('Invalid payload.', 400);
