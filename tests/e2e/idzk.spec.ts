@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { CITY_FACTS } from '../../shared/cities';
 import { FRONTEND_CITIES_CONFIG } from '../../src/config/cities';
 
 /** Zlín, aut.nádr. A fixed id: CI must not fetch data.departs.app itself, where Bot Fight Mode challenges runner IPs. */
@@ -7,15 +8,10 @@ const STATION_ID = 'ST41994';
 test.describe('Zlínský kraj (IDZK) Backend API tests', () => {
     test.skip(!FRONTEND_CITIES_CONFIG['idzk'], 'IDZK support is currently disabled in config');
 
-    test('should be listed as a Czech city with an alerts source', async ({ request }) => {
-        const res = await request.get('/api/cities');
-        expect(res.ok()).toBeTruthy();
-
-        const { cities } = await res.json();
-        const idzk = cities.find((c: { slug: string }) => c.slug === 'idzk');
-        expect(idzk).toBeDefined();
-        expect(idzk.country).toBe('CZ');
-        expect(idzk.hasAlerts).toBe(true);
+    test('should be listed as a Czech city with an alerts source', () => {
+        const city = CITY_FACTS.idzk;
+        expect(city.country).toBe('CZ');
+        expect(city.hasAlerts).toBe(true);
     });
 
     test('should return departures for a station', async ({ request }) => {

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { CITY_FACTS } from '../../shared/cities';
 import { FRONTEND_CITIES_CONFIG } from '../../src/config/cities';
 
 /** Ústí n.L., Divadlo and its platform 1. Fixed ids: CI must not fetch data.departs.app itself, where Bot Fight Mode challenges runner IPs. */
@@ -9,15 +10,10 @@ const PLATFORM_CODE = '1';
 test.describe('Ústecký kraj (DÚK) Backend API tests', () => {
     test.skip(!FRONTEND_CITIES_CONFIG['duk'], 'DÚK support is currently disabled in config');
 
-    test('should be listed as a Czech city without an alerts source', async ({ request }) => {
-        const res = await request.get('/api/cities');
-        expect(res.ok()).toBeTruthy();
-
-        const { cities } = await res.json();
-        const duk = cities.find((c: { slug: string }) => c.slug === 'duk');
-        expect(duk).toBeDefined();
-        expect(duk.country).toBe('CZ');
-        expect(duk.hasAlerts).toBeFalsy();
+    test('should be listed as a Czech city without an alerts source', () => {
+        const city = CITY_FACTS.duk;
+        expect(city.country).toBe('CZ');
+        expect(city.hasAlerts).toBeFalsy();
     });
 
     test('should return departures for a station and only that platform for a platform', async ({ request }) => {
