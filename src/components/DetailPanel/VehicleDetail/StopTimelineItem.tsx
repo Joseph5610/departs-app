@@ -12,6 +12,8 @@ import type { JourneyMark } from '@/types';
 import { Pressable } from '@/components/Pressable';
 import { RequestStopMark } from '@/components/RequestStopMark';
 import { TimelineVehicleMarker } from './TimelineVehicleMarker';
+import { AnimatePresence, motion } from 'framer-motion';
+import { TIMELINE_PULSE } from '@/config/ui';
 
 export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effectiveSequence, vehicle, delay, liveDelay, isFirstTransfer, isLastStop, exitKind, isOnJourney = false, onOpenStop }: {
     stop: TimelineStop,
@@ -66,6 +68,21 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
             <div
                 className="group flex justify-between items-center relative py-1.5 min-h-10"
             >
+                {/* Its own presence, so the rows' `initial={false}` does not jump this loop to its end. */}
+                <AnimatePresence>
+                {isNext && (
+                    <motion.div
+                        key="arrival"
+                        aria-hidden="true"
+                        className="absolute -left-5 top-1/2 size-2 -translate-y-1/2 rounded-full bg-foreground"
+                        initial={{ opacity: 0, scale: 1 }}
+                        animate={{ opacity: [0, 0, 0.6, 0], scale: [1, 1, 2, 3.4] }}
+                        exit={{ opacity: 0, transition: { duration: 0.2 } }}
+                        transition={{ ...TIMELINE_PULSE, times: [0, 0.65, 0.75, 1] }}
+                    />
+                )}
+                </AnimatePresence>
+
                 <div className={cn(
                     "absolute top-1/2 -translate-y-1/2 rounded-full z-0 transition-colors duration-300",
                     isLastStop ? "-left-5.5 size-3" : "-left-5 size-2",
