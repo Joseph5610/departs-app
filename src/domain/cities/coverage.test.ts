@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NetworkCoverage } from '@/types';
-import { findCityAt, isCityVisible, stopsInBox, nearestCityCentreIn, pickCity, type Box } from './coverage';
+import { findCityAt, isCityVisible, stopsInBox, nearestCityCentreIn, fleetsInView, isViewTooWide, pickCity, type Box } from './coverage';
 
 const city = (slug: string, center: [number, number]) => ({ slug, center, bounds: [center[0] - 1, center[1] - 1, center[0] + 1, center[1] + 1] as [number, number, number, number] });
 
@@ -45,6 +45,37 @@ describe('pickCity', () => {
     it('finds the network at a point, keeping the selected one where it runs a fair share', () => {
         expect(findCityAt(cities, coverages, [13.5, 50.5])?.slug).toBe('prague');
         expect(findCityAt(cities, coverages, [13.5, 50.5], 'duk')?.slug).toBe('duk');
+    });
+});
+
+describe('isViewTooWide', () => {
+    it('is wider than the span over all of Czechia, not over a region', () => {
+        expect(isViewTooWide('47.5,11.0,51.5,23.0', 5)).toBe(true);
+        expect(isViewTooWide('49.0,16.0,49.5,17.5', 5)).toBe(false);
+        expect(isViewTooWide(null, 5)).toBe(false);
+    });
+});
+
+describe('fleetsInView', () => {
+    // IDZK stops at Brno's main station and in Zlín, so its buses run the D1 past Šlapanice between them.
+    const grids = new Map<string, NetworkCoverage>([
+        ['brno', { cell: 0.05, cells: { '332|983': 900 } }],
+        ['idzk', { cell: 0.05, cells: { '332|983': 5, '353|984': 300 } }],
+        ['jihlava', { cell: 0.05, cells: { '311|988': 300 } }],
+    ]);
+    const networks = [city('brno', [16.6, 49.2]), city('idzk', [17.67, 49.23]), city('jihlava', [15.59, 49.4]), city('presov', [21.24, 49.0])];
+
+    it('takes a network whose stops lie on both sides of the view, though none in it', () => {
+        expect(fleetsInView(networks, grids, 'brno', '49.15,16.70,49.22,16.84')).toEqual(['brno', 'idzk']);
+    });
+
+    it('takes a network with no ground in common with the selected one once the view reaches it', () => {
+        expect(fleetsInView(networks, grids, 'brno', '49.10,15.40,49.50,16.70')).toEqual(['brno', 'idzk', 'jihlava']);
+    });
+
+    it('keeps the selected network alone where no other reaches, or before the map has a view', () => {
+        expect(fleetsInView(networks, grids, 'presov', '48.9,21.1,49.1,21.4')).toEqual(['presov']);
+        expect(fleetsInView(networks, grids, 'brno', null)).toEqual(['brno']);
     });
 });
 

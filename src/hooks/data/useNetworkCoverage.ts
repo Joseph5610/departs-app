@@ -7,6 +7,7 @@ import { QUERY_TIMING_MS } from '@/config/data';
 import { STOP_BADGE } from '@/config/mapLayers';
 import { networkModeColors } from '@/domain/routes';
 import type { NetworkCoverage, RouteType } from '@/types';
+import type { CityFacts } from '@shared/cities';
 import { useVisibleCities } from './useCities';
 import { queryKeys } from '@/lib/queryKeys';
 import { fetchStaticData } from './useDataBuild';
@@ -33,9 +34,13 @@ export const coverageQueryOptions = (city: string) => queryOptions({
 export const modeColorsOf = (coverage: NetworkCoverage | undefined): Readonly<Record<RouteType, string>> =>
     networkModeColors(STOP_BADGE.MODE_COLORS, coverage?.mode_colors);
 
-const toMap = memoizeLast((...entries: Array<[string, NetworkCoverage | undefined]>): ReadonlyMap<string, NetworkCoverage> => {
+// Keyed on the coverages themselves, not on fresh `[slug, coverage]` pairs, so a render with nothing new keeps the map.
+const toMap = memoizeLast((cities: readonly CityFacts[], ...coverages: Array<NetworkCoverage | undefined>): ReadonlyMap<string, NetworkCoverage> => {
     const map = new Map<string, NetworkCoverage>();
-    for (const [slug, coverage] of entries) if (coverage) map.set(slug, coverage);
+    cities.forEach((city, i) => {
+        const coverage = coverages[i];
+        if (coverage) map.set(city.slug, coverage);
+    });
     return map;
 });
 
@@ -47,7 +52,15 @@ const toMap = memoizeLast((...entries: Array<[string, NetworkCoverage | undefine
 export function useNetworkCoverage(): ReadonlyMap<string, NetworkCoverage> {
     const cities = useVisibleCities();
     const results = useQueries({ queries: cities.map(city => coverageQueryOptions(city.slug)) });
-    return toMap(...cities.map((city, i): [string, NetworkCoverage | undefined] => [city.slug, results[i]?.data]));
+    return toMap(cities, ...results.map(result => result.data));
+}
+
+const isSettled = (results: Array<{ isPending: boolean }>): boolean => results.every(result => !result.isPending);
+
+/** Whether every pickable network's coverage has loaded or failed, so the networks sharing ground are known. */
+export function useNetworkCoverageSettled(): boolean {
+    const cities = useVisibleCities();
+    return useQueries({ queries: cities.map(city => coverageQueryOptions(city.slug)), combine: isSettled });
 }
 
 /** The network's colour for every mode (stop badges, network lines), as departs-data publishes it. */
