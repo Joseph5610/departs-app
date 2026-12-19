@@ -20,4 +20,12 @@ export const KORDIS_CONFIG = {
     PREFERRED_START_AHEAD_MINS: 30,
     /** Under a decisive numbering, its trip ended at most this many minutes ago outranks another numbering's running trip. */
     PREFERRED_END_GRACE_MINS: 15,
+    /**
+     * Share of the matched vehicles whose trip runs now, starts within `PREFERRED_START_AHEAD_MINS` or ended within
+     * `PREFERRED_END_GRACE_MINS`, below which the feed is on an export the static data lacks and the network shows
+     * offline. In step it holds near 90%; on a missed export, recycled ids put it near a third.
+     */
+    MIN_IN_STEP_SHARE: 0.6,
+    /** Fewest matched vehicles that share is judged on; a handful at night proves nothing. */
+    MIN_IN_STEP_VEHICLES: 20,
 } as const;

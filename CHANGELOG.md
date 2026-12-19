@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.110.1] - 2026-12-19
+
+### Fixed
+
+- Brno shows its live vehicles as unavailable when the KORDIS feed has moved to a timetable export the static data lacks, instead of putting them on unrelated trips.
+
 ## [0.110.0] - 2026-12-19
 
 ### Fixed
