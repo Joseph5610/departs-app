@@ -5,6 +5,7 @@ import { deriveAsync, type Snapshot } from '../../../_core/feed/source';
 import { mapVehicle } from '../vehicles/vehiclesMapper';
 import type { GtfsRoutesData } from '../../../_feeds/gtfs/gtfsData';
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
+import { OFFLINE_VEHICLES } from '../../../_core/feed/freshness';
 import { routeIdOf, type Schedule } from '../../../_feeds/gtfs/schedule';
 import type { TripRuns } from '../../../_feeds/gtfs/TripRuns';
 import type { LocalClock } from '../../../_core/utils/time';
@@ -36,6 +37,11 @@ export interface VehicleMapping {
      * several trip ids resolve the conflict here; the default takes each entity's first candidate.
      */
     assignAll(entities: GtfsRt.IFeedEntity[], schedule: MappingSchedule): Array<{ entity: GtfsRt.IFeedEntity; tripId: string }>;
+    /**
+     * Whether the trips `assignAll` chose fit the timetable. False when the feed has moved to trip ids the static
+     * data does not know: its vehicles would show on unrelated trips, so the network shows offline instead.
+     */
+    isInStep?(tripIds: readonly string[], schedule: MappingSchedule): boolean;
 }
 
 const collections = new WeakMap<object, AppVehicleCollection>();
@@ -91,6 +97,9 @@ export class VehicleIndex {
     private buildAll(): AppVehicleCollection {
         const relevant = this.entities.filter(entity => entity.vehicle && this.mapping.isRelevant(entity));
         const assigned = this.mapping.assignAll(relevant, this.schedule);
+        if (this.mapping.isInStep && !this.mapping.isInStep(assigned.map(a => a.tripId), this.schedule)) {
+            return { ...OFFLINE_VEHICLES, last_updated: new Date(this.snapshot.fetchedAt).toISOString() };
+        }
 
         const features: AppVehicleFeature[] = [];
         const plates: Record<string, string> = {};

@@ -161,6 +161,17 @@ export class KordisVehicleMapping implements VehicleMapping {
         return assigned;
     }
 
+    /** At least `MIN_IN_STEP_SHARE` of the vehicles drive a trip running now, about to start or just ended. */
+    isInStep(tripIds: readonly string[], { schedule, clock }: MappingSchedule): boolean {
+        if (tripIds.length < KORDIS_CONFIG.MIN_IN_STEP_VEHICLES) return true;
+        let inStep = 0;
+        for (const tripId of tripIds) {
+            const window = schedule.trips[tripId];
+            if (window && (isNearWindow(window, clock.mins) || isNearWindow(window, clock.mins + DAY_MINS))) inStep++;
+        }
+        return inStep >= tripIds.length * KORDIS_CONFIG.MIN_IN_STEP_SHARE;
+    }
+
     /**
      * Which numbering the feed is on right now (0 its own ids, k the k-th older export), voted by entities
      * where only one reading is running.
@@ -255,6 +266,11 @@ function withoutOutvoted(claims: TripClaim[]): TripClaim[] {
         const top = best.get(claim.label) ?? 0;
         return top < 2 || support.get(`${claim.label}\n${claim.tripId}`) === top;
     });
+}
+
+/** Whether `mins` falls in the trip's window, up to `PREFERRED_START_AHEAD_MINS` before it or `PREFERRED_END_GRACE_MINS` past it. */
+function isNearWindow(window: ScheduleTrip, mins: number): boolean {
+    return mins >= window[0] - KORDIS_CONFIG.PREFERRED_START_AHEAD_MINS && mins <= window[1] + KORDIS_CONFIG.PREFERRED_END_GRACE_MINS;
 }
 
 /** Whether the claim's trip is the one `reading` of the entity's raw id names. */
