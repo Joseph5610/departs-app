@@ -1,9 +1,7 @@
 import type { AppVehicleCollection, CityRequestContext } from "../../_core/types";
 import type { CityConfig } from '../../_core/cityConfig';
-import { parseSearchParams, vehicleQuerySchema } from '../../_core/schemas';
-import { filterVehicles, isUnfiltered } from '../../_core/utils/vehicleFilter';
 import { OFFLINE_VEHICLES } from '../../_core/feed/freshness';
-import { vehiclesBody, vehiclesBodyFromJson, type VehiclesBody } from '../../_core/feed/vehiclesBody';
+import { fleetBody, vehiclesBody, type VehiclesBody } from '../../_core/feed/vehiclesBody';
 import type { SingleLiveVehicle } from './vehicleSource';
 import type { EdgeFleetSource } from './EdgeFleetSource';
 import type { VehiclesUseCase } from '../useCases';
@@ -41,15 +39,12 @@ export class VehiclesService implements VehiclesUseCase {
     }
 
     async getVehicles(ctx: CityRequestContext): Promise<AppVehicleCollection> {
-        return filterVehicles(await this.getCachedMappedVehicles(ctx.waitUntil), parseSearchParams(ctx.url.searchParams, vehicleQuerySchema));
+        return this.getCachedMappedVehicles(ctx.waitUntil);
     }
 
-    /** The unfiltered map request, answered from the stored fleet JSON without re-serializing it. */
-    async getVehiclesBody(ctx: CityRequestContext): Promise<VehiclesBody | null> {
-        if (!isUnfiltered(parseSearchParams(ctx.url.searchParams, vehicleQuerySchema))) return null;
-        const fleet = await this.source.allJson(ctx.waitUntil);
-        return fleet
-            ? vehiclesBodyFromJson(fleet.json, fleet.lastUpdated ? Date.parse(fleet.lastUpdated) : NaN, fleet.lastUpdated)
-            : vehiclesBody(OFFLINE_VEHICLES);
+    /** The map's fleet request, answered from the stored fleet JSON without re-serializing it. */
+    async getVehiclesBody(ctx: CityRequestContext): Promise<VehiclesBody> {
+        const fleet = await this.source.stored(ctx.waitUntil);
+        return fleet ? fleetBody(fleet) : vehiclesBody(OFFLINE_VEHICLES);
     }
 }

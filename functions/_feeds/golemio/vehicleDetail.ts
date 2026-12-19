@@ -2,7 +2,8 @@ import type { Env } from '../../_core/types';
 import { CACHE_TTL, ERROR_MESSAGES } from '../../_core/config';
 import { ApiError } from '../../_core/errors';
 import { golemioClient } from './GolemioClient';
-import { golemioVehicleDetailSchema, type GolemioVehicleDetailPayload } from './schemas/vehicles';
+import type { GolemioVehicleDetailPayload } from './schemas/vehicles';
+import { isFields } from '../../_core/utils/fields';
 
 /**
  * A trip's detail from Golemio: the live vehicle on it when a vehicle is named and Golemio has it,
@@ -40,13 +41,11 @@ export async function getTripDetail(env: Env, tripId: string, vehicleId: string 
         throw new ApiError(ERROR_MESSAGES.UPSTREAM_ERROR(response.status), response.status);
     }
 
-    const rawData = await response.json();
-    const parsed = golemioVehicleDetailSchema.safeParse(rawData);
-
-    if (!parsed.success) {
-        console.error(`Critical Golemio vehicle detail structural change for ${tripId}:`, parsed.error);
+    const rawData: unknown = await response.json();
+    if (!isFields(rawData)) {
+        console.error(`Critical Golemio vehicle detail structural change for ${tripId}: not an object`);
         throw new ApiError(ERROR_MESSAGES.UPSTREAM_ERROR(502), 502);
     }
 
-    return { data: parsed.data, isStatic };
+    return { data: rawData, isStatic };
 }

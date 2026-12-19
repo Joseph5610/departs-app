@@ -57,3 +57,6 @@ export const storedFeedbackSchema = z.lazy(() => z.extend(z.omit(feedbackPayload
 }));
 
 export type StoredFeedback = z.infer<typeof storedFeedbackSchema>;
+
+/** Turnstile's siteverify answer. */
+export const turnstileOutcomeSchema = z.object({ success: z.boolean(), 'error-codes': z.optional(z.array(z.string())) });

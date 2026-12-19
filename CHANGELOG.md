@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.110.3] - 2026-12-19
+
+### Removed
+
+- `/api/{city}/vehicles` no longer takes `bounds`, `routeType` or `routeShortName`: it always answers the whole fleet, which the app filters itself.
+
 ## [0.110.2] - 2026-12-19
 
 ### Fixed

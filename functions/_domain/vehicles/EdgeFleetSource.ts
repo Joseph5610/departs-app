@@ -46,10 +46,9 @@ export class EdgeFleetSource {
         return withFeedAge(fleet?.collection ?? OFFLINE_VEHICLES, this.network.agedFromBuild ? fleet?.builtAt : undefined);
     }
 
-    /** The stored fleet JSON (without `status`), sparing a parse and re-serialize; null when offline. */
-    async allJson(waitUntil?: (promise: Promise<unknown>) => void): Promise<{ json: string; lastUpdated?: string } | null> {
-        const fleet = await this.fleet(waitUntil);
-        return fleet ? { json: fleet.body, lastUpdated: fleet.lastUpdated } : null;
+    /** The stored fleet, for answering from its serialized form without a parse; null when there is none. */
+    stored(waitUntil?: (promise: Promise<unknown>) => void): Promise<CachedFleet | null> {
+        return this.fleet(waitUntil);
     }
 
     /** One vehicle for a detail, with whatever extra the network's own feed adds to it. */

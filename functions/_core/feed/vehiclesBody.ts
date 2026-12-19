@@ -1,9 +1,10 @@
 import type { AppVehicleCollection } from '../types';
 import { feedStatusAt } from './freshness';
+import type { CachedFleet } from './vehicleCache';
 
 /** The unfiltered vehicles answer as JSON, and whether it is the offline one (which the edge must not hold). */
 export interface VehiclesBody {
-    body: string;
+    body: string | Uint8Array;
     offline: boolean;
 }
 
@@ -25,8 +26,14 @@ export function vehiclesBody(collection: AppVehicleCollection, readAt?: number):
     return vehiclesBodyFromJson(json, readAt ?? (collection.last_updated ? Date.parse(collection.last_updated) : NaN), collection.last_updated);
 }
 
-/** `vehiclesBody` for a collection the source already holds serialized without `status`, sparing a parse and a re-serialize. */
-export function vehiclesBodyFromJson(json: string, updatedMs: number, lastUpdated?: string): VehiclesBody {
+/** `vehiclesBody` for a stored fleet, from its UTF-8 bytes: no parse, re-serialize or re-encode. */
+export function fleetBody(fleet: CachedFleet): VehiclesBody {
+    const status = feedStatusAt(fleet.lastUpdated ? Date.parse(fleet.lastUpdated) : NaN);
+    if (status === 'upstream_offline') return offlineBody(fleet.lastUpdated);
+    return { body: fleet.answerBytes(status), offline: false };
+}
+
+function vehiclesBodyFromJson(json: string, updatedMs: number, lastUpdated?: string): VehiclesBody {
     const status = feedStatusAt(updatedMs);
     if (status === 'upstream_offline') return offlineBody(lastUpdated);
     // `json` is a serialized object without `status`, so the key is appended before its closing brace.

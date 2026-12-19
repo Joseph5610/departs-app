@@ -81,6 +81,7 @@ export const MCP_DEFAULTS = {
  * Note: We avoid mentioning "Golemio" directly in public errors.
  */
 export const ERROR_MESSAGES = {
+    INVALID_REQUEST_PARAMETERS: "Invalid request parameters",
     GENERIC_INTERNAL: "An unexpected error occurred. Please try again later.",
     UPSTREAM_ERROR: (status: number) => `The data provider returned an error (HTTP ${status}).`,
     MISSING_PARAMS: "Request is missing required parameters.",
@@ -89,7 +90,6 @@ export const ERROR_MESSAGES = {
     RSS_FEED_ERROR: "Could not retrieve transit alerts from the source feed.",
     STOPS_DATA_UNAVAILABLE: "Stop data is currently unavailable.",
     VEHICLES_DATA_UNAVAILABLE: "Live vehicle data is currently unavailable.",
-    DATA_STRUCTURE_CHANGED: "The data provider changed their data structure unexpectedly.",
 };
 
 /**

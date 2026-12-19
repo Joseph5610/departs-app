@@ -10,10 +10,13 @@ export type TripMatch = TripOnClock;
 /** line -> ids of its trips in the hour's schedule, built once per loaded schedule and collected with it. */
 const indexes = new WeakMap<Schedule, Map<string, string[]>>();
 
-/** Whether a static trip id's spoj is `number`; a train's spoj joins every number it runs under. */
-function hasNumber(tripId: string, number: string): boolean {
-    const spoj = tripId.slice(0, tripId.indexOf('-'));
-    return spoj === number || (spoj.includes(DUK_CONFIG.TRIP_NUMBER_SEPARATOR) && spoj.split(DUK_CONFIG.TRIP_NUMBER_SEPARATOR).includes(number));
+/** line -> spoj number -> that line's trips under it, in schedule order; built per line on its first match. */
+const numberIndexes = new WeakMap<Schedule, Map<string, Map<string, string[]>>>();
+
+function addTrip(byNumber: Map<string, string[]>, number: string, tripId: string): void {
+    const list = byNumber.get(number);
+    if (!list) byNumber.set(number, [tripId]);
+    else if (list[list.length - 1] !== tripId) list.push(tripId);
 }
 
 /**
@@ -47,6 +50,31 @@ export class DukTripMatcher {
         return index.get(lineNumber);
     }
 
+    /** The line's trips by spoj number, so a match looks its candidates up instead of scanning the line per vehicle. */
+    private tripsByNumber(lineNumber: string): Map<string, string[]> | undefined {
+        let byLine = numberIndexes.get(this.schedule);
+        if (!byLine) {
+            byLine = new Map();
+            numberIndexes.set(this.schedule, byLine);
+        }
+        let byNumber = byLine.get(lineNumber);
+        if (!byNumber) {
+            const trips = this.tripsOf(lineNumber);
+            if (!trips) return undefined;
+            byNumber = new Map();
+            // A spoj answers to itself and, for a train, to every number it joins.
+            for (const tripId of trips) {
+                const spoj = tripId.slice(0, tripId.indexOf('-'));
+                addTrip(byNumber, spoj, tripId);
+                if (spoj.includes(DUK_CONFIG.TRIP_NUMBER_SEPARATOR)) {
+                    for (const number of spoj.split(DUK_CONFIG.TRIP_NUMBER_SEPARATOR)) addTrip(byNumber, number, tripId);
+                }
+            }
+            byLine.set(lineNumber, byNumber);
+        }
+        return byNumber;
+    }
+
     /** The trip a report names: a bus by its CIS line and spoj, a train by its number. */
     matchReport(report: Pick<DukVehicleReport, 'lineNumber' | 'tripNumber' | 'trainNumber'>, ctx: LocalClock): TripMatch | null {
         if (report.lineNumber) return report.tripNumber !== null ? this.match(report.lineNumber, report.tripNumber, ctx) : null;
@@ -54,8 +82,7 @@ export class DukTripMatcher {
     }
 
     match(lineNumber: string, tripNumber: number, ctx: LocalClock): TripMatch | null {
-        const number = String(tripNumber);
-        const candidates = this.tripsOf(lineNumber)?.filter(tripId => hasNumber(tripId, number));
+        const candidates = this.tripsByNumber(lineNumber)?.get(String(tripNumber));
         if (!candidates?.length) return null;
 
         // Yesterday's trips are shifted back a day, so one still running past midnight is placed correctly.

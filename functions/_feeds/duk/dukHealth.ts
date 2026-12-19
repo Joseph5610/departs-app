@@ -1,10 +1,8 @@
-import * as z from 'zod/mini';
 import { getOrFetch } from '../../_core/feed/cacheManager';
 import { appClient } from '../../_core/ApiClient';
 import type { CityConfig } from '../../_core/cityConfig';
+import { isFields } from '../../_core/utils/fields';
 import { DUK_CONFIG } from './config';
-
-const healthSchema = z.record(z.string(), z.unknown());
 
 /** The sources of `HEALTH_SOURCES` Portabo's health check reports down, as their keys; whatever it does not say is up. */
 export function missingSources(health: Record<string, unknown>): string[] {
@@ -18,7 +16,7 @@ export async function getDukMissingSources(city: CityConfig): Promise<string[]> 
     return getOrFetch(`duk_health_${city.slug}`, DUK_CONFIG.HEALTH_TTL_MS, async () => {
         const res = await appClient.fetch(new URL(DUK_CONFIG.HEALTH_PATH, `${baseUrl}/`).toString(), { timeoutMs: DUK_CONFIG.HEALTH_TIMEOUT_MS, headers: { Accept: 'application/json' } }).catch(() => null);
         if (!res?.ok) return [];
-        const parsed = healthSchema.safeParse(await res.json().catch(() => null));
-        return parsed.success ? missingSources(parsed.data) : [];
+        const health: unknown = await res.json().catch(() => null);
+        return isFields(health) ? missingSources(health) : [];
     });
 }

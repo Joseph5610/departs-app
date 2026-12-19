@@ -1,4 +1,3 @@
-import * as z from 'zod/mini';
 import { appClient } from '../../_core/ApiClient';
 import { createSource, type Snapshot } from '../../_core/feed/source';
 import { isFields, num, str } from '../../_core/utils/fields';
@@ -16,8 +15,8 @@ export interface JihlavaClosure {
     location: { lat: number; lon: number } | null;
 }
 
-/** Envelope only: features are read field by field. */
-const layerSchema = z.object({ features: z.array(z.unknown()) });
+/** An ArcGIS layer's features, read field by field; null when the answer has none (a failed query). */
+const layerFeatures = (body: unknown): unknown[] | null => (isFields(body) && Array.isArray(body.features) ? body.features : null);
 
 const pointOf = (geometry: unknown): JihlavaClosure['location'] => {
     if (!isFields(geometry)) return null;
@@ -51,10 +50,10 @@ async function readLayer(url: string): Promise<JihlavaClosure[] | null> {
     const res = await appClient.fetch(`${url}?${query}`, { headers: { Accept: 'application/json' } }).catch(() => null);
     if (!res || !res.ok) return null;
     // ArcGIS answers a failed query with 200 and an `error` body instead of `features`.
-    const parsed = layerSchema.safeParse(await res.json().catch(() => null));
-    if (!parsed.success) return null;
+    const features = layerFeatures(await res.json().catch(() => null));
+    if (!features) return null;
     const out: JihlavaClosure[] = [];
-    for (const feature of parsed.data.features) {
+    for (const feature of features) {
         const closure = toClosure(feature);
         if (closure) out.push(closure);
     }

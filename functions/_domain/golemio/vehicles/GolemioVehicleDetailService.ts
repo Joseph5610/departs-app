@@ -6,7 +6,7 @@ import { ERROR_MESSAGES } from "../../../_core/config";
 import { ApiError } from "../../../_core/errors";
 import { getTripDetail } from "../../../_feeds/golemio/vehicleDetail";
 import { mapGolemioVehicleDetail } from "./golemioVehicleDetailMapper";
-import { vehicleDetailQuerySchema, parseSearchParams } from "../../../_core/schemas";
+import { parseVehicleDetailQuery } from "../../../_core/schemas";
 import { attachTripConnections } from "../connections/connections";
 import { getLiveConnections } from "../../../_feeds/golemio/connections";
 import { getTripStopIds } from "../../../_feeds/golemio/tripStopIds";
@@ -28,7 +28,7 @@ export class GolemioVehicleDetailService implements VehicleDetailUseCase {
      * @throws {ApiError} If tripId is missing or upstream fetch fails
      */
     async getVehicleDetail(ctx: CityRequestContext): Promise<AppVehicleDetail> {
-        const { vehicleId: rawVehicleId, tripId: rawTripId } = parseSearchParams(ctx.url.searchParams, vehicleDetailQuerySchema);
+        const { vehicleId: rawVehicleId, tripId: rawTripId } = parseVehicleDetailQuery(ctx.url.searchParams);
         
         const tripId = rawTripId ?? null;
 

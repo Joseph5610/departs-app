@@ -1,10 +1,11 @@
-import { storedFeedbackSchema, type StoredFeedback } from "../../_core/feedbackSchemas";
+import type { StoredFeedback } from "../../_core/feedbackSchemas";
 import { createErrorResponse } from "../../_core/apiUtils";
 import { ERROR_MESSAGES } from "../../_core/config";
 import type { Env } from "../../_core/types";
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   try {
+    const { storedFeedbackSchema } = await import("../../_core/feedbackSchemas");
     const listResult = await context.env.FEEDBACK_STORE.list({ prefix: 'feedback:', limit: 50 });
     
     const items: StoredFeedback[] = [];

@@ -1,4 +1,3 @@
-import * as z from 'zod/mini';
 import type { CityConfig } from '../_core/cityConfig';
 import type { AppRouteType } from '../_core/types';
 import { ApiError } from '../_core/errors';
@@ -10,9 +9,8 @@ import { currentBuild, type StaticBuild } from '../_core/staticData';
 import { foldDiacritics } from '../../shared/text';
 import { isFields } from '../_core/utils/fields';
 
-/** Shape check only: `stopsAt` type-checks the fields of the few stops it reads. */
-const stopDetailsBlockSchema = z.lazy(() => z.array(z.array(z.unknown())));
-type StopDetailsBlock = z.infer<typeof stopDetailsBlockSchema>;
+/** `stop_details/<block>.json` as departs-data writes it; `stopsAt` type-checks the fields of the few stops it reads. */
+type StopDetailsBlock = unknown[][];
 
 /** A line serving a stop, its type a GTFS route type code as departs-data writes it; `toMcpStopLines` names it. */
 export interface StopLine {
@@ -202,10 +200,9 @@ async function detailsBlock(build: StaticBuild, blockId: number): Promise<StopDe
     if (held) return held;
 
     const res = await fetchFile(build, `stop_details/${blockId}.json`);
-    const parsed = stopDetailsBlockSchema.safeParse(await res.json());
-    if (!parsed.success) throw new ApiError(ERROR_MESSAGES.DATA_STRUCTURE_CHANGED, 502);
-    detailBlocks.set(key, parsed.data);
-    return parsed.data;
+    const block = await res.json() as StopDetailsBlock;
+    detailBlocks.set(key, block);
+    return block;
 }
 
 /** The given stops, read from only the detail blocks that hold them. */

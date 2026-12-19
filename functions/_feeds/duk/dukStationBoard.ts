@@ -1,12 +1,8 @@
-import * as z from 'zod/mini';
 import { appClient } from '../../_core/ApiClient';
 import type { CityConfig } from '../../_core/cityConfig';
 import { LruCache } from '../../_core/feed/LruCache';
-import { bool, isFields, num, str, strOrNum } from '../../_core/utils/fields';
+import { bool, isFields, listOf, num, str, strOrNum } from '../../_core/utils/fields';
 import { DUK_CONFIG } from './config';
-
-/** Shape check only: each departure is read field by field by `readBoardDeparture`. */
-const boardSchema = z.lazy(() => z.object({ DeparturesList: z.nullish(z.array(z.unknown())) }));
 
 /** One departure from a Portabo station board. */
 export interface DukBoardDeparture {
@@ -83,11 +79,11 @@ async function fetchBoard(baseUrl: string, node: string, post: string): Promise<
             console.warn(`[DUK] Board fetch failed for node ${node}: ${res.status}`);
             return null;
         }
-        const parsed = boardSchema.safeParse(await res.json());
-        if (!parsed.success) return null;
+        const departures = listOf(await res.json(), 'DeparturesList');
+        if (!departures) return null;
 
         const board: DukBoardDeparture[] = [];
-        for (const raw of parsed.data.DeparturesList ?? []) {
+        for (const raw of departures) {
             const departure = readBoardDeparture(raw);
             if (departure) board.push(departure);
         }

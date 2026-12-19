@@ -1,4 +1,3 @@
-import * as z from 'zod/mini';
 import { getOrFetch } from '../../_core/feed/cacheManager';
 import { createSource, type Snapshot } from '../../_core/feed/source';
 import { appClient } from '../../_core/ApiClient';
@@ -34,8 +33,8 @@ export interface JihlavaVehicleReport {
     isWaiting: boolean;
 }
 
-/** Envelope only: the loop reads each feature field by field. */
-const layerSchema = z.object({ features: z.array(z.unknown()) });
+/** An ArcGIS layer's features, read field by field; null when the answer has none (a failed query). */
+const layerFeatures = (body: unknown): unknown[] | null => (isFields(body) && Array.isArray(body.features) ? body.features : null);
 
 /** One feature's attributes; null without an id, a line or a position. */
 export function toReport(raw: unknown, isWaiting = false): JihlavaVehicleReport | null {
@@ -98,11 +97,11 @@ async function readLayer(city: CityConfig, url: string, isWaiting: boolean): Pro
         console.warn(`[${city.slug}] Failed to fetch vehicles: ${res?.status}`);
         return null;
     }
-    const parsed = layerSchema.safeParse(await res.json().catch(() => null));
-    if (!parsed.success) return null;
+    const features = layerFeatures(await res.json().catch(() => null));
+    if (!features) return null;
 
     const out: JihlavaVehicleReport[] = [];
-    for (const raw of parsed.data.features) {
+    for (const raw of features) {
         const report = toReport(raw, isWaiting);
         if (report) out.push(report);
     }
