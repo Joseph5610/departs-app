@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { CITY_FACTS } from '../../shared/cities';
 import { FRONTEND_CITIES_CONFIG } from '../../src/config/cities';
 
 /** Trojica. A fixed id: CI must not fetch data.departs.app itself, where Bot Fight Mode challenges runner IPs. */
@@ -7,15 +8,10 @@ const STATION_ID = 'U1';
 test.describe('Prešov Backend API tests', () => {
     test.skip(!FRONTEND_CITIES_CONFIG['presov'], 'Prešov city support is currently disabled in config');
 
-    test('should be listed as a Slovak city without an alerts source', async ({ request }) => {
-        const res = await request.get('/api/cities');
-        expect(res.ok()).toBeTruthy();
-
-        const { cities } = await res.json();
-        const presov = cities.find((c: { slug: string }) => c.slug === 'presov');
-        expect(presov).toBeDefined();
-        expect(presov.country).toBe('SK');
-        expect(presov.hasAlerts).toBeFalsy();
+    test('should be listed as a Slovak city without an alerts source', () => {
+        const city = CITY_FACTS.presov;
+        expect(city.country).toBe('SK');
+        expect(city.hasAlerts).toBeFalsy();
     });
 
     test('should return departures for a station', async ({ request }) => {

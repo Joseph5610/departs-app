@@ -45,5 +45,4 @@ export type {
     AppAlert,
     AppInfotext,
     AppAlertsResponse,
-    AppCitiesResponse,
 } from '../../shared/api';

@@ -3,7 +3,6 @@
  * with what it derives (colours, resolved lines, timing); the wire shape itself is defined only here.
  * Plain TypeScript importing only its own files: both builds compile it.
  */
-import type { CityFacts } from './cities';
 
 export interface AppVehicleDescriptor {
     operator?: string;
@@ -212,9 +211,4 @@ export interface AppInfotext {
 
 export interface AppAlertsResponse {
     alerts: AppAlert[];
-}
-
-/** `/api/cities`: every city's shared facts. */
-export interface AppCitiesResponse {
-    cities: CityFacts[];
 }

@@ -16,7 +16,7 @@ Caching > Cache Rules. Functions set their own `Cache-Control` per endpoint; the
 - Rule 2 can keep data long because every build is published under its own path (`<city>/<build>/…`) and never changes there; the app finds the current build in `<city>/current.json`, which it asks for under a URL that changes every minute, so a rebuild reaches users within a minute; a cache key without the query string would hold one `current.json` for days. A `404` must not be stored: it is how a reader learns that its build was replaced.
 - Turn on **Tiered Cache** with Smart Topology (Caching > Tiered Cache), so cache misses across data centers collapse into one upstream fetch.
 
-**Check:** run `curl -sI https://<domain>/api/cities` twice; the second response has `cf-cache-status: HIT`.
+**Check:** run `curl -sI https://<domain>/api/prague/infotexts` twice within 15 minutes; the second response has `cf-cache-status: HIT`.
 
 ## Rate limiting
 

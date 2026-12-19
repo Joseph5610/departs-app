@@ -10,7 +10,6 @@ import { onRequest as vehicleDetail } from './api/[city]/vehicle-detail';
 import { onRequest as vehicles } from './api/[city]/vehicles';
 import { onRequest as debugFeed } from './api/admin/[city]/debug-feed';
 import { onRequestGet as adminFeedback } from './api/admin/feedback';
-import { onRequest as cities } from './api/cities';
 import { onRequestPost as feedback } from './api/feedback';
 import { onRequest as mcp } from './mcp';
 import { onRequest as sitemap } from './sitemap.xml';
@@ -22,7 +21,6 @@ type AssetsEnv = Env & { ASSETS: Fetcher };
 export const ROUTES: RoutePattern<Handler>[] = [
     { path: '/sitemap.xml', handler: sitemap },
     { path: '/mcp', handler: mcp },
-    { path: '/api/cities', handler: cities },
     { path: '/api/feedback', method: 'POST', handler: feedback },
     { path: '/api/admin/feedback', method: 'GET', handler: adminFeedback },
     { path: '/api/admin/:city/debug-feed', handler: debugFeed },

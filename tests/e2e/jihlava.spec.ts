@@ -1,14 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { CITY_FACTS } from '../../shared/cities';
 
 test.describe('Jihlava (DPMJ) in the app', () => {
-    test('is listed as a Czech city with its closures as alerts', async ({ request }) => {
-        const res = await request.get('/api/cities');
-        expect(res.ok()).toBeTruthy();
-        const { cities } = await res.json();
-        const jihlava = cities.find((c: { slug: string }) => c.slug === 'jihlava');
-        expect(jihlava).toBeDefined();
-        expect(jihlava.country).toBe('CZ');
-        expect(jihlava.hasAlerts).toBe(true);
+    test('is listed as a Czech city with its closures as alerts', () => {
+        const city = CITY_FACTS.jihlava;
+        expect(city.country).toBe('CZ');
+        expect(city.hasAlerts).toBe(true);
     });
 
     test('is offered in the city switcher', async ({ page }) => {
