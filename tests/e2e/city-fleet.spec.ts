@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { mockCoverage } from '../fixtures/stops';
 
 const vehicle = (city: string, id: string, line: string, [lon, lat]: [number, number]) => ({
     type: 'Feature',
@@ -63,4 +64,31 @@ test.describe('A city\'s own fleet', () => {
             await expect(card.getByRole('button').filter({ hasText: '2 cars' })).toBeVisible({ timeout: 20_000 });
         });
     }
+
+    // Each network is its own poll: one that never answers must not hold the selected city's next refresh.
+    test('refreshes jihlava on time while the other networks in view hang', async ({ page }) => {
+        const center: [number, number] = [15.5911, 49.3961];
+        await page.addInitScript(([lng, lat]) => {
+            window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'jihlava' }, version: 0 }));
+            window.localStorage.setItem('departs-last-view', JSON.stringify({ state: { savedCamera: { lat, lng, zoom: 13 }, savedCameraAt: Date.now() }, version: 1 }));
+        }, center);
+        for (const city of ['jihlava', 'brno', 'idzk']) await mockCoverage(page, city, center);
+        let polls = 0;
+        await page.route('**/api/*/vehicles*', route => {
+            const city = new URL(route.request().url()).pathname.split('/')[2];
+            if (city !== 'jihlava') return new Promise<void>(() => undefined);
+            polls += 1;
+            const features = Array.from({ length: polls + 1 }, (_, i) => vehicle('jihlava', String(i), '7', [center[0] + i * 0.002, center[1]]));
+            return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features, status: 'ok', last_updated: new Date().toISOString() }) });
+        });
+
+        await page.goto('/jihlava');
+        await expect(page.getByTestId('live-status')).toContainText('Live', { timeout: 20_000 });
+        await page.getByRole('button', { name: 'Network Stats' }).click();
+        const card = page.locator('[data-slot="card"]').filter({ hasText: 'Busiest Lines' });
+        await expect(card.getByRole('button').filter({ hasText: '2 cars' })).toBeVisible({ timeout: 10_000 });
+        // The next poll lands one refresh interval (10 s) later, not after the hanging networks time out.
+        await expect(card.getByRole('button').filter({ hasText: '3 cars' })).toBeVisible({ timeout: 14_000 });
+        await expect(page.getByTestId('live-status')).toContainText('Live');
+    });
 });

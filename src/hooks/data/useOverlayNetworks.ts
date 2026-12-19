@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries } from '@tanstack/react-query';
 import type { StopModel, VehicleCollection, RouteInfo } from '@/types';
 import { useViewportStore } from '@/state/viewportStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { enrichVehicleRouteMetadata, filterVehiclesToView, fleetOf } from '@/domain/vehicles';
+import { enrichVehicleRouteMetadata, filterVehiclesToView } from '@/domain/vehicles';
 import { getOrCreate, memoizeLast } from '@/lib/memoize';
 import { concatCollections, stopsInCity, tagCity } from '@/domain/cities';
 import { buildRouteMetadata, routesQueryOptions, unlistedLineColors } from './useRouteMetadata';
@@ -41,7 +41,7 @@ export const useOverlayVehicles = (): VehicleCollection | null => {
     const regions = useFleetRegions();
     const others = useMemo(() => (regions ? regions.split(',').filter(city => city !== selectedCity) : NONE), [regions, selectedCity]);
 
-    const { data: fleets } = useQuery({ ...networkVehiclesReaderOptions(selectedCity, regions), enabled: !!regions });
+    const fleets = useQueries({ queries: others.map(city => networkVehiclesReaderOptions(city)) });
     const routes = useQueries({ queries: others.map(city => routesQueryOptions(city)) });
     const modeColors = useModeColorsOf(others);
 
@@ -50,7 +50,7 @@ export const useOverlayVehicles = (): VehicleCollection | null => {
         const p = pipelineOf(city);
         const routeData = routes[i]?.data;
         const metadata = routeData ? buildRouteMetadata(routeData, unlistedLineColors(city, modeColors[i])) : null;
-        const branded = p.brand(fleetOf(fleets, city), metadata?.byShortName ?? NO_ROUTES, metadata?.byId);
+        const branded = p.brand(fleets[i]?.data ?? null, metadata?.byShortName ?? NO_ROUTES, metadata?.byId);
         return p.tagVehicles(p.view(branded, bounds, routeFilter, routeTypeFilter), city);
     }));
 };
