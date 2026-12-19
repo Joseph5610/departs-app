@@ -17,7 +17,6 @@ describe('readInfotext', () => {
         expect(readInfotext(raw)).toEqual({
             id: 'it-1',
             priority: 'high',
-            display_type: 'inline',
             text: 'Výluka',
             text_en: null,
             related_stops: [{ id: 'U1072Z1P', name: 'Můstek', platform_code: 'A' }],
@@ -26,8 +25,8 @@ describe('readInfotext', () => {
         });
     });
 
-    it('falls back to normal priority and general display for unknown values', () => {
-        expect(readInfotext({ ...raw, priority: 'urgent', display_type: 5 })).toMatchObject({ priority: 'normal', display_type: 'general' });
+    it('falls back to normal priority for an unknown value', () => {
+        expect(readInfotext({ ...raw, priority: 'urgent' })).toMatchObject({ priority: 'normal' });
     });
 
     it('drops an infotext missing a required field', () => {

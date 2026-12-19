@@ -26,7 +26,6 @@ export function mapInfotexts(data: GolemioInfotext[]): AppInfotext[] {
             text: item.text,
             textEn: item.text_en,
             priority: item.priority,
-            displayType: item.display_type,
             relatedStopIds: item.related_stops.map(stop => stop.id),
             valid_from: new Date(item.valid_from).toISOString(),
             valid_to: item.valid_to ? new Date(item.valid_to).toISOString() : null

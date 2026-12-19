@@ -17,7 +17,7 @@ const alert = (title: string, overrides: Partial<RSSItem> = {}): RSSItem => ({
 const line = (name: string, type: AlertLine['type']): AlertLine => ({ name, type });
 
 const notice = (id: string, relatedStopIds: string[], priority: Infotext['priority'] = 'normal'): Infotext => ({
-    id, text: id, textEn: null, priority, displayType: 'inline', relatedStopIds, valid_from: at(0), valid_to: null,
+    id, text: id, textEn: null, priority, relatedStopIds, valid_from: at(0), valid_to: null,
 });
 
 describe('boardNotices', () => {
@@ -105,7 +105,7 @@ describe('alertsForLine', () => {
 
 describe('rotatingNotice', () => {
     const notice = (id: string): Infotext => ({
-        id, text: id, textEn: null, priority: 'normal', displayType: 'inline', relatedStopIds: [], valid_from: at(-MIN), valid_to: null,
+        id, text: id, textEn: null, priority: 'normal', relatedStopIds: [], valid_from: at(-MIN), valid_to: null,
     });
 
     it('shows each notice for one period in turn, wrapping after the last', () => {
@@ -122,7 +122,7 @@ describe('rotatingNotice', () => {
 
 describe('activeNotices', () => {
     const notice = (id: string, valid_from: string, valid_to: string | null): Infotext => ({
-        id, text: id, textEn: null, priority: 'normal', displayType: 'inline', relatedStopIds: [], valid_from, valid_to,
+        id, text: id, textEn: null, priority: 'normal', relatedStopIds: [], valid_from, valid_to,
     });
 
     it('keeps notices whose window holds now; one without an end stays valid', () => {

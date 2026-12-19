@@ -52,6 +52,9 @@ export const GTFS_CONFIG = {
 
     /** Stations' platform lists kept per isolate, read from the departure buckets. */
     STATION_PLATFORMS_CACHE_MAX_ENTRIES: 2048,
+    /** Departure buckets just read, so a board's station lookup and its rows parse a bucket once. */
+    RECENT_BUCKETS_MAX_ENTRIES: 4,
+    RECENT_BUCKETS_TTL_MS: 30_000,
 
     /** `tracks/<HH>.json`, where each trip should be, for networks whose feed names no trip (DÚK, Jihlava). */
     TRACKS: {
