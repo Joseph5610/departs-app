@@ -5,7 +5,7 @@ import { appClient } from '../../_core/ApiClient';
 import type { CityConfig } from '../../_core/cityConfig';
 import { ApiError } from '../../_core/errors';
 import { currentBuild, type StaticBuild } from '../../_core/staticData';
-import { bool, isFields, num, str, type Fields } from '../../_core/utils/fields';
+import { bool, isFields, num, str } from '../../_core/utils/fields';
 import { DUK_CONFIG } from './config';
 
 /** Shape check only: `toReport` type-checks each field it reads, at a fraction of a per-vehicle schema's cost. */
@@ -168,20 +168,18 @@ export async function getDukTrafficFeed(city: CityConfig): Promise<DukVehicleRep
     return snapshot.data;
 }
 
-/** Shape check only: the loop type-checks each name it reads. */
-const stationNamesFileSchema = z.lazy(() => z.custom<Fields>(isFields));
-
 /** The names as departs-data publishes them, a fraction of the size of Portabo's stop list; null before that file is rolled out. */
 async function readPublishedStationNames(build: StaticBuild): Promise<Map<number, string> | null> {
     const res = await build.fetch(DUK_CONFIG.STATION_NAMES_FILE).catch(() => null);
     if (!res || !res.ok) return null;
-    const parsed = stationNamesFileSchema.safeParse(await res.json().catch(() => null));
-    if (!parsed.success) return null;
+    // `feed_index/station_names.json`: Portabo node id -> stop name, as departs-data writes it.
+    const file = await res.json().catch(() => null) as Record<string, string> | null;
+    if (!file) return null;
 
     const names = new Map<number, string>();
-    for (const node in parsed.data) {
-        const name = parsed.data[node];
-        if (typeof name === 'string' && name) names.set(Number(node), name);
+    for (const node in file) {
+        const name = file[node];
+        if (name) names.set(Number(node), name);
     }
     return names.size > 0 ? names : null;
 }

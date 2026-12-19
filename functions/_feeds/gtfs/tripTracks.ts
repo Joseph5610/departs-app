@@ -1,4 +1,3 @@
-import * as z from 'zod/mini';
 import type { CityConfig } from '../../_core/cityConfig';
 import { LruCache } from '../../_core/feed/LruCache';
 import { currentBuild } from '../../_core/staticData';
@@ -7,7 +6,6 @@ import type { Schedule } from './schedule';
 import { GTFS_CONFIG, tripBucketId } from './config';
 import { getTripStops, isLocated } from './tripStops';
 import { timeToSeconds } from '../../../shared/time';
-import { isFields, type Fields } from '../../_core/utils/fields';
 
 const TRACKS = GTFS_CONFIG.TRACKS;
 
@@ -22,11 +20,11 @@ export interface TripTrack {
     lon: number[];
 }
 
-/** Shape check only: validating a thousand trips field by field costs more CPU than a request has. */
-const tracksFileSchema = z.lazy(() => z.object({
-    stops: z.custom<unknown[]>((v) => Array.isArray(v) && v.length > 0),
-    trips: z.custom<Fields>(isFields),
-}));
+/** `tracks/<hour>.json` as departs-data writes it. */
+interface TracksFile {
+    stops: string[];
+    trips: Record<string, unknown>;
+}
 
 type RawTrack = [number, number[], number[], number[], number[]];
 
@@ -36,7 +34,6 @@ const isNumbers = (value: unknown): value is number[] => {
     return true;
 };
 
-/** `HourTracks` type-checks each trip it reads, which Zod would do for the whole file at several times the cost. */
 const isRawTrack = (value: unknown): value is RawTrack =>
     Array.isArray(value) && value.length === 5 && typeof value[0] === 'number'
     && isNumbers(value[1]) && isNumbers(value[2]) && isNumbers(value[3]) && isNumbers(value[4]);
@@ -68,7 +65,7 @@ class HourTracks {
     private readonly decoded = new Map<string, TripTrack | null>();
     readonly isEmpty: boolean;
 
-    constructor(private readonly file?: z.infer<typeof tracksFileSchema>) {
+    constructor(private readonly file?: TracksFile) {
         this.isEmpty = !file || Object.keys(file.trips).length === 0;
     }
 
@@ -84,7 +81,7 @@ class HourTracks {
 
 const NO_TRACKS = new HourTracks();
 
-function decode(stops: unknown[], raw: unknown): TripTrack | null {
+function decode(stops: string[], raw: unknown): TripTrack | null {
     if (!isRawTrack(raw)) return null;
     const [lastArrivalSecs, stopIdx, secs, lat, lon] = raw;
     // The four arrays describe the same stops, so a short one would silently produce NaN distances.
@@ -125,14 +122,14 @@ async function loadHour(city: CityConfig, hour: number): Promise<HourTracks> {
         return NO_TRACKS;
     }
 
-    const parsed = tracksFileSchema.safeParse(await res.json().catch(() => null));
-    if (!parsed.success) {
-        console.error(`[${city.slug}] Malformed trip tracks for hour ${name}`);
+    const file = await res.json().catch(() => null) as TracksFile | null;
+    if (!file) {
+        console.error(`[${city.slug}] Unreadable trip tracks for hour ${name}`);
         failedHours.set(cacheKey, true);
         return NO_TRACKS;
     }
 
-    const tracks = new HourTracks(parsed.data);
+    const tracks = new HourTracks(file);
     if (!tracks.isEmpty) hourFiles.set(cacheKey, tracks);
     return tracks;
 }

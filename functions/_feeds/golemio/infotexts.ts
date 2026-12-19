@@ -1,9 +1,8 @@
-import * as z from 'zod/mini';
 import type { Env } from '../../_core/types';
 import { CACHE_TTL, ERROR_MESSAGES } from '../../_core/config';
 import { ApiError } from '../../_core/errors';
 import { golemioClient } from './GolemioClient';
-import { golemioInfotextSchema, type GolemioInfotext } from './schemas/infotexts';
+import { readInfotext, type GolemioInfotext } from './schemas/infotexts';
 
 /** PID's current infotexts; a malformed one is dropped rather than failing the rest. */
 export async function getGolemioInfotexts(env: Env): Promise<GolemioInfotext[]> {
@@ -15,18 +14,18 @@ export async function getGolemioInfotexts(env: Env): Promise<GolemioInfotext[]> 
         throw new ApiError(ERROR_MESSAGES.UPSTREAM_ERROR(response.status), response.status);
     }
 
-    const rawData = await response.json();
-
-    const safeArraySchema = z.array(z.catch(z.nullable(golemioInfotextSchema), err => {
-        console.warn("Skipping invalid Infotext:", err);
-        return null;
-    }));
-
-    const parsed = safeArraySchema.safeParse(rawData);
-    if (!parsed.success) {
-        console.error("Critical Golemio Infotext structural change:", parsed.error);
+    const rawData: unknown = await response.json();
+    if (!Array.isArray(rawData)) {
+        console.error("Critical Golemio Infotext structural change: not an array");
         throw new ApiError(ERROR_MESSAGES.UPSTREAM_ERROR(502), 502);
     }
 
-    return parsed.data.filter((i): i is NonNullable<typeof i> => i !== null);
+    const infotexts: GolemioInfotext[] = [];
+    for (const raw of rawData) {
+        if (raw === null) continue;
+        const infotext = readInfotext(raw);
+        if (infotext) infotexts.push(infotext);
+        else console.warn("Skipping invalid Infotext:", raw);
+    }
+    return infotexts;
 }

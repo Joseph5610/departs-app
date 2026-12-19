@@ -2,20 +2,10 @@ import * as z from 'zod/mini';
 import { appClient } from '../../_core/ApiClient';
 import type { CityConfig } from '../../_core/cityConfig';
 import { LruCache } from '../../_core/feed/LruCache';
+import { bool, isFields, num, str, strOrNum } from '../../_core/utils/fields';
 import { DUK_CONFIG } from './config';
 
-const departureSchema = z.lazy(() => z.object({
-    LineName: z.pipe(z.union([z.string(), z.number()]), z.transform(String)),
-    Direction: z.nullish(z.string()),
-    StationPost: z.nullish(z.number()),
-    DepartureTimeOnlyByTO: z.nullish(z.boolean()),
-    TODepartureDT: z.string(),
-    DepartureDT: z.nullish(z.string()),
-    Delay: z.nullish(z.string()),
-    Traction: z.nullish(z.number()),
-    informations: z.nullish(z.array(z.string())),
-}));
-
+/** Shape check only: each departure is read field by field by `readBoardDeparture`. */
 const boardSchema = z.lazy(() => z.object({ DeparturesList: z.nullish(z.array(z.unknown())) }));
 
 /** One departure from a Portabo station board. */
@@ -98,27 +88,37 @@ async function fetchBoard(baseUrl: string, node: string, post: string): Promise<
 
         const board: DukBoardDeparture[] = [];
         for (const raw of parsed.data.DeparturesList ?? []) {
-            const dep = departureSchema.safeParse(raw);
-            if (!dep.success) continue;
-            const d = dep.data;
-            const scheduledMs = Date.parse(d.TODepartureDT);
-            if (Number.isNaN(scheduledMs)) continue;
-            const expectedMs = d.DepartureDT ? Date.parse(d.DepartureDT) : NaN;
-            const isLive = d.DepartureTimeOnlyByTO === false;
-            board.push({
-                line: d.LineName.trim(),
-                direction: d.Direction?.trim() ?? '',
-                post: d.StationPost == null ? null : String(d.StationPost),
-                scheduledMs,
-                expectedMs: Number.isNaN(expectedMs) ? scheduledMs : expectedMs,
-                delay: isLive ? parseDelay(d.Delay) : null,
-                traction: d.Traction ?? null,
-                notes: d.informations ?? [],
-            });
+            const departure = readBoardDeparture(raw);
+            if (departure) board.push(departure);
         }
         return board;
     } catch (e) {
         console.warn(`[DUK] Board fetch error for node ${node}:`, e);
         return null;
     }
+}
+
+/** One departure of a Portabo board, every field type-checked as it is read; null without a line or a readable timetable time. */
+export function readBoardDeparture(raw: unknown): DukBoardDeparture | null {
+    if (!isFields(raw)) return null;
+    const line = strOrNum(raw.LineName);
+    const scheduled = str(raw.TODepartureDT);
+    if (line === undefined || scheduled === undefined) return null;
+    const scheduledMs = Date.parse(scheduled);
+    if (Number.isNaN(scheduledMs)) return null;
+
+    const expected = str(raw.DepartureDT);
+    const expectedMs = expected ? Date.parse(expected) : NaN;
+    const post = num(raw.StationPost);
+    const notes = Array.isArray(raw.informations) ? raw.informations.filter((note): note is string => typeof note === 'string') : [];
+    return {
+        line: String(line).trim(),
+        direction: str(raw.Direction)?.trim() ?? '',
+        post: post === undefined ? null : String(post),
+        scheduledMs,
+        expectedMs: Number.isNaN(expectedMs) ? scheduledMs : expectedMs,
+        delay: bool(raw.DepartureTimeOnlyByTO) === false ? parseDelay(str(raw.Delay)) : null,
+        traction: num(raw.Traction) ?? null,
+        notes,
+    };
 }
