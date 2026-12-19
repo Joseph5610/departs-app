@@ -73,7 +73,7 @@ async function runTool(
     ctx: McpContext,
     citySlug: string
 ): Promise<unknown> {
-    const { city, citySlug: resolvedCity } = resolveCity(citySlug, ctx.env);
+    const { city, citySlug: resolvedCity } = await resolveCity(citySlug, ctx.env);
 
     switch (name) {
         case "search_stops":

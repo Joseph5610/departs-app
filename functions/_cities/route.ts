@@ -14,7 +14,7 @@ export function withCityRoute<T>(
     cacheTtl: number | ((result: T) => number)
 ): (context: EventContext<Env, string, unknown>) => Promise<Response> {
     return withCity(async (city, context) => {
-        const result = await handler(useCasesOf(city, context.env), toCityRequestContext(context));
+        const result = await handler(await useCasesOf(city, context.env), toCityRequestContext(context));
         return createSuccessResponse(result, typeof cacheTtl === 'function' ? cacheTtl(result) : cacheTtl);
     });
 }
@@ -25,7 +25,7 @@ export function withCityRoute<T>(
 export function withCityResponseRoute(
     handler: (city: CityUseCases, context: CityRequestContext) => Promise<Response>
 ): (context: EventContext<Env, string, unknown>) => Promise<Response> {
-    return withCity((city, context) => handler(useCasesOf(city, context.env), toCityRequestContext(context)));
+    return withCity(async (city, context) => handler(await useCasesOf(city, context.env), toCityRequestContext(context)));
 }
 
 function withCity(

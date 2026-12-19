@@ -1,14 +1,8 @@
 import type { CityConfig } from '../_core/cityConfig';
 import { CITY_FACTS } from '../../shared/cities';
 import type { City } from './types';
-import { gtfsUseCases } from '../_domain/gtfs/useCases';
-import { noAlerts } from '../_domain/useCases';
-import { dukKnownStops, DukVehicleSource } from '../_domain/duk/vehicles/DukVehicleSource';
-import { LiveOnlyFallbackDetail } from '../_domain/gtfs/vehicles/liveOnlyDetail';
-import { DukDeparturesService } from '../_domain/duk/departures/DukDeparturesService';
-import { getDukTrafficFeed } from '../_feeds/duk/dukTrafficFeed';
 
-const config: CityConfig = {
+export const config: CityConfig = {
     ...CITY_FACTS.duk,
     feed: {
         baseUrl: 'https://tabule.portabo.cz/api/v1-tabule/cis',
@@ -23,13 +17,5 @@ const config: CityConfig = {
  */
 export const city: City = {
     config,
-    create: () => gtfsUseCases(config, {
-        vehicleSource: new DukVehicleSource(config),
-        departures: (vehicles) => new DukDeparturesService(config, vehicles),
-        detail: (timetable, vehicles) => new LiveOnlyFallbackDetail(timetable, vehicles, config.timezone, dukKnownStops(config)),
-        alerts: noAlerts,
-        debugFeed: {
-            getRawFeed: async (_ctx, type) => (type === 'alerts' ? [] : getDukTrafficFeed(config)),
-        },
-    }),
+    load: () => import('./dukWiring').then(m => m.create),
 };

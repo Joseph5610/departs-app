@@ -1,9 +1,8 @@
 import type { CityConfig } from '../_core/cityConfig';
 import { CITY_FACTS } from '../../shared/cities';
 import type { City } from './types';
-import { gtfsUseCases } from '../_domain/gtfs/useCases';
 
-const config: CityConfig = {
+export const config: CityConfig = {
     ...CITY_FACTS.idzk,
     networkOperator: 'IDZK',
     feed: {
@@ -19,5 +18,5 @@ const config: CityConfig = {
  */
 export const city: City = {
     config,
-    create: () => gtfsUseCases(config),
+    load: () => import('./idzkWiring').then(m => m.create),
 };
