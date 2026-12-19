@@ -76,7 +76,7 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
                         aria-hidden="true"
                         className="absolute -left-5 top-1/2 size-2 -translate-y-1/2 rounded-full bg-foreground"
                         initial={{ opacity: 0, scale: 1 }}
-                        animate={{ opacity: [0, 0, 0.6, 0], scale: [1, 1, 2, 3.4] }}
+                        animate={{ opacity: [0, 0, 0.25, 0], scale: [1, 1, 1.8, 2.6] }}
                         exit={{ opacity: 0, transition: { duration: 0.2 } }}
                         transition={{ ...TIMELINE_PULSE, times: [0, 0.65, 0.75, 1] }}
                     />

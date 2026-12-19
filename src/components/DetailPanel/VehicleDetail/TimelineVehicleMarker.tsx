@@ -22,16 +22,16 @@ export const TimelineVehicleMarker = ({ tripId, atStop }: { tripId: string; atSt
                     key="ripple"
                     className="absolute inset-0 rounded-full bg-foreground"
                     initial={{ scale: 1, opacity: 0 }}
-                    animate={{ scale: [1, 2.6], opacity: [0, 0.3, 0] }}
+                    animate={{ scale: [1, 2.3], opacity: [0, 0.2, 0] }}
                     exit={{ opacity: 0, transition: { duration: 0.2 } }}
-                    transition={{ duration: 2, repeat: Infinity, ease: 'easeOut', times: [0, 0.25, 1], delay: 0.4 }}
+                    transition={{ duration: 2.4, repeat: Infinity, ease: 'easeOut', times: [0, 0.3, 1], delay: 0.4 }}
                 />
             ) : (
                 <motion.span
                     key="pulse"
                     className="absolute top-1/2 left-1/2 h-4 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-linear-to-b from-transparent via-foreground to-transparent"
                     initial={{ y: 0, opacity: 0 }}
-                    animate={{ y: [0, 0, 20, 20], opacity: [0, 1, 1, 0] }}
+                    animate={{ y: [0, 0, 20, 20], opacity: [0, 0.5, 0.5, 0] }}
                     exit={{ opacity: 0, transition: { duration: 0.2 } }}
                     transition={{ ...TIMELINE_PULSE, times: [0, 0.15, 0.65, 0.75] }}
                 />
