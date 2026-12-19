@@ -37,7 +37,7 @@ export class GolemioVehicleDetailService implements VehicleDetailUseCase {
         }
 
         // Started, not awaited: independent of the trip fetch and only needed at the mapping step.
-        const connectionsPromise = getLiveConnections([tripId]);
+        const connectionsPromise = getLiveConnections(tripId);
         const stopIdsPromise = getTripStopIds(ctx.env, tripId);
         // Without a vehicle, the one the cached fleet shows on the trip, as the GTFS cities' detail does; none keeps the timetable.
         const vehicleId = rawVehicleId ?? (await this.vehicles.getSingleLiveVehicle('', tripId)).liveMatch?.properties.vehicle_id ?? null;

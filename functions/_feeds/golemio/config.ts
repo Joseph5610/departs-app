@@ -13,8 +13,10 @@ export const GOLEMIO_CONFIG = {
     CONNECTION_BUCKET_COUNT: 256,
     /** Parsed buckets kept per isolate; each is a few KB, so all of them fit. */
     CONNECTION_BUCKETS_CACHED: 256,
-    /** Bucket files one request may fetch, under the Worker's 50 subrequests; the rest come from memory on the next poll. */
-    CONNECTION_BUCKETS_PER_REQUEST: 32,
+    /** How far a board row's time may lie from Golemio's scheduled time and still be that departure's: a trip id runs on several days. */
+    BOARD_ROW_MATCH_MS: 60 * 60 * 1000,
+    /** `departure_buckets/` files one board request may read for its connections, well under the Worker's 50 subrequests. */
+    BOARD_BUCKETS_PER_REQUEST: 8,
     /** Trips whose GTFS stop ids are kept in memory for the vehicle detail. */
     TRIP_STOP_IDS_CACHED: 256,
     /** How long a trip whose stop ids couldn't be read waits before the next try. */

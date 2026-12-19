@@ -1,8 +1,9 @@
 import { AppDeparture, AppDepartureResponse } from "../../../_core/types";
 import { GolemioDepartureItem } from "../../../_feeds/golemio/schemas/departures";
 import { normalizeRouteType } from "../../../_core/utils/routeTypes";
-import { departureConnections } from "../connections/connections";
-import type { LiveConnections } from "../../../_feeds/golemio/connections";
+import type { GtfsRoute } from "../../../_feeds/gtfs/gtfsData";
+import type { GtfsDepartureTuple } from "../../../_feeds/gtfs/types";
+import { boardConnections, boardRowOf } from "./boardConnections";
 
 /**
  * Maps the raw array-of-arrays response from Golemio into a unified flat list of departures.
@@ -11,7 +12,12 @@ import type { LiveConnections } from "../../../_feeds/golemio/connections";
  * @param stopIds Array of requested stop IDs for reference
  * @returns Normalized departure response
  */
-export function mapGolemioDepartures(data: GolemioDepartureItem[][], stopIds: string[], connections: LiveConnections | null): AppDepartureResponse {
+export function mapGolemioDepartures(
+    data: GolemioDepartureItem[][],
+    stopIds: string[],
+    rows: ReadonlyMap<string, readonly GtfsDepartureTuple[]>,
+    routes: Record<string, GtfsRoute>
+): AppDepartureResponse {
     const departures: AppDeparture[] = [];
 
     if (Array.isArray(data)) {
@@ -19,7 +25,7 @@ export function mapGolemioDepartures(data: GolemioDepartureItem[][], stopIds: st
             if (Array.isArray(groupData)) {
                 const originalStopId = stopIds[idx];
                 groupData.forEach(item => {
-                    const normalized = normalizeGolemioDeparture(item, connections);
+                    const normalized = normalizeGolemioDeparture(item, rows, routes);
                     normalized.stopId = originalStopId;
                     departures.push(normalized);
                 });
@@ -33,7 +39,7 @@ export function mapGolemioDepartures(data: GolemioDepartureItem[][], stopIds: st
     return { departures };
 }
 
-function normalizeGolemioDeparture(item: GolemioDepartureItem, connections: LiveConnections | null): AppDeparture {
+function normalizeGolemioDeparture(item: GolemioDepartureItem, rows: ReadonlyMap<string, readonly GtfsDepartureTuple[]>, routes: Record<string, GtfsRoute>): AppDeparture {
     const line = String(item.route?.short_name || '?').toUpperCase();
     const type = normalizeRouteType(item.route?.type || (['A', 'B', 'C'].includes(line) ? '1' : '0'));
     const isMetro = type === 'metro';
@@ -50,6 +56,7 @@ function normalizeGolemioDeparture(item: GolemioDepartureItem, connections: Live
     }
 
     const headsign = item.trip?.headsign || 'Unknown';
+    const scheduledMs = Date.parse(item.departure.timestamp_scheduled);
 
     return {
         timestamp: item.departure.timestamp_predicted || item.departure.timestamp_scheduled,
@@ -65,6 +72,6 @@ function normalizeGolemioDeparture(item: GolemioDepartureItem, connections: Live
         platform: item.stop?.platform_code || (isMetro && item.stop?.id ? item.stop.id.match(/Z\d+(\d)P?$/)?.[1] : undefined),
         is_wheelchair_accessible: item.vehicle?.is_wheelchair_accessible,
         is_air_conditioned: item.vehicle?.is_air_conditioned,
-        ...departureConnections(connections, item.trip?.id, item.stop?.id, item.departure.timestamp_scheduled)
+        ...boardConnections(boardRowOf(rows, item.stop?.id, item.trip?.id, scheduledMs), scheduledMs, routes)
     };
 }
