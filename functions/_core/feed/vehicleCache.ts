@@ -2,6 +2,9 @@ import { readEdgeCache, writeEdgeCache } from '../ApiClient';
 import type { AppVehicleCollection } from '../types';
 import { FLEET_CACHE } from '../config';
 
+const utf8 = new TextEncoder();
+const fromUtf8 = new TextDecoder();
+
 /**
  * A network's built fleet (every vehicle mapped and, for GTFS-RT networks, assigned to a trip), kept
  * serialized so the map's unfiltered request is answered without parsing it. `_domain` builds it; this
@@ -11,22 +14,56 @@ import { FLEET_CACHE } from '../config';
  */
 export class CachedFleet {
     private parsed: AppVehicleCollection | undefined;
-    private withLastUpdated: string | undefined;
+    private text: string | undefined;
+    private encoded: Uint8Array | undefined;
+    private answer: { status: string; bytes: Uint8Array } | undefined;
     /** Licence plates by `vehicle_id`, once read; see `readFleetPlates`. Unset for networks with none. */
     plates: Record<string, string> | undefined;
 
     /**
-     * `json` is the collection without `last_updated` and `status`: both change without the vehicles
-     * changing, so a re-stamp reuses `json` as it is.
+     * `json` is the collection without `last_updated` and `status`, as text or UTF-8: both change without
+     * the vehicles changing, so a re-stamp reuses it as it is.
      */
     constructor(
         readonly builtAt: number,
-        readonly json: string,
+        json: string | Uint8Array,
         readonly lastUpdated: string | undefined,
         /** The ETag of the feed publication this was built from, for a conditional re-read. */
         readonly feedEtag: string | undefined,
         private readonly base?: AppVehicleCollection
-    ) {}
+    ) {
+        if (typeof json === 'string') this.text = json;
+        else this.encoded = json;
+    }
+
+    /** The stored JSON as text. */
+    get json(): string {
+        this.text ??= fromUtf8.decode(this.encoded);
+        return this.text;
+    }
+
+    /** The stored JSON as UTF-8, encoded once: what the edge copy holds. */
+    get bytes(): Uint8Array {
+        this.encoded ??= utf8.encode(this.text);
+        return this.encoded;
+    }
+
+    /**
+     * The map's answer: the stored JSON with `last_updated` and `status` appended as bytes, so the fleet
+     * is encoded once per build rather than once per answer. Never mutate the returned bytes.
+     */
+    answerBytes(status: string): Uint8Array {
+        if (this.answer?.status === status) return this.answer.bytes;
+        const lastUpdated = this.lastUpdated === undefined ? '' : `,"last_updated":${JSON.stringify(this.lastUpdated)}`;
+        const tail = utf8.encode(`${lastUpdated},"status":"${status}"}`);
+        // The stored JSON is an object, so its last byte is the closing brace the tail replaces.
+        const head = this.bytes.subarray(0, this.bytes.length - 1);
+        const bytes = new Uint8Array(head.length + tail.length);
+        bytes.set(head);
+        bytes.set(tail, head.length);
+        this.answer = { status, bytes };
+        return bytes;
+    }
 
     /** The collection, parsed on first use. Shared by every request in the isolate: never mutate it. */
     get collection(): AppVehicleCollection {
@@ -34,15 +71,9 @@ export class CachedFleet {
         return this.parsed;
     }
 
-    /** `json` with `last_updated`, as the collection serializes: what the map is answered with. */
-    get body(): string {
-        this.withLastUpdated ??= this.lastUpdated === undefined ? this.json : `${this.json.slice(0, -1)},"last_updated":${JSON.stringify(this.lastUpdated)}}`;
-        return this.withLastUpdated;
-    }
-
     /** This build as read now from an unchanged feed: same vehicles, new read time. */
     restamped(lastUpdated: string): CachedFleet {
-        const entry = new CachedFleet(Date.now(), this.json, lastUpdated, this.feedEtag, this.base ?? this.parsed);
+        const entry = new CachedFleet(Date.now(), this.encoded ?? this.json, lastUpdated, this.feedEtag, this.base ?? this.parsed);
         entry.plates = this.plates;
         return entry;
     }
@@ -78,7 +109,7 @@ async function readEdgeFleet(key: string): Promise<CachedFleet | null> {
     if (!res) return null;
     const builtAt = Number(res.headers.get(BUILT_AT_HEADER));
     if (!Number.isFinite(builtAt) || builtAt <= 0) return null;
-    return new CachedFleet(builtAt, await res.text(), res.headers.get(LAST_UPDATED_HEADER) ?? undefined, res.headers.get(FEED_ETAG_HEADER) ?? undefined);
+    return new CachedFleet(builtAt, new Uint8Array(await res.arrayBuffer()), res.headers.get(LAST_UPDATED_HEADER) ?? undefined, res.headers.get(FEED_ETAG_HEADER) ?? undefined);
 }
 
 /**
@@ -142,7 +173,7 @@ async function storeFleet(key: string, entry: CachedFleet, plates?: Record<strin
     const headers = new Headers({ 'Content-Type': 'application/json', [BUILT_AT_HEADER]: String(entry.builtAt) });
     if (entry.lastUpdated) headers.set(LAST_UPDATED_HEADER, entry.lastUpdated);
     if (entry.feedEtag) headers.set(FEED_ETAG_HEADER, entry.feedEtag);
-    const tasks = [writeEdgeCache(cacheKey(key), new Response(entry.json, { headers }), ttlS)];
+    const tasks = [writeEdgeCache(cacheKey(key), new Response(entry.bytes, { headers }), ttlS)];
     if (plates) tasks.push(writeEdgeCache(platesKey(key), new Response(JSON.stringify(plates), { headers: { 'Content-Type': 'application/json' } }), ttlS));
     await Promise.all(tasks);
 }
