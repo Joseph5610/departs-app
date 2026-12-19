@@ -16,7 +16,7 @@ import { StopTimelineItem } from './StopTimelineItem';
 import { boardingAt, countStopsLeft, exitArrival, followKey, isOnJourney, journeyMark, journeySpan, linkSequence, stopDepartureClock } from '@/domain/rides';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { useNowEvery } from '@/hooks/useNow';
-import { firstTransferSequence as firstTransfer, lastStopOf, nextStopSequence as nextSequence, splitTimeline } from '@/domain/vehicles';
+import { firstTransferSequence as firstTransfer, hasFullTimetable, lastStopOf, nextStopSequence as nextSequence, splitTimeline } from '@/domain/vehicles';
 import { StopConnections, StopContinuation } from './StopTransfers';
 import type { TimelineStop, StopTimelineProps } from './types';
 import { paths } from '@/lib/routes';
@@ -129,7 +129,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
     return (
         <Collapsible open={showPastStops} onOpenChange={setShowPastStops}>
             <div className="flex flex-col gap-3">
-                {!hasEnded && (
+                {!hasEnded && (myTrip || hasFullTimetable(stopTimes)) && (
                     <MyTripCard
                         trip={myTrip}
                         exit={rideExitStopName === null ? null : { stopName: rideExitStopName, stopsLeft: rideStopsLeft, arrivalTime: rideExit?.time ?? null }}

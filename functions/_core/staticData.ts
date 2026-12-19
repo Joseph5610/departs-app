@@ -29,8 +29,8 @@ function toStaticBuild(dataset: string, id: string): StaticBuild {
     return {
         key: `${dataset}@${id}`,
         async fetch(path) {
+            // Zone cache only, no Cache API copy: one subrequest per file, as a board reads dozens of them.
             const res = await appClient.fetch(staticDataUrl(dataset, id, path), {
-                cacheTtl: ttl,
                 cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': ttl, '300-599': 0 } },
             });
             // A build may simply lack the file, so a 404 hastens the next check without forcing one per request.
