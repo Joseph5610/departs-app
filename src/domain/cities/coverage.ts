@@ -97,6 +97,38 @@ export const networksInView = (cities: CityExtent[], coverages: ReadonlyMap<stri
         .map(city => city.slug);
 };
 
+/** The box a network's stops span, `[west, south, east, north]`: its vehicles run anywhere in it, between its stops too. */
+export const coverageReach = (coverage: NetworkCoverage): Box => {
+    const { cell } = coverage;
+    const [minX, minY, maxX, maxY] = parseCoverage(coverage).extent;
+    return [minX * cell, minY * cell, (maxX + 1) * cell, (maxY + 1) * cell];
+};
+
+const overlaps = ([w1, s1, e1, n1]: Box, [w2, s2, e2, n2]: Box): boolean => w1 <= e2 && e1 >= w2 && s1 <= n2 && n1 >= s2;
+
+/** Whether a `south,west,north,east` view spans more than `maxSpanDeg` of longitude: too far out to show vehicles. */
+export const isViewTooWide = (bounds: string | null, maxSpanDeg: number): boolean => {
+    if (!bounds) return false;
+    const [, west, , east] = bounds.split(',').map(Number);
+    return east - west > maxSpanDeg;
+};
+
+/**
+ * The networks whose vehicles can be in the `south,west,north,east` view: the selected one, and every network
+ * whose reach overlaps it (IDZK's buses on the D1 by Brno, Jihlava's beside Brno's, DÚK's lines in Prague),
+ * sorted. Only the selected one with no view yet.
+ */
+export const fleetsInView = (cities: CityExtent[], coverages: ReadonlyMap<string, NetworkCoverage>, selectedSlug: string, bounds: string | null): string[] => {
+    if (!bounds) return [selectedSlug];
+    const [south, west, north, east] = bounds.split(',').map(Number);
+    const view: Box = [west, south, east, north];
+    const others = cities.filter(city => {
+        const coverage = coverages.get(city.slug);
+        return city.slug !== selectedSlug && !!coverage && overlaps(coverageReach(coverage), view);
+    });
+    return [selectedSlug, ...others.map(city => city.slug)].sort();
+};
+
 /** Whether a city is offered for picking: hidden ones only on a device that unlocked them with `?beta=<slug>`. */
 export const isCityVisible = (city: { slug: string; isHidden?: boolean }, unlockedCities: readonly string[]): boolean =>
     !city.isHidden || unlockedCities.includes(city.slug);

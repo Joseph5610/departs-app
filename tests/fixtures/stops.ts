@@ -53,9 +53,9 @@ export async function mockCityStops(page: Page, city: string, { stations, platfo
 
 const COVERAGE_CELL = 0.05;
 
-/** Serves `city`'s `coverage.json` with stops in the one cell holding `pos`, so the map counts the network as in view there. */
-export async function mockCoverage(page: Page, city: string, [lng, lat]: Pos): Promise<void> {
-    const cells = { [`${Math.floor(lng / COVERAGE_CELL)}|${Math.floor(lat / COVERAGE_CELL)}`]: 50 };
+/** Serves `city`'s `coverage.json` with stops in the cells holding `positions`, so the map counts the network as in view there. */
+export async function mockCoverage(page: Page, city: string, ...positions: Pos[]): Promise<void> {
+    const cells = Object.fromEntries(positions.map(([lng, lat]) => [`${Math.floor(lng / COVERAGE_CELL)}|${Math.floor(lat / COVERAGE_CELL)}`, 50]));
     await mockDataBuilds(page);
     await page.route(new RegExp(`/${city}/${E2E_BUILD}/coverage\\.json$`), route => route.fulfill(json({ cell: COVERAGE_CELL, cells })));
 }

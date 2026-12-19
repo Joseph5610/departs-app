@@ -16,11 +16,11 @@ import { apiFetch } from '@/lib/apiClient';
 import { queryKeys } from '@/lib/queryKeys';
 
 /**
- * The city's whole fleet. An `upstream_offline` answer is thrown while recent positions are held, so it
+ * One network's whole fleet. An `upstream_offline` answer is thrown while recent positions are held, so it
  * is retried and one failed backend refresh does not blank the map; past MAX_KEPT_AGE_MS it is shown.
  */
-const fetchNetworkVehicles = async (selectedCity: string, client: QueryClient, queryKey: QueryKey): Promise<VehicleCollection | null> => {
-    const collection = withPositions(await apiFetch<AppVehicleCollection>(`/${selectedCity}/vehicles`, LIVE_FETCH_OPTIONS));
+const fetchNetworkVehicles = async (city: string, client: QueryClient, queryKey: QueryKey): Promise<VehicleCollection | null> => {
+    const collection = withPositions(await apiFetch<AppVehicleCollection>(`/${city}/vehicles`, LIVE_FETCH_OPTIONS));
     if (collection?.status !== 'upstream_offline') return collection;
 
     const previous = client.getQueryData<VehicleCollection | null>(queryKey);
@@ -32,14 +32,16 @@ const fetchNetworkVehicles = async (selectedCity: string, client: QueryClient, q
 };
 
 /**
- * One city-wide query shared by the map and the stats views. It carries no viewport or filter
- * parameters, so every client of a city requests the same URL and the edge cache answers most polls.
+ * One network's fleet query, the selected city's or another network's in view: each its own, so one slow or
+ * failing network never holds another. It carries no viewport, so every client of a network shares its edge-cached
+ * URL. `useFleetPoll` alone polls them, all on one interval.
  */
-export const networkVehiclesQueryOptions = (selectedCity: string, refreshMs: number) => queryOptions<VehicleCollection | null, AppError>({
-    queryKey: queryKeys.vehicles(selectedCity),
-    queryFn: ({ client, queryKey }) => fetchNetworkVehicles(selectedCity, client, queryKey),
+export const networkVehiclesQueryOptions = (city: string, refreshMs: number) => queryOptions<VehicleCollection | null, AppError>({
+    queryKey: queryKeys.vehicles(city),
+    queryFn: ({ client, queryKey }) => fetchNetworkVehicles(city, client, queryKey),
     refetchInterval: refreshMs,
-    staleTime: QUERY_TIMING_MS.LIVE_STALE,
+    // Refetched on focus only once a poll is overdue (back from the background), not on every click into the page.
+    staleTime: Math.max(refreshMs, QUERY_TIMING_MS.LIVE_STALE),
     gcTime: QUERY_TIMING_MS.LIVE_GC,
     placeholderData: keepPreviousData,
     // The next poll is the retry: an immediate one only doubles the load on a struggling backend.
@@ -47,13 +49,14 @@ export const networkVehiclesQueryOptions = (selectedCity: string, refreshMs: num
 });
 
 /**
- * The same fleet query for a consumer that only reads it (a trip's detail, the push patches): it never polls, as
- * `refetchInterval` runs per subscriber and timers out of step would fetch the fleet once each. The map polls it.
+ * The same fleet query for a consumer that only reads it: it never polls nor refetches on focus, as each
+ * subscriber's timer would fetch the fleet once more, out of step. `useFleetPoll` polls it.
  */
-export const networkVehiclesReaderOptions = (selectedCity: string) => queryOptions<VehicleCollection | null, AppError>({
-    ...networkVehiclesQueryOptions(selectedCity, 0),
+export const networkVehiclesReaderOptions = (city: string) => queryOptions<VehicleCollection | null, AppError>({
+    ...networkVehiclesQueryOptions(city, 0),
     refetchInterval: false,
     refetchOnMount: false,
+    refetchOnWindowFocus: false,
 });
 
 const brandNetworkVehicles = memoizeLast(enrichVehicleRouteMetadata);
@@ -103,18 +106,18 @@ export const useVehicles = () => {
     const routeFilter = useViewportStore(s => s.routeFilter);
     const routeTypeFilter = usePreferencesStore(s => s.routeTypeFilter);
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const refreshMs = usePreferencesStore(s => s.refreshIntervalS) * 1000;
 
     const { byShortName, byId } = useRouteMetadata();
 
-    // Not tied to the map view: the stats views read the same fleet while the map is elsewhere.
+    // Read only: `useFleetPoll` alone polls, so the consumers' timers never fetch the fleet out of step.
     const query = useQuery({
-        ...networkVehiclesQueryOptions(selectedCity, refreshMs),
+        ...networkVehiclesReaderOptions(selectedCity),
         enabled: !!selectedCity,
     });
-    const { byTripId, byVehicleId } = usePatchesFor(query.data, query.dataUpdatedAt);
+    const fleet = query.data;
+    const { byTripId, byVehicleId } = usePatchesFor(fleet, query.dataUpdatedAt);
 
-    const brandedVehicles = brandNetworkVehicles(query.data, byShortName, byId);
+    const brandedVehicles = brandNetworkVehicles(fleet, byShortName, byId);
     const networkVehicles = enrichNetworkVehicles(brandedVehicles, byTripId, byVehicleId, query.dataUpdatedAt || 0);
     const screenVehicles = selectScreenVehicles(networkVehicles, bounds, routeFilter, routeTypeFilter);
     // Whole fleet, so off-screen vehicles resolve for the selection, departure boards and connections.

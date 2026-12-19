@@ -9,7 +9,7 @@ import { useGeolocationStore } from '@/state/geolocationStore';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { useVehicles } from '@/hooks/data/useVehicles';
 import { useStops } from '@/hooks/data/useStops';
-import { useOverlayNetworks } from '@/hooks/data/useOverlayNetworks';
+import { useOverlayVehicles, useOverlayStops } from '@/hooks/data/useOverlayNetworks';
 import { useNetworksInView } from '@/hooks/derived/useNetworksInView';
 import { favoriteMarks, leadingModeByNetwork, mapStopsWithOverlay, pinsByNetwork, toMapStops, type HiddenNightLinesOf } from '@/domain/stops';
 import { memoizeLast } from '@/lib/memoize';
@@ -20,6 +20,7 @@ import { useMapFilters } from '@/hooks/derived/useMapFilters';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
 import { useHiddenNightLines } from '@/hooks/derived/useHiddenNightLines';
 import { useVehicleAnimation } from '@/hooks/features/useVehicleAnimation';
+import { useFleetPoll } from '@/hooks/features/useFleetPoll';
 import {
     stopHeat,
     stopLights,
@@ -52,6 +53,7 @@ import { useModeColors, useModeColorsOf } from '@/hooks/data/useNetworkCoverage'
 import { useStopBadgeColors } from '@/hooks/features/useStopBadgeColors';
 import { withoutTwinVehicles } from '@/domain/vehicles';
 import { SHARED_GROUND } from '@/config/map';
+import { useIsViewTooWide } from '@/hooks/data/useFleetRegions';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 import { safeHexColor } from '@/lib/color';
 import { AlertsLayer } from './AlertsLayer';
@@ -85,7 +87,9 @@ function withOverlay<T extends { features: unknown[] }>(own: T | null | undefine
  * and memo keeps parent re-renders out.
  */
 export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
-    const showVehicles = usePreferencesStore(s => s.showVehicles);
+    const vehiclesOn = usePreferencesStore(s => s.showVehicles);
+    const isTooWide = useIsViewTooWide();
+    const showVehicles = vehiclesOn && !isTooWide;
     const showStops = usePreferencesStore(s => s.showStops);
     const showStopLabels = usePreferencesStore(s => s.showStopLabels);
     const stopTypeFilter = usePreferencesStore(s => s.stopTypeFilter);
@@ -100,12 +104,14 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const { model } = useStops();
     const hiddenNightLines = useHiddenNightLines();
     const networksInView = useNetworksInView();
-    const overlay = useOverlayNetworks(networksInView);
-    const displayVehicles = displayedVehicles(ownVehicles, overlay.vehicles);
-    const shown = shownStops(model, overlay.networks, stopTypeFilter);
+    const overlayStops = useOverlayStops(networksInView);
+    const overlayVehicles = useOverlayVehicles();
+    useFleetPoll();
+    const displayVehicles = displayedVehicles(ownVehicles, overlayVehicles);
+    const shown = shownStops(model, overlayStops, stopTypeFilter);
     const stationsData = stationFeatures(shown.stations, hiddenNightLines);
     const stopsData = platformFeatures(shown.platforms, hiddenNightLines);
-    const starred = starredStops(networkPins(favoriteStops, selectedCity, model, overlay.networks));
+    const starred = starredStops(networkPins(favoriteStops, selectedCity, model, overlayStops));
     const stationBadgeImage = useMemo(() => stopBadgeImage(selectedCity, starred.stationIds), [selectedCity, starred.stationIds]);
     const platformBadgeImage = useMemo(() => stopBadgeImage(selectedCity, starred.platformIds), [selectedCity, starred.platformIds]);
     const platformOrder = useMemo(() => platformSortKey(starred.platformIds), [starred.platformIds]);

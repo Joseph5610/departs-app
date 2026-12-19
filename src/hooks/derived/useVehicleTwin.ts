@@ -1,7 +1,6 @@
-import { useOverlayNetworks } from '@/hooks/data/useOverlayNetworks';
+import { useOverlayVehicles } from '@/hooks/data/useOverlayNetworks';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { useSelectionStore } from '@/state/selectionStore';
-import { useNetworksInView } from './useNetworksInView';
 import { useSelectedVehicle } from './useSelectedVehicle';
 import { twinVehicleOf } from '@/domain/vehicles';
 import { SHARED_GROUND } from '@/config/map';
@@ -23,9 +22,8 @@ const twinOnMap = memoizeLast((vehicle: VehicleDetail | null, overlay: VehicleCo
  */
 export const useVehicleTwin = (): TripTwin | null => {
     const vehicle = useSelectedVehicle();
-    const networks = useNetworksInView();
     const { tripId } = useRouteParams();
     const fromBoard = useSelectionStore(s => s.tripTwin);
-    return twinOnMap(vehicle, useOverlayNetworks(networks).vehicles)
+    return twinOnMap(vehicle, useOverlayVehicles())
         ?? (fromBoard && fromBoard.tripId === tripId ? fromBoard.twin : null);
 };

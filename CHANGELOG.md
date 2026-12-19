@@ -4,12 +4,20 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [0.109.6] - 2026-12-19
+## [0.110.1] - 2026-12-19
 
 ### Fixed
 
 - MCP departures in Brno, Prešov and Ústecký kraj name their platform, Prague connections give times past midnight as `00:30` in the API and MCP alike and an unknown trip reads as not found.
 - A timetable-only trip outside Prague no longer reports its timetable as expected times, and an unknown delay, vehicle or run number reads as unknown rather than `0` or an empty string.
+
+## [0.110.0] - 2026-12-19
+
+### Fixed
+
+- Each poll fetches the fleet of every network reaching into the view, so their vehicles show between their stops too and at every zoom.
+- Vehicles jump instead of sliding when zoomed out or over a thousand are shown, and zoomed out over all of Czechia they are hidden and not polled, so the map stays light on a phone.
+- Vehicles are fetched once per refresh interval, no longer again each time the page regains focus, so the live countdown no longer sits at 0s.
 
 ## [0.109.5] - 2026-12-18
 
