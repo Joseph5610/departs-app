@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.110.6] - 2026-12-19
+
+### Changed
+
+- The API worker routes requests itself instead of through the Pages Functions template, which compiled a path matcher per route on every request.
+
 ## [0.110.5] - 2026-12-19
 
 ### Changed
