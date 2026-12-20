@@ -1,4 +1,4 @@
-import type { DiagnosticData } from '@/types';
+import type { DiagnosticData } from '@shared/feedback';
 import { useViewportStore } from '@/state/viewportStore';
 import { useSelectionStore } from '@/state/selectionStore';
 import { useGeolocationStore } from '@/state/geolocationStore';

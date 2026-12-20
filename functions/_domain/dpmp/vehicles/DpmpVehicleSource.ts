@@ -8,7 +8,8 @@ import { getGtfsRoutes, getRoutesByName, type GtfsRoute } from '../../../_feeds/
 import { getSchedule, isWaitingToStart } from '../../../_feeds/gtfs/schedule';
 import { getTripStops } from '../../../_feeds/gtfs/tripStops';
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
-import { DAY_MS, getLocalClock, zonedLocalToEpochMs, type LocalClock } from '../../../_core/utils/time';
+import { getLocalClock, zonedLocalToEpochMs, type LocalClock } from '../../../_core/utils/time';
+import { DAY_MS } from '../../../../shared/time';
 import { bearingDeg } from '../../../../shared/geo';
 import { MovementBearings } from '../../../_core/utils/MovementBearings';
 import { DPMP_CONFIG } from '../../../_feeds/dpmp/config';

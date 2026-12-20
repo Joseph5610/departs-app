@@ -47,6 +47,19 @@ export interface WatchStorage {
     setAlarm(scheduledTime: number): Promise<void>;
 }
 
+/** How the trip's detail reads went, kept as one key so an alarm writes it once. */
+interface ReadHistory {
+    /** Failed reads in a row, and since when they fail. */
+    failures: number;
+    failingSince?: number;
+    /** Reads in a row the API knew no such trip. */
+    missing: number;
+    /** A read ever succeeded. */
+    seen?: true;
+    /** Last time the vehicle had a live position. */
+    liveAt?: number;
+}
+
 /**
  * The watch's outside world: the trip's detail (null when the read failed, `missing` when the API knows no such trip)
  * and a push, answering the push service's status (0: it threw).
@@ -111,21 +124,21 @@ export const runAlarm = async (storage: WatchStorage, ports: WatchPorts, now: nu
     const read = await ports.readDetail(trip);
     const observation = observe(read === 'missing' ? null : read);
     const isFailed = observation.kind === 'failed';
-    const failures = isFailed ? ((await storage.get<number>('failures')) ?? 0) + 1 : 0;
-    const missing = read === 'missing' ? ((await storage.get<number>('missing')) ?? 0) + 1 : 0;
-    const failingSince = isFailed ? (await storage.get<number>('failingSince')) ?? now : undefined;
-    await storage.put('failures', failures);
-    await storage.put('missing', missing);
-    if (failingSince === undefined) await storage.delete('failingSince');
-    else await storage.put('failingSince', failingSince);
-    if (!isFailed) await storage.put('seen', true);
-    if (currentStop(observation) !== null) await storage.put('liveAt', now);
-    const liveAt = await storage.get<number>('liveAt');
+    const previous = (await storage.get<ReadHistory>('reads')) ?? { failures: 0, missing: 0 };
+    const reads: ReadHistory = {
+        failures: isFailed ? previous.failures + 1 : 0,
+        missing: read === 'missing' ? previous.missing + 1 : 0,
+        failingSince: isFailed ? previous.failingSince ?? now : undefined,
+        seen: previous.seen || !isFailed || undefined,
+        liveAt: currentStop(observation) !== null ? now : previous.liveAt,
+    };
+    await storage.put('reads', reads);
+    const { failures, missing, failingSince, liveAt } = reads;
     // A vehicle that was live and vanished (it finished, or left the feed) ends the exit watches of those aboard; a failed read is no proof.
     const isLost = !isFailed && liveAt !== undefined && now - liveAt > RIDE_PUSH.LOST_MS && currentStop(observation) === null;
     // Given up after an hour of failing, or at once for a trip the API says doesn't exist and never answered for.
     const isGivenUp = (failingSince !== undefined && now - failingSince >= RIDE_PUSH.GIVE_UP_AFTER_MS)
-        || (!(await storage.get<boolean>('seen')) && missing >= RIDE_PUSH.MAX_MISSING_UNSEEN);
+        || (!reads.seen && missing >= RIDE_PUSH.MAX_MISSING_UNSEEN);
     const backoffAt = now + Math.min(RIDE_PUSH.RETRY_INTERVAL_S * 2 ** Math.min(Math.max(failures - 1, 0), 4), RIDE_PUSH.MAX_RETRY_INTERVAL_S) * 1000;
 
     let next = Number.POSITIVE_INFINITY;

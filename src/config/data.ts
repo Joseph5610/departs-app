@@ -1,4 +1,4 @@
-import { DAY_MS, HOUR_MS, MINUTE_MS } from './durations';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '@shared/time';
 
 export const API_BASE_URL = '/api';
 
@@ -128,12 +128,6 @@ const TURNSTILE_TEST_SITE_KEY = '1x00000000000000000000AA';
  */
 export const TURNSTILE_SITE_KEY: string | null =
     import.meta.env.VITE_TURNSTILE_SITE_KEY || (import.meta.env.DEV ? TURNSTILE_TEST_SITE_KEY : null);
-
-/** Feedback message bounds; the backend rejects anything outside its own `API_LIMITS`, so keep them equal. */
-export const FEEDBACK_LIMITS = {
-    MESSAGE_MIN_CHARS: 5,
-    MESSAGE_MAX_CHARS: 2000,
-};
 
 /**
  * Fetch options for polled realtime endpoints. The API's `stale-while-revalidate` would otherwise

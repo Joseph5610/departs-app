@@ -1,4 +1,4 @@
-import type { StoredFeedback } from '@/types';
+import type { StoredFeedback } from '@shared/feedback';
 import { SITE } from '@shared/site';
 
 /** A backtick fence longer than any backtick run in `text`, so the text cannot close it early. */

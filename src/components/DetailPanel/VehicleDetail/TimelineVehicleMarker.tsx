@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/cn';
 import { TIMELINE_GLIDE, TIMELINE_PULSE } from '@/config/ui';
+import { timelineDot } from './timelineDot';
 
 
 /**
@@ -37,6 +38,6 @@ export const TimelineVehicleMarker = ({ tripId, atStop }: { tripId: string; atSt
                 />
             )}
         </AnimatePresence>
-        <span className="absolute inset-0 rounded-full bg-white ring-3 ring-(--line) inset-ring inset-ring-black/40" />
+        <span className={cn(timelineDot({ tone: 'terminus' }), "absolute inset-0")} />
     </motion.div>
 );

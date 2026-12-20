@@ -18,7 +18,6 @@ import { useCityConfig } from '@/hooks/data/useCities';
 import { RowText } from '@/components/SettingsControls';
 import { SettingsFooter } from './SettingsFooter';
 import { SUPPORTED_LANGUAGES } from '@/i18n/config';
-import { UI_TIMING_MS } from '@/config/ui';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RowChevron } from '@/components/Chevrons';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -40,7 +39,7 @@ const NotificationsSection = () => {
 /** The settings themselves: the body of the settings dialog and of the mobile settings card. */
 export const SettingsContent = () => {
     const { t, i18n } = useTranslation();
-    const { setIsSettingsOpen, setIsMcpModalOpen } = useUiStore(s => s.actions);
+    const { openFromSettings } = useUiStore(s => s.actions);
 
     return (
         <div className="flex flex-col gap-5 pt-1 pb-8">
@@ -61,7 +60,7 @@ export const SettingsContent = () => {
                 <SectionHeading>{t('settings.sections.ai')}</SectionHeading>
                 <Card size="none">
                     <Item
-                        render={<button onClick={() => { setIsSettingsOpen(false); setTimeout(() => setIsMcpModalOpen(true), UI_TIMING_MS.MODAL_SWAP_DELAY); }} />}
+                        render={<button onClick={() => openFromSettings('mcp')} />}
                     >
                         <ItemMedia variant="icon"><Plug strokeWidth={1.75} /></ItemMedia>
                         <RowText title={t('mcp.title')} description={t('mcp.subtitle')} />

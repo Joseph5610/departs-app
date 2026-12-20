@@ -59,6 +59,8 @@ export default defineConfig({
   /* Run local dev server before starting the tests */
   webServer: {
     command: 'npm run build && npx wrangler pages dev dist',
+    // Turnstile's always-passing test key, so the feedback form renders its widget (stubbed in the spec).
+    env: { VITE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA' },
     url: 'http://localhost:8788',
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,

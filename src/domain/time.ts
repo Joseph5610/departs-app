@@ -1,4 +1,4 @@
-import { DAY_S, addSecondsToTime, timeToSeconds, wrapDaySeconds } from '@shared/time';
+import { DAY_MS, DAY_S, addSecondsToTime, timeToSeconds, wrapDaySeconds, zoneOffsetMs } from '@shared/time';
 
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -15,40 +15,26 @@ export const formatClock = (time: string | null | undefined, withSeconds = false
 export const formatExpectedClock = (time: string | null | undefined): string =>
     time ? formatClock(addSecondsToTime(time, 30)) : '';
 
-const timeOfDayFormats = new Map<string, Intl.DateTimeFormat>();
-
 /** Whether the local hour at `ms` falls in [from, to); a range with `from` after `to` wraps past midnight. */
 export const isWithinLocalHours = (ms: number, timeZone: string, [from, to]: readonly [number, number]): boolean => {
     const hour = Math.floor(secondsOfDayIn(timeZone, ms) / 3600);
     return from <= to ? hour >= from && hour < to : hour >= from || hour < to;
 };
 
+/** `ms` shifted by the zone's offset, so its UTC fields read as the zone's wall clock. */
+const zonedDate = (timeZone: string, ms: number): Date => new Date(ms + zoneOffsetMs(timeZone, ms));
+
 /** Seconds since midnight of `ms` in `timeZone`, the zone timetables are written in. */
 export const secondsOfDayIn = (timeZone: string, ms: number): number => {
-    let format = timeOfDayFormats.get(timeZone);
-    if (!format) {
-        format = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
-        timeOfDayFormats.set(timeZone, format);
-    }
-    return timeToSeconds(format.format(ms));
+    const local = ms + zoneOffsetMs(timeZone, ms);
+    return Math.floor((((local % DAY_MS) + DAY_MS) % DAY_MS) / 1000);
 };
 
 /** The zone's offset from UTC at `ms`, in seconds (e.g. 7200 in Prague's summer). */
-export const utcOffsetSeconds = (timeZone: string, ms: number): number =>
-    wrapDaySeconds(secondsOfDayIn(timeZone, ms) - (Math.floor(ms / 1000) % 86_400));
-
-const weekdayFormats = new Map<string, Intl.DateTimeFormat>();
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const utcOffsetSeconds = (timeZone: string, ms: number): number => zoneOffsetMs(timeZone, ms) / 1000;
 
 /** Day of the week of `ms` in `timeZone`, 0 = Monday … 6 = Sunday. */
-export const weekdayIn = (timeZone: string, ms: number): number => {
-    let format = weekdayFormats.get(timeZone);
-    if (!format) {
-        format = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' });
-        weekdayFormats.set(timeZone, format);
-    }
-    return WEEKDAYS.indexOf(format.format(ms));
-};
+export const weekdayIn = (timeZone: string, ms: number): number => (zonedDate(timeZone, ms).getUTCDay() + 6) % 7;
 
 /** 1 January 2024 was a Monday, so adding 0–6 days yields Monday–Sunday. */
 const REFERENCE_MONDAY_MS = Date.UTC(2024, 0, 1);
@@ -70,16 +56,10 @@ export const secondsSince = (then: number | string, nowMs: number): number =>
 export const calculateTimeDifferenceSecs = (realtimeTime: string, scheduledTime: string): number =>
     wrapDaySeconds(timeToSeconds(realtimeTime) - timeToSeconds(scheduledTime));
 
-const clockFormats = new Map<string, Intl.DateTimeFormat>();
-
 /** `HH:MM` of an instant in the city's own zone, so the board agrees with the timetable times of its trips. */
 export const formatTimetableClock = (iso: string, timeZone: string): string => {
-    let format = clockFormats.get(timeZone);
-    if (!format) {
-        format = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-        clockFormats.set(timeZone, format);
-    }
-    return format.format(Date.parse(iso));
+    const local = zonedDate(timeZone, Date.parse(iso));
+    return `${pad2(local.getUTCHours())}:${pad2(local.getUTCMinutes())}`;
 };
 
 /** A calendar date (`2026-10-08`) in the locale's long form, e.g. (cs) "8. října 2026". */

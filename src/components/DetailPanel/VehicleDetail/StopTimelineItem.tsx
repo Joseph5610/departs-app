@@ -12,6 +12,7 @@ import type { JourneyMark } from '@/types';
 import { Pressable } from '@/components/Pressable';
 import { RequestStopMark } from '@/components/RequestStopMark';
 import { TimelineVehicleMarker } from './TimelineVehicleMarker';
+import { timelineDot } from './timelineDot';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TIMELINE_PULSE } from '@/config/ui';
 
@@ -84,13 +85,14 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
                 </AnimatePresence>
 
                 <div className={cn(
-                    "absolute top-1/2 -translate-y-1/2 rounded-full z-0 transition-colors duration-300",
+                    timelineDot({
+                        tone: exitKind === 'own' ? 'ownExit'
+                            : isExit ? 'exit'
+                            : isLastStop && !isPast ? 'terminus'
+                            : isPast && !isOnJourney ? 'past' : 'stop',
+                    }),
+                    "absolute top-1/2 -translate-y-1/2 z-0 transition-colors duration-300",
                     isLastStop ? "-left-5.5 size-3" : "-left-5 size-2",
-                    exitKind === 'own' ? "bg-white ring-3 ring-(--line)"
-                        : isExit ? "bg-background ring-3 ring-(--line)"
-                        : isLastStop && !isPast ? "bg-white ring-3 ring-(--line) inset-ring inset-ring-black/40"
-                        : isOnJourney ? "bg-white ring ring-black/40"
-                        : isPast ? "bg-label-3" : "bg-white ring ring-black/40"
                 )} />
 
                 {hasVehicle && <TimelineVehicleMarker tripId={tripId} atStop={vehicle.atStop} />}

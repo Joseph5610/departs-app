@@ -76,13 +76,13 @@ export default defineConfig([
     rules: { 'no-restricted-syntax': ['error', rawButtonRule] },
   },
 
-  // Rules shared by the app and the backend: plain TypeScript that imports nothing, so both builds compile it.
+  // Rules shared by the app and the backend: plain TypeScript importing only its own files and zod/mini, so both builds compile it.
   {
     files: ['shared/**/*.ts'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     rules: {
       '@typescript-eslint/no-unused-vars': noUnusedVars,
-      'no-restricted-imports': ['error', { patterns: [{ regex: String.raw`^(?!vitest$|\./)`, message: 'shared/ imports only its own files, so both builds can compile it.' }] }],
+      'no-restricted-imports': ['error', { patterns: [{ regex: String.raw`^(?!vitest$|zod/mini$|\./)`, message: 'shared/ imports only its own files and zod/mini, so both builds can compile it.' }] }],
     },
   },
 

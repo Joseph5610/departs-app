@@ -49,7 +49,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   try {
     const rawBody = await context.request.json();
     
-    const { feedbackPayloadSchema } = await import("../_core/feedbackSchemas");
+    const { feedbackPayloadSchema } = await import("../../shared/feedback");
     const parsed = feedbackPayloadSchema.safeParse(rawBody);
     if (!parsed.success) {
       return createErrorResponse('Invalid payload.', 400);

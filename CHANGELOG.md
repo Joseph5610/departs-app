@@ -4,6 +4,14 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.111.2] - 2026-12-20
+
+### Changed
+
+- The app loads only the user's language and a lighter form validator, cutting about 30 kB (gzip) from the first load.
+- The feedback form and its endpoint validate against one shared schema.
+- The ride watch writes two storage keys per alarm instead of six, easing the Durable Object write quota.
+
 ## [0.111.1] - 2026-12-20
 
 ### Changed

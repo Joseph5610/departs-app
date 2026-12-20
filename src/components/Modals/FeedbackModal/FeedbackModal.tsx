@@ -6,7 +6,8 @@ import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
 import { Activity, Bug, Lightbulb, MessageSquare, Loader2, Send } from 'lucide-react';
-import { z } from 'zod';
+import '@/lib/zodConfig';
+import { z } from 'zod/mini';
 import { apiFetch } from '@/lib/apiClient';
 
 import {
@@ -25,15 +26,15 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 
 import { useUiStore } from '@/state/uiStore';
-import { feedbackPayloadSchema, type FeedbackPayload } from '@/types';
+import { FEEDBACK_LIMITS, feedbackPayloadObject, type FeedbackPayload } from '@shared/feedback';
 import { getDiagnosticSnapshot } from '@/hooks/features/useDiagnosticData';
-import { FEEDBACK_LIMITS, TURNSTILE_SITE_KEY } from '@/config/data';
+import { TURNSTILE_SITE_KEY } from '@/config/data';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { PrivacyNote } from './PrivacyNote';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CodeBlock, CodeBlockContent } from '@/components/ui/code-block';
 
-const baseFormSchema = feedbackPayloadSchema.omit({ diagnostics: true, turnstileToken: true });
+const baseFormSchema = z.omit(feedbackPayloadObject(), { diagnostics: true, turnstileToken: true });
 type FormValues = z.infer<typeof baseFormSchema>;
 
 const EMPTY_FORM: FormValues = { type: 'other', message: '', email: '', includeDiagnostics: true };
@@ -48,11 +49,12 @@ export const FeedbackModal = memo(() => {
     const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
     const turnstileRef = useRef<TurnstileInstance>(null);
 
-    const formSchema = useMemo(() => baseFormSchema.extend({
-        message: z.string()
-            .min(FEEDBACK_LIMITS.MESSAGE_MIN_CHARS, t('feedback.validation.messageTooShort', { count: FEEDBACK_LIMITS.MESSAGE_MIN_CHARS }))
-            .max(FEEDBACK_LIMITS.MESSAGE_MAX_CHARS, t('feedback.validation.messageTooLong', { count: FEEDBACK_LIMITS.MESSAGE_MAX_CHARS })),
-        email: z.string().email(t('feedback.validation.invalidEmail')).optional().or(z.literal('')),
+    const formSchema = useMemo(() => z.extend(baseFormSchema, {
+        message: z.string().check(
+            z.minLength(FEEDBACK_LIMITS.MESSAGE_MIN_CHARS, t('feedback.validation.messageTooShort', { count: FEEDBACK_LIMITS.MESSAGE_MIN_CHARS })),
+            z.maxLength(FEEDBACK_LIMITS.MESSAGE_MAX_CHARS, t('feedback.validation.messageTooLong', { count: FEEDBACK_LIMITS.MESSAGE_MAX_CHARS })),
+        ),
+        email: z.optional(z.union([z.email(t('feedback.validation.invalidEmail')), z.literal('')])),
     }), [t]);
 
     const form = useForm<FormValues>({
