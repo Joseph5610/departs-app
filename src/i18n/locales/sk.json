@@ -438,6 +438,11 @@
     "upstreamErrorDesc": "API dopravného podniku je momentálne nedostupné alebo vracia chyby.",
     "offlineDesc": "Skontrolujte, prosím, svoje pripojenie k sieti. Nie je možné sa pripojiť k serverom dopravy.",
     "refreshingDesc": "Sťahovanie najnovších polôh vozidiel...",
+    "timetableMissing": "Bez cestovných poriadkov",
+    "timetableMissingDesc": "Bez cestovných poriadkov chýbajú odchody zo zastávok a živé vozidlá nemáme s čím spárovať.",
+    "timetableFailureSince": "Neaktualizované od {{since}}",
+    "timetableFailure": {"source_unreachable": "Zdroj cestovných poriadkov dopravcu je nedostupný.", "source_broken": "Dopravca zverejnil poškodené dáta cestovných poriadkov.", "source_expired": "Dopravca zatiaľ nezverejnil cestovné poriadky na dnešok.", "suspicious_data": "Dopravca zverejnil neúplné dáta cestovných poriadkov, preto sme ich nepoužili.", "build_error": "Pri spracovaní cestovných poriadkov nastala chyba na našej strane."},
+    "technicalDetail": "Technický detail",
     "refreshInterval": "Obnovovať každých"
   },
   "toasts": {

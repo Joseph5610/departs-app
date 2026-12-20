@@ -426,6 +426,11 @@
     "upstreamErrorDesc": "The transit agency API is currently unavailable or returning errors.",
     "offlineDesc": "Please check your network connection. Unable to connect to the transit servers.",
     "refreshingDesc": "Fetching the latest transit vehicle positions...",
+    "timetableMissing": "No Timetables",
+    "timetableMissingDesc": "Without timetables, stop departures are missing and live vehicles cannot be matched to their trips.",
+    "timetableFailureSince": "Not updated since {{since}}",
+    "timetableFailure": {"source_unreachable": "The operator's timetable source is unreachable.", "source_broken": "The operator published broken timetable data.", "source_expired": "The operator has not published today's timetables yet.", "suspicious_data": "The operator published incomplete timetable data, so we did not use it.", "build_error": "Something went wrong on our side while processing timetables."},
+    "technicalDetail": "Technical detail",
     "refreshInterval": "Refresh every"
   },
   "toasts": {

@@ -3,8 +3,10 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useMemo } from 'react';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useVehicles } from '@/hooks/data/useVehicles';
+import { useDataBuildFailure } from '@/hooks/data/useDataBuild';
+import type { DataBuildFailure } from '@shared/staticData';
 
-type SystemStatusType = 'offline' | 'app_error' | 'upstream_offline' | 'stale' | 'partial' | 'refreshing' | 'healthy';
+type SystemStatusType = 'offline' | 'app_error' | 'upstream_offline' | 'stale' | 'partial' | 'timetable_missing' | 'refreshing' | 'healthy';
 
 export interface SystemStatus {
     type: SystemStatusType;
@@ -13,6 +15,8 @@ export interface SystemStatus {
     dataUpdatedAt: number;
     /** Upstream sources down while the rest is live (`liveStatus.sources.<key>`). */
     missingSources: string[];
+    /** Set while the city's timetable builds fail; the last good one covers a day or two, then departures and trip matching run out. */
+    timetableFailure: DataBuildFailure | null;
 }
 
 const NO_SOURCES: string[] = [];
@@ -24,6 +28,8 @@ export const secondsUntilRefresh = (dataUpdatedAt: number, now: number, interval
 export const useSystemStatus = (): SystemStatus => {
     const isOnline = useNetworkStatus();
     const { vehicles, isFetching, isError, error, dataUpdatedAt } = useVehicles();
+    const selectedCity = usePreferencesStore(s => s.selectedCity);
+    const timetableFailure = useDataBuildFailure(selectedCity);
 
     return useMemo(() => {
         const feedStatus = vehicles?.status;
@@ -35,6 +41,9 @@ export const useSystemStatus = (): SystemStatus => {
 
         if (!isOnline) {
             type = 'offline';
+        } else if (timetableFailure) {
+            // The root cause: without timetables live vehicles cannot be matched to trips either.
+            type = 'timetable_missing';
         } else if (isError) {
             type = error?.isUpstream ? 'upstream_offline' : 'app_error';
         } else if (isUpstreamOffline) {
@@ -52,9 +61,10 @@ export const useSystemStatus = (): SystemStatus => {
             isOnline,
             isFetching,
             dataUpdatedAt,
-            missingSources
+            missingSources,
+            timetableFailure
         };
-    }, [isOnline, vehicles, isFetching, isError, error, dataUpdatedAt]);
+    }, [isOnline, vehicles, isFetching, isError, error, dataUpdatedAt, timetableFailure]);
 };
 
 /** Whether the live pill steps aside for the ride cards: a ride is shown and there is nothing to warn about. */
