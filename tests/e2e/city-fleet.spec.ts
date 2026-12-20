@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockCoverage } from '../fixtures/stops';
+import { E2E_BUILD } from '../fixtures/staticData';
 
 const vehicle = (city: string, id: string, line: string, [lon, lat]: [number, number]) => ({
     type: 'Feature',
@@ -51,6 +52,12 @@ test.describe('A city\'s own fleet', () => {
                 return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features, status: 'ok', last_updated: new Date().toISOString() }) });
             });
 
+            // Brno's published build may report a failure, which would outrank Live; this test is about the poll.
+            await page.route(/\/brno\/current\.json(\?|$)/, route => route.fulfill({
+                headers: { 'Access-Control-Allow-Origin': '*' },
+                contentType: 'application/json',
+                body: JSON.stringify({ build: E2E_BUILD }),
+            }));
             await page.goto(`/brno?beta=${slug}`);
             await expect(page.getByTestId('live-status')).toContainText('Live', { timeout: 20_000 });
             await page.getByTestId('map-city-switcher-btn').click();
