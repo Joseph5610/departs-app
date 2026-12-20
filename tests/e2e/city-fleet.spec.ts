@@ -51,7 +51,7 @@ test.describe('A city\'s own fleet', () => {
                 return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features, status: 'ok', last_updated: new Date().toISOString() }) });
             });
 
-            await page.goto('/brno');
+            await page.goto(`/brno?beta=${slug}`);
             await expect(page.getByTestId('live-status')).toContainText('Live', { timeout: 20_000 });
             await page.getByTestId('map-city-switcher-btn').click();
             await page.getByText(network).first().click();

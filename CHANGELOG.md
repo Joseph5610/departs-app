@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.111.1] - 2026-12-20
+
+### Changed
+
+- Jihlava is hidden from the city lists (still reachable by URL and `?beta=jihlava`): the city's server answers only Czech IPs, so live vehicles fail outside Prague's Cloudflare edge.
+
 ## [0.111.0] - 2026-12-19
 
 ### Changed

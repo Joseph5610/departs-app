@@ -112,6 +112,7 @@ export const CITY_FACTS = {
         center: [15.5911, 49.3961],
         bounds: [15.50, 49.33, 15.70, 49.46],
         isBeta: true,
+        isHidden: true,
         hasAlerts: true,
         hasAlertLocations: true,
         filters: {
