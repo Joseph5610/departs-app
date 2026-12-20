@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { E2E_BUILD } from '../fixtures/staticData';
 
 const BRNO: [number, number] = [16.6068, 49.1951];
 
@@ -9,14 +10,11 @@ test.describe('A city whose timetables stopped updating', () => {
             window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'brno' }, version: 0 }));
             window.localStorage.setItem('departs-last-view', JSON.stringify({ state: { savedCamera: { lat, lng, zoom: 13 }, savedCameraAt: Date.now() }, version: 1 }));
         }, BRNO);
-        await page.route(/\/brno\/current\.json(\?|$)/, async route => {
-            const published = await (await route.fetch()).json() as Record<string, unknown>;
-            await route.fulfill({
-                headers: { 'Access-Control-Allow-Origin': '*' },
-                contentType: 'application/json',
-                body: JSON.stringify({ ...published, failure: { code: 'source_broken', detail: 'trips.txt missing from GTFS zip', since: '2026-12-19T02:21:30Z' } }),
-            });
-        });
+        await page.route(/\/brno\/current\.json(\?|$)/, route => route.fulfill({
+            headers: { 'Access-Control-Allow-Origin': '*' },
+            contentType: 'application/json',
+            body: JSON.stringify({ build: E2E_BUILD, failure: { code: 'source_broken', detail: 'trips.txt missing from GTFS zip', since: '2026-12-19T02:21:30Z' } }),
+        }));
         await page.route('**/api/*/vehicles*', route => route.fulfill({
             status: 200,
             contentType: 'application/json',
