@@ -10,7 +10,7 @@ export interface StopDistanceInfo {
 }
 
 /** How close counts as at the stop for a location fix `accuracyM` metres accurate. */
-export const atStopRadiusM = (accuracyM: number): number =>
+const atStopRadiusM = (accuracyM: number): number =>
     Math.min(WALKING.AT_STOP_MAX_M, Math.max(WALKING.AT_STOP_M, accuracyM));
 
 export const getStopDistanceInfo = (

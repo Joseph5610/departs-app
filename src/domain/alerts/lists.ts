@@ -10,7 +10,7 @@ export const isHighPriorityAlert = (priority: string | undefined | null): boolea
     priority === 'high' || priority === '1';
 
 /** Whether an alert is a disruption now: an incident that has started, not ended and is not a stale leftover. */
-export const isCurrentIncident = (alert: RSSItem): boolean => alert.type === 'incident' && !!alert.isActive && !alert.isStale;
+const isCurrentIncident = (alert: RSSItem): boolean => alert.type === 'incident' && !!alert.isActive && !alert.isStale;
 
 /** How many of the alerts are disruptions now, the count the alerts buttons badge. */
 export const countIncidents = (alerts: readonly RSSItem[] | undefined): number =>
