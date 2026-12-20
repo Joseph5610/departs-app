@@ -44,6 +44,12 @@ export const UI_TIMING_MS = {
     MINUTES_TICK: 10_000,
 };
 
+/** The timeline's vehicle gliding between places, shared with the stop folding away under it so the two move as one. */
+export const TIMELINE_GLIDE = { duration: 0.45, ease: [0.32, 0.72, 0, 1] } as const;
+
+/** One beat of the travelling vehicle's light: it runs down to the next stop, which then glows. Both share it to stay in step. */
+export const TIMELINE_PULSE = { duration: 1.6, repeat: Infinity, repeatDelay: 0.75, ease: 'easeInOut' } as const;
+
 /** The browser's own bars (Safari's toolbar and tab bar) in each theme: the sheet's opaque material, as hex since not every browser reads oklch. */
 export const BROWSER_THEME_COLOR = {
     dark: '#191d24',

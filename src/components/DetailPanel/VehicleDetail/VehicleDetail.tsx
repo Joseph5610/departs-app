@@ -120,6 +120,7 @@ export const VehicleDetail = ({
                             routeType={displayVehicle.route_type}
                             routeColor={safeHexColor(displayVehicle.route_color) ?? FALLBACK_ROUTE_COLOR}
                             effectiveSequence={displayVehicle.effectiveSequence}
+                            statePosition={displayVehicle.state_position}
                             delay={displayVehicle.delay}
                             liveDelay={displayVehicle.liveDelay}
                             tripId={displayVehicle.gtfs_trip_id}
