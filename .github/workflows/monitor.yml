@@ -1,0 +1,53 @@
+name: Monitor
+
+# Hourly health of every city's live feed and data build; posts to Discord only on a change, plus a 7:00 summary.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      summary:
+        description: "Post the full summary now"
+        type: boolean
+        default: false
+
+# Holds DISCORD_WEBHOOK_URL: least token scope, and actions pinned to commits.
+permissions:
+  contents: read
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: |
+            scripts
+            shared
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+
+      # The last run's state, so a city that stays down is reported once.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: monitor-state.json
+          key: monitor-state-${{ github.run_id }}
+          restore-keys: monitor-state-
+
+      - run: node scripts/monitor.ts
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          MONITOR_SUMMARY: ${{ inputs.summary && '1' || '' }}
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        if: always()
+        with:
+          path: monitor-state.json
+          key: monitor-state-${{ github.run_id }}
