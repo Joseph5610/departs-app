@@ -10,7 +10,7 @@ import './index.css'
 import { toast } from 'sonner'
 import { QueryCache } from '@tanstack/react-query'
 import { AppErrorCode, isAppError } from './types/error'
-import i18n from './i18n/config'
+import i18n, { i18nReady } from './i18n/config'
 import { TRANSIT_REFRESH_MS } from './config/data'
 import { initHistoryDepth } from './lib/history'
 import { pruneDeviceCache, refreshDeviceCacheWhenUnmetered } from './lib/deviceCache'
@@ -42,7 +42,7 @@ refreshDeviceCacheWhenUnmetered(queryClient)
 const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('index.html has no #root element')
 
-ReactDOM.createRoot(rootElement).render(
+void i18nReady.finally(() => ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
@@ -60,4 +60,4 @@ ReactDOM.createRoot(rootElement).render(
       </QueryClientProvider>
     </ErrorBoundary>
   </React.StrictMode>,
-)
+))

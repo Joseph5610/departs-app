@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Ride, VehicleDetail } from '@/types';
 import { MIN, NOW, stopTime, vehicleDetail } from '@/test/factories';
-import { countStopsLeft, deriveRide, exitArrival, rideAlertFor } from './status';
+import { deriveRide, exitArrival, rideAlertFor } from './status';
 
 // NOW is 14:00 in Prague; the trip runs 13:50–14:30 and the rider gets off at stop 4 (14:20).
 const stops = [stopTime(1, '13:50:00'), stopTime(2, '14:00:00'), stopTime(3, '14:10:00'), stopTime(4, '14:20:00'), stopTime(5, '14:30:00')];
@@ -83,12 +83,6 @@ describe('minutes to arrival past midnight', () => {
     });
 });
 
-describe('countStopsLeft', () => {
-    it('counts stops after the current one up to and including the exit', () => {
-        expect(countStopsLeft(stops, 1, 4)).toBe(3);
-        expect(countStopsLeft(stops, 4, 4)).toBe(0);
-    });
-});
 
 // One notification per stop-before-exit and per arrival; resuming a ride (app reopened) never re-alerts.
 describe('rideAlertFor', () => {

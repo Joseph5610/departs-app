@@ -253,6 +253,16 @@ export const STOP_HEAT = {
 // STOPS & STATIONS
 // -----------------------------------------------------------------------------
 
+/** The halo map labels sit on, so they read on each basemap. */
+export const MAP_LABEL_HALO = { dark: '#111111', light: '#ffffff' } as const;
+/** Stop label text in each theme. */
+export const MAP_LABEL_TEXT = { dark: '#bdbdbd', light: '#111111' } as const;
+/** Point-of-sale labels: quieter than stop names, so the network stays the map's subject. */
+export const POS_LABEL_COLORS = {
+    dark: { text: '#94a3b8', halo: '#0f172a' },
+    light: { text: '#64748b', halo: '#ffffff' },
+} as const;
+
 const STATION_NAME_TEXT = {
     'text-font': MAP_FONT_STACK,
     'text-letter-spacing': 0.05,
@@ -264,8 +274,8 @@ const STATION_NAME_SIZE: ExpressionSpecification =
     ['interpolate', ['linear'], ['zoom'], MAP_TOKENS.zoom.labels, 11, MAP_TOKENS.zoom.platforms, 13, 18, 15];
 /** A soft halo, still wide enough to read a name lying on the vehicles waiting at its station. */
 const STATION_NAME_PAINT = {
-    'text-color': '#bdbdbd',
-    'text-halo-color': '#111111',
+    'text-color': MAP_LABEL_TEXT.dark,
+    'text-halo-color': MAP_LABEL_HALO.dark,
     'text-halo-width': 1.5,
     'text-halo-blur': 0.5,
 } as const;
@@ -377,16 +387,6 @@ export const platformBadges: SymbolLayerSpecification = {
         'symbol-sort-key': ['coalesce', ['get', 'mode_rank'], 99],
     },
 };
-
-/** The halo map labels sit on, so they read on each basemap. */
-export const MAP_LABEL_HALO = { dark: '#111111', light: '#ffffff' } as const;
-/** Stop label text in each theme. */
-export const MAP_LABEL_TEXT = { dark: '#bdbdbd', light: '#111111' } as const;
-/** Point-of-sale labels: quieter than stop names, so the network stays the map's subject. */
-export const POS_LABEL_COLORS = {
-    dark: { text: '#94a3b8', halo: '#0f172a' },
-    light: { text: '#64748b', halo: '#ffffff' },
-} as const;
 
 /** The map's small grey labels of places inside stations (entrances, rooms on floor plans). */
 const PLACE_LABEL = {
@@ -762,8 +762,8 @@ export const pointsOfSaleIcons: SymbolLayerSpecification = {
     },
     paint: {
         'icon-opacity': 0.9,
-        'text-color': '#94a3b8',
-        'text-halo-color': '#0f172a',
+        'text-color': POS_LABEL_COLORS.dark.text,
+        'text-halo-color': POS_LABEL_COLORS.dark.halo,
         'text-halo-width': 1.5
     }
 };

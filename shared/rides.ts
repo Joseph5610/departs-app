@@ -72,6 +72,17 @@ export const stopsLeft = (stops: readonly TripCall[], current: number, exitSeque
     return count;
 };
 
+/**
+ * The exit moment a live position at `current` shows: `arrived` at the exit or the trip's last stop, `next` one
+ * stop before the exit; null otherwise. The app's ride bar and the server's ride pushes both read it.
+ */
+export const exitMoment = (stops: readonly TripCall[], current: number, exitSequence: number): 'next' | 'arrived' | null => {
+    let last: number | null = null;
+    for (const s of stops) last = Math.max(last ?? 0, Number(s.properties.stop_sequence));
+    if (current >= exitSequence || (last !== null && current >= last)) return 'arrived';
+    return stopsLeft(stops, current, exitSequence) === 1 ? 'next' : null;
+};
+
 /** Seconds the trip runs late at the stop at `sequence`: its own realtime departure, else the trip's delay; null when unknown. */
 export const delayAtStop = (stops: readonly TripCall[], sequence: number, tripDelaySecs: number | null | undefined): number | null => {
     const p = stops.find(s => Number(s.properties.stop_sequence) === sequence)?.properties;

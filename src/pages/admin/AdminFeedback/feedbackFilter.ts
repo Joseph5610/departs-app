@@ -1,4 +1,4 @@
-import type { StoredFeedback } from '@/types';
+import type { StoredFeedback } from '@shared/feedback';
 
 export type FeedbackKind = 'all' | 'feedback' | 'crash';
 

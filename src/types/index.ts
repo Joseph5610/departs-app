@@ -8,7 +8,6 @@ export * from './home';
 export * from './indoor';
 export * from './metroExits';
 export * from './network';
-export * from './feedback';
 export * from './pointsOfSale';
 export * from './rides';
 export * from './search';

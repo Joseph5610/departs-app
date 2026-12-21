@@ -28,7 +28,7 @@ export const SettingsFooter = () => {
 
     const searchHistory = usePreferencesStore(s => s.searchHistory);
     const { clearHistory } = usePreferencesStore(s => s.actions);
-    const { setIsFeedbackOpen, setIsSettingsOpen } = useUiStore(s => s.actions);
+    const { openFromSettings } = useUiStore(s => s.actions);
 
     const { updatedAt } = useStops();
     const [isChecking, setIsChecking] = useState(false);
@@ -92,7 +92,7 @@ export const SettingsFooter = () => {
                     </Item>
                 )}
                 <Item
-                    render={<button onClick={() => { setIsSettingsOpen(false); setTimeout(() => setIsFeedbackOpen(true), UI_TIMING_MS.MODAL_SWAP_DELAY); }} />}
+                    render={<button onClick={() => openFromSettings('feedback')} />}
                 >
                     <ItemMedia variant="icon"><MessageSquareHeart strokeWidth={1.75} /></ItemMedia>
                     <RowText title={t('feedback.title')} />

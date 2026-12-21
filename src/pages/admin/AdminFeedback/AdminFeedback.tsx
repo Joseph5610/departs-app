@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertOctagon, Bug, ChevronLeft, Lightbulb, MessageSquare, Terminal, type LucideIcon } from 'lucide-react';
-import type { AppError, StoredFeedback } from '@/types';
+import type { AppError } from '@/types';
+import type { StoredFeedback } from '@shared/feedback';
 import { apiFetch } from '@/lib/apiClient';
 import { cn } from '@/lib/cn';
 import { formatTimeAgo } from '@/domain/time';

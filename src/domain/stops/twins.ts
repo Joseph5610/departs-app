@@ -7,7 +7,7 @@ import { EARTH_RADIUS_M } from '@shared/geo';
 const METRES_PER_DEG_LAT = DEG * EARTH_RADIUS_M;
 
 /** Name compared across networks, which punctuate and space stop names differently. */
-export const stopNameKey = (name: string | undefined): string =>
+const stopNameKey = (name: string | undefined): string =>
     nameKey(name ?? '');
 
 /** What the twin lookup reads of a stop. */
@@ -41,7 +41,7 @@ export const indexBoardable = <T extends Placed & { alightOnly?: boolean }>(stop
     indexStops(stops.filter(stop => !stop.alightOnly), radiusM);
 
 /** The indexed stop nearest `point` within the grid's radius, optionally only one with the given name key. */
-export function stopNear<T extends Placed>(grid: StopGrid<T>, point: [number, number], nameKey?: string): T | undefined {
+function stopNear<T extends Placed>(grid: StopGrid<T>, point: [number, number], nameKey?: string): T | undefined {
     const [x, y] = cellOf(point, grid.radiusM);
     const kx = Math.cos(point[1] * DEG) * METRES_PER_DEG_LAT;
     let best: T | undefined;

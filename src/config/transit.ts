@@ -1,5 +1,5 @@
 import type { RouteType } from '@/types';
-import { DAY_MS, HOUR_MS, MINUTE_MS } from './durations';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '@shared/time';
 
 /** Display order of transport modes wherever they are listed or sorted. */
 export const ROUTE_TYPE_ORDER: RouteType[] = ['metro', 'train', 'tram', 'trolleybus', 'bus', 'ferry', 'funicular'];

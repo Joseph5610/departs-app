@@ -107,7 +107,7 @@ const quotaKey = async (storage: DisruptionStorage, bucket: string, now: number)
 export const alertKey = (alert: AppAlert): string => alert.guid ?? `${alert.title}|${alert.valid_from ?? ''}`;
 
 /** The incidents that are disruptions now (not upcoming, ended or stale leftovers). */
-export const currentIncidents = (alerts: readonly AppAlert[], now: number): AppAlert[] =>
+const currentIncidents = (alerts: readonly AppAlert[], now: number): AppAlert[] =>
     alerts.filter(alert => alert.type === 'incident' && alertPhase(alert, now) === 'current');
 
 /** The lines an alert lists, upper-cased as the subscribers' keys are compared. */

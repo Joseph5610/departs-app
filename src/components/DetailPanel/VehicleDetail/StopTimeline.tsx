@@ -13,7 +13,8 @@ import { useMetroExitAdvice } from '@/hooks/derived/useMetroExitAdvice';
 import { MyTripCard } from './MyTripCard';
 import type { JourneyLeg } from '@/components/JourneyRow';
 import { StopTimelineItem } from './StopTimelineItem';
-import { boardingAt, countStopsLeft, exitArrival, followKey, isOnJourney, journeyMark, journeySpan, linkSequence, stopDepartureClock } from '@/domain/rides';
+import { boardingAt, exitArrival, followKey, isOnJourney, journeyMark, journeySpan, linkSequence, stopDepartureClock } from '@/domain/rides';
+import { stopsLeft } from '@shared/rides';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { useNowEvery } from '@/hooks/useNow';
 import { firstTransferSequence as firstTransfer, hasFullTimetable, lastStopOf, splitTimeline, vehicleMarker } from '@/domain/vehicles';
@@ -122,7 +123,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
     const rideExitStopName = rideExitSequence === null ? null : rideExit?.stopName ?? '';
     const metroExit = useMetroExitAdvice(selectedCity, routeType, stopTimes, myTrip?.exitSequence ?? null);
     const rideStopsLeft = useMemo(
-        () => (rideExitSequence === null || effectiveSequence === null ? null : countStopsLeft(stopTimes, effectiveSequence, rideExitSequence)),
+        () => (rideExitSequence === null || effectiveSequence === null ? null : stopsLeft(stopTimes, effectiveSequence, rideExitSequence)),
         [stopTimes, effectiveSequence, rideExitSequence],
     );
 

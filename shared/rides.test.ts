@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { delayAtStop, hasLeftStop, isBoardingOver, liveStopSequence, stopsLeft, TRIP_RULES } from './rides';
+import { delayAtStop, exitMoment, hasLeftStop, isBoardingOver, liveStopSequence, stopsLeft, TRIP_RULES } from './rides';
 
 const NOW = Date.UTC(2026, 9, 20, 10, 0, 0);
 const call = (stop_sequence: number, departure_time = '12:00:00', realtime_departure_time?: string) =>
@@ -45,5 +45,15 @@ describe('delayAtStop', () => {
         expect(delayAtStop([call(3, '23:58:00', '00:02:00')], 3, null)).toBe(240);
         expect(delayAtStop([call(3)], 3, 60)).toBe(60);
         expect(delayAtStop([call(3)], 3, null)).toBeNull();
+    });
+});
+
+describe('exitMoment', () => {
+    const stops = [1, 2, 3, 4, 5].map(s => call(s));
+    it('reads next one stop before the exit, arrived at the exit or the trip end', () => {
+        expect(exitMoment(stops, 2, 4)).toBeNull();
+        expect(exitMoment(stops, 3, 4)).toBe('next');
+        expect(exitMoment(stops, 4, 4)).toBe('arrived');
+        expect(exitMoment(stops, 5, 9)).toBe('arrived');
     });
 });

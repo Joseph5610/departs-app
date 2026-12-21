@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatTime, getLocalClock, toClockTime, zonedLocalToEpochMs } from './time';
-import { addSecondsToTime, wrapDaySeconds } from '../../../shared/time';
-
-const HOUR_MS = 3_600_000;
+import { HOUR_MS, addSecondsToTime, wrapDaySeconds } from '../../../shared/time';
 
 const intlTime = (atMs: number, timeZone: string) =>
     new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(atMs));

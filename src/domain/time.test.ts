@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardCountdown, secondsSince, formatExpectedClock, formatTimeAgo, formatStartDate, formatTimetableClock, isWithinLocalHours, minutesCountdown } from './time';
+import { boardCountdown, secondsSince, formatExpectedClock, formatTimeAgo, formatStartDate, formatTimetableClock, isWithinLocalHours, minutesCountdown, secondsOfDayIn, weekdayIn } from './time';
 
 // Board times follow the city's zone, so they agree with its trips' timetable times on any device.
 describe('formatTimetableClock', () => {
@@ -96,5 +96,25 @@ describe('formatTimeAgo', () => {
 
     it('reads seconds under a minute', () => {
         expect(formatTimeAgo('2026-10-24T11:59:30Z', now, 'en')).toBe('30 seconds ago');
+    });
+});
+
+describe('weekdayIn', () => {
+    // 2026-12-20 is a Sunday; Prague is an hour ahead of UTC in winter.
+    it('turns the day at the city midnight, not the UTC one', () => {
+        expect(weekdayIn('Europe/Prague', Date.parse('2026-12-20T22:59:00Z'))).toBe(6);
+        expect(weekdayIn('Europe/Prague', Date.parse('2026-12-20T23:00:00Z'))).toBe(0);
+    });
+});
+
+describe('secondsOfDayIn', () => {
+    it('matches the zone wall clock every hour of a year with both DST changes', () => {
+        const intl = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Prague', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+        const mismatches: string[] = [];
+        for (let t = Date.UTC(2026, 0, 1, 0, 17, 5); t < Date.UTC(2027, 0, 1); t += 3_600_000) {
+            const [h, m, s] = intl.format(t).split(':').map(Number);
+            if (secondsOfDayIn('Europe/Prague', t) !== h * 3600 + m * 60 + s) mismatches.push(new Date(t).toISOString());
+        }
+        expect(mismatches).toEqual([]);
     });
 });

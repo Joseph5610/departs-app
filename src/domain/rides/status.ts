@@ -1,4 +1,4 @@
-import { stopsLeft, liveStopSequence } from '@shared/rides';
+import { exitMoment, stopsLeft as countStopsLeft, liveStopSequence } from '@shared/rides';
 import { RIDE_CONFIG } from '@/config/transit';
 import { formatClock, secondsOfDayIn } from '@/domain/time';
 import { isTripEnded, secondsSinceTripEnd } from '@/domain/vehicles';
@@ -7,9 +7,6 @@ import { addSecondsToTime, timeToSeconds, wrapDaySeconds } from '@shared/time';
 
 /** Identity of a ride: one exit on one trip. */
 export const followKey = (ride: Pick<Ride, 'tripId' | 'exitSequence'>): string => `${ride.tripId}:${ride.exitSequence}`;
-
-/** Stops after `current` up to and including the exit. */
-export const countStopsLeft = stopsLeft;
 
 /** The stop at `exitSequence` and its expected arrival (`HH:MM`): realtime, else scheduled plus the trip's delay. */
 export const exitArrival = (stops: StopTimeFeature[], exitSequence: number, delay: number | null | undefined): { stopName: string; time: string | null; rawTime: string | null } | null => {
@@ -42,7 +39,7 @@ const isArrivalStale = (stops: StopTimeFeature[], exitTime: string | null, reach
         : (secondsSinceTripEnd(stops, delay, now, timeZone) ?? 0) * 1000 > RIDE_CONFIG.ARRIVED_BY_CLOCK_STALE_MS;
 
 /** Whole minutes from `now` to a timetable time, wrapped across midnight. */
-const minutesUntil = (time: string, now: number, timeZone: string): number => {
+const minutesToTime = (time: string, now: number, timeZone: string): number => {
     const diff = wrapDaySeconds(timeToSeconds(time) - secondsOfDayIn(timeZone, now));
     return Math.max(0, Math.ceil(diff / 60));
 };
@@ -62,12 +59,13 @@ export const deriveRide = (ride: Ride | null, detail: VehicleDetail | undefined,
     const current = liveStopSequence(detail);
 
     const stopsLeft = current !== null ? countStopsLeft(stops, current, ride.exitSequence) : null;
+    const moment = current !== null ? exitMoment(stops, current, ride.exitSequence) : null;
 
+    // Beyond what the live position shows, the bar also ends a trip by the clock; the server pushes only on a live position.
     const phase: RidePhase = !detail ? (isError ? 'unavailable' : 'loading')
-        : (current !== null && current >= ride.exitSequence) || isTripEnded(stops, detail.delay, current, now, timeZone) ? 'arrived'
+        : moment === 'arrived' || isTripEnded(stops, detail.delay, current, now, timeZone) ? 'arrived'
         : current === null ? 'waiting'
-        : stopsLeft === 1 ? 'next'
-        : 'riding';
+        : moment ?? 'riding';
 
     const exit = exitArrival(stops, ride.exitSequence, detail?.delay);
     if (phase === 'arrived' && isArrivalStale(stops, exit?.rawTime ?? null, current !== null && current >= ride.exitSequence, detail?.delay, now, timeZone)) return null;
@@ -82,7 +80,7 @@ export const deriveRide = (ride: Ride | null, detail: VehicleDetail | undefined,
         routeColor: detail?.route_color ?? '',
         headsign: detail?.trip_headsign ?? '',
         delay: typeof detail?.delay === 'number' ? detail.delay : null,
-        minutesToArrival: exit?.rawTime ? minutesUntil(exit.rawTime, now, timeZone) : null,
+        minutesToArrival: exit?.rawTime ? minutesToTime(exit.rawTime, now, timeZone) : null,
         progress: current !== null ? progressTo(stops, current, ride.exitSequence) : null,
     };
 };

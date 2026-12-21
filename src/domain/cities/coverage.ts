@@ -98,7 +98,7 @@ export const networksInView = (cities: CityExtent[], coverages: ReadonlyMap<stri
 };
 
 /** The box a network's stops span, `[west, south, east, north]`: its vehicles run anywhere in it, between its stops too. */
-export const coverageReach = (coverage: NetworkCoverage): Box => {
+const coverageReach = (coverage: NetworkCoverage): Box => {
     const { cell } = coverage;
     const [minX, minY, maxX, maxY] = parseCoverage(coverage).extent;
     return [minX * cell, minY * cell, (maxX + 1) * cell, (maxY + 1) * cell];

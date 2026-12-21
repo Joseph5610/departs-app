@@ -103,6 +103,15 @@ describe('trip watch alarms', () => {
         expect(storage.alarm).toBeNull();
     });
 
+    // Durable Object writes are metered per key: an alarm writes its run time and read history, riders only on a change.
+    it('writes two watch keys per alarm', async () => {
+        await add(storage, 'a', NOW);
+        const put = vi.spyOn(storage, 'put');
+        const { reads } = await run(storage, {});
+        const watchWrites = put.mock.calls.filter(([key]) => !key.startsWith('rider:')).map(([key]) => key);
+        expect(watchWrites).toEqual(reads.flatMap(() => ['ranAt', 'reads']));
+    });
+
     it('gives each rider on the trip their own alerts', async () => {
         await add(storage, 'a', NOW);
         await add(storage, 'b', NOW, { board: { ...BOARD, leadMin: 2 }, exitSequence: null });

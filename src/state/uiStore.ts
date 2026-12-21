@@ -1,5 +1,7 @@
 import { create } from 'zustand';
-import type { FeedbackPayload, MyTripTarget } from '@/types';
+import type { MyTripTarget } from '@/types';
+import type { FeedbackPayload } from '@shared/feedback';
+import { UI_TIMING_MS } from '@/config/ui';
 
 /** What the feedback form opens with, when a screen asks for one particular report. */
 export type FeedbackDraft = Pick<FeedbackPayload, 'type' | 'message' | 'includeDiagnostics'>;
@@ -22,6 +24,8 @@ interface UiState {
 
 interface UiActions {
     setIsSettingsOpen: (open: boolean) => void;
+    /** Closes settings, then opens a modal it links to once settings has animated out. */
+    openFromSettings: (modal: 'feedback' | 'mcp') => void;
     setIsFeedbackOpen: (open: boolean) => void;
     /** Opens the form with a draft; the same draft again keeps what the rider has typed into it. */
     openFeedbackDraft: (draft: FeedbackDraft) => void;
@@ -41,7 +45,7 @@ export interface UiStore extends UiState {
 }
 
 /** Which app-level modals are open; per page load, never persisted. */
-export const useUiStore = create<UiStore>()((set) => ({
+export const useUiStore = create<UiStore>()((set, get) => ({
     isSettingsOpen: false,
     isFeedbackOpen: false,
     feedbackDraft: null,
@@ -54,6 +58,11 @@ export const useUiStore = create<UiStore>()((set) => ({
 
     actions: {
         setIsSettingsOpen: (open) => set({ isSettingsOpen: open }),
+        openFromSettings: (modal) => {
+            set({ isSettingsOpen: false });
+            const { setIsFeedbackOpen, setIsMcpModalOpen } = get().actions;
+            setTimeout(() => (modal === 'feedback' ? setIsFeedbackOpen(true) : setIsMcpModalOpen(true)), UI_TIMING_MS.MODAL_SWAP_DELAY);
+        },
         setIsFeedbackOpen: (open) => set(open ? { isFeedbackOpen: true, feedbackDraft: null } : { isFeedbackOpen: false }),
         openFeedbackDraft: (draft) => set(s => ({
             isFeedbackOpen: true,
