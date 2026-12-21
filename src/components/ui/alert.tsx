@@ -3,14 +3,15 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/cn"
 
+// The icon's negative bottom margin keeps a 24px icon from stretching the title row and pushing the description down.
 const alertVariants = cva(
-  "group/alert relative grid w-full gap-x-3 gap-y-1 rounded-surface px-3.5 py-3 text-left type-row has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] *:[svg]:col-start-1 *:[svg]:row-start-1 *:[svg]:row-span-full *:[svg]:self-start *:[svg]:mt-0.5 *:[svg]:shrink-0 *:[svg]:text-current",
+  "group/alert relative grid w-full gap-x-3 gap-y-1 rounded-surface px-3.5 py-3 text-left type-row has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] *:[svg]:col-start-1 *:[svg]:row-start-1 *:[svg]:row-span-full *:[svg]:self-start *:[svg]:mt-0.5 *:[svg]:-mb-6 *:[svg]:shrink-0 *:[svg]:text-current",
   {
     variants: {
       /** `center`: a one-line alert, its icon beside the text instead of at its top. */
       align: {
         top: "",
-        center: "items-center *:[svg]:mt-0 *:[svg]:self-center",
+        center: "items-center *:[svg]:my-0 *:[svg]:self-center",
       },
       variant: {
         default: "bg-fill text-foreground",

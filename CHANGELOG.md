@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.112.1] - 2026-12-21
+
+### Fixed
+
+- An ended trip no longer shows the live-position warning next to the trip-ended notice.
+
 ## [0.112.0] - 2026-12-21
 
 ### Added

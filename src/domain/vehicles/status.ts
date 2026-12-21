@@ -2,12 +2,13 @@
 export type VehicleNotice = 'canceled' | 'staticFallback' | 'staticFallbackDelayed' | 'beforeTrackDelayed' | 'previousTrip' | 'offTrack';
 
 /**
- * The warning a trip's state calls for, or null; a timetable-only trip warns until it has ended, saying
- * whether its times carry the feed's TripUpdate.
+ * The warning a trip's state calls for, or null; a timetable-only trip warns saying whether its times carry
+ * the feed's TripUpdate. An ended trip warns only that it was canceled, as the ended notice replaces the rest.
  */
 export const vehicleNotice = (state: string | undefined, isStaticFallback: boolean, hasEnded: boolean, hasTripUpdate = false): VehicleNotice | null => {
+    if (hasEnded) return state === 'canceled' ? 'canceled' : null;
     const isFlagged = state === 'canceled' || state === 'before_track' || state === 'before_track_delayed' || state === 'off_track';
-    if (!isFlagged && !(isStaticFallback && !hasEnded)) return null;
+    if (!isFlagged && !isStaticFallback) return null;
     if (state === 'canceled') return 'canceled';
     if (isStaticFallback) return hasTripUpdate ? 'staticFallbackDelayed' : 'staticFallback';
     if (state === 'before_track_delayed') return 'beforeTrackDelayed';

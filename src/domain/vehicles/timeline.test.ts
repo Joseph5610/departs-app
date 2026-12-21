@@ -64,6 +64,9 @@ describe('vehicleNotice', () => {
 
     it('stops warning about a timetable-only trip once it has ended', () => {
         expect(vehicleNotice('on_track', true, true)).toBeNull();
+        expect(vehicleNotice('before_track', true, true, true)).toBeNull();
+        expect(vehicleNotice('off_track', false, true)).toBeNull();
+        expect(vehicleNotice('canceled', true, true)).toBe('canceled');
     });
 });
 
