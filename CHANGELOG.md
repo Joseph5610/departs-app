@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.112.0] - 2026-12-21
+
+### Added
+
+- When a city's timetable build fails, the status pill says the timetables are missing and the status modal shows why and since when, with the build's own detail.
+
 ## [0.111.2] - 2026-12-20
 
 ### Changed

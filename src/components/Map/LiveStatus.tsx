@@ -33,6 +33,7 @@ export const LiveStatus = () => {
         if (status.type === 'upstream_offline') return { text: t('liveStatus.upstreamError'), color: 'text-tint-amber', icon: <AlertTriangle className="size-3 shrink-0" /> };
         if (status.type === 'partial') return { text: t('liveStatus.partial'), color: 'text-tint-amber', icon: <SignalMark />, showCountdown: true };
         if (status.type === 'stale') return { text: t('liveStatus.stale'), color: 'text-tint-amber', icon: <SignalMark /> };
+        if (status.type === 'timetable_missing') return { text: t('liveStatus.timetableMissing'), color: 'text-destructive', icon: <AlertTriangle className="size-3 shrink-0" /> };
         if (status.type === 'refreshing') return { text: t('liveStatus.refreshing'), color: 'text-tint-amber', icon: <SignalMark className="animate-pulse" /> };
         return {
             text: t('liveStatus.live'),

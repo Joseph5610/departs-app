@@ -14,7 +14,8 @@ import { useNow } from '@/hooks/useNow';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { RefreshIntervalPicker } from '@/components/RefreshIntervalPicker';
 import { cn } from '@/lib/cn';
-import { secondsSince } from '@/domain/time';
+import { formatStartDate, secondsSince } from '@/domain/time';
+import type { DataBuildFailure } from '@shared/staticData';
 import { ExternalLinkIcon } from '@/components/ExternalLinkIcon';
 import { 
     Wifi, 
@@ -54,6 +55,32 @@ const StatusRow = ({ icon, title, valueClassName, render, children }: StatusRowP
         <ItemActions className={valueClassName}>{children}</ItemActions>
     </Item>
 );
+
+interface TimetableFailureDetailsProps {
+    failure: DataBuildFailure;
+    timeZone: string;
+}
+
+/** The missing-timetables banner's body: why in the rider's words, since when, and the build's own line. */
+const TimetableFailureDetails = ({ failure, timeZone }: TimetableFailureDetailsProps) => {
+    const { t, i18n } = useTranslation();
+    return (
+        <div data-testid="timetable-failure" className="flex flex-col gap-1.5">
+            <p className="type-note text-muted-foreground">
+                {t(`liveStatus.timetableFailure.${failure.code}`)} {t('liveStatus.timetableMissingDesc')}
+            </p>
+            <p className="type-note text-muted-foreground">
+                {t('liveStatus.timetableFailureSince', { since: formatStartDate(failure.since, i18n.resolvedLanguage, timeZone) })}
+            </p>
+            {failure.detail && (
+                <div className="flex flex-col gap-0.5 pt-1">
+                    <span className="type-note font-semibold text-foreground">{t('liveStatus.technicalDetail')}</span>
+                    <p className="type-note text-muted-foreground font-mono break-words">{failure.detail}</p>
+                </div>
+            )}
+        </div>
+    );
+};
 
 const SystemStatusDetails = () => {
     const { t } = useTranslation();
@@ -106,6 +133,13 @@ const SystemStatusDetails = () => {
                     color: 'text-tint-amber bg-tint-amber/10',
                     icon: <AlertTriangle className="w-5 h-5 text-tint-amber" strokeWidth={1.5} />
                 };
+            case 'timetable_missing':
+                return {
+                    label: t('liveStatus.timetableMissing'),
+                    description: t('liveStatus.timetableMissingDesc'),
+                    color: 'text-destructive bg-destructive/10',
+                    icon: <XCircle className="w-5 h-5 text-destructive" strokeWidth={1.5} />
+                };
             case 'refreshing':
                 return {
                     label: t('liveStatus.refreshing'),
@@ -142,7 +176,9 @@ const SystemStatusDetails = () => {
                     <span className="shrink-0 pt-0.5">{statusDetails.icon}</span>
                     <div className="flex flex-col gap-0.5 min-w-0 flex-1">
                         <span className="type-row text-foreground">{statusDetails.label}</span>
-                        <p className="type-note text-muted-foreground">{statusDetails.description}</p>
+                        {status.type === 'timetable_missing' && status.timetableFailure
+                            ? <TimetableFailureDetails failure={status.timetableFailure} timeZone={cityConfig.timezone} />
+                            : <p className="type-note text-muted-foreground">{statusDetails.description}</p>}
                     </div>
                 </div>
 

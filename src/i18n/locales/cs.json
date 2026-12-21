@@ -438,6 +438,11 @@
     "upstreamErrorDesc": "API dopravního podniku je momentálně nedostupné nebo vrací chyby.",
     "offlineDesc": "Zkontrolujte prosím své připojení k síti. Nelze se připojit k serverům dopravy.",
     "refreshingDesc": "Stahování nejnovějších poloh vozidel...",
+    "timetableMissing": "Bez jízdních řádů",
+    "timetableMissingDesc": "Bez jízdních řádů chybí odjezdy ze zastávek a živá vozidla nemáme s čím spárovat.",
+    "timetableFailureSince": "Neaktualizováno od {{since}}",
+    "timetableFailure": {"source_unreachable": "Zdroj jízdních řádů dopravce je nedostupný.", "source_broken": "Dopravce zveřejnil poškozená data jízdních řádů.", "source_expired": "Dopravce zatím nezveřejnil jízdní řády na dnešek.", "suspicious_data": "Dopravce zveřejnil neúplná data jízdních řádů, proto jsme je nepoužili.", "build_error": "Při zpracování jízdních řádů nastala chyba na naší straně."},
+    "technicalDetail": "Technický detail",
     "refreshInterval": "Obnovovat každých"
   },
   "toasts": {

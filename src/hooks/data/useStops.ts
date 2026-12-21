@@ -39,7 +39,7 @@ const selectModel = (files: StopFiles): StopModel => getOrCreate(models, files, 
 export const stopsQueryOptions = (city: string) => queryOptions<StopFiles, AppError, StopModel>({
     queryKey: queryKeys.stops(city, DEVICE_CACHE.VERSION),
     queryFn: async ({ client, signal }) => {
-        const build = await client.fetchQuery(dataBuildQueryOptions(city));
+        const { build } = await client.fetchQuery(dataBuildQueryOptions(city));
         const [file, routes] = await Promise.all([
             fetchBuildFile<StopsFile>(client, city, build, 'stops.json', signal),
             client.query({ ...routesQueryOptions(city), staleTime: 'static' }),
