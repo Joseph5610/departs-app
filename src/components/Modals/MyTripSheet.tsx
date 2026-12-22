@@ -112,6 +112,8 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
     };
 
     const boardTitle = boarding ? boarding.stopName : isLoading ? t('myTrip.loading') : t('myTrip.onBoard');
+    const isAboard = !boarding && !isLoading;
+    const canBoardLater = !isAboard || boardsBeforeExit.length > 0;
     const boardMs = boarding ? expectedDepartureMs(boarding.scheduledMs, boarding.delaySecs) : null;
     const exitTime = exit ? exit.time : exits.find(e => e.sequence === lastStop?.sequence)?.time;
 
@@ -131,16 +133,14 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
                     </div>
 
                 <Card size="none" className={cn(inCard ? "shrink-0" : "min-h-0 shrink overflow-y-auto overscroll-contain")}>
-                    <JourneyRow leg="board" kind="toggle" kicker={t('myTrip.boardTitle')} title={boardTitle}
+                    <JourneyRow leg="board" kind={canBoardLater ? 'toggle' : 'static'} kicker={isAboard ? undefined : t('myTrip.boardTitle')} title={boardTitle}
                         aside={boarding && <StopFacts time={boarding.time} alert={lead !== null ? t('myTrip.leadShort', { count: lead }) : null} alertText={lead !== null ? `${lead} min` : undefined} />}
                         isOpen={open === 'board'} onClick={() => toggle('board')} />
-                    {open === 'board' && (isChoosingBoard || !boarding ? (
-                            <StopList
-                                leading={isRunning ? { label: t('myTrip.onBoard'), isSelected: !boarding, onPick: () => pickBoarding(null) } : null}
-                                stops={boardsBeforeExit}
-                                selected={boarding?.sequence ?? null}
-                                onPick={pickBoarding}
-                            />
+                    {open === 'board' && canBoardLater && (isChoosingBoard || !boarding ? (
+                            <>
+                                {isAboard && <p className="pr-3.5 pl-11.5 type-note text-muted-foreground">{t('myTrip.boardLater')}</p>}
+                                <StopList stops={boardsBeforeExit} selected={boarding?.sequence ?? null} onPick={pickBoarding} />
+                            </>
                         ) : (
                             <div className="flex flex-col gap-2.5 pt-1 pr-3.5 pb-3 pl-11.5">
                                 <span className="type-note text-muted-foreground">{t('myTrip.leadLabel')}</span>
@@ -167,9 +167,10 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
                                         ))}
                                     </div>
                                 )}
-                                <Button variant="link" size="inline" onClick={() => setIsChoosingBoard(true)} className="self-start">
-                                    {t('myTrip.changeStop')}
-                                </Button>
+                                <div className="flex flex-wrap gap-x-5 gap-y-2">
+                                    <Button variant="link" size="inline" onClick={() => setIsChoosingBoard(true)}>{t('myTrip.changeStop')}</Button>
+                                    {isRunning && <Button variant="link" size="inline" onClick={() => pickBoarding(null)}>{t('myTrip.imOnBoard')}</Button>}
+                                </div>
                             </div>
                     ))}
                     <Separator variant="hairline" className="ml-11.5 data-horizontal:w-auto" />
@@ -178,7 +179,6 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
                         isOpen={open === 'exit'} onClick={() => toggle('exit')} />
                     {open === 'exit' && (
                         <StopList
-                            leading={null}
                             terminus={lastStop?.sequence}
                             stops={exitsAfterBoard}
                             selected={exit?.sequence ?? lastStop?.sequence ?? null}
@@ -206,9 +206,8 @@ const CardScroller = ({ inCard, children }: { inCard: boolean; children: React.R
         : <>{children}</>
 );
 
-/** The stops a section picks from, with their times, after a leading choice if any (aboard already); the picked one checked, the trip's `terminus` named as such. */
-const StopList = ({ leading, stops, terminus, selected, onPick }: {
-    leading: { label: string; isSelected: boolean; onPick: () => void } | null;
+/** The stops a section picks from, with their times; the picked one checked, the trip's `terminus` named as such. */
+const StopList = ({ stops, terminus, selected, onPick }: {
     stops: { sequence: number; stopName: string; time: string | null }[];
     terminus?: number;
     selected: number | null;
@@ -216,11 +215,6 @@ const StopList = ({ leading, stops, terminus, selected, onPick }: {
 }) => (
     <div className="max-h-(--stop-list-max,32dvh) overflow-y-auto overscroll-contain">
         <ul className="flex flex-col py-1">
-            {leading && (
-                <li>
-                    <StopChoice label={leading.label} time={null} isSelected={leading.isSelected} onClick={leading.onPick} isMuted />
-                </li>
-            )}
             {stops.map(stop => (
                 <li key={stop.sequence}>
                     <StopChoice label={stop.stopName} isTerminus={stop.sequence === terminus} time={stop.time} isSelected={stop.sequence === selected} onClick={() => onPick(stop.sequence)} />
@@ -251,13 +245,13 @@ const TerminusNote = () => {
     return <Badge variant="tag">{t('myTrip.terminus')}</Badge>;
 };
 
-const StopChoice = ({ label, time, isSelected, onClick, isMuted = false, isTerminus = false }: { label: string; time: string | null; isSelected: boolean; onClick: () => void; isMuted?: boolean; isTerminus?: boolean }) => (
+const StopChoice = ({ label, time, isSelected, onClick, isTerminus = false }: { label: string; time: string | null; isSelected: boolean; onClick: () => void; isTerminus?: boolean }) => (
     <Item
         render={<button type="button" onClick={onClick} aria-pressed={isSelected} />}
         className="gap-2 pl-11.5 type-row aria-pressed:font-semibold aria-pressed:text-tint-mint"
     >
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
-            <span className={cn("truncate", isMuted && !isSelected && "text-muted-foreground")}>{label}</span>
+            <span className="truncate">{label}</span>
             {isTerminus && <TerminusNote />}
         </span>
         {isSelected && <Check size={15} strokeWidth={2.25} className="shrink-0" />}

@@ -1,4 +1,4 @@
-import { Children } from 'react';
+import { Children, createElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Info, MapPin, MapPinOff, History, ArrowLeftRight, CircleQuestionMark } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { AmenityIcons } from '@/components/AmenityIcons';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { SignalMark } from '@/components/SignalMark';
+import { routeTypeIcon } from '@/components/routeTypeIcons';
 import type { VehicleHeroProps } from './types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { TripEndedNotice } from './TripEndedNotice';
@@ -52,6 +53,8 @@ export const VehicleHero = ({
     const typeKey = getRouteTypeI18nKey(displayVehicle.route_type);
     const vehicleTypeLabel = displayVehicle.vehicle_descriptor?.vehicle_type || (typeKey ? t(typeKey) : '---');
     const descriptor = displayVehicle.vehicle_descriptor;
+    const typeIcon = routeTypeIcon(displayVehicle.route_type ?? '');
+    const modeIcon = typeIcon && createElement(typeIcon, { strokeWidth: 2 });
     const ids = vehicleIdentifiers(displayVehicle.vehicle_id, descriptor?.vehicle_registration_number, displayVehicle.run_number);
 
     return (
@@ -147,8 +150,8 @@ export const VehicleHero = ({
                             <span className="line-clamp-1 type-note text-muted-foreground">{descriptor.operator}</span>
                         )}
                         <IdLine>
-                            {ids.fleetNumber && <RegisterLink value={ids.fleetNumber} text={`#${ids.fleetNumber}`} operator={descriptor.operator} />}
-                            {ids.plate && <RegisterLink value={ids.plate} text={ids.plate} operator={descriptor.operator} />}
+                            {ids.fleetNumber && <>{modeIcon}<RegisterLink value={ids.fleetNumber} text={`#${ids.fleetNumber}`} operator={descriptor.operator} /></>}
+                            {ids.plate && <>{!ids.fleetNumber && modeIcon}<RegisterLink value={ids.plate} text={ids.plate} operator={descriptor.operator} /></>}
                             {ids.run && <span>{t('map.vehicleDetails.runNumber')} {ids.run}</span>}
                         </IdLine>
                     </div>
