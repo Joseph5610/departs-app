@@ -149,3 +149,14 @@ export const nearestCityCentreIn = <T extends { center?: [number, number] }>(cit
     }
     return nearest;
 };
+
+/**
+ * `findCityAt` for coverages that may never load: a selected network without one is kept only inside its
+ * bounds, so a user elsewhere is not placed in it.
+ */
+export const findCityByLoaded = <T extends CityExtent>(cities: T[], coverages: ReadonlyMap<string, NetworkCoverage>, location: [number, number], selectedSlug: string): T | undefined => {
+    const [lng, lat] = location;
+    const selected = cities.find(city => city.slug === selectedSlug);
+    const keepsSelected = coverages.has(selectedSlug) || (selected !== undefined && overlapsBounds(selected, [lng, lat, lng, lat]));
+    return findCityAt(cities, coverages, location, keepsSelected ? selectedSlug : undefined);
+};

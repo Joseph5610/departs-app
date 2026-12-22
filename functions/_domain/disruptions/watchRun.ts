@@ -1,7 +1,7 @@
 import { DISRUPTION_PROTOCOL, alertPhase, type WatchedLine } from '../../../shared/alerts';
 import { DISRUPTION_PUSH } from '../../_core/config';
 import { declarativePush, type PushTarget } from '../../_core/push/webPush';
-import type { AppAlert } from '../../_core/types';
+import type { AppAlert, AppAlertsResponse } from '../../_core/types';
 
 export interface Subscriber {
     subscription: PushTarget;
@@ -36,7 +36,7 @@ export interface DisruptionStorage {
 
 /** The city's alerts (null when the read failed) and a push, answering the push service's status (0: it threw). */
 export interface DisruptionPorts {
-    readAlerts: (city: string) => Promise<AppAlert[] | null>;
+    readAlerts: (city: string) => Promise<AppAlertsResponse | null>;
     push: (subscription: PushTarget, payload: string) => Promise<number>;
 }
 
@@ -190,9 +190,9 @@ export const runAlarm = async (storage: DisruptionStorage, ports: DisruptionPort
     const stored = await storage.get<Fanout>(FANOUT_KEY);
     let fanout = stored ?? null;
     if (!fanout) {
-        const alerts = await ports.readAlerts(city);
+        const answer = await ports.readAlerts(city);
         budget -= 1;
-        fanout = alerts ? await freshFanout(storage, alerts, now) : null;
+        fanout = answer ? await freshFanout(storage, answer, now) : null;
     }
     let hasMore = false;
     if (fanout) {
@@ -206,9 +206,11 @@ export const runAlarm = async (storage: DisruptionStorage, ports: DisruptionPort
 };
 
 /** The fan-out the newly current incidents start, recording what runs as seen; writes only when that changed. */
-const freshFanout = async (storage: DisruptionStorage, alerts: AppAlert[], now: number): Promise<Fanout | null> => {
+const freshFanout = async (storage: DisruptionStorage, { alerts, is_partial }: AppAlertsResponse, now: number): Promise<Fanout | null> => {
     const incidents = currentIncidents(alerts, now);
     const stored = await storage.get<Record<string, number>>('seen');
+    // Learning from a partial answer would push what it left out, already running, as new.
+    if (stored === undefined && is_partial) return null;
     const seen = stored ?? {};
     const fresh: FreshIncident[] = [];
     let isChanged = stored === undefined;

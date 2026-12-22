@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/test';
 
 const vehicle = (id: string, line: string, lon: number) => ({
     type: 'Feature',

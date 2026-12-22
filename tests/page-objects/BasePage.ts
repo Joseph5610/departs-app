@@ -1,4 +1,4 @@
-import { Page, Locator } from '@playwright/test';
+import { expect, Page, Locator } from '@playwright/test';
 
 export class BasePage {
     readonly page: Page;
@@ -12,6 +12,14 @@ export class BasePage {
             window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true }, version: 0 }));
         });
         await this.page.goto(path);
+    }
+
+    /** Closes a dialog by Escape, pressed again only while it is still open: a slow runner may take seconds to close it. */
+    protected async closeDialog(dialog: Locator) {
+        await expect(async () => {
+            if (await dialog.isVisible()) await this.page.keyboard.press('Escape');
+            await expect(dialog).toBeHidden({ timeout: 5000 });
+        }).toPass({ timeout: 30000 });
     }
 
     async dismissInitialModals() {

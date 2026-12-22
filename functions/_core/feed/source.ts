@@ -1,3 +1,4 @@
+import type { CityRequestContext } from '../types';
 import { getOrFetch } from './cacheManager';
 
 /** What a source returns: the data and when it was read, so age is never guessed. */
@@ -33,6 +34,19 @@ export function createSource<T, C = void>({ key, ttlMs, read, isEmpty }: SourceO
         },
         (snapshot) => snapshot === null || (isEmpty?.(snapshot.data) ?? false)
     );
+}
+
+/** An optional source's snapshot if it arrives within `waitMs`, else null; a slower read keeps going for the next request. */
+export async function snapshotWithin<T>(ctx: CityRequestContext, source: Promise<Snapshot<T> | null>, waitMs: number): Promise<Snapshot<T> | null> {
+    const read = source.catch(() => null);
+    ctx.waitUntil(read);
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const timeout = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), waitMs); });
+    try {
+        return await Promise.race([read, timeout]);
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 /** Per-snapshot derived data (indexes, mapped collections), built once and collected with the snapshot. */

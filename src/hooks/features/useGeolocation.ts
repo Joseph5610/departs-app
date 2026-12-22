@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import type { MapRef } from 'react-map-gl/maplibre';
 import i18n from '@/i18n/config';
@@ -11,10 +11,10 @@ import { useRideStore } from '@/state/rideStore';
 import { isTripUnderway } from '@/domain/rides';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { useVisibleCities } from '@/hooks/data/useCities';
-import { useNetworkCoverage } from '@/hooks/data/useNetworkCoverage';
+import { useNetworkCoverage, useNetworkCoverageSettled } from '@/hooks/data/useNetworkCoverage';
 import { navigate } from '@/lib/history';
 import { matchRoutePath, paths } from '@/lib/routes';
-import { findCityAt, launchFocus } from '@/domain/cities';
+import { findCityAt, findCityByLoaded, launchFocus } from '@/domain/cities';
 import type { NetworkCoverage } from '@/types';
 import type { CityFacts } from '@shared/cities';
 
@@ -104,7 +104,7 @@ const requestFocus = (request: FocusRequest) => {
  */
 const focusOnUser = (map: ReturnType<MapRef['getMap']>, location: [number, number], accuracyM: number, cities: CityFacts[], coverages: ReadonlyMap<string, NetworkCoverage>, request: FocusRequest, requestedAt: number) => {
     const { selectedCity, actions } = usePreferencesStore.getState();
-    const city = findCityAt(cities, coverages, location, selectedCity);
+    const city = (request === 'launch' ? findCityByLoaded : findCityAt)(cities, coverages, location, selectedCity);
 
     const switchTo = (slug: string, zoom: number) => {
         // Jump before switching, so useAutoCitySwitch sees the map already inside the new city and doesn't fly to its overview.
@@ -160,6 +160,9 @@ export const useGeolocationWatcher = () => {
     const mapRef = useMapMetadataStore(s => s.mapRef);
     const cities = useVisibleCities();
     const coverages = useNetworkCoverage();
+    const isCoverageSettled = useNetworkCoverageSettled();
+    /** The `focusRequestedAt` whose wait for coverages ran out. */
+    const [waitedOutAt, setWaitedOutAt] = useState<number | null>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -193,13 +196,21 @@ export const useGeolocationWatcher = () => {
     }, []);
 
     useEffect(() => {
+        if (focusRequest !== 'launch' || isCoverageSettled) return;
+        const timer = setTimeout(() => setWaitedOutAt(focusRequestedAt), LAUNCH_VIEW.COVERAGE_WAIT_MS);
+        return () => clearTimeout(timer);
+    }, [focusRequest, focusRequestedAt, isCoverageSettled]);
+
+    useEffect(() => {
         const map = mapRef.current?.getMap();
         if (!focusRequest || !userLocation || !mapLoaded || !map || cities.length === 0) return;
+        // Without the coverages the user's city is unknown, and the request would be spent without switching to it.
+        if (focusRequest === 'launch' && !isCoverageSettled && waitedOutAt !== focusRequestedAt) return;
         if (lastUpdatedAt < focusRequestedAt - GEOLOCATION_TIMING_MS.FRESH_FIX) return;
 
         useGeolocationStore.getState().actions.requestFocus(null);
         focusOnUser(map, userLocation, accuracyM, cities, coverages, focusRequest, focusRequestedAt);
-    }, [focusRequest, focusRequestedAt, userLocation, accuracyM, lastUpdatedAt, mapLoaded, mapRef, cities, coverages]);
+    }, [focusRequest, focusRequestedAt, userLocation, accuracyM, lastUpdatedAt, mapLoaded, mapRef, cities, coverages, isCoverageSettled, waitedOutAt]);
 };
 
 /** Returns a handler that flies the map to the user once a fresh fix is available. */

@@ -87,6 +87,8 @@ export const LAUNCH_VIEW = {
     SAVED_MAX_AGE_MS: 12 * 60 * 60 * 1000,
     /** Back from the background after this long, the map moves to a fresh position again. */
     RESUME_RELOCATE_AFTER_MS: 15 * 60 * 1000,
+    /** How long a launch fix waits for every city's coverage before the map moves by what has loaded. */
+    COVERAGE_WAIT_MS: 3000,
     /** Zoom onto a launch fix by its accuracy, finest first; the last step catches the rest. */
     ZOOM_BY_ACCURACY: [
         { maxAccuracyM: 200, zoom: 15 },

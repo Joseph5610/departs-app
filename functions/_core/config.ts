@@ -24,6 +24,8 @@ export const CACHE_TTL = {
     VEHICLE_DETAIL: 10,
     INFOTEXTS: 900, // 15m
     RSS_INCIDENTS: 300, // 5m
+    /** Alerts answered while one of their sources could not be read. */
+    PARTIAL_ALERTS: 30,
     RSS_EXCLUSIONS: 3600, // 1h
     SITEMAP: 86400, // 24h
     /** How long the edge may serve the last sitemap while a request rebuilds it in the background. */

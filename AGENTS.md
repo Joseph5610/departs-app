@@ -88,7 +88,7 @@ The map runs at 60 fps; React renders are too slow for high-frequency updates.
 - **What gets tests**: logic that pairs, merges or derives transit data (push patches, vehicle merge, departure grouping, delay stats, route progress, time/DST, feed normalizers). Not trivial utils, components or map layers. Logic buried in a hook is extracted to `domain/` (or `functions/_core`, `_domain`) and tested there; no `renderHook` or jsdom.
 - **Deterministic**: never the real clock (`NOW`, `vi.setSystemTime`). Mock only boundaries (`apiFetch`, time, storage); never `vi.mock` the project's own modules.
 - **Readable**: names state the behaviour; explicit `toEqual` / `toMatchObject` over snapshots; at most a one-line comment naming the rule a test guards. Break the logic once to confirm a new test can fail.
-- **E2E** (Playwright, `npm test`): specs in `tests/e2e/`, page objects in `tests/page-objects/`, against `wrangler pages dev dist` on 8788, API mocked with `page.route`. Every new user-facing flow gets a spec.
+- **E2E** (Playwright, `npm test`): specs in `tests/e2e/`, page objects in `tests/page-objects/`, against `wrangler pages dev dist` on 8788, API mocked with `page.route`. Specs import `test` from `tests/fixtures/test.ts` (local basemap) and must pass with every outside service down; a spec that reads a live feed goes through `liveBody`. Every new user-facing flow gets a spec.
 - **E2E in a cloud session**: the image's preinstalled Chromium is older than the build this Playwright pins, and has no matching ffmpeg, so run `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium npm test -- --trace off`; never `npx playwright install`.
 - **CI** (`.github/workflows/build.yml`) runs lint, `tsc`, unit and E2E tests on every push and PR to `master`.
 

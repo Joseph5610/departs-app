@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/test';
 import { mockCoverage } from '../fixtures/stops';
 import { E2E_BUILD } from '../fixtures/staticData';
 

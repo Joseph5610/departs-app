@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { SITE } from '../../shared/site';
 import { DISRUPTION_PUSH, RIDE_PUSH } from '../_core/config';
 import { sendPush, vapidAuthorizer } from '../_core/push/webPush';
-import type { AppAlert, AppAlertsResponse } from '../_core/types';
+import type { AppAlertsResponse } from '../_core/types';
 import { handleRequest, runAlarm, type DisruptionWatchRequest } from '../_domain/disruptions/watchRun';
 import type { RidePushEnv } from './RideWatch';
 
@@ -30,11 +30,12 @@ export class DisruptionWatch extends DurableObject<RidePushEnv> {
         }, now);
     }
 
-    private async readAlerts(city: string): Promise<AppAlert[] | null> {
+    private async readAlerts(city: string): Promise<AppAlertsResponse | null> {
         try {
             const response = await fetch(new URL(`/api/${city}/alerts`, this.env.API_ORIGIN ?? SITE.URL));
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            return (await response.json<AppAlertsResponse>()).alerts ?? null;
+            const answer = await response.json<AppAlertsResponse>();
+            return answer.alerts ? answer : null;
         } catch (error) {
             console.error('Alerts read failed', city, error);
             return null;

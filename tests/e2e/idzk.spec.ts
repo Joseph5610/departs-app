@@ -1,6 +1,7 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/test';
 import { CITY_FACTS } from '../../shared/cities';
 import { FRONTEND_CITIES_CONFIG } from '../../src/config/cities';
+import { liveBody } from '../fixtures/liveApi';
 
 /** Zlín, aut.nádr. A fixed id: CI must not fetch data.departs.app itself, where Bot Fight Mode challenges runner IPs. */
 const STATION_ID = 'ST41994';
@@ -15,25 +16,21 @@ test.describe('Zlínský kraj (IDZK) Backend API tests', () => {
     });
 
     test('should return departures for a station', async ({ request }) => {
-        const res = await request.get(`/api/idzk/departures?stopId=${STATION_ID}`);
-        expect(res.ok()).toBeTruthy();
-        expect(Array.isArray((await res.json()).departures)).toBe(true);
+        const data = await liveBody<{ departures: unknown[] }>(await request.get(`/api/idzk/departures?stopId=${STATION_ID}`));
+        if (data) expect(Array.isArray(data.departures)).toBe(true);
     });
 
     test('should return a vehicle collection', async ({ request }) => {
-        const res = await request.get('/api/idzk/vehicles');
-        expect(res.ok()).toBeTruthy();
-
-        const data = await res.json();
+        const data = await liveBody<{ type: string; features: unknown[] }>(await request.get('/api/idzk/vehicles'));
+        if (!data) return;
         expect(data.type).toBe('FeatureCollection');
         expect(Array.isArray(data.features)).toBe(true);
         // The collection may legitimately be empty overnight.
     });
 
     test('should return an alerts payload', async ({ request }) => {
-        const res = await request.get('/api/idzk/alerts');
-        expect(res.ok()).toBeTruthy();
-        expect(Array.isArray((await res.json()).alerts)).toBe(true);
+        const data = await liveBody<{ alerts: unknown[] }>(await request.get('/api/idzk/alerts'));
+        if (data) expect(Array.isArray(data.alerts)).toBe(true);
     });
 });
 

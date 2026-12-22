@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/test';
 import { MapPage } from '../page-objects/MapPage';
 import { SettingsPage } from '../page-objects/SettingsPage';
 

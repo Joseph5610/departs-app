@@ -14,7 +14,7 @@ departs.app changes this data before showing it: timetables are converted, filte
 | Brno (IDS JMK) | KORDIS GTFS-RT; the daily gis.brno.cz diversions layer (alert dates, upcoming closures); the gis.brno.cz vehicle stream | Pages Functions; the browser (vehicle stream) |
 | Prešov (DPMP) | DPMP on-line vehicle positions (CSV) | Pages Functions |
 | Jihlava (DPMJ) | The city's ArcGIS layers of DPMJ vehicle positions and of closures | Pages Functions |
-| Zlínský kraj (IDZK) | IDZK GTFS-RT vehicle positions, trip updates and service alerts | Pages Functions |
+| Zlínský kraj (IDZK) | IDZK GTFS-RT vehicle positions, trip updates and service alerts; the IDZK exclusions RSS (exclusions the alerts leave out) | Pages Functions |
 | Ústecký kraj (DÚK) | Portabo departure boards and vehicle positions | Pages Functions |
 
 Static timetables, stops and route shapes for every network come from [departs-data](https://github.com/Joseph5610/departs-data), rebuilt daily.
