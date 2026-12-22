@@ -20,7 +20,7 @@ import { SettingsFooter } from './SettingsFooter';
 import { SUPPORTED_LANGUAGES } from '@/i18n/config';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RowChevron } from '@/components/Chevrons';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, OptionsList, OptionsItem } from '@/components/ui/tabs';
 
 /** Pushes of new disruptions on pinned lines, in cities with an alerts feed. */
 const NotificationsSection = () => {
@@ -50,9 +50,9 @@ export const SettingsContent = () => {
             <section className="flex flex-col gap-2">
                 <SectionHeading>{t('settings.sections.language')}</SectionHeading>
                 <Tabs value={i18n.resolvedLanguage ?? ''} onValueChange={(language: string) => i18n.changeLanguage(language)}>
-                    <TabsList>
-                        {SUPPORTED_LANGUAGES.map(language => <TabsTrigger key={language} value={language}>{t(`settings.language.${language}`)}</TabsTrigger>)}
-                    </TabsList>
+                    <OptionsList aria-label={t('settings.sections.language')}>
+                        {SUPPORTED_LANGUAGES.map(language => <OptionsItem key={language} value={language}>{t(`settings.language.${language}`)}</OptionsItem>)}
+                    </OptionsList>
                 </Tabs>
             </section>
 

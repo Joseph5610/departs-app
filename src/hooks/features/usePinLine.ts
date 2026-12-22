@@ -25,5 +25,12 @@ export const usePinLine = (stopId: string, line: string, headsign: string) => {
         });
     };
 
-    return { isPinned, toggle, label: t(isPinned ? 'favorites.unpinLine' : 'favorites.pinLine', { line, headsign }), swipeLabel: t(isPinned ? 'favorites.swipeUnpin' : 'favorites.swipePin') };
+    return {
+        isPinned,
+        toggle,
+        label: t(isPinned ? 'favorites.unpinLine' : 'favorites.pinLine', { line, headsign }),
+        /** For a menu opened on the row, which already names the direction. */
+        menuLabel: t(isPinned ? 'favorites.menuUnpinLine' : 'favorites.menuPinLine', { line }),
+        swipeLabel: t(isPinned ? 'favorites.swipeUnpin' : 'favorites.swipePin'),
+    };
 };

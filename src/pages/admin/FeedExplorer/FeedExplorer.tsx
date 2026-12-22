@@ -8,7 +8,7 @@ import { apiFetch } from '@/lib/apiClient';
 import { Badge } from '@/components/ui/badge';
 import { AdminLayout } from '@/pages/admin/AdminLayout';
 import { AdminStatus, JsonBlock, RefreshButton } from '@/pages/admin/AdminParts';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, OptionsList, OptionsItem } from '@/components/ui/tabs';
 
 type FeedType = 'vehicles' | 'alerts';
 
@@ -47,14 +47,14 @@ export const FeedExplorer = () => {
             <div className="flex shrink-0 flex-wrap items-center gap-2">
                 <div className="max-w-full overflow-x-auto no-scrollbar">
                     <Tabs value={selectedCity} onValueChange={setSelectedCity}>
-                        <TabsList size="sm">{CITY_LIST.map(city => <TabsTrigger key={city.slug} value={city.slug}>{city.name}</TabsTrigger>)}</TabsList>
+                        <OptionsList aria-label="City" size="sm">{CITY_LIST.map(city => <OptionsItem key={city.slug} value={city.slug}>{city.name}</OptionsItem>)}</OptionsList>
                     </Tabs>
                 </div>
                 <Tabs value={feedType} onValueChange={setFeedType}>
-                    <TabsList size="sm">
-                        <TabsTrigger value="vehicles">Vehicles</TabsTrigger>
-                        <TabsTrigger value="alerts">Alerts</TabsTrigger>
-                    </TabsList>
+                    <OptionsList aria-label="Feed" size="sm">
+                        <OptionsItem value="vehicles">Vehicles</OptionsItem>
+                        <OptionsItem value="alerts">Alerts</OptionsItem>
+                    </OptionsList>
                 </Tabs>
             </div>
 

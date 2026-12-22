@@ -10,7 +10,7 @@ import { hasPosition } from '@/lib/geo';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
 import { MAP_CAMERA, SELECTED_VEHICLE_PULSE } from '@/config/map';
-import { SHEET } from '@/config/ui';
+import { halfSnap } from '@/lib/sheetMorph';
 
 /** The panel's inset from the viewport lives in index.css; the camera padding must match it. */
 const readSidebarInsetPx = (): number =>
@@ -18,7 +18,7 @@ const readSidebarInsetPx = (): number =>
 
 /** The map area the mobile sheet or the desktop panel `sidebarWidth` wide covers, kept clear by the camera. */
 const cameraPadding = (isMobile: boolean, sidebarWidth: number) => isMobile
-    ? { bottom: window.innerHeight * SHEET.HALF, top: 0, left: 0, right: 0 }
+    ? { bottom: window.innerHeight * halfSnap(window.innerHeight), top: 0, left: 0, right: 0 }
     : { bottom: 0, top: 0, left: sidebarWidth + readSidebarInsetPx(), right: 0 };
 
 /**

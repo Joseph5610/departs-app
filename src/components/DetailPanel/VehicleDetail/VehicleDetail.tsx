@@ -14,7 +14,6 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { TRIP_CONFIG } from '@/config/transit';
 import { VEHICLE_ALERTS, FALLBACK_ROUTE_COLOR } from '@/config/ui';
 import { alertsForLine, isHighPriorityAlert } from '@/domain/alerts';
 import type { RSSItem, VehicleDetail as VehicleDetailType, AppError } from '@/types';
@@ -26,8 +25,8 @@ import { StopTimeline } from './StopTimeline';
 import type { DisplayVehicle } from './types';
 
 import { ErrorState } from '@/components/ErrorState';
-import { isTripEnded, liveDelayOf } from '@/domain/vehicles';
-import { useNowEvery } from '@/hooks/useNow';
+import { liveDelayOf } from '@/domain/vehicles';
+import { useTripEnded } from '@/hooks/derived/useTripEnded';
 import { liveStopSequence } from '@shared/rides';
 import { ExpandChevron } from '@/components/Chevrons';
 
@@ -38,6 +37,7 @@ interface VehicleDetailProps {
     isError?: boolean;
     error?: AppError | null;
     onRetry?: () => void;
+    onLeave: () => void;
     isFollowing: boolean;
     onToggleFollow: () => void;
 }
@@ -50,6 +50,7 @@ export const VehicleDetail = ({
     isError,
     error,
     onRetry,
+    onLeave,
     isFollowing,
     onToggleFollow
 }: VehicleDetailProps) => {
@@ -66,8 +67,7 @@ export const VehicleDetail = ({
         effectiveSequence: liveStopSequence(selectedVehicle),
     }, [selectedVehicle]);
 
-    const now = useNowEvery(TRIP_CONFIG.ENDED_CHECK_MS);
-    const hasEnded = !!displayVehicle && isTripEnded(displayVehicle.stop_times?.features ?? [], displayVehicle.delay, displayVehicle.effectiveSequence, now, cityConfig.timezone);
+    const hasEnded = useTripEnded(selectedVehicle);
 
     const routeName = displayVehicle?.routeName;
     const relevantAlerts = useMemo(
@@ -88,7 +88,7 @@ export const VehicleDetail = ({
             )}
 
             {isError && !vehicleDetail && (
-                <ErrorState error={error || null} onRetry={onRetry} subject="trip" />
+                <ErrorState error={error || null} onRetry={onRetry} onLeave={onLeave} subject="trip" />
             )}
 
             {showContent && (

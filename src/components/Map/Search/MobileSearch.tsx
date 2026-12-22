@@ -1,12 +1,12 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Globe, Search as SearchIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
 import { useSearch } from '@/hooks/features/useSearch';
+import { useInertBackground } from '@/hooks/features/useInertBackground';
 import { useGeolocationStore } from '@/state/geolocationStore';
-import { usePreferencesStore } from '@/state/preferencesStore';
 import { useUiStore } from '@/state/uiStore';
 import { useVisibleCities } from '@/hooks/data/useCities';
 import { MobileSearchResults } from './MobileSearchResults';
@@ -32,8 +32,17 @@ export const MobileSearch = ({ onMapPick }: MobileSearchProps) => {
     const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const overlayRef = useRef<HTMLDivElement>(null);
+    const wasCancelled = useRef(false);
+    useInertBackground(overlayRef, isOpen);
+    // After useInertBackground, whose cleanup frees the trigger to take focus again.
+    useEffect(() => {
+        if (isOpen || !wasCancelled.current) return;
+        wasCancelled.current = false;
+        triggerRef.current?.focus({ preventScroll: true });
+    }, [isOpen]);
     const userLocation = useGeolocationStore(s => s.userLocation);
-    const { clearHistory } = usePreferencesStore(s => s.actions);
     const { setIsCityPickerOpen } = useUiStore(s => s.actions);
     const cities = useVisibleCities();
 
@@ -51,6 +60,7 @@ export const MobileSearch = ({ onMapPick }: MobileSearchProps) => {
 
     const close = () => {
         inputRef.current?.blur();
+        wasCancelled.current = true;
         setIsOpen(false);
         s.setQuery('');
     };
@@ -62,6 +72,7 @@ export const MobileSearch = ({ onMapPick }: MobileSearchProps) => {
             <div className="flex shrink-0 gap-2 sheet-row-gutter pb-3">
                 <div className="flex h-11 flex-1 min-w-0 items-center overflow-hidden rounded-full bg-field">
                     <Pressable
+                        ref={triggerRef}
                         onClick={open}
                         className="flex h-full flex-1 min-w-0 items-center gap-2.25 pl-3.5 pr-2 text-left"
                         data-testid="search-trigger"
@@ -100,6 +111,10 @@ export const MobileSearch = ({ onMapPick }: MobileSearchProps) => {
 
             {createPortal(
                 <div
+                    ref={overlayRef}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={t('search.placeholder')}
                     className={cn("fixed inset-0 z-600 [--panel-gutter:1rem] transition-opacity duration-200 ease-out", isOpen ? "opacity-100" : "pointer-events-none opacity-0")}
                     aria-hidden={!isOpen}
                     data-testid="search-overlay"
@@ -115,6 +130,8 @@ export const MobileSearch = ({ onMapPick }: MobileSearchProps) => {
                     <div className="flex shrink-0 items-center gap-2 px-(--panel-gutter) pb-3">
                         <SearchField
                             ref={inputRef}
+                            // Not `inert` on the overlay: `open` focuses this field while it is still closed.
+                            tabIndex={isOpen ? undefined : -1}
                             className="flex-1"
                             value={s.query}
                             onValueChange={s.setQuery}
@@ -135,11 +152,11 @@ export const MobileSearch = ({ onMapPick }: MobileSearchProps) => {
                             aria-label={t('search.placeholder')}
                             data-testid="search-input"
                         />
-                        <Button variant="secondary" size="icon" onClick={close} aria-label={t('common.cancel')} className="shrink-0 text-muted-foreground" data-testid="search-cancel">
+                        <Button variant="secondary" size="icon" onClick={close} tabIndex={isOpen ? undefined : -1} aria-label={t('common.cancel')} className="shrink-0 text-muted-foreground" data-testid="search-cancel">
                             <CloseIcon large />
                         </Button>
                     </div>
-                    <MobileSearchResults search={s} location={userLocation} onClearHistory={clearHistory} />
+                    <MobileSearchResults search={s} location={userLocation} isInert={!isOpen} />
                     </div>
                 </div>,
                 document.body

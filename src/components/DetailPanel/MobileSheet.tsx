@@ -6,7 +6,8 @@ import { cn } from '@/lib/cn';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
 import { SHEET } from '@/config/ui';
 import { readSafeArea } from '@/lib/safeArea';
-import { peekGapPx, snapHeight, type SnapPoint } from '@/lib/sheetMorph';
+import { remScale } from '@/lib/remScale';
+import { halfSnap, peekGapPx, snapHeight, type SnapPoint } from '@/lib/sheetMorph';
 import { useSheetMorph } from '@/hooks/features/useSheetMorph';
 import { useToolbarFold } from '@/hooks/features/useToolbarFold';
 
@@ -16,12 +17,12 @@ const { TAP_SLOP_PX } = SHEET;
  * The popup is exactly the full height, so a drag past it meets resistance at once; the fill below it
  * reaches a screen down, so an overdrag never shows the map.
  */
-const sheetStyle = (full: SnapPoint, peek: SnapPoint, startsAtPeek: boolean, height: number | null) => ({
+const sheetStyle = ({ full, peek, capsulePx }: Heights, startsAtPeek: boolean, height: number | null) => ({
     // Base UI measures its offset a frame after the popup resizes, which would flick the sheet up; a resting sheet takes it from the detent.
     ...(height !== null && { '--drawer-y': `calc(${full} - ${height}px + var(--drawer-swipe-movement-y))` }),
     // The sheet's shape for its first frame, before useSheetMorph has measured it.
     '--sheet-morph': startsAtPeek ? 0 : 1,
-    '--sheet-glass-height': startsAtPeek ? `${SHEET.PEEK_CONTENT_PX}px` : '100%',
+    '--sheet-glass-height': startsAtPeek ? `${capsulePx}px` : '100%',
     // Below the peek's offset a drag only resists, then stops; Base UI brings the sheet back on release.
     '--peek-y': `calc(${full} - ${peek})`,
     '--translate-y': `min(var(--drawer-y), calc(var(--peek-y) + (var(--drawer-y) - var(--peek-y)) * ${SHEET.OVERDRAG_RATE}), calc(var(--peek-y) + ${SHEET.OVERDRAG_MAX_PX}px))`,
@@ -63,7 +64,12 @@ const useFitHeight = (active: boolean, header: React.RefObject<HTMLDivElement | 
 /** Each card, and the home, eases in when it replaces what the sheet showed. */
 const CARD_ENTER = 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200';
 
-interface Heights { peek: SnapPoint; full: SnapPoint }
+interface Heights {
+    peek: SnapPoint;
+    full: SnapPoint;
+    /** The peek capsule's own height, without the gap under it; it grows with the user's text size. */
+    capsulePx: number;
+}
 
 /**
  * The peek is the floating capsule plus the gap under it; the full height is the screen minus the status
@@ -74,12 +80,16 @@ const bottomInset = () => Math.max(
     document.documentElement.classList.contains('standalone') ? SHEET.STANDALONE_BOTTOM_INSET_PX : 0,
 );
 
-const measureHeights = (): Heights => ({
-    peek: `${SHEET.PEEK_CONTENT_PX + peekGapPx(bottomInset())}px`,
-    full: `${Math.round(window.innerHeight - Math.max(readSafeArea('top'), SHEET.FULL_TOP_MIN_INSET_PX) - SHEET.FULL_TOP_GAP_PX)}px`,
-});
+const measureHeights = (): Heights => {
+    const capsulePx = Math.round(SHEET.PEEK_CONTENT_PX * remScale());
+    return {
+        capsulePx,
+        peek: `${capsulePx + peekGapPx(bottomInset())}px`,
+        full: `${Math.round(window.innerHeight - Math.max(readSafeArea('top'), SHEET.FULL_TOP_MIN_INSET_PX) - SHEET.FULL_TOP_GAP_PX)}px`,
+    };
+};
 
-const sameHeights = (a: Heights, b: Heights) => a.peek === b.peek && a.full === b.full;
+const sameHeights = (a: Heights, b: Heights) => a.peek === b.peek && a.full === b.full && a.capsulePx === b.capsulePx;
 
 /** Whether a touch starts in the home indicator's strip, where iOS's swipe home begins. */
 const inHomeIndicator = (clientY: number) => clientY > window.innerHeight - readSafeArea('bottom');
@@ -124,6 +134,8 @@ interface MobileSheetProps {
     /** Rides above the sheet's top edge, hidden at full height. */
     floating?: (hidden: boolean) => React.ReactNode;
     onDismiss: () => void;
+    /** The Escape key: one step back, where there is one. */
+    onEscape: () => void;
     children: React.ReactNode;
 }
 
@@ -134,7 +146,7 @@ interface MobileSheetProps {
  * Content scrolls only at full height, so at the lower heights every vertical drag moves the sheet
  * and scrolling down with a wheel raises it to full.
  */
-export const MobileSheet = ({ isOpen, cardKey, minSnap, fitsContent = false, collapseRequest, header, subHeader, selfScrolling, homeHeader, toolbar, home, floating, onDismiss, children }: MobileSheetProps) => {
+export const MobileSheet = ({ isOpen, cardKey, minSnap, fitsContent = false, collapseRequest, header, subHeader, selfScrolling, homeHeader, toolbar, home, floating, onDismiss, onEscape, children }: MobileSheetProps) => {
     const { t } = useTranslation();
 
     // The heights by name, so they can follow the screen while the sheet keeps its place.
@@ -174,11 +186,11 @@ export const MobileSheet = ({ isOpen, cardKey, minSnap, fitsContent = false, col
     const headerRef = useRef<HTMLDivElement>(null);
     const fitRef = useRef<HTMLDivElement>(null);
     // Shorter than the peek's capsule, a card is still loading: fitting it would fold the sheet into the capsule and back.
-    const fitHeight = useFitHeight(fitsContent && isOpen, headerRef, fitRef, cardKey, heightOf(heights.peek) + SHEET.PEEK_CONTENT_PX);
+    const fitHeight = useFitHeight(fitsContent && isOpen, headerRef, fitRef, cardKey, heightOf(heights.peek) + heights.capsulePx);
     const points = useMemo<Record<Detent, SnapPoint>>(() => ({
         peek: heights.peek,
         // A card as tall as the full height keeps the usual half, as two equal detents would make full unreachable.
-        half: fitHeight === null || fitHeight >= heightOf(heights.full) ? SHEET.HALF : `${fitHeight}px`,
+        half: fitHeight === null || fitHeight >= heightOf(heights.full) ? halfSnap(window.innerHeight) : `${fitHeight}px`,
         full: heights.full,
     }), [heights, fitHeight]);
     const snapPoints = useMemo(() => DETENTS.map(d => points[d]), [points]);
@@ -234,17 +246,24 @@ export const MobileSheet = ({ isOpen, cardKey, minSnap, fitsContent = false, col
 
     const isFull = detent === 'full';
     const restingHeight = detent ? heightOf(points[detent]) : null;
-    const style = useMemo(() => sheetStyle(heights.full, heights.peek, startsAtPeek, restingHeight), [heights.full, heights.peek, startsAtPeek, restingHeight]);
+    const style = useMemo(() => sheetStyle(heights, startsAtPeek, restingHeight), [heights, startsAtPeek, restingHeight]);
 
     const scrimRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
     const toolbarRef = useRef<HTMLDivElement>(null);
-    useSheetMorph({ popup: popupRef, header: headerRef, scrim: scrimRef, content: contentRef, toolbar: toolbarRef }, points, detent);
+    useSheetMorph({ popup: popupRef, header: headerRef, scrim: scrimRef, content: contentRef, toolbar: toolbarRef }, points, heights.capsulePx, detent);
 
     const { folded: isToolbarFolded, onScroll: onCardScroll } = useToolbarFold(`${cardKey}|${isFull}`);
 
     /** A tap on the grabber steps to the neighbouring height, as iOS does: peek to half, half to full, full back to half. */
     const cycleDetent = () => setDetent(detent === 'half' ? 'full' : 'half');
+
+    /** Below full height nothing scrolls, so keyboard focus reaching a row under the screen's edge or the toolbar raises the sheet to it. */
+    const revealFocus = (e: React.FocusEvent) => {
+        if (isFull || !e.target.matches(':focus-visible')) return;
+        const visibleTo = toolbarRef.current?.firstElementChild?.getBoundingClientRect().top ?? window.innerHeight;
+        if (e.target.getBoundingClientRect().bottom > visibleTo) setDetent('full');
+    };
 
     return (
         <>
@@ -259,7 +278,7 @@ export const MobileSheet = ({ isOpen, cardKey, minSnap, fitsContent = false, col
                     if (open) return;
                     details.cancel();
                     if (details.reason === 'swipe') swipeCollapseRef.current = true;
-                    else if (details.reason === 'escape-key' && isOpen) onDismiss();
+                    else if (details.reason === 'escape-key' && isOpen) onEscape();
                 }}
                 snapPoints={snapPoints}
                 snapPoint={detent ? points[detent] : null}
@@ -315,8 +334,8 @@ export const MobileSheet = ({ isOpen, cardKey, minSnap, fitsContent = false, col
                             {floating?.(isFull)}
                             {/* Not a <button>: Base UI never starts a mouse drag on one, and this is the handle a mouse drags by. */}
                             <div
-                                role="separator"
-                                aria-orientation="horizontal"
+                                role="button"
+                                aria-expanded={detent !== 'peek'}
                                 tabIndex={0}
                                 // The drag handling captures the pointer and swallows the click; a tap is a release where it went down.
                                 onPointerDown={(e) => {
@@ -328,6 +347,8 @@ export const MobileSheet = ({ isOpen, cardKey, minSnap, fitsContent = false, col
                                     }, { signal: done.signal });
                                     window.addEventListener('pointercancel', () => done.abort(), { signal: done.signal });
                                 }}
+                                // A screen reader's click comes with no pointer events before it.
+                                onClick={(e) => { if (e.detail === 0) cycleDetent(); }}
                                 onKeyDown={(e) => {
                                     const step = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0;
                                     if (step) {
@@ -341,14 +362,14 @@ export const MobileSheet = ({ isOpen, cardKey, minSnap, fitsContent = false, col
                                     cycleDetent();
                                 }}
                                 aria-label={t('home.resizeSheet')}
-                                className="relative flex h-[calc(0.75rem+0.25rem*var(--sheet-morph,1))] w-full shrink-0 cursor-grab items-center justify-center rounded-t-sheet outline-none before:absolute before:inset-x-1/4 before:-top-7 before:bottom-0 focus-visible:ring-2 focus-visible:ring-ring/50 active:cursor-grabbing"
+                                className="relative flex h-[calc(0.75rem+0.25rem*var(--sheet-morph,1))] w-full shrink-0 cursor-grab items-center justify-center rounded-t-sheet outline-none before:absolute before:inset-x-1/4 before:-top-7 before:bottom-0 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
                                 data-testid="home-sheet-grabber"
                             >
                                 <span className="h-1 w-9 rounded-full bg-handle" />
                             </div>
                             {isOpen ? (
                                 <div key={cardKey} className={CARD_ENTER}>
-                                    <div className="sheet-row-gutter">{header}</div>
+                                    <div data-peek={detent === 'peek' || undefined} className="group/sheet-header sheet-row-gutter">{header}</div>
                                     {subHeader && <div className="w-full opacity-(--sheet-content-opacity,1) [visibility:var(--sheet-content-visibility,visible)]">{subHeader}</div>}
                                 </div>
                             ) : (
@@ -360,7 +381,7 @@ export const MobileSheet = ({ isOpen, cardKey, minSnap, fitsContent = false, col
                         </div>
                     }
                 >
-                    <div ref={contentRef} className="flex flex-1 min-h-0 flex-col">
+                    <div ref={contentRef} onFocus={revealFocus} className="flex flex-1 min-h-0 flex-col">
                         {!isOpen ? (
                             <div key="home" className={cn("flex flex-1 min-h-0 flex-col", CARD_ENTER)}>{home?.(isFull, detent === 'peek')}</div>
                         ) : selfScrolling ? (
@@ -370,7 +391,7 @@ export const MobileSheet = ({ isOpen, cardKey, minSnap, fitsContent = false, col
                                 key={cardKey}
                                 onScroll={toolbar ? onCardScroll : undefined}
                                 data-panel-scroller
-                                className={cn("flex-1 min-h-0 px-(--panel-gutter) overscroll-contain scroll-edge", isFull ? "overflow-y-auto" : "overflow-hidden", toolbar && "scroll-edge-toolbar")}
+                                className={cn("flex-1 min-h-0 px-(--panel-gutter) overscroll-contain scroll-edge", isFull ? "overflow-y-auto" : "overflow-hidden", toolbar && "scroll-edge-toolbar scroll-pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)]")}
                             >
                                 {/* The entrance runs on the content: the scroller's own animations drive its edge fade. */}
                                 <div className={cn(toolbar ? "pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)]" : "pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)]", CARD_ENTER)}>{children}</div>

@@ -33,7 +33,7 @@ export const MyTripChip = ({ departure, markOnly = false }: { departure: Departu
             aria-label={entry.label}
             title={entry.label}
             data-testid="my-trip-chip"
-            className={cn(CHIP, "hit-target focus-visible:ring-primary/50")}
+            className={cn(CHIP, "hit-target focus-visible:ring-ring")}
         >
             {content}
         </Pressable>

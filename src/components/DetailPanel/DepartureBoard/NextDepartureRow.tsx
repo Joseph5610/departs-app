@@ -1,8 +1,9 @@
 import type React from 'react';
 import { activateOnKey } from '@/lib/keyboard';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { networkLabelOf } from '@/domain/cities';
+import { departureKey } from '@/domain/departures';
 import { cn } from '@/lib/cn';
 import { InterchangeBadges } from '@/components/InterchangeBadges';
 import { LineBadge } from '@/components/LineBadge';
@@ -33,6 +34,8 @@ interface NextDepartureRowProps {
     action?: RowAction;
     /** False where every row is pinned (favourites), so the star says nothing. */
     marksPinned?: boolean;
+    /** The later departures shown in `children`, each marked `data-departure`: the menu and swipe take the one pressed. */
+    later?: Departure[];
     /** Content under the row in the headsign column, e.g. the later departures. */
     children?: React.ReactNode;
     /** Overrides the row's test id, `departure-item-<tripId>` by default. */
@@ -48,13 +51,15 @@ interface NextDepartureRowProps {
  * amenities and notes. A div with the button role, as a button's inner box breaks the row's subgrid.
  */
 export const NextDepartureRow = memo(({
-    departure: dep, line, headsign, routeColor, track, platform, timeZone, isHighlighted, onDepartureClick, hidesBadge, action, marksPinned = true, children, testId, network, isGlance = false,
+    departure: dep, line, headsign, routeColor, track, platform, timeZone, isHighlighted, onDepartureClick, hidesBadge, action, marksPinned = true, later, children, testId, network, isGlance = false,
 }: NextDepartureRowProps) => {
     const { t } = useTranslation();
     const { forHeadsign } = useInterchanges();
     const mark = useTripMark(dep.tripId, isHighlighted);
     const tap = useDepartureTap(dep, onDepartureClick);
-    const trip = useMyTripEntry(dep);
+    // The departure itself, not its key: the board may refresh while the menu is open.
+    const [pressed, setPressed] = useState<Departure | null>(null);
+    const trip = useMyTripEntry(pressed ?? dep);
 
     return (
         <BoardRow
@@ -66,6 +71,7 @@ export const NextDepartureRow = memo(({
             action={action}
             tripAction={trip && !isGlance ? { onTrigger: trip.open, label: trip.label, swipeLabel: trip.swipeLabel, isActive: trip.isSet } : undefined}
             below={children}
+            onPressDeparture={later && (key => setPressed(later.find(d => departureKey(d) === key) ?? dep))}
             className={cn(
                 "row-hover-board",
                 // The trip's own chip marks the user's trip on the lead row, so it skips the backdrop.

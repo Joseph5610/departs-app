@@ -14,7 +14,7 @@ import { PanelActions } from '@/components/DetailPanel/PanelActions';
 import { StopTitle } from '@/components/DetailPanel/DepartureBoard/StopTitle';
 import { PointOfSaleHeader } from '@/components/DetailPanel/PointOfSaleHeader';
 import { FavoritesPanel } from '@/components/DetailPanel/FavoritesPanel/FavoritesPanel';
-import { LiveStatus } from './LiveStatus';
+import { LiveStatus, LiveStatusAnnouncer } from './LiveStatus';
 import { MapTopCenter } from './MapTopCenter';
 import { useIsPanelRoute } from '@/hooks/useIsPanelRoute';
 import { RideBar } from './RideBar';
@@ -42,6 +42,7 @@ import { PlatformsLayer } from './PlatformsLayer';
 import { DetailPanelContent } from '@/components/DetailPanel/DetailPanelContent';
 import { VehicleTitle } from '@/components/DetailPanel/VehicleDetail/VehicleTitle';
 import { useSelectedPos } from '@/hooks/derived/useSelectedPos';
+import { useNotFound } from '@/hooks/derived/useNotFound';
 import { useStructuredData } from '@/hooks/derived/useStructuredData';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
@@ -115,6 +116,7 @@ const MapInner = () => {
 
     const setIsFollowing = useSelectionStore(s => s.actions.setIsFollowing);
     const backTarget = useBackTarget();
+    const notFound = useNotFound();
 
     const handleBack = useCallback(() => goBack(paths.city(selectedCity)), [selectedCity]);
 
@@ -126,6 +128,7 @@ const MapInner = () => {
     const shouldShowBackButton = hasActiveDetailPanel && backTarget !== null;
 
     const panelTitle = useMemo(() => {
+        if (notFound) return t(notFound === 'trip' ? 'errors.tripNotFoundTitle' : 'errors.notFoundTitle');
         if (selectedVehicle) {
             return t('map.vehicleDetails.lineLabel', { line: selectedVehicle.route_short_name });
         }
@@ -136,7 +139,7 @@ const MapInner = () => {
             return selectedPos.name;
         }
         return '';
-    }, [selectedVehicle, selectedStop, selectedPos, t]);
+    }, [notFound, selectedVehicle, selectedStop, selectedPos, t]);
 
     // Stable elements, so the memoized DetailPanel skips re-rendering on every vehicle poll.
     const vehicleLine = selectedVehicle?.route_short_name;
@@ -144,9 +147,11 @@ const MapInner = () => {
     const detailTitle = useMemo(() => (
         isStatsRoute ? t('stats.title') :
         isFavoritesRoute ? t('favorites.title') :
+        // The panel below says it was not found; the heading only names what it is about.
+        notFound ? t(notFound === 'trip' ? 'errors.tripHeading' : 'errors.stopHeading') :
         vehicleLine ? <VehicleTitle line={vehicleLine} routeColor={vehicleRouteColor ?? ''} /> :
         (selectedStop || selectedPos ? <StopTitle title={panelTitle} /> : panelTitle)
-    ), [isStatsRoute, isFavoritesRoute, vehicleLine, vehicleRouteColor, selectedStop, selectedPos, panelTitle, t]);
+    ), [isStatsRoute, isFavoritesRoute, notFound, vehicleLine, vehicleRouteColor, selectedStop, selectedPos, panelTitle, t]);
 
     const detailSubHeader = useMemo(() => (
         isStatsRoute ? <StatsTabs /> :
@@ -285,6 +290,7 @@ const MapInner = () => {
 
             <MapTopCenter isPanelOpen={isPanelRoute}>
                 <LiveStatus />
+                <LiveStatusAnnouncer />
                 <RideBar />
                 {!isMobile && <Search />}
             </MapTopCenter>
@@ -320,7 +326,7 @@ const MapInner = () => {
                 collapseRequest={drawerCollapseRequest}
                 floating={renderSheetControls}
                 homeHeader={mobileSearch}
-                toolbar={!sheetCard && (hasTripActions || (showsStopBoard && selectedStop?.board)) ? renderBoardToolbar : undefined}
+                toolbar={!sheetCard && !notFound && (hasTripActions || (showsStopBoard && selectedStop?.board)) ? renderBoardToolbar : undefined}
                 home={renderMobileHome}
                 minSnap={sheetCard === 'settings' || sheetCard === 'alerts' ? 'full' : 'half'}
                 selfScrolling={sheetCard === 'alerts' || sheetCard === 'myTrip'}

@@ -6,7 +6,7 @@ import { useRouteParams } from '@/hooks/useRouteParams';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
 import { DepartureBoard } from './DepartureBoard/DepartureBoard';
-import { navigate } from '@/lib/history';
+import { closeDetail, navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
 import { usePreferencesStore } from '@/state/preferencesStore';
 
@@ -40,6 +40,8 @@ export const DetailPanelContent = memo(() => {
         refetch: refetchVehicle
     } = useVehicleDetail();
 
+    const leave = () => closeDetail(paths.city(selectedCity));
+
     const showDepartureBoard = selectedStop && !selectedVehicle;
 
     useEffect(() => {
@@ -70,6 +72,7 @@ export const DetailPanelContent = memo(() => {
                         isError={isVehicleError}
                         error={vehicleError}
                         onRetry={refetchVehicle}
+                        onLeave={leave}
                         isFollowing={isFollowing}
                         onToggleFollow={() => setIsFollowing(!isFollowing)}
                     />
@@ -78,6 +81,7 @@ export const DetailPanelContent = memo(() => {
                         <DepartureBoard
                             key={selectedStop.id}
                             selectedStop={selectedStop}
+                            onLeave={leave}
                             onDepartureClick={(tripId, vehicleId, departure) => {
                                 navigate(paths.trip(departure?.city ?? selectedCity, tripId, vehicleId));
                             }}

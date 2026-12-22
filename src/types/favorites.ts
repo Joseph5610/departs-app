@@ -23,3 +23,12 @@ export interface PinnedStop {
     pins: FavoriteStop[];
     stop: BoardStop;
 }
+
+/** The line a trip was opened under: from a stop's board (`boardId`, as its URL names it) or from a card showing a departure of `stopId`. */
+export interface OpenedLine {
+    tripId: string;
+    line: string;
+    headsign: string;
+    stopId: string;
+    boardId: string | null;
+}

@@ -1,14 +1,12 @@
-import { useCallback, memo } from 'react';
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Share, MoreHorizontal, MessageSquareHeart, Star, Clock, ArrowDownAz, Monitor } from 'lucide-react';
 import { paths } from '@/lib/routes';
-import { useShare, useShareTrip } from '@/hooks/features/useShare';
+import { useShare } from '@/hooks/features/useShare';
 import { useQueryClient } from '@tanstack/react-query';
 import type { DeparturesResponse } from '@/hooks/data/useDepartures';
-import { exitArrival } from '@/domain/rides';
 import { upcomingDepartures } from '@/domain/departures';
-import { useRideStore } from '@/state/rideStore';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
 import { useUiStore } from '@/state/uiStore';
@@ -34,7 +32,11 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useStops } from '@/hooks/data/useStops';
-import { favoriteStopsIn, pinsOf } from '@/domain/stops';
+import { favoriteStopsIn, pinsOf, pinStopOf } from '@/domain/stops';
+import { useSelectionStore } from '@/state/selectionStore';
+import { useShareOpenTrip } from '@/hooks/features/useShareOpenTrip';
+import { usePinLine } from '@/hooks/features/usePinLine';
+import type { OpenedLine } from '@/types';
 import { queryKeys } from '@/lib/queryKeys';
 import { ExternalLinkIcon } from '@/components/ExternalLinkIcon';
 
@@ -65,9 +67,33 @@ const ToolbarButton = ({ label, isFolded, className, ...props }: ToolbarButtonPr
     </ButtonTooltip>
 );
 
+const FavoriteButton = ({ label, isActive, ...props }: ToolbarButtonProps & { isActive: boolean }) => (
+    <ToolbarButton label={label} aria-pressed={isActive} className={cn(isActive && "text-favorite hover:text-favorite-hover")} {...props}>
+        <Star fill={isActive ? 'currentColor' : 'none'} strokeWidth={1.75} />
+    </ToolbarButton>
+);
+
+const FavoriteMenuItem = ({ label, isActive, onClick, testId }: { label: string; isActive: boolean; onClick: () => void; testId: string }) => (
+    <DropdownMenuItem render={<div data-testid={testId} onClick={onClick} />}>
+        <Star size={14} strokeWidth={1.75} fill={isActive ? 'currentColor' : 'none'} className={cn(isActive && "text-favorite")} />
+        {label}
+    </DropdownMenuItem>
+);
+
+/** Pins the open trip's line and direction at the stop it was opened from, as a toolbar button or a menu item. */
+const PinLine = ({ opened, as, isFolded }: { opened: OpenedLine; as: 'button' | 'item'; isFolded?: boolean }) => {
+    const { model } = useStops();
+    const city = usePreferencesStore(s => s.selectedCity);
+    const stopId = usePreferencesStore(s => pinStopOf(model, s.favoriteLines, city, opened));
+    const pin = usePinLine(stopId, opened.line, opened.headsign);
+    return as === 'button'
+        ? <FavoriteButton label={pin.label} isActive={pin.isPinned} isFolded={isFolded} onClick={pin.toggle} data-testid="pin-line-btn" />
+        : <FavoriteMenuItem label={pin.menuLabel} isActive={pin.isPinned} onClick={pin.toggle} testId="menu-pin-line" />;
+};
+
 /**
- * The floating toolbar of a stop board or a trip, on every device: a stop's favourite, share and the menu
- * (departure sort, the official board, feedback). While the list scrolls it folds to the menu, which then offers the rest.
+ * The floating toolbar of a stop board or a trip, on every device: a favourite (the stop, or the trip's line), share and
+ * the menu (departure sort, the official board, feedback). While the list scrolls the buttons fold into the menu.
  */
 interface PanelActionsProps {
     /** Folded to its menu button while the list scrolls. */
@@ -77,9 +103,7 @@ interface PanelActionsProps {
 export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
     const { t } = useTranslation();
     const { share } = useShare();
-    const shareTrip = useShareTrip();
     const queryClient = useQueryClient();
-    const trips = useRideStore(s => s.trips);
     const selectedStop = useSelectedStop();
     const selectedVehicle = useSelectedVehicle();
     const { setIsFeedbackOpen } = useUiStore(s => s.actions);
@@ -88,29 +112,17 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
     const { toggleFavorite, removeFavoriteStops, setDepartureSort } = usePreferencesStore(s => s.actions);
     const { model } = useStops();
 
-    const routeName = selectedVehicle?.route_short_name;
     const tripId = selectedVehicle?.gtfs_trip_id;
-    const vehicleId = selectedVehicle?.vehicle_id;
+    const shareOpenTrip = useShareOpenTrip(selectedVehicle);
+    const opened = useSelectionStore(s => (tripId && s.openedLine?.tripId === tripId ? s.openedLine : null));
     const stopId = tripId ? undefined : selectedStop?.board?.id ?? selectedStop?.id;
     const stopName = selectedStop?.board?.name;
     const departuresId = selectedStop?.departuresId ?? null;
     const boardCity = usePreferencesStore(s => s.selectedCity);
 
-    const handleShare = useCallback(() => {
+    const handleShare = () => {
         if (tripId) {
-            // A trip ridden to its end has no exit of the user's to share.
-            const ride = trips.find(trip => trip.tripId === tripId && !trip.toEnd);
-            const exit = ride
-                ? exitArrival(selectedVehicle?.stop_times?.features ?? [], ride.exitSequence, selectedVehicle?.delay)
-                : null;
-            shareTrip({
-                tripId,
-                vehicleId,
-                line: String(routeName ?? ''),
-                headsign: selectedVehicle?.trip_headsign ?? '',
-                delaySeconds: selectedVehicle?.delay,
-                ride: exit && ride ? { exitSequence: ride.exitSequence, stopName: exit.stopName, time: exit.time } : undefined,
-            });
+            shareOpenTrip();
         } else if (stopId) {
             const now = Date.now();
             // Read at tap time, so the panel doesn't re-render with every departures refresh.
@@ -126,7 +138,7 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
                 stopId
             });
         }
-    }, [share, shareTrip, t, tripId, vehicleId, routeName, stopId, stopName, selectedVehicle, trips, queryClient, boardCity, departuresId]);
+    };
 
     if (!tripId && !stopId) return null;
 
@@ -134,6 +146,7 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
     const cityPins = favoriteStopsIn(favoriteStops, boardCity);
     const pins = stopId ? pinsOf(model, cityPins, stopId) : [];
     const isFavorite = pins.length > 0;
+    const favoriteLabel = isFavorite ? t('map.departures.removeFromFavorites') : t('map.departures.addToFavorites');
     const handleToggleFavorite = () => {
         if (!stopId) return;
         if (isFavorite) {
@@ -152,21 +165,13 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
             data-testid="sheet-toolbar"
             className={cn(
                 "glassy max-md:fixed! md:absolute! bottom-[max(1rem,calc(env(safe-area-inset-bottom,0px)-0.375rem))] z-20 flex h-12 items-center justify-end rounded-full px-0.5 transition-[width,right] duration-450 ease-[cubic-bezier(.32,.72,0,1)]",
-                collapsed ? "right-4 w-12" : stopId ? "right-[calc(50%-4.25rem)] w-34" : "right-[calc(50%-2.875rem)] w-23"
+                collapsed ? "right-4 w-12" : stopId || opened ? "right-[calc(50%-4.25rem)] w-34" : "right-[calc(50%-2.875rem)] w-23"
             )}
         >
             {stopId && (
-                <ToolbarButton
-                    label={isFavorite ? t('map.departures.removeFromFavorites') : t('map.departures.addToFavorites')}
-                    isFolded={collapsed}
-                    onClick={handleToggleFavorite}
-                    aria-pressed={isFavorite}
-                    data-testid="favorite-btn"
-                    className={cn(isFavorite && "text-favorite hover:text-favorite-hover")}
-                >
-                    <Star fill={isFavorite ? 'currentColor' : 'none'} strokeWidth={1.75} />
-                </ToolbarButton>
+                <FavoriteButton label={favoriteLabel} isActive={isFavorite} isFolded={collapsed} onClick={handleToggleFavorite} data-testid="favorite-btn" />
             )}
+            {opened && <PinLine opened={opened} as="button" isFolded={collapsed} />}
             <ToolbarButton label={t('common.share')} isFolded={collapsed} onClick={handleShare} data-testid="share-btn">
                 <Share strokeWidth={1.75} />
             </ToolbarButton>
@@ -181,12 +186,8 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
                     {collapsed && (
                         <>
                             <DropdownMenuGroup>
-                                {stopId && (
-                                    <DropdownMenuItem render={<div data-testid="menu-favorite" onClick={handleToggleFavorite} />}>
-                                        <Star size={14} strokeWidth={1.75} fill={isFavorite ? 'currentColor' : 'none'} className={cn(isFavorite && "text-favorite")} />
-                                        {isFavorite ? t('map.departures.removeFromFavorites') : t('map.departures.addToFavorites')}
-                                    </DropdownMenuItem>
-                                )}
+                                {stopId && <FavoriteMenuItem label={favoriteLabel} isActive={isFavorite} onClick={handleToggleFavorite} testId="menu-favorite" />}
+                                {opened && <PinLine opened={opened} as="item" />}
                                 <DropdownMenuItem render={<div data-testid="menu-share" onClick={handleShare} />} closeOnClick={false}>
                                     <Share size={14} strokeWidth={1.75} />
                                     {t('common.share')}

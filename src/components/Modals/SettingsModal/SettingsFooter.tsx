@@ -7,6 +7,7 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useUiStore } from '@/state/uiStore';
 import { useStops } from '@/hooks/data/useStops';
 import { toast } from 'sonner';
+import { useClearHistory } from '@/hooks/features/useClearHistory';
 import { cn } from '@/lib/cn';
 import { Card } from '@/components/ui/card';
 import { Item, ItemActions, ItemMedia } from '@/components/ui/item';
@@ -27,7 +28,7 @@ export const SettingsFooter = () => {
     const { t, i18n } = useTranslation();
 
     const searchHistory = usePreferencesStore(s => s.searchHistory);
-    const { clearHistory } = usePreferencesStore(s => s.actions);
+    const clearHistory = useClearHistory();
     const { openFromSettings } = useUiStore(s => s.actions);
 
     const { updatedAt } = useStops();
@@ -85,7 +86,7 @@ export const SettingsFooter = () => {
             <Card size="none">
                 {searchHistory.length > 0 && (
                     <Item
-                        render={<button onClick={() => { clearHistory(); toast.success(t('settings.clearHistory.success')); }} />}
+                        render={<button onClick={clearHistory} />}
                     >
                         <ItemMedia variant="icon" className="text-destructive"><Clock strokeWidth={1.75} /></ItemMedia>
                         <RowText title={t('settings.clearHistory.button')} />

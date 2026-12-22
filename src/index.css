@@ -60,11 +60,11 @@
   --edge-top: rgb(255 255 255 / 0.8);
   --edge-bottom: rgb(255 255 255 / 0.3);
   --shadow-float: 0 10px 34px rgb(0 0 0 / 0.16), 0 2px 6px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.06);
-  --tint-mint: oklch(0.52 0.12 162.48);
-  --tint-amber: oklch(0.55 0.13 60);
-  --tint-sky: oklch(0.58 0.14 237);
+  --tint-mint: oklch(0.47 0.113 162.48);
+  --tint-amber: oklch(0.495 0.115 60);
+  --tint-sky: oklch(0.48 0.122 240);
   --on-favorite: #2b1a00;
-  --tint-red: oklch(0.58 0.21 25.33);
+  --tint-red: oklch(0.505 0.2 25.33);
   --card: oklch(1.0000 0 0);
   --card-foreground: oklch(0.22 0.01 260);
   --hero-base: oklch(1.0000 0 0);
@@ -81,7 +81,7 @@
   --destructive: var(--tint-red);
   --border: var(--sep);
   --input: oklch(0.90 0 0);
-  --ring: oklch(0.6959 0.1491 162.4796);
+  --ring: var(--tint-mint);
   --radius: 0.5rem;
   --destructive-foreground: oklch(0.9851 0 0);
   --font-sans: 'Allo', ui-sans-serif, sans-serif, system-ui;
@@ -137,7 +137,7 @@
   --border: var(--sep);
   --input: oklch(0.30 0.01 260);
   --ring: oklch(0.78 0.17 162);
-  --destructive-foreground: oklch(0.9851 0 0);
+  --destructive-foreground: oklch(0.2 0.03 25);
   --radius: 0.5rem;
   --font-sans: 'Allo', ui-sans-serif, sans-serif, system-ui;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -150,6 +150,20 @@
   /* iOS 27 blurs the top edge of installed apps and no CSS turns it off; the map may blur there, the top controls must clear it. */
   --top-controls-gap: 1.5rem;
   --chrome-top: max(var(--sidebar-inset), calc(env(safe-area-inset-top, 0px) + 2rem));
+}
+
+/* Entrances keep their fade and lose the movement; the utilities set these per element, hence the !important. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-enter-scale: 1 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-exit-scale: 1 !important;
+  }
 }
 
 @media (display-mode: standalone) {
@@ -293,9 +307,9 @@
     user-select: none;
   }
 
-  /* Focus rings standardization - using ring-2 with 50% opacity ring color and NO offset for better compatibility with glassy elements and dark mode */
+  /* One focus ring, with no offset so it works on glass; full strength, as light mode misses 3:1 at any less. */
   *:focus-visible {
-    @apply outline-none ring-2 ring-ring/50;
+    @apply outline-none ring-2 ring-ring;
   }
 
   html,
@@ -502,6 +516,14 @@
   &:focus-visible::before,
   &[data-highlighted]::before {
     background: var(--row-hover-fill, var(--fill));
+  }
+
+  &:focus-visible {
+    box-shadow: none;
+  }
+
+  &:focus-visible::before {
+    box-shadow: inset 0 0 0 2px var(--ring);
   }
 
   &:active::before {

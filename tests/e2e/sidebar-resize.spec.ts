@@ -25,6 +25,8 @@ test.describe('Desktop panel resizing', () => {
     test('dragging the edge widens the panel, keeps the search centred beside it and remembers the width', async ({ page }) => {
         await openStop(page);
         const handle = page.getByTestId('sidebar-resize-handle');
+        // Waits out the panel's slide in, which the raw mouse below would miss.
+        await handle.hover();
         const before = await width(page);
         const box = (await handle.boundingBox())!;
 

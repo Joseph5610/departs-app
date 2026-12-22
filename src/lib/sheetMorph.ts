@@ -6,6 +6,10 @@ export type SnapPoint = number | string;
 export const snapHeight = (point: SnapPoint, viewportHeight: number): number =>
     typeof point === 'number' ? point * viewportHeight : parseFloat(point);
 
+/** The share of the viewport the half detent takes. */
+export const halfSnap = (viewportHeight: number): number =>
+    Math.max(SHEET.HALF, Math.min(SHEET.HALF_MIN_PX / viewportHeight, SHEET.HALF_MAX));
+
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
 export interface SheetHeights { peek: number; half: number; full: number }

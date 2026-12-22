@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ArrowRight } from 'lucide-react';
-import { useLocate, locateAfterWelcome } from '@/hooks/features/useGeolocation';
+import { locateWithoutPrompt } from '@/hooks/features/useGeolocation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useVisibleCities } from '@/hooks/data/useCities';
@@ -21,7 +21,6 @@ import { cityOverviewCamera } from '@/lib/map/view';
  */
 export const WelcomeModal = memo(() => {
     const { t } = useTranslation();
-    const handleLocate = useLocate();
     const cities = useVisibleCities();
     const globalSelectedCity = usePreferencesStore(s => s.selectedCity);
     const hasSeenWelcome = usePreferencesStore(s => s.hasSeenWelcome);
@@ -53,19 +52,19 @@ export const WelcomeModal = memo(() => {
 
         if (isSkipTutorial) {
             setHasSeenWelcome(true);
-            handleLocate();
+            locateWithoutPrompt('launch');
 
             const url = new URL(window.location.href);
             url.searchParams.delete('skipTutorial');
             replaceUrl(url.toString());
         }
-    }, [isHomepage, hasSeenWelcome, isSkipTutorial, setHasSeenWelcome, handleLocate]);
+    }, [isHomepage, hasSeenWelcome, isSkipTutorial, setHasSeenWelcome]);
 
     const isOpen = isHomepage && !hasSeenWelcome && !isSkipTutorial;
 
     const handleClose = () => {
         setHasSeenWelcome(true);
-        locateAfterWelcome();
+        locateWithoutPrompt('welcome');
 
         if (activeCitySlug) {
             const city = cities.find(c => c.slug === activeCitySlug);

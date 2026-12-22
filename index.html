@@ -30,10 +30,20 @@
     #boot-splash img { width: 28vmin; height: 28vmin; }
     /* At launch an iOS home-screen app paints the strip under the home indicator with the page background. */
     html:has(#boot-splash) { background: #000; }
+    /* Safari keeps its bars in the splash's colour, so in a browser it is the theme's (BROWSER_THEME_COLOR). */
+    html.boot-dark:has(#boot-splash), .boot-dark #boot-splash { background: #191d24; }
+    html.boot-light:has(#boot-splash), .boot-light #boot-splash { background: #f2f5f9; }
   </style>
-  <!-- iOS home-screen apps report display-mode: browser, so mark them for the full-screen height in index.css. -->
+  <!-- iOS home-screen apps report display-mode: browser, so mark them for the full-screen height in index.css.
+       `theme` is where next-themes keeps the picked theme. -->
   <script>
     if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('standalone');
+    else {
+      let theme = null;
+      try { theme = localStorage.getItem('theme'); } catch { /* storage blocked: follow the system */ }
+      const isLight = theme === 'light' || (theme !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
+      document.documentElement.classList.add(isLight ? 'boot-light' : 'boot-dark');
+    }
   </script>
 
   <!-- Open Graph / Facebook -->

@@ -9,7 +9,7 @@ export const RemoveButton = ({ onRemove, label }: { onRemove: () => void; label:
         onClick={onRemove}
         aria-label={label}
         data-testid="favorite-remove"
-        className="-ml-1.5 shrink-0 text-destructive hover:text-destructive focus-visible:ring-2 focus-visible:ring-primary/50"
+        className="-ml-1.5 shrink-0 text-destructive hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
     >
         <CircleMinus size={20} strokeWidth={1.75} />
     </Button>

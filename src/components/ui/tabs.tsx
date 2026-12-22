@@ -1,3 +1,4 @@
+import type React from "react"
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 import { cva, type VariantProps } from "class-variance-authority"
 
@@ -42,7 +43,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        "relative z-10 flex cursor-pointer items-center justify-center gap-1.5 rounded-full whitespace-nowrap type-group tabular-nums text-muted-foreground outline-none transition-colors duration-200 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-active:text-on-segment-selected [&_svg]:shrink-0",
+        "relative z-10 flex cursor-pointer items-center justify-center gap-1.5 rounded-full whitespace-nowrap type-group tabular-nums text-muted-foreground outline-none transition-colors duration-200 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-active:text-on-segment-selected [&_svg]:shrink-0",
         className
       )}
       {...props}
@@ -50,13 +51,17 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
   )
 }
 
+/** The track of a setting or filter: the same look as `TabsList`, but a named radio group, as picking changes no panel. */
+function OptionsList({ "aria-label": label, ...props }: React.ComponentProps<typeof TabsList> & { "aria-label": string }) {
+  return <TabsList role="radiogroup" activateOnFocus aria-label={label} {...props} />
+}
 
-function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
+/** One option of an `OptionsList`. */
+function OptionsItem(props: Omit<TabsPrimitive.Tab.Props, "render">) {
   return (
-    <TabsPrimitive.Panel
-      data-slot="tabs-content"
-      className={cn("flex-1 type-row outline-none", className)}
+    <TabsTrigger
       {...props}
+      render={(tab, { active }) => <button {...tab} role="radio" aria-selected={undefined} aria-checked={active} />}
     />
   )
 }
@@ -65,5 +70,6 @@ export {
   Tabs,
   TabsList,
   TabsTrigger,
-  TabsContent,
+  OptionsList,
+  OptionsItem,
 }

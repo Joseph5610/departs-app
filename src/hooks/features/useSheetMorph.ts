@@ -15,12 +15,14 @@ interface SheetMorphParts {
  * Follows the sheet's real height outside React and turns the one sheet from the peek capsule into the
  * full-width sheet. The loop runs only while a gesture on the sheet or a detent change can move it.
  */
-export const useSheetMorph = ({ popup, header, scrim, content, toolbar }: SheetMorphParts, points: Record<'peek' | 'half' | 'full', SnapPoint>, wakeKey: unknown) => {
+export const useSheetMorph = ({ popup, header, scrim, content, toolbar }: SheetMorphParts, points: Record<'peek' | 'half' | 'full', SnapPoint>, capsulePx: number, wakeKey: unknown) => {
     const pointsRef = useRef(points);
+    const capsuleRef = useRef(capsulePx);
     const wakeRef = useRef<() => void>(() => undefined);
 
     useEffect(() => {
         pointsRef.current = points;
+        capsuleRef.current = capsulePx;
     });
 
     useEffect(() => {
@@ -38,7 +40,7 @@ export const useSheetMorph = ({ popup, header, scrim, content, toolbar }: SheetM
 
             const glass = el.querySelector<HTMLElement>('[data-slot="drawer-glass"]');
             if (glass) {
-                const gap = peekHeight - SHEET.PEEK_CONTENT_PX;
+                const gap = peekHeight - capsuleRef.current;
                 glass.style.setProperty('--sheet-morph', String(morph));
                 glass.style.setProperty('--sheet-glass-height', morph < 1 ? `${Math.max(height, peekHeight) - gap * (1 - morph)}px` : '100%');
                 glass.toggleAttribute('data-edge-top', morph >= 1);

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { TripTwin } from '@/types';
+import type { OpenedLine, TripTwin } from '@/types';
 
 interface SelectionState {
     isFollowing: boolean;
@@ -13,6 +13,8 @@ interface SelectionState {
     pendingTripId: string | null;
     /** The stop a trip was opened from, from a departure board: where a departure reminder is offered. */
     boardingStop: { tripId: string; stopId: string } | null;
+    /** The departure a trip was opened from, which its toolbar pins; null for a neighbouring network's. */
+    openedLine: OpenedLine | null;
     /** The neighbouring network's copy of a trip, as the board it was opened from paired them. */
     tripTwin: { tripId: string; twin: TripTwin } | null;
 }
@@ -25,6 +27,7 @@ interface SelectionActions {
     presetLineFilter: (line: string) => void;
     presetTripHighlight: (tripId: string) => void;
     setBoardingStop: (tripId: string, stopId: string | null) => void;
+    setOpenedLine: (openedLine: OpenedLine | null) => void;
     setTripTwin: (tripId: string, twin: TripTwin | null) => void;
     /** Applies the presets for a newly opened stop, or clears the filter and highlight when none is pending. */
     resetStopSelection: () => void;
@@ -42,6 +45,7 @@ export const useSelectionStore = create<SelectionStore>((set) => ({
     highlightedTripId: null,
     pendingTripId: null,
     boardingStop: null,
+    openedLine: null,
     tripTwin: null,
 
     actions: {
@@ -61,6 +65,8 @@ export const useSelectionStore = create<SelectionStore>((set) => ({
         presetTripHighlight: (tripId) => set({ pendingTripId: tripId }),
 
         setBoardingStop: (tripId, stopId) => set({ boardingStop: stopId ? { tripId, stopId } : null }),
+
+        setOpenedLine: (openedLine) => set({ openedLine }),
 
         setTripTwin: (tripId, twin) => set({ tripTwin: twin ? { tripId, twin } : null }),
 

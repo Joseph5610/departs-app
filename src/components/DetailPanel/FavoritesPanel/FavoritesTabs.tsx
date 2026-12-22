@@ -13,8 +13,8 @@ export const FavoritesTabs = () => {
     return (
         <Tabs value={tab} onValueChange={setTab} className="shrink-0 px-(--panel-gutter) pb-2">
             <TabsList>
-                <TabsTrigger value="lines" data-testid="favorites-tab-lines"><Route size={14} />{t('favorites.tabLines')}<span className="opacity-60">{allLines.length}</span></TabsTrigger>
-                <TabsTrigger value="stops" data-testid="favorites-tab-stops"><MapPin size={14} />{t('favorites.tabStops')}<span className="opacity-60">{allStops.length}</span></TabsTrigger>
+                <TabsTrigger value="lines" data-testid="favorites-tab-lines"><Route size={14} />{t('favorites.tabLines')}<span className="font-normal">{allLines.length}</span></TabsTrigger>
+                <TabsTrigger value="stops" data-testid="favorites-tab-stops"><MapPin size={14} />{t('favorites.tabStops')}<span className="font-normal">{allStops.length}</span></TabsTrigger>
             </TabsList>
         </Tabs>
     );

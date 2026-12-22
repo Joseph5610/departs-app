@@ -20,7 +20,7 @@ import { Card } from '@/components/ui/card';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { SearchField } from '@/components/SearchField';
 import { EmptyState } from '@/components/EmptyState';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, OptionsList, OptionsItem } from '@/components/ui/tabs';
 
 type AlertSection = ReturnType<typeof alertSections>[number];
 type ListRow =
@@ -121,11 +121,11 @@ export const AlertsContent = () => {
                 />
 
                 <Tabs value={filterMode} onValueChange={setFilterMode}>
-                    <TabsList>
-                        <TabsTrigger value="all">{t('alerts.all')}</TabsTrigger>
-                        <TabsTrigger value="incident">{t('alerts.incidents')}</TabsTrigger>
-                        <TabsTrigger value="exclusion">{t('alerts.exclusions')}</TabsTrigger>
-                    </TabsList>
+                    <OptionsList aria-label={t('alerts.filterLabel')}>
+                        <OptionsItem value="all">{t('alerts.all')}</OptionsItem>
+                        <OptionsItem value="incident">{t('alerts.incidents')}</OptionsItem>
+                        <OptionsItem value="exclusion">{t('alerts.exclusions')}</OptionsItem>
+                    </OptionsList>
                 </Tabs>
 
             </div>

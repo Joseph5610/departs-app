@@ -31,7 +31,7 @@ import { getDiagnosticSnapshot } from '@/hooks/features/useDiagnosticData';
 import { TURNSTILE_SITE_KEY } from '@/config/data';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { PrivacyNote } from './PrivacyNote';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, OptionsList, OptionsItem } from '@/components/ui/tabs';
 import { CodeBlock, CodeBlockContent } from '@/components/ui/code-block';
 
 const baseFormSchema = z.omit(feedbackPayloadObject(), { diagnostics: true, turnstileToken: true });
@@ -47,6 +47,8 @@ export const FeedbackModal = memo(() => {
     const draft = useUiStore(s => s.feedbackDraft);
     const { setIsFeedbackOpen, finishFeedback } = useUiStore(s => s.actions);
     const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+    /** Sending was tried before the check passed; says so under it until it does. */
+    const [isCheckMissing, setIsCheckMissing] = useState(false);
     const turnstileRef = useRef<TurnstileInstance>(null);
 
     const formSchema = useMemo(() => z.extend(baseFormSchema, {
@@ -102,7 +104,7 @@ export const FeedbackModal = memo(() => {
 
     const onSubmit = (data: FormValues) => {
         if (!turnstileToken) {
-            toast.error(t('feedback.errorTurnstile'));
+            setIsCheckMissing(true);
             return;
         }
 
@@ -141,11 +143,11 @@ export const FeedbackModal = memo(() => {
                                         {t('feedback.type')}
                                     </FieldLabel>
                                     <Tabs value={field.value} onValueChange={field.onChange}>
-                                        <TabsList>
-                                            <TabsTrigger value="bug"><Bug size={15} strokeWidth={1.75} />{t('feedback.typeBug')}</TabsTrigger>
-                                            <TabsTrigger value="feature_request"><Lightbulb size={15} strokeWidth={1.75} />{t('feedback.typeFeature')}</TabsTrigger>
-                                            <TabsTrigger value="other"><MessageSquare size={15} strokeWidth={1.75} />{t('feedback.typeOther')}</TabsTrigger>
-                                        </TabsList>
+                                        <OptionsList aria-label={t('feedback.type')}>
+                                            <OptionsItem value="bug"><Bug size={15} strokeWidth={1.75} />{t('feedback.typeBug')}</OptionsItem>
+                                            <OptionsItem value="feature_request"><Lightbulb size={15} strokeWidth={1.75} />{t('feedback.typeFeature')}</OptionsItem>
+                                            <OptionsItem value="other"><MessageSquare size={15} strokeWidth={1.75} />{t('feedback.typeOther')}</OptionsItem>
+                                        </OptionsList>
                                     </Tabs>
                                     <FieldError className="type-meta" errors={[fieldState.error]} />
                                 </Field>
@@ -222,17 +224,18 @@ export const FeedbackModal = memo(() => {
                         />
 
                         {TURNSTILE_SITE_KEY ? (
-                            <div className="flex justify-center mt-1">
+                            <div className="mt-1 flex flex-col items-center gap-2">
                                 <Turnstile
                                     ref={turnstileRef}
                                     siteKey={TURNSTILE_SITE_KEY}
-                                    onSuccess={(token) => setTurnstileToken(token)}
+                                    onSuccess={(token) => { setTurnstileToken(token); setIsCheckMissing(false); }}
                                     onExpire={() => setTurnstileToken(null)}
                                     onError={() => setTurnstileToken(null)}
                                     options={{
                                         theme: 'auto'
                                     }}
                                 />
+                                {isCheckMissing && <FieldError className="type-meta">{t('feedback.errorTurnstile')}</FieldError>}
                             </div>
                         ) : (
                             <Alert variant="warning">
@@ -249,7 +252,7 @@ export const FeedbackModal = memo(() => {
                         type="submit"
                         form="feedback-form"
                         size="lg"
-                        disabled={!form.formState.isValid || !turnstileToken || submitMutation.isPending}
+                        disabled={!TURNSTILE_SITE_KEY || submitMutation.isPending}
                         className="w-full"
                     >
                         {submitMutation.isPending ? (

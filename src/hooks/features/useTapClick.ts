@@ -2,6 +2,7 @@ import type React from 'react';
 import { useRef } from 'react';
 import { GESTURES } from '@/config/ui';
 import type { Departure, DepartureClickHandler } from '@/types';
+import { matchRoutePath } from '@/lib/routes';
 import { useSelectionStore } from '@/state/selectionStore';
 
 /**
@@ -28,10 +29,16 @@ const useTapClick = (onTap: () => void) => {
 
 /** Tap handlers that open `dep`'s trip, for any element showing a departure; the trip learns the stop it was opened from. */
 export const useDepartureTap = (dep: Departure, onDepartureClick: DepartureClickHandler) => {
-    const { setBoardingStop, setTripTwin } = useSelectionStore(s => s.actions);
+    const { setBoardingStop, setOpenedLine, setTripTwin } = useSelectionStore(s => s.actions);
     return useTapClick(() => {
         if (!dep.tripId) return;
-        setBoardingStop(dep.tripId, dep.platformStopId ?? dep.stopId ?? null);
+        const stopId = dep.platformStopId ?? dep.stopId ?? null;
+        setBoardingStop(dep.tripId, stopId);
+        // A pin belongs to the selected network, so a neighbour's line on a shared board has none.
+        setOpenedLine(stopId && !dep.city ? {
+            tripId: dep.tripId, line: String(dep.line), headsign: dep.headsign, stopId,
+            boardId: matchRoutePath(window.location.pathname).stopId ?? null,
+        } : null);
         setTripTwin(dep.tripId, dep.twin ?? null);
         onDepartureClick(dep.tripId, dep.vehicleId, dep);
     });

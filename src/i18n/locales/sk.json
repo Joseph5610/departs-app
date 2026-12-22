@@ -245,6 +245,7 @@
       "onTime": "Načas",
       "delayStatsTooltip": "Priemerné meškanie na základe {{count}} spojov",
       "openInMaps": "Otvoriť Mapy",
+      "onlyLine": "Len linka {{line}}",
       "onlyNetwork": "Len odchody {{network}}",
       "networkFilters": "Siete",
       "addToFavorites": "Pridať do obľúbených",
@@ -298,7 +299,6 @@
     "nextStop": "Na nasledujúcej zastávke vystupujete",
     "arrived": "Ste na mieste: {{stop}}",
     "waiting": "Čaká na odchod",
-    "open": "Otvoriť jazdu",
     "arrivesAtLabel": "príj.",
     "unavailable": "Údaje spoja nie sú k dispozícii",
     "kickerRiding": "Vystupujete",
@@ -392,7 +392,6 @@
     "watchNext": "Dorazí na nasledujúcej zastávke",
     "watchArrived": "Spoj dorazil na zastávku {{stop}}",
     "notifyMe": "Upozorniť ma",
-    "openFollowed": "Otvoriť sledovanú jazdu",
     "kickerRiding": "Sledujete jazdu",
     "kickerArrived": "Dorazil",
     "notificationsOn": "Oznámenia zapnuté",
@@ -451,6 +450,7 @@
     "favoritesLimitReached": "Dosiahnutý maximálny limit 20 obľúbených zastávok."
   },
   "alerts": {
+    "filterLabel": "Typ udalosti",
     "title": "Mimoriadnosti a výluky",
     "incidents": "Mimoriadnosti",
     "exclusions": "Výluky",
@@ -502,6 +502,10 @@
     "metroLine": "Metro {{line}}"
   },
   "errors": {
+    "unknownCity": "Toto mesto tu nemáme. Zobrazuje sa {{shown}}.",
+    "tripHeading": "Spoj",
+    "stopHeading": "Zastávka",
+    "backToMap": "Späť na mapu",
     "generic": "Niečo sa nepodarilo",
     "network": "Skontrolujte pripojenie k internetu",
     "timeout": "Požiadavka vypršala",
@@ -523,12 +527,14 @@
   "favorites": {
     "title": "Obľúbené",
     "emptyLines": "Žiadne pripnuté linky",
-    "emptyLinesSub": "Na odchodovej tabuli potiahnite riadok linky doľava, na počítači kliknite pravým tlačidlom.",
+    "emptyLinesSub": "Na odchodovej tabuli podržte riadok linky alebo ho potiahnite doľava, na počítači kliknite pravým tlačidlom.",
     "emptyStops": "Žiadne obľúbené zastávky",
     "emptyStopsSub": "Na tabuli zastávky ju označte hviezdičkou.",
     "emptySub": "Označte zastávku hviezdičkou alebo pripnite linku z odchodovej tabule a nájdete ich tu.",
     "swipePin": "Pripnúť",
     "swipeUnpin": "Odobrať",
+    "menuPinLine": "Pripnúť linku {{line}}",
+    "menuUnpinLine": "Odopnúť linku {{line}}",
     "pinLine": "Pridať linku {{line}} smer {{headsign}} do obľúbených",
     "unpinLine": "Odobrať linku {{line}} smer {{headsign}} z obľúbených",
     "unpinStop": "Odobrať zastávku {{stop}} z obľúbených",
@@ -616,6 +622,7 @@
     "delayed1to5": "Meškanie 1-5 min",
     "delayedOver5Plus": "Meškanie > 5 min",
     "monitor": {
+      "fieldLabel": "Hľadať podľa",
       "overview": "Prehľad",
       "vehicles": "Zoznam vozidiel",
       "showingCount": "Zobrazených {{count}} z {{total}} vozidiel",

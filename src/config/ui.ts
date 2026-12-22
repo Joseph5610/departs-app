@@ -58,7 +58,7 @@ export const BROWSER_THEME_COLOR = {
 
 /** The mobile sheet's three heights: the peek shows only the search row or a card's header, half, and full, which stops just below the status bar. */
 export const SHEET = {
-    /** The peek capsule's height: its grabber and search row. */
+    /** The peek capsule's height at the default text size: its grabber and search row. */
     PEEK_CONTENT_PX: 68,
     /** The peek capsule floats at least this far above the screen's bottom edge. */
     PEEK_BOTTOM_PX: 12,
@@ -67,6 +67,10 @@ export const SHEET = {
     /** How far the capsule reaches into the home indicator's inset. */
     PEEK_HOME_INDICATOR_OVERLAP_PX: 4,
     HALF: 0.56,
+    /** On a short screen half is at least this tall, so a trip's hero and its button clear the toolbar and its fade... */
+    HALF_MIN_PX: 412,
+    /** ...but never more than this share of the screen. */
+    HALF_MAX: 0.75,
     /** Dragged below the peek, the sheet follows the finger at this rate... */
     OVERDRAG_RATE: 0.2,
     /** ...and no further than this. */
@@ -114,6 +118,8 @@ export const ALERTS_LIST = {
 export const GESTURES = {
     /** A pointer that moves further than this between press and release scrolled or swiped instead of tapping a departure. */
     TAP_SLOP_PX: 10,
+    /** How long a finger rests on a board row before its menu opens. */
+    LONG_PRESS_MS: 500,
     /** How far a board row is swiped left before releasing it pins or unpins its line. */
     SWIPE_ACTION_PX: 72,
     /** The furthest a swiped row follows the finger. */

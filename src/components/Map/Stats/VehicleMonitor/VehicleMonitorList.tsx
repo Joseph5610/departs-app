@@ -13,7 +13,7 @@ import { routeTypeIcon } from '@/components/routeTypeIcons';
 import { SearchField } from '@/components/SearchField';
 import { EmptyState } from '@/components/EmptyState';
 import { ChipStrip } from '@/components/ChipStrip';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, OptionsList, OptionsItem } from '@/components/ui/tabs';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -57,10 +57,10 @@ export const VehicleMonitorList = () => {
                 clearLabel={t('search.clearFilter')}
                 lead={
                     <Tabs value={searchField} onValueChange={setSearchField}>
-                        <TabsList size="sm">
-                            <TabsTrigger value="line">{t('stats.monitor.fieldLine')}</TabsTrigger>
-                            <TabsTrigger value="vehicle">{t('stats.monitor.fieldVehicle')}</TabsTrigger>
-                        </TabsList>
+                        <OptionsList aria-label={t('stats.monitor.fieldLabel')} size="sm">
+                            <OptionsItem value="line">{t('stats.monitor.fieldLine')}</OptionsItem>
+                            <OptionsItem value="vehicle">{t('stats.monitor.fieldVehicle')}</OptionsItem>
+                        </OptionsList>
                     </Tabs>
                 }
             />

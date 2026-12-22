@@ -14,7 +14,7 @@ import { VehicleMonitorList } from './VehicleMonitor/VehicleMonitorList';
 import { PunctualityCard } from './cards/PunctualityCard';
 import { MostDelayedCard } from './cards/MostDelayedCard';
 import { EmptyState } from '@/components/EmptyState';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, OptionsList, OptionsItem } from '@/components/ui/tabs';
 import { LineBadge } from '@/components/LineBadge';
 import type { CityStats } from '@/types';
 import { StatsCard } from '@/components/Map/Stats/cards/StatsCard';
@@ -162,10 +162,10 @@ export const StatsPanel = memo(() => {
                 <SectionHeading>{t('stats.scopeLabel')}</SectionHeading>
 
                 <Tabs value={tab} onValueChange={setTab}>
-                    <TabsList size="sm">
-                        <TabsTrigger value="screen">{t('stats.onScreen')}</TabsTrigger>
-                        <TabsTrigger value="network">{t('stats.network')}</TabsTrigger>
-                    </TabsList>
+                    <OptionsList aria-label={t('stats.scopeLabel')} size="sm">
+                        <OptionsItem value="screen">{t('stats.onScreen')}</OptionsItem>
+                        <OptionsItem value="network">{t('stats.network')}</OptionsItem>
+                    </OptionsList>
                 </Tabs>
             </div>
 

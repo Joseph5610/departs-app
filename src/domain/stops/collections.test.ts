@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stopModel } from '@/test/factories';
-import { favoriteStopsIn, historyWithStops, lineColorAt, mapStopsOf, mapStopsWithOverlay, pinnedStops, pinsOf, searchableStops } from './collections';
+import { favoriteStopsIn, historyWithStops, lineColorAt, mapStopsOf, mapStopsWithOverlay, pinnedStops, pinsOf, pinStopOf, searchableStops } from './collections';
 
 const pin = (stopId: string, city = 'brno') => ({ city, stopId });
 
@@ -116,5 +116,21 @@ describe('mapStopsWithOverlay', () => {
         const shown = mapStopsWithOverlay(idzk, [brno], []);
         expect(ids(shown.stations)).toEqual(['ST23024', 'ST99', 'ST100']);
         expect(ids(shown.platforms)).toEqual(['1133932', 'P99', 'P100', 'U16509Z3']);
+    });
+});
+
+describe('pinStopOf', () => {
+    const opened = { tripId: 't', line: '9', headsign: 'Centrum', stopId: 'U1Z1P', boardId: null };
+    const linePin = (stopId: string, headsign = 'Centrum') => ({ city: 'brno', stopId, line: '9', headsign });
+
+    it('pins at the board the trip was opened from, else at the departure\'s station', () => {
+        expect(pinStopOf(model, [], 'brno', { ...opened, boardId: 'U1Z1P' })).toBe('U1Z1');
+        expect(pinStopOf(model, [], 'brno', opened)).toBe('S1');
+    });
+
+    // Another id for the same pin would list the line twice.
+    it('keeps the id of a pin the line already has there', () => {
+        expect(pinStopOf(model, [linePin('U1Z1P')], 'brno', opened)).toBe('U1Z1P');
+        expect(pinStopOf(model, [linePin('U1Z1P', 'Depo'), linePin('S2')], 'brno', opened)).toBe('S1');
     });
 });

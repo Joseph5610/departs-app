@@ -59,7 +59,7 @@ const RideBarItem = ({ ride, kind, status }: { ride: Ride; kind: RideKind; statu
     return (
         <BarFrame testId={isFollowed ? 'follow-bar' : 'ride-bar'} isAccent={isAccent}>
             <div className="flex items-center gap-1 pl-3 pr-1.5 py-2.5">
-                <BarMain onClick={() => navigate(tripPath)} label={t(isFollowed ? 'share.openFollowed' : 'ride.open')}>
+                <BarMain onClick={() => navigate(tripPath)}>
                     <span className="relative shrink-0">
                         {routeName && <LineBadge name={routeName} routeColor={routeColor} size="lg" />}
                         {isFollowed && (
@@ -139,11 +139,10 @@ const BarFrame = ({ testId, isAccent, children }: { testId: string; isAccent: bo
 );
 
 /** A bar's main tap target: badge, texts and the minutes at its end. */
-const BarMain = ({ onClick, label, children }: { onClick: () => void; label: string; children: React.ReactNode }) => (
+const BarMain = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => (
     <Pressable
         onClick={onClick}
-        aria-label={label}
-        className="flex items-center gap-2.5 min-w-0 flex-1 rounded-surface text-left focus-visible:ring-primary/50"
+        className="flex items-center gap-2.5 min-w-0 flex-1 rounded-surface text-left focus-visible:ring-ring"
     >
         {children}
     </Pressable>
@@ -197,7 +196,7 @@ const BoardingBarItem = ({ status, kind }: { status: BoardingStatus; kind: RideK
     return (
         <BarFrame testId={isFollowed ? 'follow-boarding-bar' : 'boarding-bar'} isAccent={isSoon}>
             <div className="flex items-center gap-1 pl-3 pr-1.5 py-2.5">
-                <BarMain onClick={() => navigate(paths.trip(trip.city, trip.tripId, trip.vehicleId))} label={t('ride.open')}>
+                <BarMain onClick={() => navigate(paths.trip(trip.city, trip.tripId, trip.vehicleId))}>
                     {routeName && <LineBadge name={routeName} routeColor={routeColor} size="lg" />}
                     <BarText kicker={t(isFollowed ? 'share.kickerBoard' : 'myTrip.kickerBoard')} title={stopName} isAccent={isSoon}>
                         <span className={cn("type-note tabular-nums truncate", subtle)}>{t('myTrip.departs', { time: departureTime })}</span>
@@ -343,7 +342,7 @@ export const RideBar = () => {
                             aria-label={t(isExpanded ? 'ride.collapseRides' : 'ride.expandRides')}
                             aria-expanded={isExpanded}
                             className={cn(
-                                "flex items-center justify-center gap-1 text-muted-foreground transition-all duration-300 ease-out hover:text-foreground focus-visible:ring-primary/50",
+                                "flex items-center justify-center gap-1 text-muted-foreground transition-all duration-300 ease-out hover:text-foreground focus-visible:ring-ring",
                                 isExpanded
                                     ? "mt-1.5 h-5 w-12 rounded-full glassy"
                                     : "glassy absolute! inset-x-5 bottom-0 z-0 h-9 items-end rounded-b-surface pb-1"
