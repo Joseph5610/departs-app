@@ -216,7 +216,7 @@ export const useLocate = () => {
     }, []);
 };
 
-/** Asks for location after the welcome screen; the map only moves to the fix if it is inside the city picked there. */
-export const locateAfterWelcome = () => {
-    if (hasGeolocation()) requestFocus('welcome');
+/** Moves the map to the user only where that needs no permission prompt; the prompt itself waits for a tap on a locate button. */
+export const locateWithoutPrompt = (request: Exclude<FocusRequest, 'locate'>) => {
+    void mayLocateWithoutTap().then(allowed => { if (allowed) requestFocus(request); });
 };

@@ -78,9 +78,10 @@ export const DirectionRow = memo(({
                 onDepartureClick={onDepartureClick}
                 hidesBadge={!startsLine}
                 marksPinned={marksPinned}
+                later={later}
                 network={next.city ?? ownNetwork}
                 // A pinned line belongs to the selected network; a neighbour's line on a shared board is not pinned from it.
-                action={next.city ? undefined : { onTrigger: pin.toggle, isActive: pin.isPinned, label: pin.label, swipeLabel: pin.swipeLabel }}
+                action={next.city ? undefined : { onTrigger: pin.toggle, isActive: pin.isPinned, label: pin.menuLabel, swipeLabel: pin.swipeLabel }}
             >
                 {(showsChips || showsRows || hasMore) && (
                     <>
@@ -147,6 +148,7 @@ const TripRow = memo(({ departure: dep, timeZone, isHighlighted, onDepartureClic
     return (
         <Pressable
             {...tap}
+            data-departure={departureKey(dep)}
             data-testid={`departure-item-${dep.tripId}`}
             className={cn(
                 "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2 text-left",

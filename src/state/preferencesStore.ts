@@ -89,6 +89,8 @@ interface PreferencesActions {
     restoreFavoriteStops: (removed: { item: FavoriteStop; index: number }[]) => void;
     addToHistory: (baseItem: SearchHistoryBase) => void;
     clearHistory: () => void;
+    /** Undoes a clear: the cleared entries follow any searched since. */
+    restoreHistory: (cleared: SearchHistoryItem[]) => void;
     toggleRequireAirConditioned: () => void;
     toggleRequireWheelchairAccessible: () => void;
     clearVehicleFilters: () => void;
@@ -311,6 +313,9 @@ export const usePreferencesStore = create<PreferencesStore>()(
                         return { searchHistory: [newItem, ...rest].slice(0, PREFERENCES_LIMITS.SEARCH_HISTORY) };
                     }),
                 clearHistory: () => set({ searchHistory: [] }),
+                restoreHistory: (cleared) => set((state) => ({
+                    searchHistory: firstUnique([...state.searchHistory, ...cleared], searchHistoryKey, PREFERENCES_LIMITS.SEARCH_HISTORY),
+                })),
                 toggleRequireAirConditioned: () => set((state) => ({ requireAirConditioned: !state.requireAirConditioned })),
                 toggleRequireWheelchairAccessible: () => set((state) => ({ requireWheelchairAccessible: !state.requireWheelchairAccessible })),
                 clearVehicleFilters: () => set({ requireAirConditioned: false, requireWheelchairAccessible: false }),

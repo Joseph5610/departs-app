@@ -21,6 +21,6 @@ export const FilterChip = ({ label, count, isActive, onClick, icon: Icon, dotCol
         {Icon && <Icon size={14} strokeWidth={1.75} aria-hidden="true" />}
         {dotColor && <i className="size-2 rounded-full ring-1 ring-background/40" style={{ backgroundColor: dotColor }} aria-hidden="true" />}
         {label}
-        {count !== undefined && <span className="opacity-60">{count}</span>}
+        {count !== undefined && <span className="font-normal">{count}</span>}
     </Toggle>
 );

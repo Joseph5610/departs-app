@@ -108,7 +108,7 @@ test.describe('Favorites Tests', () => {
 
         const row = page.getByTestId('departure-item-trip-1');
         await row.click({ button: 'right' });
-        const pinItem = page.getByRole('menuitem', { name: 'Add line C towards Letňany to favorites' });
+        const pinItem = page.getByRole('menuitem', { name: 'Pin line C' });
         await expect(pinItem).toBeVisible();
         expect(await page.evaluate(() => JSON.parse(localStorage.getItem('departs-preferences') ?? '{}').state?.favoriteLines ?? [])).toEqual([]);
         await pinItem.click();

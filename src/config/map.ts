@@ -94,3 +94,6 @@ export const LAUNCH_VIEW = {
         { maxAccuracyM: Infinity, zoom: 13 },
     ],
 } as const;
+
+/** The basemap's river names, the one text layer the light style keeps below its roads. */
+export const WATERWAY_LABEL_LAYER = 'waterway_label';

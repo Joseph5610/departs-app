@@ -1,4 +1,4 @@
-import type { BoardStop, Entrance, FavoriteStop, PinnedStop, Platform, SearchHistoryBase, SearchHistoryItem, ShownHistoryItem, Station, Stop, StopLine, StopModel } from '@/types';
+import type { BoardStop, Entrance, FavoriteLine, FavoriteStop, OpenedLine, PinnedStop, Platform, SearchHistoryBase, SearchHistoryItem, ShownHistoryItem, Station, Stop, StopLine, StopModel } from '@/types';
 import { mapStable } from '@/lib/memoize';
 import { servesMode } from './stations';
 import { resolveStop } from './model';
@@ -95,6 +95,18 @@ export const opensStop = (model: StopModel | null | undefined, id: string, board
 /** The pins that open `boardId`'s stop, whichever id they were pinned under. */
 export const pinsOf = (model: StopModel | null | undefined, pins: readonly FavoriteStop[], boardId: string): FavoriteStop[] =>
     pins.filter(pin => opensStop(model, pin.stopId, boardId));
+
+/**
+ * The stop an opened trip's line is pinned at: the board it was opened from, else the departure's station.
+ * A pin the line already has there, under the station or the platform, keeps its own id.
+ */
+export const pinStopOf = (model: StopModel | null | undefined, pins: readonly FavoriteLine[], city: string, opened: OpenedLine): string => {
+    const stop = model?.byId.get(opened.stopId);
+    const station = stop?.kind === 'platform' ? stop.station : canonicalStopId(model, opened.stopId);
+    const places = opened.boardId ? [canonicalStopId(model, opened.boardId)] : [station, canonicalStopId(model, opened.stopId)];
+    const pin = pins.find(p => p.city === city && p.line === opened.line && p.headsign === opened.headsign && places.some(id => opensStop(model, p.stopId, id)));
+    return pin?.stopId ?? places[0];
+};
 
 /** The colour of `line` at this stop: a live `departure`'s own when given, else the stop list's, or undefined when neither has one. */
 export const lineColorAt = (stop: { lines: readonly StopLine[] } | null | undefined, line: string, departure?: { route_color?: string | null }): string | undefined =>

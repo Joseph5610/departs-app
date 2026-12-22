@@ -14,10 +14,10 @@ test.describe('Settings tests', () => {
         const light = settingsPage.container.getByTestId('theme-light');
         const system = settingsPage.container.getByTestId('theme-system');
         await light.click();
-        await expect(light).toHaveAttribute('aria-selected', 'true');
+        await expect(light).toHaveAttribute('aria-checked', 'true');
         await system.click();
-        await expect(system).toHaveAttribute('aria-selected', 'true');
-        await expect(light).toHaveAttribute('aria-selected', 'false');
+        await expect(system).toHaveAttribute('aria-checked', 'true');
+        await expect(light).toHaveAttribute('aria-checked', 'false');
     });
 
     // A window narrowed to a phone's width shows settings once, as the sheet's card, even after the desktop dialog was open.
@@ -78,9 +78,9 @@ test.describe('Settings tests', () => {
         await settingsPage.showVehiclesRow.click();
         await expect(vehiclesSwitch).toHaveAttribute('aria-checked', 'true');
 
-        // Ensure "metro" button exists (it should be visible when Live Vehicles is ON)
-        const metroBtn = settingsPage.container.getByTestId('vehicle-type-metro');
-        await expect(metroBtn).toBeVisible();
+        // Ensure the "bus" filter exists (it should be visible when Live Vehicles is ON)
+        const busFilter = settingsPage.container.getByTestId('vehicle-type-bus');
+        await expect(busFilter).toBeVisible();
 
         // Toggle Show Stops
         const stopsSwitch = settingsPage.showStopsRow.getByRole('switch');

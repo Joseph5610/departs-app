@@ -32,7 +32,7 @@ import { CloseIcon } from '@/components/CloseIcon';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { ExpandChevron } from '@/components/Chevrons';
 import { TIMELINE_GLIDE } from '@/config/ui';
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 
 /** The trip's stops on a vertical line, with past stops collapsed behind a toggle. */
 export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effectiveSequence, statePosition, delay, liveDelay, tripId, vehicleId, hasEnded }: StopTimelineProps) => {
@@ -130,7 +130,6 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
     if (!stopTimes.length) return null;
 
     return (
-        <MotionConfig reducedMotion="user">
         <Collapsible open={showPastStops} onOpenChange={setShowPastStops}>
             <div className="flex flex-col gap-3">
                 {!hasEnded && (myTrip || hasFullTimetable(stopTimes)) && (
@@ -262,6 +261,5 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                 </div>
             </div>
         </Collapsible>
-        </MotionConfig>
     );
 };

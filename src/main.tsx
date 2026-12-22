@@ -48,7 +48,7 @@ void i18nReady.finally(() => ReactDOM.createRoot(rootElement).render(
       <QueryClientProvider client={queryClient}>
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="system"
           enableSystem
           disableTransitionOnChange
           scriptProps={{ type: 'application/json' }}

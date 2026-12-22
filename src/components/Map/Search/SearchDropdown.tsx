@@ -22,8 +22,11 @@ export const SearchDropdown = ({ search, stops }: SearchDropdownProps) => {
     const historyLines = useHistoryLines(search.searchHistory);
     const sections = searchSections({ search, stops, hidesHistory: !!search.activeFilter, t, historyLines });
 
+    const isEmpty = hasNoResults(sections, search.query, STOP_SEARCH.MIN_QUERY_LENGTH);
+
     return (
         <div className="mt-2 overflow-hidden rounded-surface glassy p-1.5">
+            <Autocomplete.Status className="sr-only">{isEmpty && t('search.noResults')}</Autocomplete.Status>
             <Autocomplete.List className="max-h-[60vh] overflow-y-auto scroll-edge custom-scrollbar space-y-1">
                 {sections.map(section => (
                     <Autocomplete.Group key={section.id} className="overflow-hidden p-0 text-foreground">
@@ -31,7 +34,7 @@ export const SearchDropdown = ({ search, stops }: SearchDropdownProps) => {
                         {section.rows.map(row => <SearchItem key={row.key} row={row} />)}
                     </Autocomplete.Group>
                 ))}
-                {hasNoResults(sections, search.query, STOP_SEARCH.MIN_QUERY_LENGTH) && (
+                {isEmpty && (
                     <EmptyState icon={SearchIcon} title={t('search.noResults')} description={t('search.noResultsHint')} className="py-8" />
                 )}
             </Autocomplete.List>

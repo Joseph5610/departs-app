@@ -129,7 +129,7 @@ export const DepartureBoardHeader = memo(() => {
                                             key={key}
                                             onClick={() => toggleLineFilter(key)}
                                             aria-pressed={isActive}
-                                            aria-label={line.city ? `${name} · ${networkLabelOf(line.city)}` : undefined}
+                                            aria-label={t('map.departures.onlyLine', { line: line.city ? `${name} · ${networkLabelOf(line.city)}` : name })}
                                             data-testid={`line-chip-${key}`}
                                             className={cn(
                                                 "hit-target flex select-none rounded-badge",

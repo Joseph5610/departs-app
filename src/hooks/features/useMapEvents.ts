@@ -7,7 +7,7 @@ import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { addAllIcons } from '@/lib/map/icons';
 import { coverageQueryOptions, modeColorsOf } from '@/hooks/data/useNetworkCoverage';
 import { snapBoundsToTiles } from '@/lib/map/view';
-import { VEHICLE_BOUNDS_GRID, MAP_DATA } from '@/config/map';
+import { VEHICLE_BOUNDS_GRID, MAP_DATA, WATERWAY_LABEL_LAYER } from '@/config/map';
 
 const round = (num: number) => Math.round(num * 1000) / 1000;
 
@@ -98,7 +98,8 @@ export const useMapEvents = () => {
         const style = map.getStyle();
         const layers = style?.layers;
         if (layers) {
-            const firstLabelLayer = layers.find(layer => layer.type === 'symbol' && layer.layout?.['text-field']);
+            // Not the river names: the light basemap draws them under its roads, and the id has to hold after a theme switch.
+            const firstLabelLayer = layers.find(layer => layer.type === 'symbol' && layer.layout?.['text-field'] && layer.id !== WATERWAY_LABEL_LAYER);
             if (firstLabelLayer) setLabelLayerId(firstLabelLayer.id);
         }
         addAllIcons(map, city => modeColorsOf(queryClient.getQueryData(coverageQueryOptions(city).queryKey)));

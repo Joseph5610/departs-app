@@ -34,7 +34,7 @@ export const DragHandleButton = ({ handle }: { handle: DragHandle }) => {
             data-base-ui-swipe-ignore
             aria-label={t('common.reorder')}
             data-testid="drag-handle"
-            className="touch-none cursor-grab text-muted-foreground hover:text-foreground active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-primary/50"
+            className="touch-none cursor-grab text-muted-foreground hover:text-foreground active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-ring"
         >
             <GripVertical size={16} strokeWidth={1.5} />
         </Button>

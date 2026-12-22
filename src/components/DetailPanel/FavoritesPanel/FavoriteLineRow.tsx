@@ -38,7 +38,7 @@ export const FavoriteLineRow = ({ favorite, stop, departures, isFirst }: Favorit
             <>
             {!isFirst && <RowSeparator />}
             <BoardSection>
-                <IdleLineRow line={favorite.line} headsign={favorite.headsign} routeColor={routeColor} action={{ onTrigger: pin.toggle, isActive: pin.isPinned, label: pin.label, swipeLabel: pin.swipeLabel }} />
+                <IdleLineRow line={favorite.line} headsign={favorite.headsign} routeColor={routeColor} action={{ onTrigger: pin.toggle, isActive: pin.isPinned, label: pin.menuLabel, swipeLabel: pin.swipeLabel }} />
             </BoardSection>
             </>
         );

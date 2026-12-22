@@ -10,7 +10,7 @@ import { ROUTE_TYPE_ICONS, routeTypeIcon } from '@/components/routeTypeIcons';
 import { RefreshIntervalPicker } from '@/components/RefreshIntervalPicker';
 import { ChoiceFilter, RowDetails, RowText, ToggleSection } from '@/components/SettingsControls';
 import { SectionHeading } from '@/components/SectionHeading';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, OptionsList, OptionsItem } from '@/components/ui/tabs';
 
 const vehicleTypes = ROUTE_TYPE_ORDER.map(id => ({ id, icon: routeTypeIcon(id) }));
 
@@ -61,11 +61,11 @@ export const DisplaySection = () => {
             <section className="flex flex-col gap-2">
                 <SectionHeading>{t('settings.theme.title')}</SectionHeading>
                 <Tabs value={theme ?? 'system'} onValueChange={setTheme}>
-                    <TabsList>
+                    <OptionsList aria-label={t('settings.theme.title')}>
                         {THEMES.map(({ id, icon: Icon }) => (
-                            <TabsTrigger key={id} value={id} data-testid={`theme-${id}`}><Icon size={15} strokeWidth={1.75} />{t(`settings.theme.${id}`)}</TabsTrigger>
+                            <OptionsItem key={id} value={id} data-testid={`theme-${id}`}><Icon size={15} strokeWidth={1.75} />{t(`settings.theme.${id}`)}</OptionsItem>
                         ))}
-                    </TabsList>
+                    </OptionsList>
                 </Tabs>
             </section>
 

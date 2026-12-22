@@ -56,7 +56,7 @@ export const CondensedAlertItem = ({ item, compact = false, defaultExpanded = fa
             onOpenChange={setIsExpanded}
             className={cn(
                 "group relative block",
-                isFuture && "opacity-75 grayscale-[0.3]",
+                isFuture && "grayscale-[0.3]",
                 className
             )}
         >

@@ -1,4 +1,3 @@
-import { Separator } from "@/components/ui/separator"
 import * as React from "react"
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
@@ -20,9 +19,8 @@ function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-
 /** A row in a grouped list; its separator starts at the text, `--row-sep` from the left. */
-const ITEM_ROW = "group/item row-separator flex min-h-11 w-full flex-nowrap items-center gap-3 px-3.5 py-2 text-left type-row outline-none focus-visible:ring-0 transition-colors duration-100 [button&]:row-hover-group [a&]:row-hover-group"
+const ITEM_ROW = "group/item row-separator flex min-h-11 w-full flex-nowrap items-center gap-3 px-3.5 py-2 text-left type-row outline-none focus-visible:ring-0 transition-colors duration-100 [button&]:row-hover-group [a&]:row-hover-group [label&]:row-hover-group"
 
 function Item({
   className,
@@ -117,51 +115,6 @@ function ItemActions({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-
-
-
-function ItemSeparator({
-  className,
-  ...props
-}: React.ComponentProps<typeof Separator>) {
-  return (
-    <Separator
-      data-slot="item-separator"
-      orientation="horizontal"
-      className={cn("my-2", className)}
-      {...props}
-    />
-  )
-}
-
-
-function ItemHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="item-header"
-      className={cn(
-        "flex basis-full items-center justify-between gap-2",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-
-function ItemFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="item-footer"
-      className={cn(
-        "flex basis-full items-center justify-between gap-2",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
 export {
   Item,
   ItemMedia,
@@ -170,7 +123,4 @@ export {
   ItemGroup,
   ItemTitle,
   ItemDescription,
-  ItemSeparator,
-  ItemHeader,
-  ItemFooter,
 }

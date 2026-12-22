@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
-import { departureClock, liveStatus } from '@/domain/departures';
+import { departureClock, departureKey, liveStatus } from '@/domain/departures';
 import { useMinutesCountdown } from '@/hooks/derived/useMinutesCountdown';
 import { useTripMark } from '@/hooks/derived/useTripMark';
 import { useDepartureTap } from '@/hooks/features/useTapClick';
@@ -36,6 +36,7 @@ export const DepartureChip = memo(({ departure: dep, timeZone, isHighlighted, on
             variant="pill"
             size="chip"
             {...tap}
+            data-departure={departureKey(dep)}
             data-testid={`departure-item-${dep.tripId}`}
             aria-label={`${label}, ${tooltip}`}
             className={cn(

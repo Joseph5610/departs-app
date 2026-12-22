@@ -8,12 +8,14 @@ import { EmptyState } from '@/components/EmptyState';
 interface ErrorStateProps {
     error: AppError | null;
     onRetry?: () => void;
+    /** The way out of a 404, which a retry would not fix. */
+    onLeave?: () => void;
     title?: string;
     /** What a 404 failed to find, for its texts. */
     subject?: 'stop' | 'trip';
 }
 
-export const ErrorState = memo(({ error, onRetry, title, subject = 'stop' }: ErrorStateProps) => {
+export const ErrorState = memo(({ error, onRetry, onLeave, title, subject = 'stop' }: ErrorStateProps) => {
     const { t } = useTranslation();
 
     const isNetworkError = error?.code === AppErrorCode.NETWORK_ERROR;
@@ -48,6 +50,9 @@ export const ErrorState = memo(({ error, onRetry, title, subject = 'stop' }: Err
                     <RefreshCw size={14} strokeWidth={1.5} />
                     {t('common.retry')}
                 </Button>
+            )}
+            {onLeave && isNotFound && (
+                <Button variant="secondary" size="sm" onClick={onLeave}>{t('errors.backToMap')}</Button>
             )}
         </EmptyState>
     );

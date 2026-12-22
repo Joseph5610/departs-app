@@ -21,7 +21,7 @@ import { AdminLayout } from '@/pages/admin/AdminLayout';
 import { AdminStatus, JsonBlock, RefreshButton } from '@/pages/admin/AdminParts';
 import { buildAgentPrompt } from './agentPrompt';
 import { filterFeedback, type FeedbackKind } from './feedbackFilter';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, OptionsList, OptionsItem } from '@/components/ui/tabs';
 import { CodeBlock, CodeBlockActions, CodeBlockContent, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from '@/components/ui/code-block';
 
 const TYPE_ICONS: Record<StoredFeedback['type'], { icon: LucideIcon; tone: string }> = {
@@ -114,11 +114,11 @@ export const AdminFeedback = () => {
                     <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
                         <SearchField value={query} onValueChange={setQuery} clearLabel="Clear" placeholder="Message, email, ID or IP" className="sm:flex-1" />
                         <Tabs value={kind} onValueChange={setKind}>
-                            <TabsList>
-                                <TabsTrigger value="all">All ({items.length})</TabsTrigger>
-                                <TabsTrigger value="feedback">Feedback</TabsTrigger>
-                                <TabsTrigger value="crash">Crashes</TabsTrigger>
-                            </TabsList>
+                            <OptionsList aria-label="Kind">
+                                <OptionsItem value="all">All ({items.length})</OptionsItem>
+                                <OptionsItem value="feedback">Feedback</OptionsItem>
+                                <OptionsItem value="crash">Crashes</OptionsItem>
+                            </OptionsList>
                         </Tabs>
                     </div>
 

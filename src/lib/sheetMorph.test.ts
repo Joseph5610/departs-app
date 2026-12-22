@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { peekGapPx, scrollTravel, sheetContentOpacity, sheetControlsOpacity, sheetMorph, snapHeight, toolbarFolded } from './sheetMorph';
+import { halfSnap, peekGapPx, scrollTravel, sheetContentOpacity, sheetControlsOpacity, sheetMorph, snapHeight, toolbarFolded } from './sheetMorph';
 
 const HEIGHTS = { peek: 98, half: 523, full: 788 };
 
@@ -55,5 +55,19 @@ describe('sheetMorph', () => {
     it('reads a detent as a fraction of the viewport or as pixels', () => {
         expect(snapHeight(0.5, 800)).toBe(400);
         expect(snapHeight('98px', 800)).toBe(98);
+    });
+});
+
+describe('halfSnap', () => {
+    it('takes its usual share of a tall phone', () => {
+        expect(halfSnap(844)).toBe(0.56);
+    });
+
+    it('grows on a short phone so the first card clears the toolbar', () => {
+        expect(halfSnap(640) * 640).toBeCloseTo(412);
+    });
+
+    it('leaves some map on the shortest screens', () => {
+        expect(halfSnap(390)).toBe(0.75);
     });
 });

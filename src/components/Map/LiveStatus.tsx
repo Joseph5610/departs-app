@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useViewportStore } from '@/state/viewportStore';
-import { secondsUntilRefresh, useLiveStatusYieldsToRides, useSystemStatus } from '@/hooks/derived/useSystemStatus';
+import { secondsUntilRefresh, useLiveStatusYieldsToRides, useSystemStatus, type SystemStatus } from '@/hooks/derived/useSystemStatus';
 import { useNow } from '@/hooks/useNow';
 import { cn } from '@/lib/cn';
 import { SystemStatusModal } from '@/components/Modals/SystemStatusModal';
@@ -9,6 +9,25 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { AlertTriangle, WifiOff } from 'lucide-react';
 import { SignalMark } from '@/components/SignalMark';
 import { Pressable } from '@/components/Pressable';
+
+/** What a screen reader hears when live data stops or degrades; the routine states stay silent. */
+const ANNOUNCED = {
+    offline: 'liveStatus.offline',
+    app_error: 'liveStatus.appError',
+    upstream_offline: 'liveStatus.upstreamError',
+    stale: 'liveStatus.stale',
+    partial: 'liveStatus.partial',
+    timetable_missing: 'liveStatus.timetableMissing',
+    refreshing: null,
+    healthy: null,
+} as const satisfies Record<SystemStatus['type'], string | null>;
+
+/** Always mounted, as a live region announces only what changes inside it, while the pill comes and goes. */
+export const LiveStatusAnnouncer = () => {
+    const { t } = useTranslation();
+    const key = ANNOUNCED[useSystemStatus().type];
+    return <div role="status" className="sr-only">{key && t(key)}</div>;
+};
 
 /**
  * Displays the real-time system connection status pill.
@@ -57,7 +76,7 @@ export const LiveStatus = () => {
             <div className="glassy rounded-full pointer-events-auto animate-in fade-in slide-in-from-top-2 duration-300">
                 <Pressable
                     onClick={() => setIsModalOpen(true)}
-                    className="hit-target px-3 py-1.5 rounded-full hover:bg-fill-2 active:bg-fill-2 transition-colors focus-visible:ring-primary/50 flex items-center"
+                    className="hit-target px-3 py-1.5 rounded-full hover:bg-fill-2 active:bg-fill-2 transition-colors focus-visible:ring-ring flex items-center"
                 >
                     <div className={cn("flex items-center gap-1.5 h-3", config.color)}>
                         {config.icon}

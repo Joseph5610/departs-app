@@ -38,7 +38,7 @@ export interface HomeCard {
 }
 
 /** A stop on the home sheet: its header, which opens its board, over its next departures as board rows. */
-export const HomeStopCard = ({ stop, lines, directions, isWaiting, isError, kind, testId }: HomeCard) => {
+export const HomeStopCard = ({ stop, lines, directions, isWaiting, isError, kind, testId }: Omit<HomeCard, 'key'>) => {
     const { t } = useTranslation();
     const { timezone } = useCityConfig();
     const openStop = useOpenStop();

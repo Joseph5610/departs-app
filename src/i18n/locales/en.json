@@ -239,6 +239,7 @@
       "onTime": "On time",
       "delayStatsTooltip": "Average delay based on {{count}} vehicles",
       "openInMaps": "Open in Maps",
+      "onlyLine": "Only line {{line}}",
       "onlyNetwork": "Only {{network}} departures",
       "networkFilters": "Networks",
       "addToFavorites": "Add to favorites",
@@ -291,7 +292,6 @@
     "nextStop": "Get off at the next stop",
     "arrived": "You've arrived at {{stop}}",
     "waiting": "Waiting for departure",
-    "open": "Open your ride",
     "arrivesAtLabel": "arr.",
     "unavailable": "Trip data unavailable",
     "kickerRiding": "Getting off at",
@@ -380,7 +380,6 @@
     "watchNext": "Arriving at the next stop",
     "watchArrived": "The trip reached {{stop}}",
     "notifyMe": "Notify me",
-    "openFollowed": "Open the followed ride",
     "kickerRiding": "Following",
     "kickerArrived": "Arrived",
     "notificationsOn": "Notifications are on",
@@ -439,6 +438,7 @@
     "favoritesLimitReached": "Maximum limit of 20 favorite stops reached."
   },
   "alerts": {
+    "filterLabel": "Alert type",
     "title": "Incidents and Exclusions",
     "incidents": "Incidents",
     "exclusions": "Exclusions",
@@ -490,6 +490,10 @@
     "metroLine": "Metro {{line}}"
   },
   "errors": {
+    "unknownCity": "We don't cover that city. Showing {{shown}} instead.",
+    "tripHeading": "Trip",
+    "stopHeading": "Stop",
+    "backToMap": "Back to the map",
     "generic": "Something went wrong",
     "network": "Check your internet connection",
     "timeout": "The request timed out",
@@ -511,12 +515,14 @@
   "favorites": {
     "title": "Favorites",
     "emptyLines": "No pinned lines",
-    "emptyLinesSub": "On a departure board, swipe a line's row left, or right-click it on a computer.",
+    "emptyLinesSub": "On a stop's board, hold a line's row or swipe it left; on a computer, right-click it.",
     "emptyStops": "No favorite stops",
     "emptyStopsSub": "Star a stop on its board.",
     "emptySub": "Star a stop, or pin a line from its departure board, to keep it here.",
     "swipePin": "Pin",
     "swipeUnpin": "Unpin",
+    "menuPinLine": "Pin line {{line}}",
+    "menuUnpinLine": "Unpin line {{line}}",
     "pinLine": "Add line {{line}} towards {{headsign}} to favorites",
     "unpinLine": "Remove line {{line}} towards {{headsign}} from favorites",
     "unpinStop": "Remove stop {{stop}} from favorites",
@@ -602,6 +608,7 @@
     "delayed1to5": "Delayed 1-5 min",
     "delayedOver5Plus": "Delayed > 5 min",
     "monitor": {
+      "fieldLabel": "Search by",
       "overview": "Overview",
       "vehicles": "Vehicle List",
       "fieldLine": "Line",

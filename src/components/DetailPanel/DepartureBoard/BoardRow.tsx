@@ -11,7 +11,7 @@ export const BoardSection = ({ continuesLine = false, children }: { continuesLin
     <section className={cn(continuesLine && "-mt-3")}>{children}</section>
 );
 
-/** What swiping a row (left: pin, right: take the trip), or picking it from the row's right-click menu, does. */
+/** What swiping a row (left: pin, right: take the trip), or picking it from the row's menu, does. */
 export interface RowAction {
     onTrigger: () => void;
     /** The action's name in the right-click menu. */
@@ -28,6 +28,8 @@ interface BoardRowProps extends React.HTMLAttributes<HTMLDivElement> {
     tripAction?: RowAction;
     /** Content under the row in the headsign column, e.g. the later departures. */
     below?: React.ReactNode;
+    /** Told, before the menu or a swipe starts, which `data-departure` in `below` was pressed; null for the row itself. */
+    onPressDeparture?: (key: string | null) => void;
 }
 
 /**
@@ -35,14 +37,14 @@ interface BoardRowProps extends React.HTMLAttributes<HTMLDivElement> {
  * headsign, countdown, then time line, amenities and notes); the element holding them, which gets the other
  * props, shares the grid's tracks, so `below` aligns to its cells. With an `action`, the row slides left
  * under a swipe to reveal a star block and runs it past the threshold, with a `tripAction` it slides right to
- * reveal a route block; a right click offers both in a menu.
+ * reveal a route block; a right click or a long press offers both in a menu.
  */
 export const BoardRow = ({ action, tripAction, ...props }: BoardRowProps) => {
     if (!action && !tripAction) return <RowBody {...props} />;
     return (
         <ContextMenu>
             <ContextMenuTrigger
-                // Touch has the swipe; a long press stays a tap's start rather than opening the menu.
+                // Its own long press would keep the touch from the sheet; `useSwipeAction` opens the menu instead.
                 onTouchStart={(e) => e.preventBaseUIHandler()}
                 render={(trigger) => <RowBody action={action} tripAction={tripAction} outer={trigger} {...props} />}
             />
@@ -81,11 +83,14 @@ const SwipeBlock = ({ label, className, children }: { label: string; className: 
 );
 
 /** The row itself; `outer` are the context menu trigger's props, which go on the element under the pointer. */
-const RowBody = ({ action, tripAction, below, className, children, outer, ...lead }: BoardRowProps & { outer?: React.ComponentProps<'div'> }) => {
+const RowBody = ({ action, tripAction, below, onPressDeparture, className, children, outer, ...lead }: BoardRowProps & { outer?: React.ComponentProps<'div'> }) => {
     const { contentRef, handlers } = useSwipeAction(action?.onTrigger, tripAction?.onTrigger);
+    const notePress = onPressDeparture && ((e: React.SyntheticEvent) => {
+        onPressDeparture(e.target instanceof Element ? e.target.closest('[data-departure]')?.getAttribute('data-departure') ?? null : null);
+    });
     return (
         // Pans only vertically where the row swipes sideways itself; otherwise a sideways drag stays the scroller's around it.
-        <div {...outer} {...handlers} className={cn("group/row relative", (action || tripAction) && "touch-pan-y")}>
+        <div {...outer} {...handlers} onPointerDownCapture={notePress} onContextMenuCapture={notePress} className={cn("group/row relative", (action || tripAction) && "touch-pan-y pointer-coarse:select-none")}>
             {action && (
                 <SwipeBlock label={action.swipeLabel} className="right-0 w-(--swipe-left,0px) bg-favorite/22 text-favorite group-data-armed/row:bg-favorite group-data-armed/row:text-on-favorite">
                     <Star size={20} strokeWidth={2} fill={action.isActive ? "currentColor" : "none"} className={SWIPE_ICON} />

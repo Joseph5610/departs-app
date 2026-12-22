@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
@@ -59,6 +59,20 @@ export const DetailPanel = memo(({ isOpen, onClose, onBack, title, id, platformC
     const isMobile = useIsMobile();
     const { t } = useTranslation();
 
+    // Another card unmounts what had focus. It goes to the card's title, or on a board to the trip just left.
+    const titleRef = useRef<HTMLHeadingElement>(null);
+    const cardKey = isOpen ? id ?? 'panel' : null;
+    const prevCardKey = useRef(cardKey);
+    useEffect(() => {
+        const left = prevCardKey.current;
+        prevCardKey.current = cardKey;
+        if (cardKey === null || cardKey === left) return;
+        // The title outlives the card, so focus still on it is as lost as focus on nothing.
+        if (document.activeElement !== document.body && document.activeElement !== titleRef.current) return;
+        const row = left && document.querySelector<HTMLElement>(`[data-testid="departure-item-${CSS.escape(left)}"]`);
+        (row || titleRef.current)?.focus({ preventScroll: true });
+    }, [cardKey]);
+
     const backButton = onBack && (
         <Button
             variant="secondary"
@@ -78,11 +92,11 @@ export const DetailPanel = memo(({ isOpen, onClose, onBack, title, id, platformC
     const titleText = typeof title === 'string' ? <span className="block min-w-0 truncate">{title}</span> : title;
 
     const titleElement = isMobile ? (
-        <DrawerTitle className="min-w-0 flex-1 type-title text-foreground">
+        <DrawerTitle ref={titleRef} tabIndex={-1} className="min-w-0 flex-1 type-title text-foreground focus-visible:ring-0">
             {titleText}
         </DrawerTitle>
     ) : (
-        <SheetTitle className="min-w-0 flex-1 type-title text-foreground text-left">
+        <SheetTitle ref={titleRef} tabIndex={-1} className="min-w-0 flex-1 type-title text-foreground text-left focus-visible:ring-0">
             {titleText}
         </SheetTitle>
     );
@@ -116,7 +130,7 @@ export const DetailPanel = memo(({ isOpen, onClose, onBack, title, id, platformC
         return (
             <MobileSheet
                 isOpen={isOpen}
-                cardKey={isOpen ? id ?? 'panel' : null}
+                cardKey={cardKey}
                 minSnap={minSnap}
                 fitsContent={fitsContent}
                 collapseRequest={collapseRequest}
@@ -128,6 +142,7 @@ export const DetailPanel = memo(({ isOpen, onClose, onBack, title, id, platformC
                 home={home}
                 floating={floating}
                 onDismiss={onClose}
+                onEscape={onBack ?? onClose}
             >
                 {children}
             </MobileSheet>
@@ -138,9 +153,9 @@ export const DetailPanel = memo(({ isOpen, onClose, onBack, title, id, platformC
         <Sheet
             open={isOpen}
             onOpenChange={(open: boolean, details: DialogRootChangeEventDetails) => {
-                // Only Escape closes from here: pointer dismissal is disabled, so outside-press and focus-out are ignored.
+                // Only Escape gets here, and it steps back like the back button; the close button closes it all: pointer dismissal is disabled, so outside-press and focus-out are ignored.
                 if (!open && details.reason !== 'outside-press' && details.reason !== 'focus-out') {
-                    onClose();
+                    (onBack ?? onClose)();
                 }
             }}
             modal={false}

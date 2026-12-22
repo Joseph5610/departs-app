@@ -63,4 +63,22 @@ test.describe('Routing Tests', () => {
         await expect(star).toHaveAttribute('aria-pressed', 'false');
         expect(await page.evaluate(() => JSON.parse(localStorage.getItem('departs-preferences') ?? '{}').state?.favoriteStops)).toEqual([]);
     });
+
+    test('says so when the address names a city the app does not cover', async ({ page }) => {
+        const mapPage = new MapPage(page);
+        await mapPage.goto('/nowhere');
+
+        await expect(page.getByText("We don't cover that city. Showing Praha instead.")).toBeVisible({ timeout: 15000 });
+        await expect(page).toHaveURL(/:\d+\/$/);
+    });
+
+    test('opens Prague from its own address for someone who last looked at another city', async ({ page }) => {
+        await page.addInitScript(() => {
+            window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'brno' }, version: 0 }));
+        });
+        await page.goto('/prague?ref=x');
+
+        await expect(page).toHaveURL(/:\d+\/\?ref=x$/, { timeout: 15000 });
+        await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('departs-preferences') ?? '{}').state?.selectedCity)).toBe('prague');
+    });
 });

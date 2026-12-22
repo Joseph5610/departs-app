@@ -109,7 +109,8 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
                                 onClick={() => onOpenStop(stop)}
                                 aria-label={t('map.vehicleDetails.viewStopDepartures', { stopName: stop.properties.stop_name })}
                                 className={cn(
-                                    "type-row truncate min-w-0 text-left transition-colors duration-700 focus-visible:ring-1 focus-visible:ring-ring rounded-badge hover:underline active:opacity-80",
+                                    // The whole row is the target; the row is what it is positioned to.
+                                    "before:absolute before:-inset-y-0.5 before:inset-x-0 type-row truncate min-w-0 text-left transition-colors duration-700 focus-visible:ring-1 focus-visible:ring-ring rounded-badge hover:underline active:opacity-80",
                                     nameClass
                                 )}
                             >
@@ -121,9 +122,9 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
                             </span>
                         )}
                         {stop.properties.is_request_stop && (
-                            <RequestStopMark size={14} />
+                            <span className="relative flex"><RequestStopMark size={14} /></span>
                         )}
-                        <div className="flex gap-1 shrink-0 translate-y-px">
+                        <div className="relative flex gap-1 shrink-0 translate-y-px">
                             <InterchangeBadges codes={forStop(stop.properties.stop_name, routeName)} />
                         </div>
                     </div>

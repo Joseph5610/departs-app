@@ -12,6 +12,6 @@ interface IconTooltipProps {
 /** Labels a non-interactive icon or badge; a `span` trigger, so it can sit inside buttons and clickable rows. */
 export const IconTooltip = ({ label, children, className, side }: IconTooltipProps) => (
     <ButtonTooltip label={label} side={side}>
-        <span aria-label={label} className={cn("inline-flex shrink-0 cursor-default items-center", className)}>{children}</span>
+        <span role="img" aria-label={label} className={cn("inline-flex shrink-0 cursor-default items-center", className)}>{children}</span>
     </ButtonTooltip>
 );

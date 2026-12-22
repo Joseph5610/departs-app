@@ -32,6 +32,7 @@ const NO_PLATFORMS: Platform[] = [];
 interface DepartureBoardProps {
     selectedStop: SelectedStop;
     onDepartureClick: DepartureClickHandler;
+    onLeave: () => void;
 }
 
 /**
@@ -40,7 +41,7 @@ interface DepartureBoardProps {
  * Renders the upcoming departures of a selected stop as one row per line and headsign, a line's
  * headsigns following each other without a divider.
  */
-export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoardProps) => {
+export const DepartureBoard = ({ selectedStop, onDepartureClick, onLeave }: DepartureBoardProps) => {
     const { t } = useTranslation();
     const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, hiddenByVehicleFilters, ownNetwork } = useStopDepartures();
     const lineRules = useLineRules();
@@ -107,7 +108,7 @@ export const DepartureBoard = ({ selectedStop, onDepartureClick }: DepartureBoar
     }
 
     if (isError && groupedDepartures.length === 0) {
-        return <ErrorState error={error} onRetry={refetch} />;
+        return <ErrorState error={error} onRetry={refetch} onLeave={onLeave} />;
     }
 
     return (

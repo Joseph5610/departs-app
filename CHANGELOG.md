@@ -4,6 +4,31 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.113.0] - 2026-12-21
+
+### Changed
+
+- The app follows the system's light or dark theme until one is picked in settings.
+- Focus rings, delay colours and secondary texts have enough contrast in light mode.
+- A trip or stop that does not exist says so in its heading and offers the way back to the map.
+- A trip opened from a departure can pin its line from the toolbar.
+- Holding a departure row opens its menu.
+- The app asks for location only after a tap on a locate button, not after the welcome screen.
+- Escape on an opened trip or stop steps back instead of closing everything.
+- Option pickers (theme, language, filters) are radio groups for screen readers, and an address with an unknown city says so.
+- The feedback form says what is missing when sent too early, and a cleared search history can be restored.
+
+### Fixed
+
+- Settings switches are one named control each for keyboards and screen readers.
+- Keyboard focus follows into an opened trip and back to its departure, stays out of the closed phone search, and raises the sheet to rows below it.
+- Screen readers hear a ride's stop and arrival, lost live data and searches with no results.
+- The light map no longer draws its roads over the network lines.
+- Safari's bars follow the light theme instead of staying black, and a long stop name wraps to a second line.
+- The menu on a later departure takes that departure, not the direction's next one.
+- A link to `/prague` opens Prague for everyone, not the city last viewed or the viewer's country's first.
+- Entrances respect reduced motion, and settings titles and the phone's search row fit larger text.
+
 ## [0.112.1] - 2026-12-21
 
 ### Fixed

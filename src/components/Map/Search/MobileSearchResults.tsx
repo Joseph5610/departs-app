@@ -39,6 +39,8 @@ interface MobileSearchResultsProps {
     search: ReturnType<typeof useSearch>;
     location: [number, number] | null;
     onClearHistory: () => void;
+    /** The search is closed and only stays mounted. */
+    isInert: boolean;
 }
 
 const ResultRow = ({ row, location }: { row: SearchRow; location: [number, number] | null }) => {
@@ -57,14 +59,16 @@ const ResultRow = ({ row, location }: { row: SearchRow; location: [number, numbe
  * The phone's full-screen search results: recent searches and favourites before typing,
  * then grouped cards for lines, stops, vehicles, places and points of sale.
  */
-export const MobileSearchResults = ({ search, location, onClearHistory }: MobileSearchResultsProps) => {
+export const MobileSearchResults = ({ search, location, onClearHistory, isInert }: MobileSearchResultsProps) => {
     const { t } = useTranslation();
     const historyLines = useHistoryLines(search.searchHistory);
     const stops = search.query === '' ? search.pinnedStopList : search.stopResults;
     const sections = searchSections({ search, stops, t, historyLines });
+    const isEmpty = hasNoResults(sections, search.query, STOP_SEARCH.MIN_QUERY_LENGTH);
 
     return (
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-edge px-(--panel-gutter) pt-1 pb-[45dvh] flex flex-col gap-5" data-testid="search-results">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-edge px-(--panel-gutter) pt-1 pb-[45dvh] flex flex-col gap-5" data-testid="search-results" inert={isInert}>
+            <div role="status" className="sr-only">{isEmpty && t('search.noResults')}</div>
             {sections.map(section => (
                 <SheetSection
                     key={section.id}
@@ -86,7 +90,7 @@ export const MobileSearchResults = ({ search, location, onClearHistory }: Mobile
                 <p className="px-1 pt-2 type-meta text-muted-foreground">{t('search.emptyHint')}</p>
             )}
 
-            {hasNoResults(sections, search.query, STOP_SEARCH.MIN_QUERY_LENGTH) && (
+            {isEmpty && (
                 <EmptyState icon={SearchIcon} title={t('search.noResults')} description={t('search.noResultsHint')} />
             )}
         </div>

@@ -87,6 +87,68 @@ test.describe('My trip', () => {
         await expect(page.getByTestId('boarding-bar')).toHaveCount(0);
     });
 
+    // The menu and the long press belong to the departure pressed, not to the direction's next one.
+    for (const input of ['right click', 'long press'] as const) {
+        test(`takes the later departure under a ${input}, as a chip and in the open list`, async ({ browser }) => {
+            const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: input === 'long press', isMobile: input === 'long press' });
+            const page = await context.newPage();
+            await page.addInitScript(() => localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague' }, version: 0 })));
+            await mockTrip(page);
+            const now = Date.now();
+            let gone: string | null = null;
+            await page.route('**/api/*/departures*', route => route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    departures: [3, 13, 23, 33, 63].map((min, i) => ({
+                        tripId: `trip-${i + 1}`, vehicleId: 'veh-1', line: 'C', headsign: 'Letňany', type: 'metro', stopId: 'U1111Z1P',
+                        scheduled: new Date(now + min * MIN).toISOString(), timestamp: new Date(now + min * MIN).toISOString(),
+                        delay: 0, isCanceled: false, directionId: '0',
+                    })).filter(dep => dep.tripId !== gone),
+                }),
+            }));
+            await page.route('**/api/*/vehicle-detail*', route => {
+                requested.push(new URL(route.request().url()).searchParams.get('tripId'));
+                return route.fallback();
+            });
+            const requested: (string | null)[] = [];
+            const openMenu = async (tripId: string) => {
+                const item = page.getByTestId(`departure-item-${tripId}`);
+                if (input === 'right click') { await item.click({ button: 'right' }); return; }
+                // Raw touches wait for nothing, so let the row settle first.
+                await item.click({ trial: true });
+                const box = (await item.boundingBox())!;
+                const cdp = await context.newCDPSession(page);
+                await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + 20, y: box.y + box.height / 2 }] });
+                await page.waitForTimeout(700);
+                await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            };
+            const take = async (tripId: string, whileOpen?: () => Promise<void>) => {
+                requested.length = 0;
+                await openMenu(tripId);
+                await whileOpen?.();
+                await page.getByRole('menuitem', { name: /taking this trip/ }).click();
+                await expect(page.getByTestId('my-trip-save')).toBeVisible();
+                await expect.poll(() => requested).toContain(tripId);
+                expect(requested).not.toContain('trip-1');
+            };
+
+            await page.goto('/prague/stop/U1111Z1P');
+            // The board refreshes without the departure while its menu is open.
+            await take('trip-2', async () => {
+                await expect(page.getByRole('menuitem', { name: /taking this trip/ })).toBeVisible();
+                gone = 'trip-2';
+                await expect(page.getByTestId('departure-item-trip-2')).toHaveCount(0, { timeout: 30000 });
+            });
+            gone = null;
+
+            await page.goto('/prague/stop/U1111Z1P');
+            await page.getByText(/^\+\d$/).click();
+            await take('trip-5');
+            await context.close();
+        });
+    }
+
     // The boarding alert is optional: the boarding stop alone still starts the exit watch.
     test('saves a boarding stop without an alert', async ({ page }) => {
         await mockTrip(page);
@@ -143,6 +205,22 @@ test.describe('My trip', () => {
         await expect(page.getByTestId('vehicle-headsign')).toHaveText('Letňany');
         const followed = await page.evaluate(() => JSON.parse(localStorage.getItem('departs-ride') ?? '{}').state?.followed ?? null);
         expect(followed).toBeNull();
+    });
+
+    test('pins the line of an opened trip at its stop, and Escape steps back to the board', async ({ page }) => {
+        await mockTrip(page);
+        await page.goto('/prague/stop/U1111Z1P');
+        await page.getByTestId('departure-item-trip-1').click();
+        const pin = page.getByTestId('pin-line-btn');
+        await expect(pin).toHaveAttribute('aria-pressed', 'false');
+        await pin.click();
+        await expect(pin).toHaveAttribute('aria-pressed', 'true');
+        const pinned = await page.evaluate(() => JSON.parse(localStorage.getItem('departs-preferences') ?? '{}').state?.favoriteLines);
+        expect(pinned).toMatchObject([{ city: 'prague', line: 'C', headsign: 'Letňany' }]);
+
+        await page.keyboard.press('Escape');
+        await expect(page).toHaveURL(/\/prague\/stop\/U1111Z1P/);
+        await expect(page.getByTestId('departure-item-trip-1')).toBeVisible();
     });
 
     test('opens the My trip sheet from the departure row right-click menu', async ({ page }) => {

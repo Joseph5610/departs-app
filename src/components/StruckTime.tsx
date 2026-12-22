@@ -16,7 +16,7 @@ export const StruckTime = ({ scheduled, expected, isCanceled = false, className,
     if (!expected) return <span className={cn("tabular-nums", isCanceled && "line-through", className, tone)}>{scheduled}</span>;
     return (
         <span className={cn("inline-flex items-baseline gap-1.5 tabular-nums", className)}>
-            <span className="line-through opacity-60">{scheduled}</span>
+            <span className="line-through text-label-3">{scheduled}</span>
             <span className={cn("font-medium text-foreground", tone)}>{expected}</span>
         </span>
     );

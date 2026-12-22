@@ -21,15 +21,7 @@ test.describe('Share functionality', () => {
         
         await expect(mapPage.detailPanel).toBeVisible({ timeout: 15000 });
 
-        // On desktop, the share button is inside a dropdown menu.
-        // We can check if the more options button is visible and click it.
-        const moreOptionsBtn = page.getByTestId('more-options-btn');
-        if (await moreOptionsBtn.isVisible()) {
-            await moreOptionsBtn.click();
-        }
-
-        // Find the share button in the DepartureBoardHeader
-        const shareBtn = page.getByTestId('share-btn').first();
+        const shareBtn = page.getByTestId('share-btn');
         await expect(shareBtn).toBeVisible();
 
         // Click it - since navigator.share is usually undefined in headless, it should fallback to clipboard
