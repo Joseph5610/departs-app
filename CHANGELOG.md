@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.115.3] - 2026-12-22
+
+### Changed
+
+- My trip uses shorter, clearer texts, and says only that it is too late when a departure reminder can no longer be set.
+
 ## [0.115.2] - 2026-12-22
 
 ### Fixed

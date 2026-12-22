@@ -143,29 +143,31 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
                             </>
                         ) : (
                             <div className="flex flex-col gap-2.5 pt-1 pr-3.5 pb-3 pl-11.5">
-                                <span className="type-note text-muted-foreground">{t('myTrip.leadLabel')}</span>
                                 {boarding.leads.length === 0 && boarding.walkLead === null ? (
                                     <span className="type-note text-muted-foreground">{t('myTrip.tooLate')}</span>
                                 ) : (
-                                    <div role="group" aria-label={t('myTrip.leadLabel')} className="flex flex-wrap gap-x-1.5 gap-y-2">
-                                        <FilterChip label={t('myTrip.leadOff')} isActive={lead === null} onClick={() => pickLead(null)} />
-                                        {boarding.walkLead !== null && (
-                                            <FilterChip
-                                                icon={Footprints}
-                                                label={t('myTrip.walkOption', { count: boarding.walkLead })}
-                                                isActive={lead === boarding.walkLead}
-                                                onClick={() => pickLead(boarding.walkLead)}
-                                            />
-                                        )}
-                                        {MY_TRIP_CONFIG.LEAD_MINUTES.filter(m => m !== boarding.walkLead && (boarding.leads.includes(m) || lead === m)).map(minutes => (
-                                            <FilterChip
-                                                key={minutes}
-                                                label={t('myTrip.leadOption', { count: minutes })}
-                                                isActive={lead === minutes}
-                                                onClick={() => pickLead(minutes)}
-                                            />
-                                        ))}
-                                    </div>
+                                    <>
+                                        <span className="type-note text-muted-foreground">{t('myTrip.leadLabel')}</span>
+                                        <div role="group" aria-label={t('myTrip.leadLabel')} className="flex flex-wrap gap-x-1.5 gap-y-2">
+                                            <FilterChip label={t('myTrip.leadOff')} isActive={lead === null} onClick={() => pickLead(null)} />
+                                            {boarding.walkLead !== null && (
+                                                <FilterChip
+                                                    icon={Footprints}
+                                                    label={t('myTrip.walkOption', { count: boarding.walkLead })}
+                                                    isActive={lead === boarding.walkLead}
+                                                    onClick={() => pickLead(boarding.walkLead)}
+                                                />
+                                            )}
+                                            {MY_TRIP_CONFIG.LEAD_MINUTES.filter(m => m !== boarding.walkLead && (boarding.leads.includes(m) || lead === m)).map(minutes => (
+                                                <FilterChip
+                                                    key={minutes}
+                                                    label={t('myTrip.leadOption', { count: minutes })}
+                                                    isActive={lead === minutes}
+                                                    onClick={() => pickLead(minutes)}
+                                                />
+                                            ))}
+                                        </div>
+                                    </>
                                 )}
                                 <div className="flex flex-wrap gap-x-5 gap-y-2">
                                     <Button variant="link" size="inline" onClick={() => setIsChoosingBoard(true)}>{t('myTrip.changeStop')}</Button>

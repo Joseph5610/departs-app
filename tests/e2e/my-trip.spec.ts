@@ -15,8 +15,8 @@ const stop = (sequence: number, id: string, name: string, offsetMs: number) => (
     properties: { stop_id: id, stop_name: name, stop_sequence: sequence, arrival_time: pragueTime(offsetMs), departure_time: pragueTime(offsetMs) },
 });
 
-/** A trip leaving Hlavní nádraží in 20 min with two stops after it; `running`: its vehicle has left the first stop. */
-async function mockTrip(page: Page, { running = false, extraStops = 0 } = {}) {
+/** A trip leaving Hlavní nádraží in `leavesInMin` with two stops after it; `running`: its vehicle has left the first stop. */
+async function mockTrip(page: Page, { running = false, extraStops = 0, leavesInMin = 20 } = {}) {
     await mockStops(page, hlavniNadrazi());
     await page.route('**/api/*/departures*', route => route.fulfill({
         status: 200,
@@ -24,7 +24,7 @@ async function mockTrip(page: Page, { running = false, extraStops = 0 } = {}) {
         body: JSON.stringify({
             departures: [{
                 tripId: 'trip-1', vehicleId: 'veh-1', line: 'C', headsign: 'Letňany', type: 'metro', stopId: 'U1111Z1P',
-                scheduled: new Date(Date.now() + 20 * MIN).toISOString(), timestamp: new Date(Date.now() + 20 * MIN).toISOString(),
+                scheduled: new Date(Date.now() + leavesInMin * MIN).toISOString(), timestamp: new Date(Date.now() + leavesInMin * MIN).toISOString(),
                 delay: 0, isCanceled: false, directionId: '0',
             }],
         }),
@@ -35,7 +35,7 @@ async function mockTrip(page: Page, { running = false, extraStops = 0 } = {}) {
         body: JSON.stringify({
             gtfs_trip_id: new URL(route.request().url()).searchParams.get('tripId') ?? 'trip-1', vehicle_id: 'veh-1', route_short_name: 'C', trip_headsign: 'Letňany', route_type: 'metro',
             route_color: 'C0115E', delay: 0, is_static_fallback: !running, state_position: running ? 'on_track' : 'unknown', last_stop_sequence: running ? 1 : null,
-            stop_times: { features: [stop(1, 'U1111Z1P', 'Hlavní nádraží', 20 * MIN), stop(2, 'U2222', 'Florenc', 25 * MIN), stop(3, 'U3333', 'Vysočanská', 30 * MIN),
+            stop_times: { features: [stop(1, 'U1111Z1P', 'Hlavní nádraží', leavesInMin * MIN), stop(2, 'U2222', 'Florenc', 25 * MIN), stop(3, 'U3333', 'Vysočanská', 30 * MIN),
                 ...Array.from({ length: extraStops }, (_, i) => stop(4 + i, `U9${i}`, `Stop ${i + 1}`, (32 + 2 * i) * MIN))] },
         }),
     }));
@@ -60,15 +60,15 @@ test.describe('My trip', () => {
         await page.goto('/prague/stop/U1111Z1P');
 
         await page.locator('[data-testid^="departure-item-"]').first().click({ button: 'right' });
-        await page.getByRole('menuitem', { name: /taking this trip|Jedu tímto|Idem týmto/ }).click();
+        await page.getByRole('menuitem', { name: /Take this trip|Jedu tímto|Idem týmto/ }).click();
         const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
         await expect(sheet).toBeVisible();
         // The board's stop is the boarding stop, with a lead preselected.
         await expect(sheet.getByText('Hlavní nádraží', { exact: false }).first()).toBeVisible();
-        await sheet.getByRole('button', { name: /Boarding|Nástup/ }).click();
+        await sheet.getByRole('button', { name: /Get on|Nástup/ }).click();
         await expect(sheet.locator('[role=group] button[aria-pressed=true]')).toHaveCount(1);
 
-        await sheet.getByRole('button', { name: /Getting off|Výstup|Výstup/ }).click();
+        await sheet.getByRole('button', { name: /Get off|Výstup/ }).click();
         await sheet.getByRole('button', { name: /Florenc/ }).click();
         await sheet.getByTestId('my-trip-save').click();
         await expect(sheet).toBeHidden();
@@ -120,7 +120,7 @@ test.describe('My trip', () => {
                 const box = (await item.boundingBox())!;
                 const cdp = await context.newCDPSession(page);
                 await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + 20, y: box.y + box.height / 2 }] });
-                await expect(page.getByRole('menuitem', { name: /taking this trip/ })).toBeVisible();
+                await expect(page.getByRole('menuitem', { name: /Take this trip/ })).toBeVisible();
                 // The finger still resting on the open menu must not drag the sheet.
                 const sheetTop = async () => Math.round((await page.getByTestId('detail-panel').boundingBox())!.y);
                 const before = await sheetTop();
@@ -132,7 +132,7 @@ test.describe('My trip', () => {
                 requested.length = 0;
                 await openMenu(tripId);
                 await whileOpen?.();
-                await page.getByRole('menuitem', { name: /taking this trip/ }).click();
+                await page.getByRole('menuitem', { name: /Take this trip/ }).click();
                 await expect(page.getByTestId('my-trip-save')).toBeVisible();
                 await expect.poll(() => requested).toContain(tripId);
                 expect(requested).not.toContain('trip-1');
@@ -141,7 +141,7 @@ test.describe('My trip', () => {
             await page.goto('/prague/stop/U1111Z1P');
             // The board refreshes without the departure while its menu is open.
             await take('trip-2', async () => {
-                await expect(page.getByRole('menuitem', { name: /taking this trip/ })).toBeVisible();
+                await expect(page.getByRole('menuitem', { name: /Take this trip/ })).toBeVisible();
                 gone = 'trip-2';
                 await expect(page.getByTestId('departure-item-trip-2')).toHaveCount(0, { timeout: 30000 });
             });
@@ -159,12 +159,12 @@ test.describe('My trip', () => {
         await mockTrip(page);
         await page.goto('/prague/stop/U1111Z1P');
         await page.locator('[data-testid^="departure-item-"]').first().click({ button: 'right' });
-        await page.getByRole('menuitem', { name: /taking this trip|Jedu tímto|Idem týmto/ }).click();
+        await page.getByRole('menuitem', { name: /Take this trip|Jedu tímto|Idem týmto/ }).click();
         const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
-        await sheet.getByRole('button', { name: /Boarding|Nástup/ }).click();
-        await sheet.getByRole('button', { name: /No alert|Bez upozornění/ }).click();
-        await expect(sheet.locator('[role=group] button[aria-pressed=true]')).toHaveText(/No alert|Bez upozornění/);
-        await sheet.getByRole('button', { name: /Getting off|Výstup/ }).click();
+        await sheet.getByRole('button', { name: /Get on|Nástup/ }).click();
+        await sheet.getByRole('button', { name: /^(Off|Vypnuto)$/ }).click();
+        await expect(sheet.locator('[role=group] button[aria-pressed=true]')).toHaveText(/^(Off|Vypnuto)$/);
+        await sheet.getByRole('button', { name: /Get off|Výstup/ }).click();
         await sheet.getByRole('button', { name: /Florenc/ }).click();
         await sheet.getByTestId('my-trip-save').click();
         await expect(sheet).toBeHidden();
@@ -191,7 +191,7 @@ test.describe('My trip', () => {
         const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
         await expect(sheet).toBeVisible();
         // The exit list is open on its section; closing it shows the hint.
-        await sheet.getByRole('button', { name: /Getting off|Výstup/ }).click();
+        await sheet.getByRole('button', { name: /Get off|Výstup/ }).click();
         await expect(sheet.getByTestId('metro-exit-hint')).toContainText('E6');
     });
 
@@ -232,7 +232,7 @@ test.describe('My trip', () => {
         await mockTrip(page);
         await page.goto('/prague/stop/U1111Z1P');
         await page.getByTestId('departure-item-trip-1').click({ button: 'right' });
-        await page.getByRole('menuitem', { name: /taking this trip|Jedu tímto spojem/ }).click();
+        await page.getByRole('menuitem', { name: /Take this trip|Jedu tímto spojem/ }).click();
         await expect(page.getByTestId('my-trip-save')).toBeVisible();
     });
 
@@ -241,12 +241,12 @@ test.describe('My trip', () => {
         await mockTrip(page);
         await page.goto('/prague/stop/U1111Z1P');
         await page.getByTestId('departure-item-trip-1').click({ button: 'right' });
-        await page.getByRole('menuitem', { name: /taking this trip|Jedu tímto spojem/ }).click();
+        await page.getByRole('menuitem', { name: /Take this trip|Jedu tímto spojem/ }).click();
         const showTrip = page.getByRole('button', { name: /^(Show trip|Zobrazit spoj)$/ });
         await expect(showTrip).toBeVisible();
 
         await page.goto('/prague/trip/trip-1/veh-1');
-        await page.getByRole('button', { name: /taking this trip|Jedu tímto spojem/ }).first().click();
+        await page.getByRole('button', { name: /Take this trip|Jedu tímto spojem/ }).first().click();
         await expect(page.getByTestId('my-trip-save')).toBeVisible();
         await expect(showTrip).toHaveCount(0);
     });
@@ -255,7 +255,7 @@ test.describe('My trip', () => {
     test('saves a trip taken already aboard to its end', async ({ page }) => {
         await mockTrip(page, { running: true });
         await page.goto('/prague/trip/trip-1/veh-1');
-        await page.getByRole('button', { name: /taking this trip|Jedu tímto spojem/ }).first().click();
+        await page.getByRole('button', { name: /Take this trip|Jedu tímto spojem/ }).first().click();
         const save = page.getByTestId('my-trip-save');
         await expect(save).toBeEnabled();
         await save.click();
@@ -264,17 +264,27 @@ test.describe('My trip', () => {
         await expect(page.getByTestId('my-trip-card')).toBeVisible();
     });
 
+    test('says only that it is too late when no reminder fits before the departure', async ({ page }) => {
+        await mockTrip(page, { leavesInMin: 1 });
+        await page.goto('/prague/trip/trip-1/veh-1');
+        await page.getByRole('button', { name: /Take this trip|Jedu tímto spojem/ }).first().click();
+        const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
+        await sheet.getByRole('button', { name: /^(Get on|Nástup)/ }).click();
+        await expect(sheet.getByText(/Too late for a reminder|Na připomenutí už je pozdě/)).toBeVisible();
+        await expect(sheet.getByText(/Departure reminder|Připomenout odjezd/)).toHaveCount(0);
+    });
+
     // Being aboard is not a stop: it is a separate action, and the stop list holds stops only.
     test('switches between being aboard and boarding at a later stop', async ({ page }) => {
         await mockTrip(page, { running: true });
         await page.goto('/prague/trip/trip-1/veh-1');
-        await page.getByRole('button', { name: /taking this trip|Jedu tímto spojem/ }).first().click();
+        await page.getByRole('button', { name: /Take this trip|Jedu tímto spojem/ }).first().click();
         const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
-        const aboardRow = sheet.getByRole('button', { name: /^(Already on board|Už jste ve voze)$/ });
+        const aboardRow = sheet.getByRole('button', { name: /^(On board|Ve voze)$/ });
         await aboardRow.click();
         await sheet.locator('li button').first().click();
         await expect(aboardRow).toHaveCount(0);
-        await sheet.getByRole('button', { name: /I'm already on board|Už jsem ve voze/ }).click();
+        await sheet.getByRole('button', { name: /I'm on board|Už jsem ve voze/ }).click();
         await expect(aboardRow).toBeVisible();
         await sheet.getByTestId('my-trip-save').click();
         await expect(sheet).toBeHidden();
@@ -285,11 +295,11 @@ test.describe('My trip', () => {
     test('boards a trip not yet running at its first stop, without the aboard choice', async ({ page }) => {
         await mockTrip(page);
         await page.goto('/prague/trip/trip-1/veh-1');
-        await page.getByRole('button', { name: /taking this trip|Jedu tímto spojem/ }).first().click();
+        await page.getByRole('button', { name: /Take this trip|Jedu tímto spojem/ }).first().click();
         const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
-        await sheet.getByRole('button', { name: /Boarding|Nástup/ }).click();
+        await sheet.getByRole('button', { name: /Get on|Nástup/ }).click();
         await sheet.getByRole('button', { name: /Change stop|Změnit zastávku/ }).click();
-        await expect(sheet.getByRole('button', { name: /already on board|Už jste ve voze|Už jsem ve voze/i })).toHaveCount(0);
+        await expect(sheet.getByRole('button', { name: /on board|ve voze/i })).toHaveCount(0);
         await expect(sheet.locator('button[aria-pressed=true]')).toHaveText(/Hlavní nádraží/);
         await sheet.getByTestId('my-trip-save').click();
         await expect(sheet).toBeHidden();
@@ -302,7 +312,7 @@ test.describe('My trip', () => {
         await page.goto('/prague/stop/U1111Z1P');
         await page.getByTestId('my-trip-chip').first().click();
         const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
-        await sheet.getByRole('button', { name: /Getting off|Výstup/ }).click();
+        await sheet.getByRole('button', { name: /Get off|Výstup/ }).click();
         await sheet.getByRole('button', { name: /^Vysočanská/ }).click();
         await sheet.getByTestId('my-trip-save').click();
         await expect(sheet).toBeHidden();
@@ -349,7 +359,7 @@ test.describe('My trip', () => {
         await page.getByTestId('my-trip-chip').first().click();
 
         const panel = page.getByTestId('detail-panel');
-        await panel.getByRole('button', { name: /Getting off|Výstup/ }).click();
+        await panel.getByRole('button', { name: /Get off|Výstup/ }).click();
         await expect.poll(() => panel.evaluate(el => el.getBoundingClientRect().top)).toBeLessThan(844 * 0.2);
         await expect(panel.getByTestId('my-trip-save')).toBeInViewport();
 
