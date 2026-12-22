@@ -3,11 +3,11 @@ import type { AppAlert } from '../../../_core/types';
 import { readRssItems } from '../../../_core/utils/rssItems';
 import { mapIdzkExclusions, withMissingExclusions } from './exclusions';
 
-const rss = (description: string) => `<rss><channel><title>Výluky</title><item>
-<title>Omezení - Fryšták</title><link>https://www.idzk.cz/x</link><guid isPermaLink="false">vyluka-27</guid>
+const rss = (description: string, categories = '') => `<rss><channel><title>Výluky</title><item>
+<title>Omezení - Fryšták</title><link>https://www.idzk.cz/x</link><guid isPermaLink="false">vyluka-27</guid>${categories}
 <description>${description}</description><content:encoded><![CDATA[<p>html</p>]]></content:encoded>
 </item></channel></rss>`;
-const map = (description: string) => mapIdzkExclusions(readRssItems(rss(description)), 'Europe/Prague')[0];
+const map = (description: string, categories?: string) => mapIdzkExclusions(readRssItems(rss(description, categories)), 'Europe/Prague')[0];
 
 describe('mapIdzkExclusions', () => {
     it('reads validity and lines from the closing rows and drops them from the text', () => {
@@ -31,6 +31,25 @@ describe('mapIdzkExclusions', () => {
 
     it('keeps an exclusion without an end open', () => {
         expect(map('Text\nPlatnost: 13. 12. 2026 –')).toMatchObject({ valid_from: '2026-12-12T23:00:00.000Z', valid_to: null });
+    });
+
+    it('ends a one-day exclusion that day and reads a lone "do" as its end', () => {
+        expect(map('Text\nPlatnost: 13. 12. 2026')).toMatchObject({ valid_from: '2026-12-12T23:00:00.000Z', valid_to: '2026-12-13T22:59:59.000Z' });
+        expect(map('Text\nPlatnost: do 8. 2. 2027')).toMatchObject({ valid_from: null, valid_to: '2027-02-08T22:59:59.000Z' });
+    });
+
+    it('takes only the closing rows, leaving the same words higher up in the text', () => {
+        expect(map('Platnost: dle výlukového řádu\nText\nPlatnost: 13. 12. 2026 – 8. 2. 2027')).toMatchObject({
+            description: 'Platnost: dle výlukového řádu\nText',
+            valid_from: '2026-12-12T23:00:00.000Z',
+        });
+    });
+
+    it('tells planned works from incidents by category', () => {
+        const typeOf = (...names: string[]) => map('Text', names.map(name => `<category>${name}</category>`).join('')).type;
+        expect(typeOf('stavební práce', 'omezený provoz')).toBe('exclusion');
+        expect(typeOf('nehoda', 'zpoždění')).toBe('incident');
+        expect(typeOf()).toBe('exclusion');
     });
 });
 

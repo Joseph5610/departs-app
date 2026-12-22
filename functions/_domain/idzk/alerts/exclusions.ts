@@ -3,9 +3,11 @@ import type { RssItem } from '../../../_core/utils/rssItems';
 import { alertTextFromHtml } from '../../../_core/utils/alertTextFormatter';
 import { zonedLocalToEpochMs } from '../../../_core/utils/time';
 
-const VALIDITY = /^Platnost:(.*)$/m;
-const LINES = /^Dotčené linky:(.*)$/m;
+const VALIDITY = 'Platnost:';
+const LINES = 'Dotčené linky:';
 const DATE = /(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/;
+/** Categories of planned works, the RSS's words for the GTFS-RT causes and effects `defaultParseIsDetour` goes by. */
+const PLANNED_CATEGORY = /^(stavební|objížďka|údržba|přesun|výluka)/i;
 
 /** The instant `time` strikes on a `13. 12. 2026` day in the city's zone; null without a date. */
 function instantOn(text: string | undefined, time: string, timezone: string): string | null {
@@ -16,25 +18,46 @@ function instantOn(text: string | undefined, time: string, timezone: string): st
     return ms === null ? null : new Date(ms).toISOString();
 }
 
-/**
- * IDZK's RSS exclusions as alerts. The feed states validity and lines only as the description's closing
- * `Platnost:` and `Dotčené linky:` rows, which leave the text; lines stay names, which `resolveLine` knows.
- */
+/** The first and last day of a validity: `a – b`, `od a`, `do b`, or a lone date that is both. */
+function validityEnds(validity: string): [from: string | undefined, to: string | undefined] {
+    if (/[–-]/.test(validity)) {
+        const [from, to] = validity.split(/[–-]/);
+        return [from, to];
+    }
+    if (/^\s*od\s/i.test(validity)) return [validity, undefined];
+    if (/^\s*do\s/i.test(validity)) return [undefined, validity];
+    return [validity, validity];
+}
+
+/** A description split into its text and the `Platnost:` / `Dotčené linky:` rows the feed closes it with; the same words higher up are text. */
+function splitClosingRows(description: string): { text: string; validity: string; lines: string } {
+    const rows = description.trimEnd().split('\n');
+    const takeLast = (label: string) => (rows.at(-1)?.startsWith(label) ? rows.pop()!.slice(label.length) : '');
+    const lines = takeLast(LINES);
+    const validity = takeLast(VALIDITY);
+    return { text: rows.join('\n'), validity, lines };
+}
+
+/** Planned works, or an item without a category; anything else is an incident, as the GTFS-RT alerts are told apart. */
+const isPlanned = ({ categories }: RssItem): boolean =>
+    !categories?.length || categories.some(category => PLANNED_CATEGORY.test(category));
+
+/** IDZK's RSS items as alerts. Lines stay names, which `resolveLine` knows. */
 export function mapIdzkExclusions(items: readonly RssItem[], timezone: string): AppAlert[] {
     return items.map((item): AppAlert => {
-        const text = item.description ?? '';
-        const [from, to] = VALIDITY.exec(text)?.[1].split(/[–-]/) ?? [];
-        const lines = LINES.exec(text)?.[1].split(',').map(line => line.trim()).filter(Boolean) ?? [];
+        const { text, validity, lines } = splitClosingRows(item.description ?? '');
+        const [from, to] = validityEnds(validity);
+        const names = lines.split(',').map(line => line.trim()).filter(Boolean);
         return {
-            type: 'exclusion',
+            type: isPlanned(item) ? 'exclusion' : 'incident',
             title: item.title ?? '',
-            description: alertTextFromHtml(text.replace(VALIDITY, '').replace(LINES, '')),
+            description: alertTextFromHtml(text),
             link: item.link ?? '',
             valid_from: instantOn(from, '00:00:00', timezone),
             valid_to: instantOn(to, '23:59:59', timezone),
             guid: item.guid ?? undefined,
             priority: 'normal',
-            lines: lines.length > 0 ? lines : undefined,
+            lines: names.length > 0 ? names : undefined,
         };
     });
 }

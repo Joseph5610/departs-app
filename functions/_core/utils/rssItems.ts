@@ -13,6 +13,8 @@ export interface RssItem {
     priority?: string | null;
     'content:encoded'?: string | null;
     description?: string | null;
+    /** Every `<category>`; undefined when there is none. */
+    categories?: string[];
     /** `date`, `dateFrom`, `dateTo`, `priority` and `lines` are PID's own tags. */
     date?: string;
     dateFrom?: string;
@@ -77,6 +79,12 @@ function readLines(block: string): string[] | null | undefined {
     return lines.length === 0 ? null : lines;
 }
 
+/** Every `<category>` value of an item. */
+function readCategories(block: string): string[] | undefined {
+    if (!block.includes('<category')) return undefined;
+    return [...block.matchAll(/<category(?:\s[^>]*)?>([^<]*)<\/category>/g)].map(m => decodeEntities(m[1]).trim());
+}
+
 /** Empty text as null, absent as undefined. */
 const orNull = (v: string | undefined): string | null | undefined => (v === undefined ? undefined : v || null);
 
@@ -90,6 +98,7 @@ function readRssItem(block: string): RssItem {
         priority: orNull(text('priority')?.trim()),
         'content:encoded': orNull(text('content:encoded')),
         description: orNull(text('description')),
+        categories: readCategories(block),
         date: text('date'),
         dateFrom: text('dateFrom'),
         dateTo: text('dateTo'),
