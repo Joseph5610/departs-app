@@ -1,9 +1,10 @@
 name: Monitor
 
-# Hourly health of every city's live feed and data build; posts to Discord only on a change, plus a 7:00 summary.
+# Health of every city's live feed and data build; posts to Discord only on a change, plus one summary a day.
 on:
   schedule:
-    - cron: "17 * * * *"
+    # GitHub skips many scheduled runs, so ask for more than are needed.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
       summary:

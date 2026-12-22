@@ -1,5 +1,5 @@
 /**
- * Hourly health check of every city (`.github/workflows/monitor.yml`): live vehicles from production and the
+ * Health check of every city (`.github/workflows/monitor.yml`): live vehicles from production and the
  * data build named in `current.json`. It posts to Discord only when a city goes down or recovers, plus one
  * summary each morning. The previous state is a JSON file the workflow keeps in the Actions cache.
  *
@@ -15,8 +15,10 @@ const WEBHOOK = process.env.DISCORD_WEBHOOK_URL;
 const STALE_AFTER_MIN = 20;
 /** Local hours in which a city with no vehicle at all counts as down; at night an empty map is normal. */
 const SERVICE_HOURS = { from: 6, to: 22 };
-/** Local hour (Europe/Prague) of the morning summary. */
+/** The day's summary goes out with the first run after this hour (Europe/Prague); GitHub skips many scheduled runs. */
 const SUMMARY_HOUR = 7;
+/** Discord refuses longer messages. */
+const MAX_MESSAGE_LENGTH = 2000;
 
 interface Check {
     ok: boolean;
@@ -24,7 +26,14 @@ interface Check {
     text: string;
 }
 
-type State = Record<string, { downSince: string; text: string } | undefined>;
+/** Failing checks by `<city>:<check>`. */
+type Outages = Record<string, { downSince: string; text: string } | undefined>;
+
+interface State {
+    outages: Outages;
+    /** Prague date (YYYY-MM-DD) of the last summary. */
+    summaryDate?: string;
+}
 
 const localHour = (timezone: string, now: Date): number =>
     Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: timezone }).format(now));
@@ -88,7 +97,7 @@ async function post(content: string): Promise<void> {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // Texts come from feeds and builds: never let them ping @everyone or a role.
-        body: JSON.stringify({ username: 'departs monitor', content, allowed_mentions: { parse: [] } }),
+        body: JSON.stringify({ username: 'departs monitor', content: content.slice(0, MAX_MESSAGE_LENGTH), allowed_mentions: { parse: [] } }),
         signal: AbortSignal.timeout(20_000),
     });
     if (!res.ok) throw new Error(`Discord HTTP ${res.status}: ${await res.text()}`);
@@ -101,8 +110,9 @@ const duration = (fromIso: string, now: Date): string => {
 
 async function main(): Promise<void> {
     const now = new Date();
-    const previous: State = fs.existsSync(STATE_FILE) ? JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) as State : {};
-    const next: State = {};
+    const saved: Partial<State> = fs.existsSync(STATE_FILE) ? JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) as Partial<State> : {};
+    const previous = saved.outages ?? {};
+    const next: Outages = {};
     const alerts: string[] = [];
     const summary: string[] = [];
 
@@ -131,11 +141,15 @@ async function main(): Promise<void> {
         summary.push(down.length > 0 ? `🔴 ${city.name}: ${down.join('; ')}` : `✅ ${city.name}: ${checks.vehicles.text}`);
     }
 
-    const isSummaryRun = process.env.MONITOR_SUMMARY === '1' || localHour('Europe/Prague', now) === SUMMARY_HOUR;
-    if (isSummaryRun) await post(`**Ranný prehľad departs.app**\n${summary.join('\n')}`);
-    else if (alerts.length > 0) await post(alerts.join('\n'));
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(now);
+    const isSummaryDue = saved.summaryDate !== today && localHour('Europe/Prague', now) >= SUMMARY_HOUR;
+    const isSummaryRun = process.env.MONITOR_SUMMARY === '1' || isSummaryDue;
+    const parts = [...alerts];
+    if (isSummaryRun) parts.push('**Denný prehľad departs.app**', ...summary);
+    if (parts.length > 0) await post(parts.join('\n'));
     // Only after the post went out: a failed post leaves the old state, so the next run reports it again.
-    fs.writeFileSync(STATE_FILE, `${JSON.stringify(next, null, 2)}\n`);
+    const state: State = { outages: next, summaryDate: isSummaryRun ? today : saved.summaryDate };
+    fs.writeFileSync(STATE_FILE, `${JSON.stringify(state, null, 2)}\n`);
 }
 
 await main();
