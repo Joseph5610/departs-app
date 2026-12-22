@@ -6,7 +6,8 @@ import { IDZK_CONFIG } from './config';
 async function fetchExclusions(): Promise<RssItem[] | null> {
     try {
         const response = await appClient.fetch(IDZK_CONFIG.EXCLUSIONS_URL, {
-            cacheTtl: IDZK_CONFIG.EXCLUSIONS_CACHE_S,
+            // An edge copy would add its age to the one kept here, and would keep a bad page answered with 200.
+            cache: 'no-store',
             timeoutMs: IDZK_CONFIG.EXCLUSIONS_TIMEOUT_MS,
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);

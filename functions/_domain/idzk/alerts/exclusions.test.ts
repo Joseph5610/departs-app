@@ -49,6 +49,9 @@ describe('mapIdzkExclusions', () => {
         const typeOf = (...names: string[]) => map('Text', names.map(name => `<category>${name}</category>`).join('')).type;
         expect(typeOf('stavební práce', 'omezený provoz')).toBe('exclusion');
         expect(typeOf('nehoda', 'zpoždění')).toBe('incident');
+        expect(typeOf('nehoda', 'objížďka')).toBe('exclusion');
+        // An incident is pushed to riders, so a word the feed has not used yet must not make one.
+        expect(typeOf('omezený provoz')).toBe('exclusion');
         expect(typeOf()).toBe('exclusion');
     });
 });

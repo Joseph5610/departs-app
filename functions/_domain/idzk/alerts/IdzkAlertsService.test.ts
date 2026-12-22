@@ -31,9 +31,9 @@ describe('IdzkAlertsService', () => {
         expect(guidsOf(await (await freshService()).getAlerts(ctx))).toEqual(['vyluka-1', 'vyluka-2']);
     });
 
-    it('answers with the RT alerts alone when the RSS is down', async () => {
+    it('answers with the RT alerts alone, marked partial, when the RSS is down', async () => {
         vi.stubGlobal('fetch', async () => new Response('', { status: 503 }));
-        expect(guidsOf(await (await freshService()).getAlerts(ctx))).toEqual(['vyluka-1']);
+        expect(await (await freshService()).getAlerts(ctx)).toEqual({ alerts: [{ guid: 'vyluka-1' }], is_partial: true });
     });
 
     it('keeps the last read exclusions when a re-read hangs', async () => {
@@ -46,5 +46,16 @@ describe('IdzkAlertsService', () => {
         const answer = service.getAlerts(ctx);
         await vi.advanceTimersByTimeAsync(IDZK_CONFIG.EXCLUSIONS_WAIT_MS);
         expect(guidsOf(await answer)).toEqual(['vyluka-1', 'vyluka-2']);
+    });
+
+    // An exclusion may have been withdrawn since the RSS was last read.
+    it('drops the last read exclusions once they are too old', async () => {
+        vi.stubGlobal('fetch', async () => new Response(RSS));
+        const service = await freshService();
+        await service.getAlerts(ctx);
+
+        vi.stubGlobal('fetch', async () => new Response('', { status: 503 }));
+        vi.advanceTimersByTime(IDZK_CONFIG.EXCLUSIONS_MAX_AGE_S * 1000 + 1);
+        expect(await service.getAlerts(ctx)).toEqual({ alerts: [{ guid: 'vyluka-1' }], is_partial: true });
     });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NetworkCoverage } from '@/types';
-import { findCityAt, isCityVisible, stopsInBox, nearestCityCentreIn, fleetsInView, isViewTooWide, pickCity, type Box } from './coverage';
+import { findCityAt, findCityByLoaded, isCityVisible, stopsInBox, nearestCityCentreIn, fleetsInView, isViewTooWide, pickCity, type Box } from './coverage';
 
 const city = (slug: string, center: [number, number]) => ({ slug, center, bounds: [center[0] - 1, center[1] - 1, center[0] + 1, center[1] + 1] as [number, number, number, number] });
 
@@ -45,6 +45,12 @@ describe('pickCity', () => {
     it('finds the network at a point, keeping the selected one where it runs a fair share', () => {
         expect(findCityAt(cities, coverages, [13.5, 50.5])?.slug).toBe('prague');
         expect(findCityAt(cities, coverages, [13.5, 50.5], 'duk')?.slug).toBe('duk');
+    });
+
+    it('keeps a selected network that never loaded only for a user inside its bounds', () => {
+        expect(findCityByLoaded(cities, coverages, [16.6, 49.2], 'brno')?.slug).toBe('brno');
+        expect(findCityByLoaded(cities, coverages, [13.5, 50.5], 'brno')?.slug).toBe('prague');
+        expect(findCityByLoaded(cities, coverages, [20, 45], 'brno')).toBeUndefined();
     });
 });
 

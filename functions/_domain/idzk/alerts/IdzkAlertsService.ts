@@ -23,7 +23,7 @@ export class IdzkAlertsService implements AlertsUseCase {
         ]);
         lastRead = read ?? lastRead;
         const snapshot = lastRead;
-        if (!snapshot) return response;
+        if (!snapshot || Date.now() - snapshot.fetchedAt > IDZK_CONFIG.EXCLUSIONS_MAX_AGE_S * 1000) return { ...response, is_partial: true };
         const { exclusions } = derive(snapshot, mapped, () => ({ exclusions: mapIdzkExclusions(snapshot.data, this.timezone) }));
         return { alerts: withMissingExclusions(response.alerts, exclusions) };
     }

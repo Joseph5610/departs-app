@@ -17,7 +17,7 @@ const coverageOf = (city: string) => {
     return { cell: CELL, cells: {} };
 };
 
-const open = async (browser: Browser, path: string, { located = true }: { located?: boolean } = {}): Promise<Page> => {
+const open = async (browser: Browser, path: string, { located = true, hangingCoverage }: { located?: boolean; hangingCoverage?: string } = {}): Promise<Page> => {
     const context = await browser.newContext({
         viewport: { width: 1280, height: 800 },
         ...(located ? { geolocation: BRNO, permissions: ['geolocation'] } : {}),
@@ -26,13 +26,21 @@ const open = async (browser: Browser, path: string, { located = true }: { locate
     await page.addInitScript(() => {
         window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague' }, version: 0 }));
     });
+    if (hangingCoverage) {
+        // Never times out, so only the app's own limit on the wait can move the map.
+        await page.addInitScript(() => { AbortController.prototype.abort = () => undefined; });
+    }
     await mockDataBuilds(page);
-    await page.route(new RegExp(`/[^/]+/${E2E_BUILD}/coverage\\.json$`), route => route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        headers: { 'Access-Control-Allow-Origin': '*' },
-        body: JSON.stringify(coverageOf(new URL(route.request().url()).pathname.split('/')[1])),
-    }));
+    await page.route(new RegExp(`/[^/]+/${E2E_BUILD}/coverage\\.json$`), route => {
+        const city = new URL(route.request().url()).pathname.split('/')[1];
+        if (city === hangingCoverage) return;
+        return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            headers: { 'Access-Control-Allow-Origin': '*' },
+            body: JSON.stringify(coverageOf(city)),
+        });
+    });
     await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
     await page.goto(path);
     return page;
@@ -42,6 +50,11 @@ const open = async (browser: Browser, path: string, { located = true }: { locate
 test.describe('Launch', () => {
     test('switches to the city the user is in when location is allowed', async ({ browser }) => {
         const page = await open(browser, '/');
+        await expect(page).toHaveURL(/\/brno$/, { timeout: 30000 });
+    });
+
+    test('switches to the city the user is in though another city\'s coverage hangs', async ({ browser }) => {
+        const page = await open(browser, '/', { hangingCoverage: 'duk' });
         await expect(page).toHaveURL(/\/brno$/, { timeout: 30000 });
     });
 

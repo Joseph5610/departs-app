@@ -210,4 +210,6 @@ export interface AppInfotext {
 
 export interface AppAlertsResponse {
     alerts: AppAlert[];
+    /** Set when a source could not be read, so alerts may be missing. */
+    is_partial?: boolean;
 }

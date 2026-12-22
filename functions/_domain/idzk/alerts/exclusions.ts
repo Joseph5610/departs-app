@@ -6,8 +6,10 @@ import { zonedLocalToEpochMs } from '../../../_core/utils/time';
 const VALIDITY = 'Platnost:';
 const LINES = 'Dotčené linky:';
 const DATE = /(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/;
-/** Categories of planned works, the RSS's words for the GTFS-RT causes and effects `defaultParseIsDetour` goes by. */
-const PLANNED_CATEGORY = /^(stavební|objížďka|údržba|přesun|výluka)/i;
+/** The RSS's words for the GTFS-RT causes and effects `defaultParseIsDetour` calls planned. */
+const PLANNED_CATEGORY = /^(stavební|objížďka|údržba|přesun|výluka|uzavírka)/i;
+/** The words for its unplanned causes and effects. */
+const INCIDENT_CATEGORY = /^(nehoda|mimořádn|porucha|technick|zpoždění|stávka|počasí|polic|zdravotn)/i;
 
 /** The instant `time` strikes on a `13. 12. 2026` day in the city's zone; null without a date. */
 function instantOn(text: string | undefined, time: string, timezone: string): string | null {
@@ -38,9 +40,9 @@ function splitClosingRows(description: string): { text: string; validity: string
     return { text: rows.join('\n'), validity, lines };
 }
 
-/** Planned works, or an item without a category; anything else is an incident, as the GTFS-RT alerts are told apart. */
-const isPlanned = ({ categories }: RssItem): boolean =>
-    !categories?.length || categories.some(category => PLANNED_CATEGORY.test(category));
+/** Only a category that names one makes an incident, as incidents are pushed; an unknown category stays an exclusion. */
+const isIncident = ({ categories = [] }: RssItem): boolean =>
+    categories.some(category => INCIDENT_CATEGORY.test(category)) && !categories.some(category => PLANNED_CATEGORY.test(category));
 
 /** IDZK's RSS items as alerts. Lines stay names, which `resolveLine` knows. */
 export function mapIdzkExclusions(items: readonly RssItem[], timezone: string): AppAlert[] {
@@ -49,7 +51,7 @@ export function mapIdzkExclusions(items: readonly RssItem[], timezone: string): 
         const [from, to] = validityEnds(validity);
         const names = lines.split(',').map(line => line.trim()).filter(Boolean);
         return {
-            type: isPlanned(item) ? 'exclusion' : 'incident',
+            type: isIncident(item) ? 'incident' : 'exclusion',
             title: item.title ?? '',
             description: alertTextFromHtml(text),
             link: item.link ?? '',

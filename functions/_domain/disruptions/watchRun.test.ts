@@ -51,10 +51,10 @@ const subscribe = (storage: MemoryStorage, device: string, lines: WatchedLine[],
 interface Pushed { device: string; title: string; body: string; badge: number; navigate: string }
 
 /** Ports answering `alerts` and recording pushes; `status` is the push service's answer. */
-const world = (alerts: { current: AppAlert[] | null }, status: (device: string) => number = () => 201) => {
+const world = (alerts: { current: AppAlert[] | null; isPartial?: boolean }, status: (device: string) => number = () => 201) => {
     const pushed: Pushed[] = [];
     const ports: DisruptionPorts = {
-        readAlerts: async () => alerts.current,
+        readAlerts: async () => alerts.current && { alerts: alerts.current, is_partial: alerts.isPartial },
         push: async (subscription, payload) => {
             const { notification, app_badge } = JSON.parse(payload);
             const device = subscription.endpoint.slice(subscription.endpoint.lastIndexOf('/') + 1);
@@ -103,6 +103,19 @@ describe('disruption watch', () => {
         await runAlarm(storage, ports, NOW);
         expect(pushed).toEqual([]);
         expect(storage.alarm).toBe(NOW + POLL_MS);
+    });
+
+    it('learns what already runs only from a complete answer', async () => {
+        const storage = new MemoryStorage();
+        const alerts = { current: [incident('rt', ['L9'])], isPartial: true };
+        const { ports, pushed } = world(alerts);
+        await subscribe(storage, 'd1', [LINE_9]);
+        await runAlarm(storage, ports, NOW);
+
+        alerts.current = [incident('rt', ['L9']), incident('rss', ['L9'])];
+        alerts.isPartial = false;
+        await runAlarm(storage, ports, NOW + POLL_MS);
+        expect(pushed).toEqual([]);
     });
 
     // The free plan allows 100k row writes a day: a poll that finds nothing new must not spend any.
