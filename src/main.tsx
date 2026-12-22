@@ -13,6 +13,7 @@ import { AppErrorCode, isAppError } from './types/error'
 import i18n, { i18nReady } from './i18n/config'
 import { TRANSIT_REFRESH_MS } from './config/data'
 import { initHistoryDepth } from './lib/history'
+import { refreshReplacedBuilds } from './lib/dataBuild'
 import { pruneDeviceCache, refreshDeviceCacheWhenUnmetered } from './lib/deviceCache'
 
 const queryClient = new QueryClient({
@@ -38,6 +39,7 @@ const queryClient = new QueryClient({
 initHistoryDepth()
 pruneDeviceCache()
 refreshDeviceCacheWhenUnmetered(queryClient)
+refreshReplacedBuilds(queryClient)
 
 const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('index.html has no #root element')

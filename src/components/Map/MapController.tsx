@@ -3,13 +3,13 @@ import { useMapInterface } from '@/hooks/features/useMapInterface';
 import { useAutoCitySwitch } from '@/hooks/features/useAutoCitySwitch';
 import { useRouteCitySync } from '@/hooks/features/useRouteCitySync';
 import { useCanonicalStopUrl } from '@/hooks/features/useCanonicalStopUrl';
-import { useStopsBuildRefresh } from '@/hooks/features/useStopsBuildRefresh';
+import { useDataBuildWatch } from '@/hooks/features/useDataBuildWatch';
 import { useSidebarWidth } from '@/hooks/features/useSidebarWidth';
 
 const MapEngine = () => {
     useRouteCitySync();
     useCanonicalStopUrl();
-    useStopsBuildRefresh();
+    useDataBuildWatch();
     useSidebarWidth();
     useMapInterface();
     useGeolocationWatcher();

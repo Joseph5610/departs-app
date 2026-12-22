@@ -1,7 +1,7 @@
 import '@/lib/zodConfig';
 import { z } from 'zod/mini';
 import { useMemo } from 'react';
-import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useModeColors, useModeColorsOf } from './useNetworkCoverage';
 import { QUERY_TIMING_MS } from '@/config/data';
@@ -9,19 +9,16 @@ import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 import { ROUTE_TYPE_ORDER } from '@/config/transit';
 import { EMPTY_ROUTE_METADATA, indexRouteMetadata, NO_TYPE_COLORS, type RouteMetadata, type RouteTypeColors } from '@/domain/routes';
 import type { RouteInfo } from '@/types';
-import { createDevicePersister, deviceCacheStaleTime } from '@/lib/deviceCache';
+import { buildFileQuery } from '@/lib/dataBuild';
 import { queryKeys } from '@/lib/queryKeys';
-import { fetchStaticData } from './useDataBuild';
 
 /** departs-data publishes the app's vehicle types; a GTFS `route_type` code is rejected, never translated here. */
-const routesFileSchema = z.record(z.string(), z.object({
+export const routesFileSchema = z.record(z.string(), z.object({
     name: z.string(),
     type: z.enum([...ROUTE_TYPE_ORDER, 'unknown']),
     route_color: z.string(),
     night: z.optional(z.literal(true)),
 }));
-
-const routesPersister = createDevicePersister((data) => routesFileSchema.parse(data));
 
 /** The colours a city's unlisted lines take by mode: its mode colours where it colours them, else none. */
 export const unlistedLineColors = (city: string, modeColors: RouteTypeColors | undefined): RouteTypeColors =>
@@ -38,12 +35,13 @@ export const buildRouteMetadata = (data: Record<string, RouteInfo>, typeColors: 
     return metadata;
 };
 
-export const routesQueryOptions = (city: string) => queryOptions({
-    queryKey: queryKeys.routeMetadata(city),
-    queryFn: async ({ client, signal }) => routesFileSchema.parse(await fetchStaticData<unknown>(client, city, 'routes.json', signal)),
-    staleTime: deviceCacheStaleTime(QUERY_TIMING_MS.STATIC_METADATA_STALE),
+export const routesQueryOptions = buildFileQuery({
+    queryKey: queryKeys.routeMetadata,
+    load: read => read('routes.json'),
+    parse: (data): Record<string, RouteInfo> => routesFileSchema.parse(data),
+    checkMs: QUERY_TIMING_MS.STATIC_METADATA_STALE,
     gcTime: QUERY_TIMING_MS.STATIC_METADATA_GC,
-    persister: routesPersister,
+    onDevice: true,
 });
 
 /**

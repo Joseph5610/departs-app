@@ -1,15 +1,14 @@
 import '@/lib/zodConfig';
 import { z } from 'zod/mini';
-import { useQuery, skipToken } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { QUERY_TIMING_MS } from '@/config/data';
 import { memoizeLast } from '@/lib/memoize';
-import { createDevicePersister, deviceCacheStaleTime } from '@/lib/deviceCache';
+import { buildFileQuery, type BuildCopy } from '@/lib/dataBuild';
 import { useCityConfig } from './useCities';
 import type { FleetLookup } from '@/types';
 import { fleetLookup, fleetRanges, type FleetRange } from '@/domain/vehicles';
 import { queryKeys } from '@/lib/queryKeys';
-import { fetchStaticData } from './useDataBuild';
 
 /** The register groups contiguous vehicle-number ranges under the operator that runs them. */
 const fleetFileSchema = z.record(z.string(), z.array(z.object({
@@ -20,10 +19,18 @@ const fleetFileSchema = z.record(z.string(), z.array(z.object({
     is_wheelchair_accessible: z.optional(z.boolean()),
 })));
 
-const fleetPersister = createDevicePersister((data) => fleetFileSchema.parse(data));
+const fleetQuery = buildFileQuery({
+    queryKey: queryKeys.vehicleMetadata,
+    load: read => read('vehicles.json'),
+    parse: data => fleetFileSchema.parse(data),
+    checkMs: QUERY_TIMING_MS.STATIC_METADATA_STALE,
+    gcTime: QUERY_TIMING_MS.STATIC_METADATA_GC,
+    onDevice: true,
+});
 
 /** Ranges sorted once per loaded register. */
 const buildRanges = memoizeLast(fleetRanges);
+const selectRanges = (copy: BuildCopy<z.infer<typeof fleetFileSchema>>): FleetRange[] => buildRanges(copy.file);
 
 /** One lookup per loaded register, so memoized consumers see a stable function. */
 const buildLookup = memoizeLast(fleetLookup);
@@ -38,16 +45,7 @@ export function useFleetLookup(): FleetLookup | undefined {
     const selectedCity = usePreferencesStore(s => s.selectedCity);
     const hasRegister = useCityConfig().hasFleetRegister;
 
-    const { data: ranges } = useQuery({
-        queryKey: queryKeys.vehicleMetadata(selectedCity),
-        queryFn: selectedCity && hasRegister
-            ? async ({ client, signal }) => fleetFileSchema.parse(await fetchStaticData<unknown>(client, selectedCity, 'vehicles.json', signal))
-            : skipToken,
-        select: buildRanges,
-        staleTime: deviceCacheStaleTime(QUERY_TIMING_MS.STATIC_METADATA_STALE),
-        gcTime: QUERY_TIMING_MS.STATIC_METADATA_GC,
-        persister: fleetPersister,
-    });
+    const { data: ranges } = useQuery({ ...fleetQuery(selectedCity), enabled: !!selectedCity && !!hasRegister, select: selectRanges });
 
     return hasRegister ? buildLookup(ranges ?? NO_RANGES) : undefined;
 }

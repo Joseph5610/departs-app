@@ -102,7 +102,7 @@ export const useMapEvents = () => {
             const firstLabelLayer = layers.find(layer => layer.type === 'symbol' && layer.layout?.['text-field'] && layer.id !== WATERWAY_LABEL_LAYER);
             if (firstLabelLayer) setLabelLayerId(firstLabelLayer.id);
         }
-        addAllIcons(map, city => modeColorsOf(queryClient.getQueryData(coverageQueryOptions(city).queryKey)));
+        addAllIcons(map, city => modeColorsOf(queryClient.getQueryData(coverageQueryOptions(city).queryKey)?.file));
         setMapLoaded(true);
 
         vpActions.setViewBox(viewBoxOf(map));

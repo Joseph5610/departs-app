@@ -4,9 +4,8 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from './useCities';
 import { QUERY_TIMING_MS } from '@/config/data';
 import { useRouteParams } from '@/hooks/useRouteParams';
-import { createDevicePersister, deviceCacheStaleTime } from '@/lib/deviceCache';
+import { buildFileQuery } from '@/lib/dataBuild';
 import { queryKeys } from '@/lib/queryKeys';
-import { fetchStaticData } from './useDataBuild';
 
 /** Validates each entry on its own, so one malformed point of sale is dropped instead of the whole list. */
 const parsePointsOfSale = (json: unknown): PointOfSale[] => {
@@ -19,7 +18,14 @@ const parsePointsOfSale = (json: unknown): PointOfSale[] => {
     return valid;
 };
 
-const pointsOfSalePersister = createDevicePersister(parsePointsOfSale);
+const pointsOfSaleQuery = buildFileQuery({
+    queryKey: queryKeys.pointsOfSale,
+    load: read => read('points-of-sale.json'),
+    parse: parsePointsOfSale,
+    checkMs: QUERY_TIMING_MS.POINTS_OF_SALE_STALE,
+    gcTime: QUERY_TIMING_MS.POINTS_OF_SALE_GC,
+    onDevice: true,
+});
 
 /** `preload` lets the search load the list while the map layer is still hidden. */
 export function usePointsOfSale(preload = false) {
@@ -31,12 +37,5 @@ export function usePointsOfSale(preload = false) {
     const hasPointsOfSale = Boolean(cityConfig.hasPointsOfSale);
     const isEnabled = (showPointsOfSale || preload || Boolean(posId)) && hasPointsOfSale;
 
-    return useQuery<PointOfSale[]>({
-        queryKey: queryKeys.pointsOfSale(selectedCity),
-        queryFn: async ({ client, signal }) => parsePointsOfSale(await fetchStaticData<unknown>(client, selectedCity, 'points-of-sale.json', signal)),
-        enabled: isEnabled,
-        staleTime: deviceCacheStaleTime(QUERY_TIMING_MS.POINTS_OF_SALE_STALE),
-        gcTime: QUERY_TIMING_MS.POINTS_OF_SALE_GC,
-        persister: pointsOfSalePersister,
-    });
+    return useQuery({ ...pointsOfSaleQuery(selectedCity), enabled: isEnabled });
 }
