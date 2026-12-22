@@ -1,12 +1,11 @@
 /**
- * A lean extractor for PID's planned-exclusions RSS feed (`GOLEMIO_CONFIG.FEEDS.exclusions`,
- * ~450 KB, ~250 items): pulls out exactly the flat tags an item carries, instead of a generic XML
- * parser building a full document tree. Every value is text it extracted itself, so items come out
- * typed and need no schema pass.
+ * A lean extractor for the networks' planned-exclusions RSS feeds (PID's is ~450 KB, ~250 items):
+ * pulls out exactly the flat tags an item carries, instead of a generic XML parser building a full
+ * document tree. Every value is text it extracted itself, so items come out typed and need no schema pass.
  */
 
 /** One planned exclusion as the feed states it; absent tags stay undefined. */
-export interface PidRssItem {
+export interface RssItem {
     title?: string;
     pubDate?: string;
     guid?: string | null;
@@ -14,6 +13,7 @@ export interface PidRssItem {
     priority?: string | null;
     'content:encoded'?: string | null;
     description?: string | null;
+    /** `date`, `dateFrom`, `dateTo`, `priority` and `lines` are PID's own tags. */
     date?: string;
     dateFrom?: string;
     dateTo?: string;
@@ -80,7 +80,7 @@ function readLines(block: string): string[] | null | undefined {
 /** Empty text as null, absent as undefined. */
 const orNull = (v: string | undefined): string | null | undefined => (v === undefined ? undefined : v || null);
 
-function readRssItem(block: string): PidRssItem {
+function readRssItem(block: string): RssItem {
     const text = (tag: string) => tagText(block, tag);
     return {
         title: text('title')?.trim(),
@@ -98,6 +98,6 @@ function readRssItem(block: string): PidRssItem {
 }
 
 /** Every `<item>` in an RSS `<channel>`, in document order. */
-export function readRssItems(xml: string): PidRssItem[] {
+export function readRssItems(xml: string): RssItem[] {
     return [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/g)].map(m => readRssItem(m[1]));
 }

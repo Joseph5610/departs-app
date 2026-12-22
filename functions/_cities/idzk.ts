@@ -14,7 +14,8 @@ export const config: CityConfig = {
 
 /**
  * Zlínský kraj (IDZK): the plain GTFS stack. Its GTFS-RT reports the static feed's own trip ids, with
- * delays in TripUpdates and alerts each published as a feed of their own.
+ * delays in TripUpdates and alerts each published as a feed of their own; exclusions the alerts leave out
+ * come from its RSS.
  */
 export const city: City = {
     config,

@@ -1,0 +1,24 @@
+import type { AppAlert, AppAlertsResponse, CityRequestContext } from '../../../_core/types';
+import { derive, snapshotWithin } from '../../../_core/feed/source';
+import { getIdzkExclusions } from '../../../_feeds/idzk/exclusions';
+import { IDZK_CONFIG } from '../../../_feeds/idzk/config';
+import type { AlertsUseCase } from '../../useCases';
+import { mapIdzkExclusions, withMissingExclusions } from './exclusions';
+
+/** Mapped exclusions per RSS snapshot, so texts are parsed once per read rather than per request. */
+const mapped = new WeakMap<object, { exclusions: AppAlert[] }>();
+
+/** IDZK alerts: the GTFS-RT alerts, plus the RSS exclusions they leave out when those can be read. */
+export class IdzkAlertsService implements AlertsUseCase {
+    constructor(private readonly rt: AlertsUseCase, private readonly timezone: string) {}
+
+    async getAlerts(ctx: CityRequestContext): Promise<AppAlertsResponse> {
+        const [response, snapshot] = await Promise.all([
+            this.rt.getAlerts(ctx),
+            snapshotWithin(ctx, getIdzkExclusions(), IDZK_CONFIG.EXCLUSIONS_WAIT_MS),
+        ]);
+        if (!snapshot) return response;
+        const { exclusions } = derive(snapshot, mapped, () => ({ exclusions: mapIdzkExclusions(snapshot.data, this.timezone) }));
+        return { alerts: withMissingExclusions(response.alerts, exclusions) };
+    }
+}

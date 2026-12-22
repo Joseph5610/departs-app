@@ -1,5 +1,5 @@
 import { AppAlert } from "../../../_core/types";
-import type { PidRssItem } from "../../../_feeds/golemio/rssExclusions";
+import type { RssItem } from "../../../_core/utils/rssItems";
 import type { GtfsRoute } from "../../../_feeds/gtfs/gtfsData";
 import { alertTextFromHtml } from "../../../_core/utils/alertTextFormatter";
 
@@ -27,7 +27,7 @@ export function routeIdsByName(routes: Record<string, GtfsRoute>): Map<string, s
  * Maps validated PID RSS items (planned exclusions) into alerts. Their lines come as names, sent as the
  * route id `routeIdByName` knows them by, so they match the GTFS-RT incidents' ids; an unknown name stays a name.
  */
-export function mapRssExclusions(parsedItems: PidRssItem[], routeIdByName: ReadonlyMap<string, string>): AppAlert[] {
+export function mapRssExclusions(parsedItems: RssItem[], routeIdByName: ReadonlyMap<string, string>): AppAlert[] {
     const itemType = 'exclusion';
 
     const items: AppAlert[] = [];

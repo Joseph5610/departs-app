@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.115.0] - 2026-12-22
+
+### Added
+
+- Zlínský kraj (IDZK) lists the exclusions its live alerts leave out, such as rail closures, read from the network's RSS.
+
 ## [0.114.0] - 2026-12-22
 
 ### Changed
