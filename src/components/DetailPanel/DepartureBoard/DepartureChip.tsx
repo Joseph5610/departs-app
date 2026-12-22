@@ -28,7 +28,7 @@ export const DepartureChip = memo(({ departure: dep, timeZone, isHighlighted, on
 
     const { scheduled, expected } = departureClock(dep, timeZone);
     const departs = t('map.departures.departsAt', { time: expected ?? scheduled });
-    const tooltip = dep.isCanceled ? `${departs} · ${t('map.departures.canceled')}` : statusLabel ? `${departs} · ${statusLabel}` : departs;
+    const tooltip = dep.isCanceled ? `${departs}, ${t('map.departures.canceled')}` : statusLabel ? `${departs}, ${statusLabel}` : departs;
 
     return (
         <ButtonTooltip label={tooltip}>

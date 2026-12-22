@@ -11,16 +11,17 @@ export interface SheetExit {
     time: string | null;
 }
 
-/** What the user changed in the sheet; `undefined` keeps the default, null picks "none" (aboard already, no alert, to the end). */
+/** What the user changed in the sheet; `undefined` keeps the default, null picks "none" (aboard already, no alert). */
 export interface TripDraft {
     board?: number | null;
     lead?: number | null;
-    exit?: number | null;
+    exit?: number;
 }
 
 export interface SheetSelection {
     boarding: SheetBoarding | null;
     lead: number | null;
+    /** Null rides to the last stop, which has no exit alert. */
     exit: SheetExit | null;
     /** The exits offered after the picked boarding, and the boardings before the picked exit. */
     exits: SheetExit[];
@@ -29,16 +30,17 @@ export interface SheetSelection {
 
 /**
  * What the sheet shows picked: the user's draft, else their saved trip, else the stop it was opened at with the walk's
- * lead (or the default); the exit is the draft's or the saved one, else none (to the end). Only a running trip can be
+ * lead (or the default); the exit is the draft's or the saved one, else none (to the end), as is picking the last stop. Only a running trip can be
  * taken already aboard: one that hasn't run yet boards at its first stop until the user picks another.
  */
-export const sheetSelection = ({ draft, existing, openedAt, isRunning, boardings, exits }: {
+export const sheetSelection = ({ draft, existing, openedAt, isRunning, boardings, exits, lastStop }: {
     draft: TripDraft;
     existing: MyTrip | null;
     openedAt: number | null;
     isRunning: boolean;
     boardings: readonly SheetBoarding[];
     exits: readonly SheetExit[];
+    lastStop: { sequence: number } | null;
 }): SheetSelection => {
     const picked = draft.board !== undefined ? draft.board : existing ? existing.board?.sequence ?? null : openedAt;
     const boardSequence = picked ?? (isRunning ? null : boardings[0]?.sequence ?? null);
@@ -46,7 +48,7 @@ export const sheetSelection = ({ draft, existing, openedAt, isRunning, boardings
     const lead = draft.lead !== undefined ? draft.lead
         : existing?.board && existing.board.sequence === boardSequence ? existing.board.leadMin
         : boarding ? defaultLead(boarding.leads, boarding.walkLead) : null;
-    const exitSequence = draft.exit !== undefined ? draft.exit : existing && !existing.toEnd ? existing.exitSequence : null;
+    const exitSequence = draft.exit !== undefined ? (draft.exit === lastStop?.sequence ? null : draft.exit) : existing && !existing.toEnd ? existing.exitSequence : null;
     const exit = exitSequence === null ? null : exits.find(e => e.sequence === exitSequence) ?? null;
     return { boarding, lead, exit, exits: exitsAfter(exits, boarding?.sequence ?? null), boardings: boardingsBefore(boardings, exitSequence) };
 };

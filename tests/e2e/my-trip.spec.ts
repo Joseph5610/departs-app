@@ -272,7 +272,7 @@ test.describe('My trip', () => {
         const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
         await sheet.getByRole('button', { name: /Boarding|Nástup/ }).click();
         await sheet.getByRole('button', { name: /Another stop|Jiná zastávka/ }).click();
-        await expect(sheet.getByRole('button', { name: /No boarding stop|Bez nástupu/ })).toHaveCount(0);
+        await expect(sheet.getByRole('button', { name: /Already on board|Už jste ve voze/ })).toHaveCount(0);
         await expect(sheet.locator('button[aria-pressed=true]')).toHaveText(/Hlavní nádraží/);
         await sheet.getByTestId('my-trip-save').click();
         await expect(sheet).toBeHidden();

@@ -192,11 +192,11 @@ const SystemStatusDetails = () => {
                             <ExternalLinkIcon />
                         </StatusRow>
 
-                        <StatusRow icon={<RefreshCw strokeWidth={1.5} />} title={t('liveStatus.dataFreshness')} valueClassName="ml-auto type-row tabular-nums gap-1.5 whitespace-nowrap">
+                        <StatusRow icon={<RefreshCw strokeWidth={1.5} />} title={t('liveStatus.dataFreshness')} valueClassName="ml-auto type-row tabular-nums flex-col items-end gap-0 whitespace-nowrap">
                             <span className="font-semibold">{freshnessText}</span>
                             {!status.isFetching && (
                                 <span className="type-note text-muted-foreground">
-                                    · {t('liveStatus.nextRefreshIn', { seconds: nextRefreshIn })}
+                                    {t('liveStatus.nextRefreshIn', { seconds: nextRefreshIn })}
                                 </span>
                             )}
                         </StatusRow>

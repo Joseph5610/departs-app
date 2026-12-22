@@ -3,6 +3,7 @@ import type React from 'react';
 import type { TFunction } from 'i18next';
 import { Building2, BusFront, Search as SearchIcon, Star, Ticket, MapPin, type LucideIcon } from 'lucide-react';
 import { searchHistoryKey } from '@/lib/searchHistory';
+import { networkLabelOf } from '@/domain/cities';
 import { vehicleDisplayNumber } from '@/domain/vehicles';
 import type { LineBadgeData } from '@/domain/routes';
 import type { ShownHistoryItem, Stop, SearchHistoryItem } from '@/types';
@@ -16,6 +17,10 @@ export interface SearchRow {
     icon: React.ReactNode;
     title?: string;
     subtitle?: string;
+    /** A further line under the subtitle: a point of sale's address. */
+    detail?: string;
+    /** The network of a neighbour's stop, tagged beside the title. */
+    network?: string;
     lines?: LineBadgeData[];
     /** The stop a row opens, for a phone row's walking distance. */
     stop?: Stop;
@@ -55,6 +60,7 @@ export const searchSections = ({ search: s, stops, hidesHistory = false, t, hist
             : <StopModeIcon lines={stop.lines} size={20} />,
         title: stop.name,
         subtitle: stopResultSubtitle(stop, t),
+        network: stop.city ? networkLabelOf(stop.city) : undefined,
         lines: stop.lines,
         stop,
         testId: `search-item-${prefix}-stop-${stop.id}`,
@@ -122,6 +128,7 @@ export const searchSections = ({ search: s, stops, hidesHistory = false, t, hist
             icon: <Ticket size={20} strokeWidth={1.5} />,
             title: result.pos.name,
             subtitle: posResultSubtitle(result, t),
+            detail: result.pos.address || undefined,
             testId: `search-item-pos-${result.pos.id}`,
             onSelect: () => s.selectPos(result),
         })),

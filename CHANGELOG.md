@@ -4,6 +4,13 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.114.0] - 2026-12-22
+
+### Changed
+
+- The My trip dialog lists the last stop once and shows each stop, time and alert in one place.
+- Times, tracks, networks and vehicle numbers have their own place in a row instead of being strung together with dots.
+
 ## [0.113.0] - 2026-12-21
 
 ### Changed

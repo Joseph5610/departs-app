@@ -1,14 +1,16 @@
 import { cn } from '@/lib/cn';
+import { Badge } from '@/components/ui/badge';
 import { LineBadges } from '@/components/LineBadges';
 import { Autocomplete } from '@base-ui/react/autocomplete';
 import type { SearchRow } from './searchSections';
 
 /** A search result's text, the same on the desktop dropdown and the phone's list. */
-export const SearchRowBody = ({ row: { title, subtitle, lines } }: { row: SearchRow }) => (
+export const SearchRowBody = ({ row: { title, subtitle, detail, network, lines } }: { row: SearchRow }) => (
     <div className="flex flex-col gap-0.5 min-w-0 flex-1">
         {title && (
-            <span className="text-foreground type-headsign truncate">
-                {title}
+            <span className="flex min-w-0 items-center gap-1.5">
+                <span className="min-w-0 truncate text-foreground type-headsign">{title}</span>
+                {network && <Badge variant="tag" className="ml-auto">{network}</Badge>}
             </span>
         )}
         {(subtitle || (lines && lines.length > 0)) && (
@@ -21,6 +23,7 @@ export const SearchRowBody = ({ row: { title, subtitle, lines } }: { row: Search
                 )}
             </div>
         )}
+        {detail && <span className="truncate type-note text-muted-foreground">{detail}</span>}
     </div>
 );
 
