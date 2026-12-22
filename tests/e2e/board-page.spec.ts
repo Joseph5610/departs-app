@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/test';
 import { hlavniNadrazi, mockStops } from '../fixtures/stops';
 
 test.describe('Full-screen board', () => {

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/test';
 
 test.describe('Fleet poll', () => {
     // A refetch out of the interval's step left the countdown at 0 until the next tick.

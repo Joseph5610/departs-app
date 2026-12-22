@@ -1,4 +1,4 @@
-import { test, expect, type Browser, type Page } from '@playwright/test';
+import { test, expect, type Browser, type Page } from '../fixtures/test';
 import { E2E_BUILD, mockDataBuilds } from '../fixtures/staticData';
 
 const BRNO = { latitude: 49.1951, longitude: 16.6068 };
@@ -10,6 +10,13 @@ const coverageAt = ({ latitude, longitude }: { latitude: number; longitude: numb
     cells: { [`${Math.floor(longitude / CELL)}|${Math.floor(latitude / CELL)}`]: 50 },
 });
 
+/** Every city answers, as the app waits for all of them; the ones the tests don't use have no stops. */
+const coverageOf = (city: string) => {
+    if (city === 'brno') return coverageAt(BRNO);
+    if (city === 'prague') return coverageAt({ latitude: 50.0875, longitude: 14.4212 });
+    return { cell: CELL, cells: {} };
+};
+
 const open = async (browser: Browser, path: string, { located = true }: { located?: boolean } = {}): Promise<Page> => {
     const context = await browser.newContext({
         viewport: { width: 1280, height: 800 },
@@ -20,11 +27,11 @@ const open = async (browser: Browser, path: string, { located = true }: { locate
         window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague' }, version: 0 }));
     });
     await mockDataBuilds(page);
-    await page.route(new RegExp(`/(prague|brno)/${E2E_BUILD}/coverage\\.json$`), route => route.fulfill({
+    await page.route(new RegExp(`/[^/]+/${E2E_BUILD}/coverage\\.json$`), route => route.fulfill({
         status: 200,
         contentType: 'application/json',
         headers: { 'Access-Control-Allow-Origin': '*' },
-        body: JSON.stringify(route.request().url().includes('/brno/') ? coverageAt(BRNO) : coverageAt({ latitude: 50.0875, longitude: 14.4212 })),
+        body: JSON.stringify(coverageOf(new URL(route.request().url()).pathname.split('/')[1])),
     }));
     await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
     await page.goto(path);

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/test';
 import { E2E_BUILD } from '../fixtures/staticData';
 
 const BRNO: [number, number] = [16.6068, 49.1951];

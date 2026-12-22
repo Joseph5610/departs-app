@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext } from '@playwright/test';
+import { test, expect, type BrowserContext } from '../fixtures/test';
 import { hlavniNadrazi, mockStops, singlePlatformStations } from '../fixtures/stops';
 
 const HERE = { latitude: 50.0995, longitude: 14.4385 };

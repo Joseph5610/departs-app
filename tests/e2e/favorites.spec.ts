@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/test';
 import { hlavniNadrazi, mockStops, singlePlatformStations, STOPS_FILE_URL } from '../fixtures/stops';
 import { MapPage } from '../page-objects/MapPage';
 
@@ -132,6 +132,7 @@ test.describe('Favorites Tests', () => {
                 version: 0
             }));
         });
+        await mockStops(page, hlavniNadrazi());
         await page.route('**/api/*/departures*', route => route.fulfill({
             status: 200,
             contentType: 'application/json',

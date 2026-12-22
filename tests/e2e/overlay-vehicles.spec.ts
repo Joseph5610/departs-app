@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/test';
 import { mockCityStops, mockCoverage } from '../fixtures/stops';
 
 /** Brno's main station, where IDZK's buses to Zlín also stop. */

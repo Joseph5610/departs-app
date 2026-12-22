@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Zlínský kraj (IDZK) lists the exclusions its live alerts leave out, such as rail closures, read from the network's RSS.
 
+### Fixed
+
+- Opening the app in another city switches to it even when the location arrives before the cities' coverage.
+
 ## [0.114.0] - 2026-12-22
 
 ### Changed

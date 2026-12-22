@@ -11,7 +11,7 @@ import { useRideStore } from '@/state/rideStore';
 import { isTripUnderway } from '@/domain/rides';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { useVisibleCities } from '@/hooks/data/useCities';
-import { useNetworkCoverage } from '@/hooks/data/useNetworkCoverage';
+import { useNetworkCoverage, useNetworkCoverageSettled } from '@/hooks/data/useNetworkCoverage';
 import { navigate } from '@/lib/history';
 import { matchRoutePath, paths } from '@/lib/routes';
 import { findCityAt, launchFocus } from '@/domain/cities';
@@ -160,6 +160,7 @@ export const useGeolocationWatcher = () => {
     const mapRef = useMapMetadataStore(s => s.mapRef);
     const cities = useVisibleCities();
     const coverages = useNetworkCoverage();
+    const isCoverageSettled = useNetworkCoverageSettled();
 
     useEffect(() => {
         let cancelled = false;
@@ -195,11 +196,13 @@ export const useGeolocationWatcher = () => {
     useEffect(() => {
         const map = mapRef.current?.getMap();
         if (!focusRequest || !userLocation || !mapLoaded || !map || cities.length === 0) return;
+        // Until coverages load, `findCityAt` answers the selected city, and the request would be spent without switching.
+        if (focusRequest === 'launch' && !isCoverageSettled) return;
         if (lastUpdatedAt < focusRequestedAt - GEOLOCATION_TIMING_MS.FRESH_FIX) return;
 
         useGeolocationStore.getState().actions.requestFocus(null);
         focusOnUser(map, userLocation, accuracyM, cities, coverages, focusRequest, focusRequestedAt);
-    }, [focusRequest, focusRequestedAt, userLocation, accuracyM, lastUpdatedAt, mapLoaded, mapRef, cities, coverages]);
+    }, [focusRequest, focusRequestedAt, userLocation, accuracyM, lastUpdatedAt, mapLoaded, mapRef, cities, coverages, isCoverageSettled]);
 };
 
 /** Returns a handler that flies the map to the user once a fresh fix is available. */

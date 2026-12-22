@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/test';
 import { CITY_FACTS } from '../../shared/cities';
 import { FRONTEND_CITIES_CONFIG } from '../../src/config/cities';
 import { liveBody } from '../fixtures/liveApi';

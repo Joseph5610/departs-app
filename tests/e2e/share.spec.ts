@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/test';
 import { hlavniNadrazi, mockStops } from '../fixtures/stops';
 import { MapPage } from '../page-objects/MapPage';
 

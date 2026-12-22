@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from '../fixtures/test';
 import { mockCityStops, mockCoverage } from '../fixtures/stops';
 
 /** Uherské Hradiště, where IDS JMK and IDZK trains stop at one platform. */

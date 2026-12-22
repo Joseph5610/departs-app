@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/test';
 import { CITY_FACTS } from '../../shared/cities';
 import { FRONTEND_CITIES_CONFIG } from '../../src/config/cities';
 import { liveBody } from '../fixtures/liveApi';
@@ -18,10 +18,12 @@ test.describe('Ústecký kraj (DÚK) Backend API tests', () => {
     });
 
     test('should return departures for a station and only that platform for a platform', async ({ request }) => {
-        const station = await liveBody<{ departures: unknown[] }>(await request.get(`/api/duk/departures?stopId=${STATION_ID}`));
+        // At once: with the feeds hanging, one after the other would outlast the test.
+        const [stationRes, platformRes] = await Promise.all([STATION_ID, PLATFORM_ID].map(id => request.get(`/api/duk/departures?stopId=${id}`)));
+        const station = await liveBody<{ departures: unknown[] }>(stationRes);
         if (station) expect(Array.isArray(station.departures)).toBe(true);
 
-        const platform = await liveBody<{ departures: Array<{ platform?: string; stopId: string }> }>(await request.get(`/api/duk/departures?stopId=${PLATFORM_ID}`));
+        const platform = await liveBody<{ departures: Array<{ platform?: string; stopId: string }> }>(platformRes);
         for (const dep of platform?.departures ?? []) {
             expect(dep.stopId).toBe(PLATFORM_ID);
             if (dep.platform) expect(dep.platform).toBe(PLATFORM_CODE);

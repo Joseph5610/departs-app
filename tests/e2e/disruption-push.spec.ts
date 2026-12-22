@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from '../fixtures/test';
 import { mockStops, singlePlatformStations } from '../fixtures/stops';
 import { AlertsPage } from '../page-objects/AlertsPage';
 import { MapPage } from '../page-objects/MapPage';

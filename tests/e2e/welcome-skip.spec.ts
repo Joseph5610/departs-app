@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures/test';
 
 test.describe('WelcomeModal skipTutorial parameter', () => {
     test('should skip welcome modal and set localStorage when ?skipTutorial is present', async ({ page }) => {
