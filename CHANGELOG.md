@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.115.1] - 2026-12-22
+
+### Fixed
+
+- Stops no longer turn into blank grey squares after a city's timetable changes its line ids: every static file now follows the published data build.
+
 ## [0.115.0] - 2026-12-22
 
 ### Added

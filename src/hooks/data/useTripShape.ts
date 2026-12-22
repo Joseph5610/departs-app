@@ -7,7 +7,8 @@ import { useCityConfig } from './useCities';
 import { bucketOf } from '@shared/buckets';
 import { createTimetablePersister } from '@/lib/deviceCache';
 import { QUERY_TIMING_MS, TRIP_SHAPES_CONFIG } from '@/config/data';
-import { fetchBuildFile, useDataBuild } from './useDataBuild';
+import { fetchBuildFile } from '@/lib/dataBuild';
+import { useDataBuild } from './useDataBuild';
 import type { TripShape } from '@/domain/routes';
 import { queryKeys } from '@/lib/queryKeys';
 

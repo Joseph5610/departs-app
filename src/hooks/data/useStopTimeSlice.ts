@@ -3,7 +3,8 @@ import { queryKeys } from '@/lib/queryKeys';
 import { secondsOfDayIn } from '@/domain/time';
 import { DELAY_ESTIMATE_CONFIG } from '@/config/transit';
 import { QUERY_TIMING_MS } from '@/config/data';
-import { fetchBuildFile, useDataBuild } from './useDataBuild';
+import { fetchBuildFile } from '@/lib/dataBuild';
+import { useDataBuild } from './useDataBuild';
 import type { StopTimeSlice } from '@/types';
 
 /**
