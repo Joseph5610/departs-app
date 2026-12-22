@@ -5,7 +5,7 @@ import { GESTURES } from '@/config/ui';
 /** Whether a drag this far from its start is, or may still become, a sideways swipe. */
 const leansSideways = (dx: number, dy: number) => Math.abs(dx) >= Math.abs(dy) * 1.5;
 
-type Gesture = { id: number; x: number; y: number; offset: number; dir: -1 | 1 | 0; phase: 'pending' | 'swiping'; done: AbortController; holdTimer: number };
+type Gesture = { id: number; x: number; y: number; offset: number; dir: -1 | 1 | 0; phase: 'pending' | 'swiping' | 'held'; done: AbortController; holdTimer: number };
 
 /**
  * A row's sideways swipe (touch): left runs `onLeft`, right runs `onRight`. The swipe moves the element in
@@ -70,7 +70,8 @@ export const useSwipeAction = (onLeft: (() => void) | undefined, onRight?: () =>
                 const held = (e.target instanceof Element && e.target.closest('[data-departure]')) || e.currentTarget;
                 heldOpen.current = false;
                 g.holdTimer = window.setTimeout(() => {
-                    release();
+                    // Still listening: the finger resting on the open menu must not drag the sheet under it.
+                    g.phase = 'held';
                     heldOpen.current = true;
                     held.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: g.x, clientY: g.y }));
                 }, GESTURES.LONG_PRESS_MS);
@@ -81,16 +82,16 @@ export const useSwipeAction = (onLeft: (() => void) | undefined, onRight?: () =>
                     const dx = t.clientX - g.x;
                     if (touch.touches.length !== 1 || (g.phase === 'pending' && (!leansSideways(dx, t.clientY - g.y) || !allows(dx)))) return;
                     touch.stopPropagation();
-                    if (g.phase === 'swiping' && touch.cancelable) touch.preventDefault();
+                    if (g.phase !== 'pending' && touch.cancelable) touch.preventDefault();
                 }, { capture: true, passive: false, signal: g.done.signal });
                 // A pending drag lifted over another element never sends this row its pointerup.
                 window.addEventListener('touchend', (touch) => {
-                    if (touch.touches.length === 0 && gesture.current === g && g.phase === 'pending') release();
+                    if (touch.touches.length === 0 && gesture.current === g && g.phase !== 'swiping') release();
                 }, { capture: true, signal: g.done.signal });
             },
             onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
                 const g = gesture.current;
-                if (!g || g.id !== e.pointerId) return;
+                if (!g || g.id !== e.pointerId || g.phase === 'held') return;
                 const dx = e.clientX - g.x;
                 const dy = e.clientY - g.y;
                 if (g.phase === 'pending') {

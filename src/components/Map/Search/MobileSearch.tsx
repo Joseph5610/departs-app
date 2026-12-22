@@ -5,7 +5,6 @@ import { Globe, Search as SearchIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
 import { useSearch } from '@/hooks/features/useSearch';
-import { useClearHistory } from '@/hooks/features/useClearHistory';
 import { useInertBackground } from '@/hooks/features/useInertBackground';
 import { useGeolocationStore } from '@/state/geolocationStore';
 import { useUiStore } from '@/state/uiStore';
@@ -44,7 +43,6 @@ export const MobileSearch = ({ onMapPick }: MobileSearchProps) => {
         triggerRef.current?.focus({ preventScroll: true });
     }, [isOpen]);
     const userLocation = useGeolocationStore(s => s.userLocation);
-    const clearHistory = useClearHistory();
     const { setIsCityPickerOpen } = useUiStore(s => s.actions);
     const cities = useVisibleCities();
 
@@ -158,7 +156,7 @@ export const MobileSearch = ({ onMapPick }: MobileSearchProps) => {
                             <CloseIcon large />
                         </Button>
                     </div>
-                    <MobileSearchResults search={s} location={userLocation} onClearHistory={clearHistory} isInert={!isOpen} />
+                    <MobileSearchResults search={s} location={userLocation} isInert={!isOpen} />
                     </div>
                 </div>,
                 document.body

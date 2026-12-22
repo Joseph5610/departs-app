@@ -17,9 +17,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Escape on an opened trip or stop steps back instead of closing everything.
 - Option pickers (theme, language, filters) are radio groups for screen readers, and an address with an unknown city says so.
 - The feedback form says what is missing when sent too early, and a cleared search history can be restored.
+- Recent searches can be cleared from the desktop search too.
 
 ### Fixed
 
+- A trip whose vehicle is still on its way no longer shows as ended when the feed understates its delay.
 - Settings switches are one named control each for keyboards and screen readers.
 - Keyboard focus follows into an opened trip and back to its departure, stays out of the closed phone search, and raises the sheet to rows below it.
 - Screen readers hear a ride's stop and arrival, lost live data and searches with no results.

@@ -120,7 +120,12 @@ test.describe('My trip', () => {
                 const box = (await item.boundingBox())!;
                 const cdp = await context.newCDPSession(page);
                 await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + 20, y: box.y + box.height / 2 }] });
-                await page.waitForTimeout(700);
+                await expect(page.getByRole('menuitem', { name: /taking this trip/ })).toBeVisible();
+                // The finger still resting on the open menu must not drag the sheet.
+                const sheetTop = async () => Math.round((await page.getByTestId('detail-panel').boundingBox())!.y);
+                const before = await sheetTop();
+                for (const dy of [10, 20, 30]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x + 20, y: box.y + box.height / 2 + dy }] });
+                expect(await sheetTop()).toBe(before);
                 await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
             };
             const take = async (tripId: string, whileOpen?: () => Promise<void>) => {

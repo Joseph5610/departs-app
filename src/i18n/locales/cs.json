@@ -109,8 +109,8 @@
       "upToDate": "Máte aktuální verzi!"
     },
     "clearHistory": {
-      "button": "Smazat historii hledání",
-      "success": "Historie smazána"
+      "button": "Vymazat historii hledání",
+      "success": "Historie vymazána"
     },
     "lastStopUpdate": "Databáze zastávek aktualizována: {{date}}",
     "attributions": {

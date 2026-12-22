@@ -7,9 +7,9 @@ import { getStopDistanceInfo } from '@/domain/stops';
 import { useGeolocationStore } from '@/state/geolocationStore';
 import { WalkDistance } from '@/components/WalkDistance';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Item, ItemActions, ItemMedia } from '@/components/ui/item';
 import { EmptyState } from '@/components/EmptyState';
+import { ClearHistoryButton } from './ClearHistoryButton';
 import { SearchRowBody } from './SearchItem';
 import { hasNoResults, searchSections, type SearchRow } from './searchSections';
 import { SectionHeading } from '@/components/SectionHeading';
@@ -38,7 +38,6 @@ const SheetSection = ({ title, count, action, children }: SheetSectionProps) => 
 interface MobileSearchResultsProps {
     search: ReturnType<typeof useSearch>;
     location: [number, number] | null;
-    onClearHistory: () => void;
     /** The search is closed and only stays mounted. */
     isInert: boolean;
 }
@@ -59,7 +58,7 @@ const ResultRow = ({ row, location }: { row: SearchRow; location: [number, numbe
  * The phone's full-screen search results: recent searches and favourites before typing,
  * then grouped cards for lines, stops, vehicles, places and points of sale.
  */
-export const MobileSearchResults = ({ search, location, onClearHistory, isInert }: MobileSearchResultsProps) => {
+export const MobileSearchResults = ({ search, location, isInert }: MobileSearchResultsProps) => {
     const { t } = useTranslation();
     const historyLines = useHistoryLines(search.searchHistory);
     const stops = search.query === '' ? search.pinnedStopList : search.stopResults;
@@ -74,11 +73,7 @@ export const MobileSearchResults = ({ search, location, onClearHistory, isInert 
                     key={section.id}
                     title={section.title}
                     count={section.count}
-                    action={section.id === 'recent' && (
-                        <Button variant="ghost" size="chip" className="-mr-1" onClick={onClearHistory} data-testid="search-clear-history">
-                            {t('search.clearRecent')}
-                        </Button>
-                    )}
+                    action={section.id === 'recent' && <ClearHistoryButton />}
                 >
                     <Card size="none">
                         {section.rows.map(row => <ResultRow key={row.key} row={row} location={location} />)}

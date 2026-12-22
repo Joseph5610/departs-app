@@ -155,10 +155,11 @@ test.describe('Favorites Tests', () => {
         const x = box.x + box.width * 0.8;
         const y = box.y + box.height / 2;
         const cdp = await context.newCDPSession(page);
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-        for (let i = 1; i <= 12; i++) {
-            await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - i * 10, y: y + i * 2 }] });
-        }
+        // Sent at once: a slow machine would otherwise rest the finger long enough to open the menu.
+        await Promise.all([
+            cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }),
+            ...Array.from({ length: 12 }, (_, i) => cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - (i + 1) * 10, y: y + (i + 1) * 2 }] })),
+        ]);
         expect(await sheetTop()).toBe(before);
         const block = page.getByText('Pin', { exact: true });
         await expect(block).toBeVisible();
