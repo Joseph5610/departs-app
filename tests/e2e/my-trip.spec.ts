@@ -264,6 +264,23 @@ test.describe('My trip', () => {
         await expect(page.getByTestId('my-trip-card')).toBeVisible();
     });
 
+    // Being aboard is not a stop: it is a separate action, and the stop list holds stops only.
+    test('switches between being aboard and boarding at a later stop', async ({ page }) => {
+        await mockTrip(page, { running: true });
+        await page.goto('/prague/trip/trip-1/veh-1');
+        await page.getByRole('button', { name: /taking this trip|Jedu tímto spojem/ }).first().click();
+        const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
+        const aboardRow = sheet.getByRole('button', { name: /^(Already on board|Už jste ve voze)$/ });
+        await aboardRow.click();
+        await sheet.locator('li button').first().click();
+        await expect(aboardRow).toHaveCount(0);
+        await sheet.getByRole('button', { name: /I'm already on board|Už jsem ve voze/ }).click();
+        await expect(aboardRow).toBeVisible();
+        await sheet.getByTestId('my-trip-save').click();
+        await expect(sheet).toBeHidden();
+        expect(await storedTrips(page)).toMatchObject([{ tripId: 'trip-1', board: null }]);
+    });
+
     // Only a running trip can be taken already aboard: one not yet running boards at a stop.
     test('boards a trip not yet running at its first stop, without the aboard choice', async ({ page }) => {
         await mockTrip(page);
@@ -271,8 +288,8 @@ test.describe('My trip', () => {
         await page.getByRole('button', { name: /taking this trip|Jedu tímto spojem/ }).first().click();
         const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
         await sheet.getByRole('button', { name: /Boarding|Nástup/ }).click();
-        await sheet.getByRole('button', { name: /Another stop|Jiná zastávka/ }).click();
-        await expect(sheet.getByRole('button', { name: /Already on board|Už jste ve voze/ })).toHaveCount(0);
+        await sheet.getByRole('button', { name: /Change stop|Změnit zastávku/ }).click();
+        await expect(sheet.getByRole('button', { name: /already on board|Už jste ve voze|Už jsem ve voze/i })).toHaveCount(0);
         await expect(sheet.locator('button[aria-pressed=true]')).toHaveText(/Hlavní nádraží/);
         await sheet.getByTestId('my-trip-save').click();
         await expect(sheet).toBeHidden();
