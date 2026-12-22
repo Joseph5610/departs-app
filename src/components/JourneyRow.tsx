@@ -1,3 +1,4 @@
+import type React from 'react';
 import { LogIn, LogOut } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Item } from '@/components/ui/item';
@@ -11,8 +12,12 @@ const LEG_ICONS = { board: LogIn, exit: LogOut } as const;
 interface JourneyRowProps {
     leg: JourneyLeg;
     title: string;
-    /** What is set, or what to do. */
-    summary: string;
+    /** What is set, or what to do, under the title. */
+    summary?: string;
+    /** What the row is, over the title. */
+    kicker?: string;
+    /** Shown at the row's end, such as the stop's time and alert. */
+    aside?: React.ReactNode;
     onClick: () => void;
     /** `toggle`: the row opens content under it (`isOpen`); `open`: it leads elsewhere. */
     kind: 'toggle' | 'open';
@@ -22,7 +27,7 @@ interface JourneyRowProps {
 }
 
 /** One alert of the user's journey, in the journey sheet and the trip's summary card. */
-export const JourneyRow = ({ leg, title, summary, onClick, kind, isOpen = false, density = 'comfortable' }: JourneyRowProps) => {
+export const JourneyRow = ({ leg, title, summary, kicker, aside, onClick, kind, isOpen = false, density = 'comfortable' }: JourneyRowProps) => {
     const Icon = LEG_ICONS[leg];
     const isCompact = density === 'compact';
     return (
@@ -33,9 +38,11 @@ export const JourneyRow = ({ leg, title, summary, onClick, kind, isOpen = false,
             >
                 <Icon size={20} strokeWidth={1.75} className="shrink-0 text-tint-mint" />
                 <span className="flex min-w-0 flex-1 flex-col">
-                    <span className={cn("truncate type-row")}>{title}</span>
-                    <span className={cn("truncate type-note text-muted-foreground")}>{summary}</span>
+                    {kicker && <span className="truncate type-note text-muted-foreground">{kicker}</span>}
+                    <span className="truncate type-row">{title}</span>
+                    {summary && <span className="truncate type-note text-muted-foreground">{summary}</span>}
                 </span>
+                {aside}
                 {kind === 'toggle' ? (
                     <ExpandChevron isOpen={isOpen} className="text-label-3" />
                 ) : (

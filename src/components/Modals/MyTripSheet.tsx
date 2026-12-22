@@ -1,10 +1,11 @@
 import type React from 'react';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Footprints } from 'lucide-react';
+import { Bell, BellOff, Check, Footprints } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Item } from '@/components/ui/item';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -73,7 +74,7 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
     const [isChoosingBoard, setIsChoosingBoard] = useState(false);
 
     const line = detail?.route_short_name ?? '';
-    const selection = sheetSelection({ draft, existing, openedAt, isRunning, boardings, exits });
+    const selection = sheetSelection({ draft, existing, openedAt, isRunning, boardings, exits, lastStop });
     const { boarding, lead, exit, exits: exitsAfterBoard, boardings: boardsBeforeExit } = selection;
     const metroExit = useMetroExitAdvice(target.city, detail?.route_type, detail?.stop_times?.features, exit?.sequence ?? lastStop?.sequence ?? null);
     const toggle = (section: Section) => setOpen(current => (current === section ? null : section));
@@ -84,7 +85,7 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
         if (sequence === null) setOpen('exit');
     };
 
-    const pickExit = (sequence: number | null) => {
+    const pickExit = (sequence: number) => {
         setDraft(current => ({ ...current, exit: sequence }));
         setOpen(null);
     };
@@ -110,11 +111,9 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
         onClose();
     };
 
-    const boardSummary = boarding
-        ? (lead !== null ? t('myTrip.boardLead', { stop: boarding.stopName, count: lead }) : t('myTrip.boardAt', { stop: boarding.stopName, time: boarding.time }))
-        : isLoading ? t('myTrip.loading') : t('myTrip.aboard');
+    const boardTitle = boarding ? boarding.stopName : isLoading ? t('myTrip.loading') : t('myTrip.onBoard');
     const boardMs = boarding ? expectedDepartureMs(boarding.scheduledMs, boarding.delaySecs) : null;
-    const exitSummary = exit ? t('myTrip.exitAt', { stop: exit.stopName, time: exit.time }) : t('myTrip.toEnd', { stop: lastStop?.stopName ?? '' });
+    const exitTime = exit ? exit.time : exits.find(e => e.sequence === lastStop?.sequence)?.time;
 
     return (
         <>
@@ -125,28 +124,25 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
                 </DialogHeader>
             )}
             <CardScroller inCard={inCard}>
-                    <div className="flex shrink-0 items-start gap-3 px-1">
+                    <div className="flex shrink-0 items-center gap-3 px-1">
                         {line && <LineBadge name={line} routeColor={detail?.route_color} size="lg" />}
-                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="type-headsign text-foreground">{detail?.trip_headsign ?? ''}</span>
-                            <span className="type-meta text-muted-foreground">
-                                {boarding ? t('myTrip.fromStop', { stop: boarding.stopName, time: boarding.time ?? '' }) : isLoading ? t('myTrip.loading') : t('myTrip.onBoard')}
-                            </span>
-                        </div>
+                        <span className="min-w-0 flex-1 type-headsign text-foreground">{detail?.trip_headsign ?? ''}</span>
                         {boardMs !== null && <span className="shrink-0 type-headsign"><MinutesUntil timestamp={new Date(boardMs).toISOString()} /></span>}
                     </div>
 
                 <Card size="none" className={cn(inCard ? "shrink-0" : "min-h-0 shrink overflow-y-auto overscroll-contain")}>
-                    <JourneyRow leg="board" kind="toggle" title={t('myTrip.boardTitle')} summary={boardSummary} isOpen={open === 'board'} onClick={() => toggle('board')} />
+                    <JourneyRow leg="board" kind="toggle" kicker={t('myTrip.boardTitle')} title={boardTitle}
+                        aside={boarding && <StopFacts time={boarding.time} alert={lead !== null ? t('myTrip.leadShort', { count: lead }) : null} alertText={lead !== null ? `${lead} min` : undefined} />}
+                        isOpen={open === 'board'} onClick={() => toggle('board')} />
                     {open === 'board' && (isChoosingBoard || !boarding ? (
                             <StopList
-                                leading={isRunning ? { label: t('myTrip.aboard'), isSelected: !boarding, onPick: () => pickBoarding(null) } : null}
+                                leading={isRunning ? { label: t('myTrip.onBoard'), isSelected: !boarding, onPick: () => pickBoarding(null) } : null}
                                 stops={boardsBeforeExit}
                                 selected={boarding?.sequence ?? null}
                                 onPick={pickBoarding}
                             />
                         ) : (
-                            <div className="flex flex-col gap-2.5 px-4 py-3">
+                            <div className="flex flex-col gap-2.5 pt-1 pr-3.5 pb-3 pl-11.5">
                                 <span className="type-note text-muted-foreground">{t('myTrip.leadLabel')}</span>
                                 {boarding.leads.length === 0 && boarding.walkLead === null ? (
                                     <span className="type-note text-muted-foreground">{t('myTrip.tooLate')}</span>
@@ -161,12 +157,11 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
                                                 onClick={() => pickLead(boarding.walkLead)}
                                             />
                                         )}
-                                        {MY_TRIP_CONFIG.LEAD_MINUTES.filter(m => m !== boarding.walkLead).map(minutes => (
+                                        {MY_TRIP_CONFIG.LEAD_MINUTES.filter(m => m !== boarding.walkLead && (boarding.leads.includes(m) || lead === m)).map(minutes => (
                                             <FilterChip
                                                 key={minutes}
                                                 label={t('myTrip.leadOption', { count: minutes })}
                                                 isActive={lead === minutes}
-                                                isDisabled={!boarding.leads.includes(minutes) && lead !== minutes}
                                                 onClick={() => pickLead(minutes)}
                                             />
                                         ))}
@@ -178,12 +173,15 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
                             </div>
                     ))}
                     <Separator variant="hairline" className="ml-11.5 data-horizontal:w-auto" />
-                    <JourneyRow leg="exit" kind="toggle" title={t('myTrip.exitTitle')} summary={exitSummary} isOpen={open === 'exit'} onClick={() => toggle('exit')} />
+                    <JourneyRow leg="exit" kind="toggle" title={exit?.stopName ?? lastStop?.stopName ?? t('myTrip.loading')} kicker={t('myTrip.exitTitle')}
+                        aside={lastStop && <StopFacts time={exitTime ?? null} alert={exit ? t('myTrip.exitAlert') : null} />}
+                        isOpen={open === 'exit'} onClick={() => toggle('exit')} />
                     {open === 'exit' && (
                         <StopList
-                            leading={{ label: t('myTrip.toEnd', { stop: lastStop?.stopName ?? '' }), isSelected: !exit, onPick: () => pickExit(null) }}
+                            leading={null}
+                            terminus={lastStop?.sequence}
                             stops={exitsAfterBoard}
-                            selected={exit?.sequence ?? null}
+                            selected={exit?.sequence ?? lastStop?.sequence ?? null}
                             onPick={pickExit}
                         />
                     )}
@@ -208,10 +206,11 @@ const CardScroller = ({ inCard, children }: { inCard: boolean; children: React.R
         : <>{children}</>
 );
 
-/** The stops a section picks from, with their times, after a leading choice if any (aboard already, to the end); the picked one checked. */
-const StopList = ({ leading, stops, selected, onPick }: {
+/** The stops a section picks from, with their times, after a leading choice if any (aboard already); the picked one checked, the trip's `terminus` named as such. */
+const StopList = ({ leading, stops, terminus, selected, onPick }: {
     leading: { label: string; isSelected: boolean; onPick: () => void } | null;
     stops: { sequence: number; stopName: string; time: string | null }[];
+    terminus?: number;
     selected: number | null;
     onPick: (sequence: number) => void;
 }) => (
@@ -224,19 +223,43 @@ const StopList = ({ leading, stops, selected, onPick }: {
             )}
             {stops.map(stop => (
                 <li key={stop.sequence}>
-                    <StopChoice label={stop.stopName} time={stop.time} isSelected={stop.sequence === selected} onClick={() => onPick(stop.sequence)} />
+                    <StopChoice label={stop.stopName} isTerminus={stop.sequence === terminus} time={stop.time} isSelected={stop.sequence === selected} onClick={() => onPick(stop.sequence)} />
                 </li>
             ))}
         </ul>
     </div>
 );
 
-const StopChoice = ({ label, time, isSelected, onClick, isMuted = false }: { label: string; time: string | null; isSelected: boolean; onClick: () => void; isMuted?: boolean }) => (
+/** A picked stop's time, over its alert: how long before it comes, or a struck bell for none. */
+const StopFacts = ({ time, alert, alertText }: { time: string | null; alert: string | null; alertText?: string }) => {
+    const { t } = useTranslation();
+    const Icon = alert ? Bell : BellOff;
+    return (
+        <span className="flex shrink-0 flex-col items-end tabular-nums">
+            {time && <span className="type-row">{time}</span>}
+            <span className="flex h-4 items-center gap-1 type-note text-muted-foreground">
+                <Icon size={12} strokeWidth={2} aria-hidden="true" />
+                {alertText && <span aria-hidden="true">{alertText}</span>}
+                <span className="sr-only">{alert ?? t('myTrip.noAlertShort')}</span>
+            </span>
+        </span>
+    );
+};
+
+const TerminusNote = () => {
+    const { t } = useTranslation();
+    return <Badge variant="tag">{t('myTrip.terminus')}</Badge>;
+};
+
+const StopChoice = ({ label, time, isSelected, onClick, isMuted = false, isTerminus = false }: { label: string; time: string | null; isSelected: boolean; onClick: () => void; isMuted?: boolean; isTerminus?: boolean }) => (
     <Item
         render={<button type="button" onClick={onClick} aria-pressed={isSelected} />}
-        className="gap-2 type-row aria-pressed:font-semibold aria-pressed:text-tint-mint"
+        className="gap-2 pl-11.5 type-row aria-pressed:font-semibold aria-pressed:text-tint-mint"
     >
-        <span className={cn("min-w-0 flex-1 truncate", isMuted && !isSelected && "text-muted-foreground")}>{label}</span>
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+            <span className={cn("truncate", isMuted && !isSelected && "text-muted-foreground")}>{label}</span>
+            {isTerminus && <TerminusNote />}
+        </span>
         {isSelected && <Check size={15} strokeWidth={2.25} className="shrink-0" />}
         {time && <span className="shrink-0 type-note tabular-nums text-muted-foreground">{time}</span>}
     </Item>

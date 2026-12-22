@@ -69,22 +69,19 @@ const RideBarItem = ({ ride, kind, status }: { ride: Ride; kind: RideKind; statu
                         )}
                     </span>
                     <BarText kicker={kicker} title={exitStopName} isAccent={isAccent}>
-                        {(showStopsLeft || showArrival) && (
-                            <span className={cn("type-note tabular-nums truncate", subtle)}>
-                                {showStopsLeft && t('ride.stopsLeft', { count: stopsLeft })}
-                                {showStopsLeft && showArrival && ' · '}
-                                {showArrival && (
-                                    <>
-                                        {t('ride.arrivesAtLabel')}{' '}
-                                        <span className={cn("font-bold", arrivalClass || (isAccent ? "text-primary-foreground" : "text-foreground"))}>{arrivalTime}</span>
-                                    </>
-                                )}
-                            </span>
-                        )}
+                        {showStopsLeft && <span className={cn("type-note tabular-nums truncate", subtle)}>{t('ride.stopsLeft', { count: stopsLeft })}</span>}
                     </BarText>
                     {isArrived ? (
                         <span className="shrink-0 min-w-11 text-right leading-none"><Check size={22} strokeWidth={2.5} className="ml-auto" /></span>
-                    ) : minutesToArrival !== null && <BarMinutes minutes={minutesToArrival} subtle={subtle} />}
+                    ) : (minutesToArrival !== null || showArrival) && (
+                        <BarMinutes minutes={minutesToArrival} subtle={subtle}>
+                            {showArrival && (
+                                <span className={cn("mt-1 type-note font-bold tabular-nums", arrivalClass || (isAccent ? "text-primary-foreground" : "text-foreground"))}>
+                                    <span className="sr-only">{t('ride.arrivesAtLabel')} </span>{arrivalTime}
+                                </span>
+                            )}
+                        </BarMinutes>
+                    )}
                 </BarMain>
                 <BarDivider isAccent={isAccent} />
                 <span className="flex flex-col gap-0.5">
@@ -161,17 +158,18 @@ const BarText = ({ kicker, title, isAccent, children }: { kicker: string; title:
     </span>
 );
 
-/** Minutes to go on a bar's right, or "now". */
-const BarMinutes = ({ minutes, subtle }: { minutes: number; subtle: string }) => {
+/** Minutes to go on a bar's right, or "now", over the clock time if given. */
+const BarMinutes = ({ minutes, subtle, children }: { minutes: number | null; subtle: string; children?: React.ReactNode }) => {
     const { t } = useTranslation();
     return (
-        <span className="shrink-0 min-w-11 text-right leading-none">
-            {minutes === 0 ? <span className="type-row">{t('map.departures.now')}</span> : (
-                <>
+        <span className="flex min-w-11 shrink-0 flex-col items-end leading-none">
+            {minutes === 0 ? <span className="type-row">{t('map.departures.now')}</span> : minutes !== null && (
+                <span className="flex items-baseline gap-1">
                     <span className="type-section voice-countdown">{minutes}</span>
-                    <span className={cn("block type-control mt-0.5", subtle)}>min</span>
-                </>
+                    <span className={cn("type-control", subtle)}>min</span>
+                </span>
             )}
+            {children}
         </span>
     );
 };

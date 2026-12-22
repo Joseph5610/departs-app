@@ -137,8 +137,10 @@ export const AdminFeedback = () => {
                                             <ItemMedia variant="icon"><TypeIcon type={item.type} /></ItemMedia>
                                             <ItemContent className="min-w-0 gap-0.5">
                                                 <ItemTitle className="w-full type-row text-foreground"><span className="line-clamp-2">{item.message}</span></ItemTitle>
-                                                <ItemDescription className="truncate type-note">
-                                                    {[typeLabel(item.type), formatTimeAgo(item.timestamp, now, 'en'), item.email].filter(Boolean).join(' · ')}
+                                                <ItemDescription className="flex gap-3 type-note">
+                                                    <span className="shrink-0">{typeLabel(item.type)}</span>
+                                                    <span className="shrink-0">{formatTimeAgo(item.timestamp, now, 'en')}</span>
+                                                    {item.email && <span className="truncate">{item.email}</span>}
                                                 </ItemDescription>
                                             </ItemContent>
                                         </Item>

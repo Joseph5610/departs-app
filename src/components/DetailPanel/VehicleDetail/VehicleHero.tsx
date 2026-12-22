@@ -1,4 +1,4 @@
-import { Children, Fragment } from 'react';
+import { Children } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Info, MapPin, MapPinOff, History, ArrowLeftRight, CircleQuestionMark } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -222,13 +222,13 @@ const MissingModelReport = ({ vehicleId, ids, line, operator }: {
     );
 };
 
-/** A vehicle's identifiers in one muted line, a dot between each that is present. */
+/** A vehicle's identifiers as small tags. */
 const IdLine = ({ children }: { children: React.ReactNode }) => {
     const ids = Children.toArray(children);
     if (ids.length === 0) return null;
     return (
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 type-note text-muted-foreground">
-            {ids.map((id, i) => <Fragment key={i}>{i > 0 && <span aria-hidden="true">·</span>}{id}</Fragment>)}
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
+            {ids.map((id, i) => <Badge key={i} variant="tag">{id}</Badge>)}
         </div>
     );
 };

@@ -13,6 +13,8 @@ const badgeVariants = cva(
         hero: "h-6 px-2.5 rounded-full type-pill border-transparent bg-card",
         /** A fact on a card that does nothing when tapped: a validity, a count, a payment method. */
         info: "h-7 gap-1.5 px-2.75 rounded-full border-transparent bg-fill type-note tabular-nums text-muted-foreground",
+        /** A small tag in a line of text or beside a name: a track, a network, a plate. */
+        tag: "h-4.5 shrink-0 px-1.5 rounded-badge border-transparent bg-fill type-note tabular-nums text-muted-foreground",
         /** How many items a heading stands for. */
         count: "h-5 px-2 rounded-full border-transparent bg-fill type-badge tabular-nums tracking-normal text-muted-foreground",
         /** How many items need attention, such as current incidents: on a row or the corner of an icon. */

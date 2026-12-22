@@ -3,6 +3,7 @@ import { activateOnKey } from '@/lib/keyboard';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { networkLabelOf } from '@/domain/cities';
+import { Badge } from '@/components/ui/badge';
 import { departureKey } from '@/domain/departures';
 import { cn } from '@/lib/cn';
 import { InterchangeBadges } from '@/components/InterchangeBadges';
@@ -85,9 +86,9 @@ export const NextDepartureRow = memo(({
             <RowTimeLine>
                 {t('map.departures.departs')}
                 <ExpectedTime departure={dep} timeZone={timeZone} />
-                {track && <><span aria-hidden="true">·</span><span className="whitespace-nowrap">{t('map.departures.trackCode', { code: track })}</span></>}
-                {platform && <><span aria-hidden="true">·</span><span className="whitespace-nowrap">{t('map.departures.platformCode', { code: platform })}</span></>}
-                {network && <><span aria-hidden="true">·</span><span className="whitespace-nowrap">{networkLabelOf(network)}</span></>}
+                {track && <Badge variant="tag">{t('map.departures.trackCode', { code: track })}</Badge>}
+                {platform && <Badge variant="tag">{t('map.departures.platformCode', { code: platform })}</Badge>}
+                {network && <Badge variant="tag">{networkLabelOf(network)}</Badge>}
                 <MyTripChip departure={dep} />
             </RowTimeLine>
             <span className="col-start-3 row-start-2 mt-0.5 flex h-4.5 items-center justify-self-end"><Amenities departure={dep} /></span>
