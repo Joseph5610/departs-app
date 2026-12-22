@@ -98,3 +98,26 @@ describe('isTripEnded across midnight', () => {
         expect(isTripEnded(endingAt('24:30:00'), 0, null, Date.parse('2026-10-08T00:10:00+02:00'), TZ)).toBe(false);
     });
 });
+
+describe('isTripEnded with a live vehicle', () => {
+    const TZ = 'Europe/Prague';
+    const at = (prague: string) => Date.parse(`2026-10-07T${prague}:00+02:00`);
+    const stops = [stopTime(1, '14:00:00'), stopTime(2, '14:10:00'), stopTime(3, '14:20:00'), stopTime(4, '14:30:00')];
+
+    it('keeps a trip running past its expected end while the vehicle has stops before the last leg', () => {
+        expect(isTripEnded(stops, 120, 2, at('14:45'), TZ)).toBe(false);
+    });
+
+    it('ends it at the last stop, whatever the clock says', () => {
+        expect(isTripEnded(stops, 0, 4, at('14:25'), TZ)).toBe(true);
+    });
+
+    it('ends it by the clock on the last leg, whose arrival a feed may never report', () => {
+        expect(isTripEnded(stops, 0, 3, at('14:31'), TZ)).toBe(false);
+        expect(isTripEnded(stops, 0, 3, at('14:33'), TZ)).toBe(true);
+    });
+
+    it('ends a trip a parked vehicle is left on long after its end', () => {
+        expect(isTripEnded(stops, 0, 1, at('15:01'), TZ)).toBe(true);
+    });
+});

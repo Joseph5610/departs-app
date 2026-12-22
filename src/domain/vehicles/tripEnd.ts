@@ -1,6 +1,7 @@
 import { TRIP_CONFIG } from '@/config/transit';
 import { secondsOfDayIn } from '@/domain/time';
 import type { StopTimeFeature } from '@/types';
+import { stopsLeft } from '@shared/rides';
 import { timeToSeconds, wrapDaySeconds } from '@shared/time';
 
 /** The trip's last stop by sequence. */
@@ -25,14 +26,16 @@ export const secondsSinceTripEnd = (stops: StopTimeFeature[], delay: number | nu
 };
 
 /**
- * Whether the trip is over: its live vehicle has reached the last stop, or the last stop is past by the grace period.
- * `lastPassedSequence` is the vehicle's last stop, null without a live vehicle.
+ * Whether the trip is over: its live vehicle has reached the last stop, or the last stop is past by the grace period,
+ * a much longer one while the vehicle is still before the last leg. The last leg keeps the short one, as many feeds
+ * never report the arrival itself. `lastPassedSequence` is the vehicle's last stop, null without a live vehicle.
  */
 export const isTripEnded = (stops: StopTimeFeature[], delay: number | null | undefined, lastPassedSequence: number | null, nowMs: number, timeZone: string): boolean => {
     const last = lastStopOf(stops);
     if (!last) return false;
-    if (lastPassedSequence !== null && lastPassedSequence >= Number(last.properties.stop_sequence)) return true;
+    const stopsAhead = lastPassedSequence === null ? null : stopsLeft(stops, lastPassedSequence, Number(last.properties.stop_sequence));
+    if (stopsAhead === 0) return true;
+    const graceS = stopsAhead !== null && stopsAhead > 1 ? TRIP_CONFIG.EN_ROUTE_ENDED_GRACE_S : TRIP_CONFIG.ENDED_GRACE_S;
     const sinceEnd = secondsSinceTripEnd(stops, delay, nowMs, timeZone);
-    return sinceEnd !== null && sinceEnd > TRIP_CONFIG.ENDED_GRACE_S;
+    return sinceEnd !== null && sinceEnd > graceS;
 };
-

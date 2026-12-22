@@ -36,8 +36,12 @@ describe('deriveRide', () => {
 
     // A timetable-only fallback has no live stop; the ride ends once the last stop is past by the grace period.
     it('ends the ride when the trip is over by the clock', () => {
-        const late = deriveRide(ride, atStop(2), false, Date.parse('2026-10-07T12:40:00Z'), TZ);
+        const late = deriveRide(ride, atStop(2, { is_static_fallback: true }), false, Date.parse('2026-10-07T12:35:00Z'), TZ);
         expect(late?.phase).toBe('arrived');
+    });
+
+    it('keeps riding past the expected end while the vehicle is still on its way', () => {
+        expect(deriveRide(ride, atStop(2), false, Date.parse('2026-10-07T12:35:00Z'), TZ)?.phase).toBe('riding');
     });
 
     it('shows arrival time and minutes with the live delay', () => {
