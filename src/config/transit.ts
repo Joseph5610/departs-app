@@ -93,6 +93,8 @@ export const TRIP_CONFIG = {
     /** Line badges a collapsed transfers row shows before a "+n". */
     TRANSFER_PREVIEW_LINES: 5,
     ENDED_GRACE_S: 120,
+    /** The same while the live vehicle still has stops before the last leg: feeds understate delays, but also leave parked vehicles on old trips. */
+    EN_ROUTE_ENDED_GRACE_S: 30 * 60,
     /** How often views re-check whether a trip has ended. */
     ENDED_CHECK_MS: 15_000,
 };
