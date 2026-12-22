@@ -21,7 +21,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- A trip whose vehicle is still on its way no longer shows as ended when the feed understates its delay.
 - Settings switches are one named control each for keyboards and screen readers.
 - Keyboard focus follows into an opened trip and back to its departure, stays out of the closed phone search, and raises the sheet to rows below it.
 - Screen readers hear a ride's stop and arrival, lost live data and searches with no results.
