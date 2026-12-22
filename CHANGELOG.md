@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.115.1] - 2026-12-22
+
+### Changed
+
+- In the My trip dialog, being already on board is its own action instead of an entry in the list of stops.
+
 ## [0.115.0] - 2026-12-22
 
 ### Added
