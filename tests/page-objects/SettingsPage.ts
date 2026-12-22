@@ -28,16 +28,6 @@ export class SettingsPage extends BasePage {
     }
 
     async close() {
-        try {
-            await this.page.keyboard.press('Escape');
-            await this.container.waitFor({ state: 'hidden', timeout: 2000 });
-        } catch {
-            const closeBtn = this.container.locator('button:has(svg.lucide-x), button[name="Close"]', { hasText: 'Close' }).first();
-            if (await closeBtn.isVisible()) {
-                await closeBtn.click({ force: true });
-            } else {
-                await this.closeButton.click({ force: true });
-            }
-        }
+        await this.closeDialog(this.container);
     }
 }
