@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stopTime } from '@/test/factories';
-import { firstTransferSequence, nextStopSequence, splitTimeline, stopDisplayTimes, vehicleMarker } from './timeline';
+import { firstTransferSequence, lastReportedSequence, nextStopSequence, splitTimeline, stopDisplayTimes, vehicleMarker } from './timeline';
 import { isTripEnded } from './tripEnd';
 import { liveDelayOf, vehicleNotice } from './status';
 
@@ -32,6 +32,15 @@ describe('timeline positions', () => {
     it('finds the first stop with transfers from the current one on', () => {
         expect(firstTransferSequence(stops, 2)).toBe(3);
         expect(firstTransferSequence(stops, 4)).toBeNull();
+    });
+
+    it('names the last reported stop only of a running unmatched trip that also knows its final one', () => {
+        const gap = (seq: number) => stopTime(seq, '', { stop_id: 'incomplete-gap' });
+        const unmatched = [gap(1), stopTime(2, '14:05:00'), gap(3), stopTime(4, '')];
+        expect(lastReportedSequence(unmatched, 'on_track')).toBe(2);
+        expect(lastReportedSequence(unmatched, 'before_track')).toBeNull();
+        expect(lastReportedSequence([gap(1), stopTime(2, '')], 'on_track')).toBeNull();
+        expect(lastReportedSequence(stops, 'on_track')).toBeNull();
     });
 });
 

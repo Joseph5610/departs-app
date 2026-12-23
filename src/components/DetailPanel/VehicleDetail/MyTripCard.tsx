@@ -54,7 +54,7 @@ export const MyTripCard = ({ trip, exit, lastStopName, metroExit, onOpen, onEnd 
                 kind="open"
                 density="compact"
                 title={board ? board.stopName : t('myTrip.onBoard')}
-                summary={board ? (board.leadMin !== null ? t('myTrip.leadShort', { count: board.leadMin }) : t('myTrip.noAlertShort')) : t('myTrip.boardTitle')}
+                summary={board ? (board.leadMin !== null ? t('myTrip.leadShort', { count: board.leadMin }) : t('myTrip.noAlertShort')) : t('myTrip.boardSummary')}
                 onClick={() => onOpen('board')}
             />
             <JourneyRow

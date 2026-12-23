@@ -44,9 +44,12 @@ export interface TripCall {
 }
 
 const NOT_STARTED = new Set(['before_track', 'before_track_delayed']);
+/** Whether the vehicle still waits before its trip, so the stop it last reported can be its previous trip's. */
+export const isBeforeTrip = (state: string | null | undefined): boolean => NOT_STARTED.has(state ?? '');
+
 /** The stop the live vehicle last passed; null for a timetable-only trip or one that hasn't started. */
 export const liveStopSequence = (detail: TripPosition | null | undefined): number | null => {
-    if (!detail || detail.is_static_fallback || NOT_STARTED.has(detail.state_position ?? '')) return null;
+    if (!detail || detail.is_static_fallback || isBeforeTrip(detail.state_position)) return null;
     const seq = detail.last_stop_sequence;
     return seq === null || seq === undefined ? null : Number(seq);
 };
