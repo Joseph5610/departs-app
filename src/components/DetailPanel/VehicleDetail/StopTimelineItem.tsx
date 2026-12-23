@@ -16,7 +16,7 @@ import { timelineDot } from './timelineDot';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TIMELINE_PULSE } from '@/config/ui';
 
-export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effectiveSequence, vehicle, delay, liveDelay, isFirstTransfer, isLastStop, exitKind, isOnJourney = false, onOpenStop }: {
+export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effectiveSequence, vehicle, delay, liveDelay, isFirstTransfer, isLastStop, exitKind, isOnJourney = false, isLastReported = false, isBehindVehicle = false, onOpenStop }: {
     stop: TimelineStop,
     routeName: string,
     tripId: string,
@@ -34,6 +34,10 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
     exitKind: JourneyMark,
     /** Between the vehicle and the ride's exit. */
     isOnJourney?: boolean,
+    /** The stop a vehicle without a timetable trip last reported. */
+    isLastReported?: boolean,
+    /** An unknown part of the route the vehicle has already driven. */
+    isBehindVehicle?: boolean,
     /** Opens a stop's board from the timeline. */
     onOpenStop: (stop: TimelineStop) => void
 }) => {
@@ -52,11 +56,12 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
 
     if (isTimelineGap(rawStopId)) {
         return (
-            <div className="flex items-center relative py-2 opacity-50">
-                <div className="absolute -left-4.75 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-foreground/30 z-10" />
-                <div className="flex-1 pl-2">
-                    <span className="type-note text-muted-foreground italic">...</span>
-                </div>
+            <div aria-hidden="true" className={cn("relative", stopSeq === 1 ? "h-3" : "h-8")}>
+                <div className={cn(
+                    "timeline-gap absolute -bottom-3 -left-4.75 w-1.5",
+                    stopSeq === 1 ? "top-0" : "-top-3",
+                    isPast || isBehindVehicle ? "text-label-3" : "text-(--line)",
+                )} />
             </div>
         );
     }
@@ -129,7 +134,9 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
                         </div>
                     </div>
                     {isExit ? (
-                        <span className="col-start-2 type-label text-tint-mint mt-0.5">{exitKind === 'shared' ? t('share.sharedExit') : exitKind === 'board' ? t('myTrip.kickerBoard') : t('ride.yourStop')}</span>
+                        <span className="col-start-2 type-label text-tint-mint mt-0.5">{exitKind === 'shared' ? t('share.sharedExit') : exitKind === 'board' ? t('myTrip.boardHere') : t('ride.yourStop')}</span>
+                    ) : isLastReported ? (
+                        <span className="col-start-2 type-note text-muted-foreground">{t('map.vehicleDetails.lastReportedStop')}</span>
                     ) : null}
                 </div>
                 <StopClock clock={clock} isPast={isPast} />

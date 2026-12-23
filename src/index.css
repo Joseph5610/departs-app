@@ -405,6 +405,11 @@
 @utility type-badge { font-size: var(--text-label); line-height: 1rem; font-weight: 720; font-feature-settings: var(--features-signal); }
 @utility type-label { font-size: var(--text-caption); line-height: 1rem; font-weight: 680; text-transform: uppercase; letter-spacing: 0.07em; font-feature-settings: "case"; }
 
+/* The timeline's rail where the stops are unknown: dots in the text colour. */
+@utility timeline-gap {
+  background: radial-gradient(circle, currentColor 0.125rem, transparent 0.15625rem) center top / 100% 0.5rem repeat-y;
+}
+
 /* The material of every surface over the map; solid, as a backdrop blur is redone with every map frame and stalls it. */
 @utility glassy {
   position: relative;

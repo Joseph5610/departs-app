@@ -1,4 +1,5 @@
 import type { StopTimeFeature } from '@/types';
+import { isBeforeTrip } from '@shared/rides';
 import { addSecondsToTime } from '@shared/time';
 
 /** A placeholder for the unknown part of a trip no timetable trip was matched to (the live-only detail). */
@@ -7,6 +8,16 @@ export const isTimelineGap = (stopId: string): boolean => stopId.startsWith('inc
 /** Whether the stops are a timetable trip's, not the few a live feed names for an unmatched vehicle. */
 export const hasFullTimetable = (stops: StopTimeFeature[]): boolean =>
     stops.length > 0 && !stops.some(s => isTimelineGap(String(s.properties.stop_id ?? '')));
+
+/**
+ * The stop an unmatched vehicle last reported, ahead of its final one; null for a timetable trip, before
+ * the trip starts, and for a single known stop, which may be either of the two.
+ */
+export const lastReportedSequence = (stops: StopTimeFeature[], state: string | null | undefined): number | null => {
+    if (isBeforeTrip(state) || hasFullTimetable(stops)) return null;
+    const known = stops.filter(s => !isTimelineGap(String(s.properties.stop_id ?? '')));
+    return known.length > 1 ? Number(known[0].properties.stop_sequence) : null;
+};
 
 /** The first stop after `current`; null before the trip starts or after its last stop. */
 export const nextStopSequence = (stops: StopTimeFeature[], current: number | null): number | null => {

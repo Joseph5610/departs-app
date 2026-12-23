@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.115.4] - 2026-12-23
+
+### Changed
+
+- A trip missing from the timetable says so, and draws the unknown part of its route as a dotted line.
+
 ## [0.115.3] - 2026-12-22
 
 ### Changed

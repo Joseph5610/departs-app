@@ -17,7 +17,7 @@ import { boardingAt, exitArrival, followKey, isOnJourney, journeyMark, journeySp
 import { stopsLeft } from '@shared/rides';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { useNowEvery } from '@/hooks/useNow';
-import { firstTransferSequence as firstTransfer, hasFullTimetable, lastStopOf, splitTimeline, vehicleMarker } from '@/domain/vehicles';
+import { firstTransferSequence as firstTransfer, hasFullTimetable, lastReportedSequence, lastStopOf, splitTimeline, vehicleMarker } from '@/domain/vehicles';
 import { StopConnections, StopContinuation } from './StopTransfers';
 import type { TimelineStop, StopTimelineProps } from './types';
 import { paths } from '@/lib/routes';
@@ -127,12 +127,15 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
         [stopTimes, effectiveSequence, rideExitSequence],
     );
 
+    const isFullTimetable = hasFullTimetable(stopTimes);
+    const reportedSequence = useMemo(() => lastReportedSequence(stopTimes, statePosition), [stopTimes, statePosition]);
+
     if (!stopTimes.length) return null;
 
     return (
         <Collapsible open={showPastStops} onOpenChange={setShowPastStops}>
             <div className="flex flex-col gap-3">
-                {!hasEnded && (myTrip || hasFullTimetable(stopTimes)) && (
+                {!hasEnded && (myTrip || isFullTimetable) && (
                     <MyTripCard
                         trip={myTrip}
                         exit={rideExitStopName === null ? null : { stopName: rideExitStopName, stopsLeft: rideStopsLeft, arrivalTime: rideExit?.time ?? null }}
@@ -143,6 +146,9 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                     />
                 )}
                 <SectionHeading className="-mb-1">{t('map.vehicleDetails.routeSchedule')}</SectionHeading>
+                {!isFullTimetable && (
+                    <p className="type-meta text-muted-foreground">{t('map.vehicleDetails.incompleteRoute')}</p>
+                )}
                 {(sharedExit || sharedBoard) && isLinkValid && !myTrip && (
                     <div className={cn(
                         "flex min-h-12 items-center gap-2 rounded-surface px-3.5 py-2 transition-colors",
@@ -214,7 +220,9 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                         </div>
 
                         <div className="relative">
-                        <div className={cn("absolute top-5 bottom-5 -left-4.75 w-1.5 rounded-full", hasEnded ? "bg-fill-2" : "bg-(--line)")} />
+                        {isFullTimetable && (
+                            <div className={cn("absolute top-5 bottom-5 -left-4.75 w-1.5 rounded-full", hasEnded ? "bg-fill-2" : "bg-(--line)")} />
+                        )}
                         <AnimatePresence initial={false}>
                         {upcomingStops.map((stop, idx) => (
                             // A stop the vehicle leaves behind folds away instead of jumping the list up.
@@ -232,6 +240,8 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                                     isLastStop={Number(stop.properties.stop_sequence) === lastStopSequence}
                                     exitKind={journeyMark(Number(stop.properties.stop_sequence), journey)}
                                     isOnJourney={!hasEnded && isOnJourney(Number(stop.properties.stop_sequence), journey)}
+                                    isLastReported={Number(stop.properties.stop_sequence) === reportedSequence}
+                                    isBehindVehicle={reportedSequence !== null && Number(stop.properties.stop_sequence) < reportedSequence}
                                     onOpenStop={openStop}
                                 />
                             </motion.div>
