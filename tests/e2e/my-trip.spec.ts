@@ -41,6 +41,29 @@ async function mockTrip(page: Page, { running = false, extraStops = 0, leavesInM
     }));
 }
 
+/** A running `trip-1` departing Florenc on the board, and a live vehicle 9187 on `vehicleTripId` to find in search. */
+async function mockBoardAndVehicle(page: Page, vehicleTripId: string) {
+    await mockTrip(page, { running: true });
+    await page.route('**/api/*/vehicles*', route => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ type: 'FeatureCollection', features: [{
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [14.4332, 50.0831] },
+            properties: { vehicle_id: '9187', gtfs_trip_id: vehicleTripId, route_short_name: 'C', route_type: 'metro', route_color: '#C0115E', delay: 0, state_position: 'on_track', bearing: 0, last_updated: new Date().toISOString() },
+        }] }),
+    }));
+    await page.route('**/api/*/departures*', route => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ departures: [{
+            tripId: 'trip-1', vehicleId: 'veh-1', line: 'C', headsign: 'Letňany', type: 'metro', stopId: 'U2222',
+            scheduled: new Date(Date.now() + 25 * MIN).toISOString(), timestamp: new Date(Date.now() + 25 * MIN).toISOString(),
+            delay: 0, isCanceled: false, directionId: '0',
+        }] }),
+    }));
+}
+
 /** A saved trip on `tripId`, boarding at Hlavní nádraží in 20 min and getting off at Florenc, as the app stores it. */
 const savedTrip = (tripId: string, city = 'prague') => ({
     city, tripId, vehicleId: 'veh-1', exitSequence: 2, exitStopName: 'Florenc', toEnd: false, startedAt: Date.now(), revision: 1,
@@ -277,25 +300,7 @@ test.describe('My trip', () => {
 
     // The stop belongs to one opening of the trip: found later by its vehicle, the trip has no stop to board at.
     test('forgets the board a trip was once opened from when its vehicle is picked by itself', async ({ page }) => {
-        await mockTrip(page, { running: true });
-        await page.route('**/api/*/vehicles*', route => route.fulfill({
-            status: 200,
-            contentType: 'application/json',
-            body: JSON.stringify({ type: 'FeatureCollection', features: [{
-                type: 'Feature',
-                geometry: { type: 'Point', coordinates: [14.4332, 50.0831] },
-                properties: { vehicle_id: '9187', gtfs_trip_id: 'trip-1', route_short_name: 'C', route_type: 'metro', route_color: '#C0115E', delay: 0, state_position: 'on_track', bearing: 0, last_updated: new Date().toISOString() },
-            }] }),
-        }));
-        await page.route('**/api/*/departures*', route => route.fulfill({
-            status: 200,
-            contentType: 'application/json',
-            body: JSON.stringify({ departures: [{
-                tripId: 'trip-1', vehicleId: '9187', line: 'C', headsign: 'Letňany', type: 'metro', stopId: 'U2222',
-                scheduled: new Date(Date.now() + 25 * MIN).toISOString(), timestamp: new Date(Date.now() + 25 * MIN).toISOString(),
-                delay: 0, isCanceled: false, directionId: '0',
-            }] }),
-        }));
+        await mockBoardAndVehicle(page, 'trip-1');
         const take = page.getByRole('button', { name: /Take this trip|Jedu tímto spojem/ }).first();
         const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
         const aboardRow = sheet.getByRole('button', { name: /^(On board|Ve voze)$/ });
@@ -313,6 +318,22 @@ test.describe('My trip', () => {
         await page.getByTestId('search-item-vehicle-9187').click();
         await take.click();
         await expect(aboardRow).toBeVisible();
+    });
+
+    test('keeps the stop and the pin of a trip left for another vehicle and returned to', async ({ page }) => {
+        await mockBoardAndVehicle(page, 'trip-2');
+        await page.goto('/prague/stop/U1111Z1P');
+        await page.getByTestId('departure-item-trip-1').click();
+        await expect(page.getByTestId('pin-line-btn')).toBeVisible();
+        await page.getByTestId('search-input').fill('9187');
+        await page.getByTestId('search-item-vehicle-9187').click();
+        await expect(page).toHaveURL(/\/trip\/trip-2/);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/trip\/trip-1/);
+
+        await expect(page.getByTestId('pin-line-btn')).toBeVisible();
+        await page.getByRole('button', { name: /Take this trip|Jedu tímto spojem/ }).first().click();
+        await expect(page.getByRole('dialog').getByRole('button', { name: /^(Get on|Nástup)/ })).toContainText('Florenc');
     });
 
     // Being aboard is not a stop: it is a separate action, and the stop list holds stops only.

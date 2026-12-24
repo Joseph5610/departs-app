@@ -9,8 +9,10 @@ export const useOpenVehicle = () => {
     return useCallback((city: string, tripId: string, vehicleId?: string | null) => {
         // Tapping the vehicle whose trip is already open must keep the stop it was opened from.
         if (matchRoutePath(window.location.pathname).tripId !== tripId) {
-            setBoardingStop(tripId, null);
-            setOpenedLine(null);
+            // Another trip's are kept: Back returns to it.
+            const { boardingStop, openedLine } = useSelectionStore.getState();
+            if (boardingStop?.tripId === tripId) setBoardingStop(tripId, null);
+            if (openedLine?.tripId === tripId) setOpenedLine(null);
         }
         setIsFollowing(true);
         navigate(paths.trip(city, tripId, vehicleId));
