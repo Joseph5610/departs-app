@@ -285,7 +285,7 @@ test.describe('My trip', () => {
         await save.click();
         await expect(save).toBeHidden();
         expect(await storedTrips(page)).toMatchObject([{ tripId: 'trip-1', board: null, toEnd: true }]);
-        await expect(page.getByTestId('my-trip-card')).toBeVisible();
+        await expect(page.getByTestId('my-trip-card').getByRole('button', { name: /Vysočanská/ })).toContainText(/\d{1,2}:\d{2}/);
     });
 
     test('says only that it is too late when no reminder fits before the departure', async ({ page }) => {
@@ -353,19 +353,32 @@ test.describe('My trip', () => {
         expect(await storedTrips(page)).toMatchObject([{ tripId: 'trip-1', board: null }]);
     });
 
-    // Only a running trip can be taken already aboard: one not yet running boards at a stop.
-    test('boards a trip not yet running at its first stop, without the aboard choice', async ({ page }) => {
+    test('boards a trip not yet running at its first stop', async ({ page }) => {
         await mockTrip(page);
         await page.goto('/prague/trip/trip-1/veh-1');
         await page.getByRole('button', { name: /Take this trip|Jedu tímto spojem/ }).first().click();
         const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
         await sheet.getByRole('button', { name: /Get on|Nástup/ }).click();
         await sheet.getByRole('button', { name: /Change stop|Změnit zastávku/ }).click();
-        await expect(sheet.getByRole('button', { name: /on board|ve voze/i })).toHaveCount(0);
         await expect(sheet.locator('button[aria-pressed=true]')).toHaveText(/Hlavní nádraží/);
         await sheet.getByTestId('my-trip-save').click();
         await expect(sheet).toBeHidden();
         expect(await storedTrips(page)).toMatchObject([{ tripId: 'trip-1', board: { sequence: 1 } }]);
+    });
+
+    // The live data may not know yet that the vehicle runs; the user sitting in it does.
+    test('takes the user aboard a trip the live data shows as not yet running', async ({ page }) => {
+        await mockTrip(page);
+        await page.goto('/prague/trip/trip-1/veh-1');
+        await page.getByRole('button', { name: /Take this trip|Jedu tímto spojem/ }).first().click();
+        const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
+        await sheet.getByRole('button', { name: /Get on|Nástup/ }).click();
+        await sheet.getByRole('button', { name: /I'm on board|Už jsem ve voze/ }).click();
+        await expect(sheet.getByRole('button', { name: /^(On board|Ve voze)$/ })).toBeVisible();
+        await sheet.getByTestId('my-trip-save').click();
+        await expect(sheet).toBeHidden();
+        expect(await storedTrips(page)).toMatchObject([{ tripId: 'trip-1', board: null }]);
+        await expect(page.getByTestId('ride-bar')).toBeVisible();
     });
 
     test('edits a saved trip in place: still one trip, the new exit', async ({ page }) => {

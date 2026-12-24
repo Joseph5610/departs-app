@@ -30,8 +30,9 @@ export interface SheetSelection {
 
 /**
  * What the sheet shows picked: the user's draft, else their saved trip, else the stop it was opened at with the walk's
- * lead (or the default); the exit is the draft's or the saved one, else none (to the end), as is picking the last stop. Only a running trip can be
- * taken already aboard: one that hasn't run yet boards at its first stop until the user picks another.
+ * lead (or the default); the exit is the draft's or the saved one, else none (to the end), as is picking the last stop. Opened without
+ * a stop, a running trip starts aboard and one not yet running at its first stop; the user can always pick aboard, as the
+ * live data may not know yet that the vehicle runs.
  */
 export const sheetSelection = ({ draft, existing, openedAt, isRunning, boardings, exits, lastStop }: {
     draft: TripDraft;
@@ -42,8 +43,8 @@ export const sheetSelection = ({ draft, existing, openedAt, isRunning, boardings
     exits: readonly SheetExit[];
     lastStop: { sequence: number } | null;
 }): SheetSelection => {
-    const picked = draft.board !== undefined ? draft.board : existing ? existing.board?.sequence ?? null : openedAt;
-    const boardSequence = picked ?? (isRunning ? null : boardings[0]?.sequence ?? null);
+    const firstStop = isRunning ? null : boardings[0]?.sequence ?? null;
+    const boardSequence = draft.board !== undefined ? draft.board : existing ? existing.board?.sequence ?? null : openedAt ?? firstStop;
     const boarding = boardings.find(b => b.sequence === boardSequence) ?? null;
     const lead = draft.lead !== undefined ? draft.lead
         : existing?.board && existing.board.sequence === boardSequence ? existing.board.leadMin

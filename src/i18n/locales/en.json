@@ -339,7 +339,6 @@
     "limit_other": "You can have up to {{count}} trips at once",
     "leadShort_one": "reminder {{count}} min before",
     "leadShort_other": "reminder {{count}} min before",
-    "terminus": "last stop",
     "exitAlert": "with a reminder",
     "noAlertShort": "no reminder"
   },

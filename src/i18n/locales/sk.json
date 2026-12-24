@@ -350,7 +350,6 @@
     "leadShort_one": "pripomienka {{count}} min vopred",
     "leadShort_few": "pripomienka {{count}} min vopred",
     "leadShort_other": "pripomienka {{count}} min vopred",
-    "terminus": "konečná",
     "exitAlert": "s pripomienkou",
     "noAlertShort": "bez pripomienky"
   },
