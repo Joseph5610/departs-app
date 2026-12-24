@@ -1,11 +1,9 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { navigate } from '@/lib/history';
-import { paths } from '@/lib/routes';
 import { LineBadge } from '@/components/LineBadge';
 import { Badge } from '@/components/ui/badge';
+import { useOpenVehicle } from '@/hooks/features/useOpenVehicle';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { useSelectionStore } from '@/state/selectionStore';
 import { cn } from '@/lib/cn';
 import { delayMinutes, getDelayStatus } from '@/domain/delay';
 import { DELAY_FILL, DELAY_TONE } from '@/config/ui';
@@ -19,13 +17,10 @@ interface VehicleMonitorRowProps {
 export const VehicleMonitorRow = memo(({ item }: VehicleMonitorRowProps) => {
     const { t } = useTranslation();
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const setIsFollowing = useSelectionStore(s => s.actions.setIsFollowing);
+    const openVehicle = useOpenVehicle();
 
     const handleClick = () => {
-        setIsFollowing(true);
-        if (item.gtfsTripId) {
-            navigate(paths.trip(selectedCity, item.gtfsTripId, item.vehicleId));
-        }
+        if (item.gtfsTripId) openVehicle(selectedCity, item.gtfsTripId, item.vehicleId);
     };
 
     const delaySeconds = item.delay;

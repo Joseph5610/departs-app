@@ -11,11 +11,11 @@ import { useNetworksInView } from '@/hooks/derived/useNetworksInView';
 import { useVehicles } from '@/hooks/data/useVehicles';
 import { useRouteMetadata } from '@/hooks/data/useRouteMetadata';
 import { useHistorySelect } from '@/hooks/features/useHistorySelect';
+import { useOpenVehicle } from '@/hooks/features/useOpenVehicle';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useViewportStore } from '@/state/viewportStore';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { useGeolocationStore } from '@/state/geolocationStore';
-import { useSelectionStore } from '@/state/selectionStore';
 import { lineBadges, parseLineQuery } from '@/domain/routes';
 import { favoriteStopsIn, historyWithStops, pinnedStops, searchableStops, searchStops, stopHistoryEntry } from '@/domain/stops';
 import { unionBounds, type Box } from '@/domain/cities';
@@ -57,7 +57,7 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
 
     const flyTo = useMapMetadataStore(s => s.actions.flyTo);
     const userLocation = useGeolocationStore(s => s.userLocation);
-    const setIsFollowing = useSelectionStore(s => s.actions.setIsFollowing);
+    const openVehicle = useOpenVehicle();
 
     const { model } = useStops();
     const neighbours = useNetworksInView();
@@ -113,8 +113,7 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
 
     const selectVehicle = (vehicle: VehicleFeature) => {
         const { gtfs_trip_id, vehicle_id } = vehicle.properties;
-        setIsFollowing(true);
-        navigate(paths.trip(selectedCity, gtfs_trip_id, vehicle_id));
+        openVehicle(selectedCity, gtfs_trip_id, vehicle_id);
         finish('panel');
     };
 

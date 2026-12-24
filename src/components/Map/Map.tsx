@@ -27,8 +27,8 @@ import { MapLayers } from './MapLayers';
 import { MAP_LAYERS, STOP_HEAT, STOP_CLICK_LAYERS, VEHICLE_CLICK_LAYERS, INTERACTIVE_LAYER_IDS } from '@/config/mapLayers';
 import { MapController } from './MapController';
 import { useMapEvents } from '@/hooks/features/useMapEvents';
+import { useOpenVehicle } from '@/hooks/features/useOpenVehicle';
 import { useViewportStore } from '@/state/viewportStore';
-import { useSelectionStore } from '@/state/selectionStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useUiStore } from '@/state/uiStore';
 import { useRouteParams } from '@/hooks/useRouteParams';
@@ -114,7 +114,7 @@ const MapInner = () => {
     const initialViewState = useMemo(() => getInitialViewState(), []);
 
 
-    const setIsFollowing = useSelectionStore(s => s.actions.setIsFollowing);
+    const openVehicle = useOpenVehicle();
     const backTarget = useBackTarget();
     const notFound = useNotFound();
 
@@ -236,8 +236,7 @@ const MapInner = () => {
                         if (!props?.gtfs_trip_id) {
                             return;
                         }
-                        setIsFollowing(true);
-                        navigate(paths.trip(props.city_slug ?? selectedCity, props.gtfs_trip_id, props.vehicle_id || null));
+                        openVehicle(props.city_slug ?? selectedCity, props.gtfs_trip_id, props.vehicle_id || null);
                         return;
                     }
 

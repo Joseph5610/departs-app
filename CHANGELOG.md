@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.115.5] - 2026-12-24
+
+### Fixed
+
+- My trip opened from a vehicle on the map, in search or in the fleet list no longer boards at a stop the trip was opened from earlier.
+
 ## [0.115.4] - 2026-12-23
 
 ### Changed

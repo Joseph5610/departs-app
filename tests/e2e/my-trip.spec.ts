@@ -274,6 +274,46 @@ test.describe('My trip', () => {
         await expect(sheet.getByText(/Departure reminder|Připomenout odjezd/)).toHaveCount(0);
     });
 
+    // The stop belongs to one opening of the trip: found later by its vehicle, the trip has no stop to board at.
+    test('forgets the board a trip was once opened from when its vehicle is picked by itself', async ({ page }) => {
+        await mockTrip(page, { running: true });
+        await page.route('**/api/*/vehicles*', route => route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ type: 'FeatureCollection', features: [{
+                type: 'Feature',
+                geometry: { type: 'Point', coordinates: [14.4332, 50.0831] },
+                properties: { vehicle_id: '9187', gtfs_trip_id: 'trip-1', route_short_name: 'C', route_type: 'metro', route_color: '#C0115E', delay: 0, state_position: 'on_track', bearing: 0, last_updated: new Date().toISOString() },
+            }] }),
+        }));
+        await page.route('**/api/*/departures*', route => route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ departures: [{
+                tripId: 'trip-1', vehicleId: '9187', line: 'C', headsign: 'Letňany', type: 'metro', stopId: 'U2222',
+                scheduled: new Date(Date.now() + 25 * MIN).toISOString(), timestamp: new Date(Date.now() + 25 * MIN).toISOString(),
+                delay: 0, isCanceled: false, directionId: '0',
+            }] }),
+        }));
+        const take = page.getByRole('button', { name: /Take this trip|Jedu tímto spojem/ }).first();
+        const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
+        const aboardRow = sheet.getByRole('button', { name: /^(On board|Ve voze)$/ });
+
+        await page.goto('/prague/stop/U1111Z1P');
+        await page.getByTestId('departure-item-trip-1').click();
+        await take.click();
+        await expect(sheet.getByRole('button', { name: /^(Get on|Nástup)/ })).toContainText('Florenc');
+        await page.keyboard.press('Escape');
+        await expect(sheet).toBeHidden();
+        await page.keyboard.press('Escape');
+        await expect(page).toHaveURL(/\/prague\/stop\/U1111Z1P/);
+
+        await page.getByTestId('search-input').fill('9187');
+        await page.getByTestId('search-item-vehicle-9187').click();
+        await take.click();
+        await expect(aboardRow).toBeVisible();
+    });
+
     // Being aboard is not a stop: it is a separate action, and the stop list holds stops only.
     test('switches between being aboard and boarding at a later stop', async ({ page }) => {
         await mockTrip(page, { running: true });
