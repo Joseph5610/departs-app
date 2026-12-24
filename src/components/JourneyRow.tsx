@@ -15,7 +15,7 @@ interface JourneyRowProps {
     /** What is set, or what to do, under the title. */
     summary?: string;
     /** What the row is, over the title. */
-    kicker?: string;
+    kicker?: React.ReactNode;
     /** Shown at the row's end, such as the stop's time and alert. */
     aside?: React.ReactNode;
     onClick: () => void;

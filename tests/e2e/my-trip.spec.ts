@@ -63,7 +63,8 @@ test.describe('My trip', () => {
         await page.getByRole('menuitem', { name: /Take this trip|Jedu tímto|Idem týmto/ }).click();
         const sheet = page.getByRole('dialog').filter({ has: page.getByTestId('my-trip-save') });
         await expect(sheet).toBeVisible();
-        // The board's stop is the boarding stop, with a lead preselected.
+        // The board's stop is the boarding stop, counted down to, with a lead preselected.
+        await expect(sheet.getByRole('button', { name: /^(Get on|Nástup)/ })).toContainText(/(in|za|o) (19|20) min/);
         await expect(sheet.getByText('Hlavní nádraží', { exact: false }).first()).toBeVisible();
         await sheet.getByRole('button', { name: /Get on|Nástup/ }).click();
         await expect(sheet.locator('[role=group] button[aria-pressed=true]')).toHaveCount(1);

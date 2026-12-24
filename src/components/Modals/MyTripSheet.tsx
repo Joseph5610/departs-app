@@ -12,11 +12,11 @@ import { Separator } from '@/components/ui/separator';
 import { FilterChip } from '@/components/FilterChip';
 import { JourneyRow } from '@/components/JourneyRow';
 import { LineBadge } from '@/components/LineBadge';
-import { MinutesUntil } from '@/components/MinutesUntil';
 import { MetroExitHint } from '@/components/MetroExitHint';
 import { MY_TRIP_CONFIG } from '@/config/transit';
 import { expectedDepartureMs, sheetSelection, tripFromSheet, type TripDraft } from '@/domain/rides';
 import { useMyTripSheet } from '@/hooks/derived/useMyTripSheet';
+import { useMinutesCountdown } from '@/hooks/derived/useMinutesCountdown';
 import { useMetroExitAdvice } from '@/hooks/derived/useMetroExitAdvice';
 import { useMyTripActions } from '@/hooks/features/useMyTripActions';
 import { navigate } from '@/lib/history';
@@ -129,11 +129,10 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
                     <div className="flex shrink-0 items-center gap-3 px-1">
                         {line && <LineBadge name={line} routeColor={detail?.route_color} size="lg" />}
                         <span className="min-w-0 flex-1 type-headsign text-foreground">{detail?.trip_headsign ?? ''}</span>
-                        {boardMs !== null && <span className="shrink-0 type-headsign"><MinutesUntil timestamp={new Date(boardMs).toISOString()} /></span>}
                     </div>
 
                 <Card size="none" className={cn(inCard ? "shrink-0" : "min-h-0 shrink overflow-y-auto overscroll-contain")}>
-                    <JourneyRow leg="board" kind={canBoardLater ? 'toggle' : 'static'} kicker={isAboard ? undefined : t('myTrip.boardTitle')} title={boardTitle}
+                    <JourneyRow leg="board" kind={canBoardLater ? 'toggle' : 'static'} kicker={isAboard ? undefined : boardMs === null ? t('myTrip.boardTitle') : <BoardKicker timestamp={new Date(boardMs).toISOString()} />} title={boardTitle}
                         aside={boarding && <StopFacts time={boarding.time} alert={lead !== null ? t('myTrip.leadShort', { count: lead }) : null} alertText={lead !== null ? `${lead} min` : undefined} />}
                         isOpen={open === 'board'} onClick={() => toggle('board')} />
                     {open === 'board' && canBoardLater && (isChoosingBoard || !boarding ? (
@@ -225,6 +224,14 @@ const StopList = ({ stops, terminus, selected, onPick }: {
         </ul>
     </div>
 );
+
+/** The boarding row's kicker, counting down to the departure while it is near; its clock time stands at the row's end. */
+const BoardKicker = ({ timestamp }: { timestamp: string }) => {
+    const { t } = useTranslation();
+    const { countdown } = useMinutesCountdown(timestamp);
+    if (countdown.kind === 'now') return t('myTrip.boardNow');
+    return countdown.kind === 'minutes' ? t('myTrip.boardIn', { min: countdown.minutes }) : t('myTrip.boardTitle');
+};
 
 /** A picked stop's time, over its alert: how long before it comes, or a struck bell for none. */
 const StopFacts = ({ time, alert, alertText }: { time: string | null; alert: string | null; alertText?: string }) => {

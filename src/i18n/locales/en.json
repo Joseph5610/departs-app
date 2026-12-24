@@ -306,6 +306,8 @@
     "swipeTake": "Take",
     "swipeEdit": "Edit",
     "boardTitle": "Get on",
+    "boardIn": "Get on in {{min}} min",
+    "boardNow": "Get on now",
     "cancelledBody": "This trip is cancelled, find another one",
     "changeStop": "Change stop",
     "imOnBoard": "I'm on board",

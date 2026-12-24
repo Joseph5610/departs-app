@@ -313,6 +313,8 @@
     "swipeTake": "Jedu",
     "swipeEdit": "Upravit",
     "boardTitle": "Nástup",
+    "boardIn": "Nástup za {{min}} min",
+    "boardNow": "Nástup nyní",
     "cancelledBody": "Spoj je zrušený, vyberte si jiný",
     "changeStop": "Změnit zastávku",
     "imOnBoard": "Už jsem ve voze",

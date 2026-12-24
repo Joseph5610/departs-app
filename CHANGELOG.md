@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - My trip opened from a vehicle on the map, in search or in the fleet list no longer boards at a stop the trip was opened from earlier.
 
+### Changed
+
+- My trip counts down to the departure at the boarding stop, not beside the destination.
+
 ## [0.115.4] - 2026-12-23
 
 ### Changed
