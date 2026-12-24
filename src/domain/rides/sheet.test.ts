@@ -31,11 +31,16 @@ describe('sheetSelection', () => {
         expect(sheetSelection({ draft: { board: 3, exit: 5 }, existing: saved(), openedAt: 3, isRunning: true, boardings, exits, lastStop })).toMatchObject({ boarding: { sequence: 3 }, lead: 7, exit: null });
     });
 
-    // Only a running trip can be taken already aboard: one not yet running needs a boarding stop.
     it('boards a trip not yet running at its first stop, unless the user picked one', () => {
         expect(sheetSelection({ draft: {}, existing: null, openedAt: null, isRunning: false, boardings, exits, lastStop }).boarding?.sequence).toBe(2);
         expect(sheetSelection({ draft: {}, existing: null, openedAt: null, isRunning: true, boardings, exits, lastStop }).boarding).toBeNull();
         expect(sheetSelection({ draft: { board: 4 }, existing: null, openedAt: null, isRunning: false, boardings, exits, lastStop }).boarding?.sequence).toBe(4);
+    });
+
+    // The live data may not know yet that the vehicle runs; the user sitting in it does.
+    it('takes the user aboard a trip not yet running, picked or saved', () => {
+        expect(sheetSelection({ draft: { board: null }, existing: null, openedAt: 3, isRunning: false, boardings, exits, lastStop }).boarding).toBeNull();
+        expect(sheetSelection({ draft: {}, existing: saved({ board: null }), openedAt: null, isRunning: false, boardings, exits, lastStop }).boarding).toBeNull();
     });
 
     // The last stop is listed once: picking it is riding to the end, not an exit of its own.

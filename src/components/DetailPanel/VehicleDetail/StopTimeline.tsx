@@ -120,6 +120,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
     }, [hasLink, sharedKeySequence, hasEnded, myTrip, unfollowedKey, tripId, isFollowingShared, followSharedTrip]);
     const journey = journeySpan(myTrip, effectiveSequence, sharedExitSequence);
     const rideExit = rideExitSequence !== null ? exitArrival(stopTimes, rideExitSequence, delay) : null;
+    const endArrivalTime = myTrip?.toEnd && lastStopSequence !== null ? exitArrival(stopTimes, lastStopSequence, delay)?.time ?? null : null;
     const rideExitStopName = rideExitSequence === null ? null : rideExit?.stopName ?? '';
     const metroExit = useMetroExitAdvice(selectedCity, routeType, stopTimes, myTrip?.exitSequence ?? null);
     const rideStopsLeft = useMemo(
@@ -139,7 +140,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                     <MyTripCard
                         trip={myTrip}
                         exit={rideExitStopName === null ? null : { stopName: rideExitStopName, stopsLeft: rideStopsLeft, arrivalTime: rideExit?.time ?? null }}
-                        lastStopName={lastStop?.properties.stop_name ?? ''}
+                        lastStop={{ stopName: lastStop?.properties.stop_name ?? '', arrivalTime: endArrivalTime }}
                         metroExit={metroExit}
                         onOpen={openMyTripSheet}
                         onEnd={endMyTrip}

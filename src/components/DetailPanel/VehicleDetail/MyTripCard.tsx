@@ -15,7 +15,8 @@ interface MyTripCardProps {
     trip: MyTrip | null;
     /** The picked exit's progress; null for a trip ridden to its end. */
     exit: { stopName: string; stopsLeft: number | null; arrivalTime: string | null } | null;
-    lastStopName: string;
+    /** Where a trip ridden to its end gets off. */
+    lastStop: { stopName: string; arrivalTime: string | null };
     /** Which metro car to ride for the way out at the exit; null off the metro or where unknown. */
     metroExit: MetroExitAdvice | null;
     /** Opens the My trip sheet, on a section when given. */
@@ -24,7 +25,7 @@ interface MyTripCardProps {
 }
 
 /** My trip on the trip's page: the offer to take it, or its boarding and exit, each opening the sheet on its section. */
-export const MyTripCard = ({ trip, exit, lastStopName, metroExit, onOpen, onEnd }: MyTripCardProps) => {
+export const MyTripCard = ({ trip, exit, lastStop, metroExit, onOpen, onEnd }: MyTripCardProps) => {
     const { t } = useTranslation();
 
     if (!trip) {
@@ -37,7 +38,7 @@ export const MyTripCard = ({ trip, exit, lastStopName, metroExit, onOpen, onEnd 
     }
 
     const board = trip.board;
-    const exitMeta = exit?.arrivalTime ? `${t('ride.arrivesAtLabel')} ${exit.arrivalTime}` : '';
+    const arrivalTime = trip.toEnd ? lastStop.arrivalTime : exit?.arrivalTime;
 
     return (
         <Card size="none" className="overflow-hidden" data-testid="my-trip-card">
@@ -61,8 +62,8 @@ export const MyTripCard = ({ trip, exit, lastStopName, metroExit, onOpen, onEnd 
                 leg="exit"
                 kind="open"
                 density="compact"
-                title={trip.toEnd ? lastStopName : exit?.stopName ?? trip.exitStopName ?? ''}
-                summary={trip.toEnd ? t('myTrip.terminus') : exitMeta || t('myTrip.exitTitle')}
+                title={trip.toEnd ? lastStop.stopName : exit?.stopName ?? trip.exitStopName ?? ''}
+                summary={arrivalTime ? `${t('ride.arrivesAtLabel')} ${arrivalTime}` : t('myTrip.exitTitle')}
                 onClick={() => onOpen('exit')}
             />
             {metroExit && <MetroExitHint advice={metroExit} />}

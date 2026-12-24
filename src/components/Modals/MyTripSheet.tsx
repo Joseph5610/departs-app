@@ -5,7 +5,6 @@ import { Bell, BellOff, Check, Footprints } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Item } from '@/components/ui/item';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -77,7 +76,10 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
     const selection = sheetSelection({ draft, existing, openedAt, isRunning, boardings, exits, lastStop });
     const { boarding, lead, exit, exits: exitsAfterBoard, boardings: boardsBeforeExit } = selection;
     const metroExit = useMetroExitAdvice(target.city, detail?.route_type, detail?.stop_times?.features, exit?.sequence ?? lastStop?.sequence ?? null);
-    const toggle = (section: Section) => setOpen(current => (current === section ? null : section));
+    const toggle = (section: Section) => {
+        setOpen(current => (current === section ? null : section));
+        setIsChoosingBoard(false);
+    };
 
     const pickBoarding = (sequence: number | null) => {
         setDraft(current => ({ ...current, board: sequence, lead: undefined }));
@@ -141,13 +143,13 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
                                 <StopList stops={boardsBeforeExit} selected={boarding?.sequence ?? null} onPick={pickBoarding} />
                             </>
                         ) : (
-                            <div className="flex flex-col gap-2.5 pt-1 pr-3.5 pb-3 pl-11.5">
+                            <div className="flex flex-col gap-2.5 pt-1 pr-2 pb-3 pl-11.5">
                                 {boarding.leads.length === 0 && boarding.walkLead === null ? (
                                     <span className="type-note text-muted-foreground">{t('myTrip.tooLate')}</span>
                                 ) : (
                                     <>
                                         <span className="type-note text-muted-foreground">{t('myTrip.leadLabel')}</span>
-                                        <div role="group" aria-label={t('myTrip.leadLabel')} className="flex flex-wrap gap-x-1.5 gap-y-2">
+                                        <div role="group" aria-label={t('myTrip.leadLabel')} className="flex flex-wrap gap-x-1 gap-y-2">
                                             <FilterChip label={t('myTrip.leadOff')} isActive={lead === null} onClick={() => pickLead(null)} />
                                             {boarding.walkLead !== null && (
                                                 <FilterChip
@@ -170,7 +172,7 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
                                 )}
                                 <div className="flex flex-wrap gap-x-5 gap-y-2">
                                     <Button variant="link" size="inline" onClick={() => setIsChoosingBoard(true)}>{t('myTrip.changeStop')}</Button>
-                                    {isRunning && <Button variant="link" size="inline" onClick={() => pickBoarding(null)}>{t('myTrip.imOnBoard')}</Button>}
+                                    <Button variant="link" size="inline" onClick={() => pickBoarding(null)}>{t('myTrip.imOnBoard')}</Button>
                                 </div>
                             </div>
                     ))}
@@ -180,7 +182,6 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
                         isOpen={open === 'exit'} onClick={() => toggle('exit')} />
                     {open === 'exit' && (
                         <StopList
-                            terminus={lastStop?.sequence}
                             stops={exitsAfterBoard}
                             selected={exit?.sequence ?? lastStop?.sequence ?? null}
                             onPick={pickExit}
@@ -207,10 +208,9 @@ const CardScroller = ({ inCard, children }: { inCard: boolean; children: React.R
         : <>{children}</>
 );
 
-/** The stops a section picks from, with their times; the picked one checked, the trip's `terminus` named as such. */
-const StopList = ({ stops, terminus, selected, onPick }: {
+/** The stops a section picks from, with their times; the picked one checked. */
+const StopList = ({ stops, selected, onPick }: {
     stops: { sequence: number; stopName: string; time: string | null }[];
-    terminus?: number;
     selected: number | null;
     onPick: (sequence: number) => void;
 }) => (
@@ -218,7 +218,7 @@ const StopList = ({ stops, terminus, selected, onPick }: {
         <ul className="flex flex-col py-1">
             {stops.map(stop => (
                 <li key={stop.sequence}>
-                    <StopChoice label={stop.stopName} isTerminus={stop.sequence === terminus} time={stop.time} isSelected={stop.sequence === selected} onClick={() => onPick(stop.sequence)} />
+                    <StopChoice label={stop.stopName} time={stop.time} isSelected={stop.sequence === selected} onClick={() => onPick(stop.sequence)} />
                 </li>
             ))}
         </ul>
@@ -249,20 +249,12 @@ const StopFacts = ({ time, alert, alertText }: { time: string | null; alert: str
     );
 };
 
-const TerminusNote = () => {
-    const { t } = useTranslation();
-    return <Badge variant="tag">{t('myTrip.terminus')}</Badge>;
-};
-
-const StopChoice = ({ label, time, isSelected, onClick, isTerminus = false }: { label: string; time: string | null; isSelected: boolean; onClick: () => void; isTerminus?: boolean }) => (
+const StopChoice = ({ label, time, isSelected, onClick }: { label: string; time: string | null; isSelected: boolean; onClick: () => void }) => (
     <Item
         render={<button type="button" onClick={onClick} aria-pressed={isSelected} />}
         className="gap-2 pl-11.5 type-row aria-pressed:font-semibold aria-pressed:text-tint-mint"
     >
-        <span className="flex min-w-0 flex-1 items-center gap-1.5">
-            <span className="truncate">{label}</span>
-            {isTerminus && <TerminusNote />}
-        </span>
+        <span className="min-w-0 flex-1 truncate">{label}</span>
         {isSelected && <Check size={15} strokeWidth={2.25} className="shrink-0" />}
         {time && <span className="shrink-0 type-note tabular-nums text-muted-foreground">{time}</span>}
     </Item>

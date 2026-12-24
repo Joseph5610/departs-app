@@ -350,7 +350,6 @@
     "leadShort_one": "připomenutí {{count}} min předem",
     "leadShort_few": "připomenutí {{count}} min předem",
     "leadShort_other": "připomenutí {{count}} min předem",
-    "terminus": "konečná",
     "exitAlert": "s připomenutím",
     "noAlertShort": "bez připomenutí"
   },
