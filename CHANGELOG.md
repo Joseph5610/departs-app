@@ -6,10 +6,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [0.115.9] - 2026-12-25
 
-### Changed
-
-- Pravčická brána in the city picker is drawn in the same style as the other landmarks.
-
 ### Fixed
 
 - The city picker's drawings are sharp in Safari and on iPhone.
