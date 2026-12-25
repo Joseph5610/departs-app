@@ -150,7 +150,10 @@ export interface AppDeparture {
     delay: number | null;
     line: string;
     type: AppRouteType;
-    /** The GTFS route, where line names repeat across a network's towns (IDZK) and only the id tells its colour. */
+    /**
+     * The GTFS route, where line names repeat across a network's towns (IDZK) and only the id tells its colour,
+     * or where the live board names the line otherwise than the timetable (DÚK's `U57` is its `S57`).
+     */
     route_id?: string;
     directionId: string;
     headsign: string;

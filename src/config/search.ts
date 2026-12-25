@@ -66,6 +66,8 @@ export const GEOCODING_CONFIG = {
     /** Photon is a shared public service: one request once typing pauses, not one per keystroke. */
     DEBOUNCE_MS: 300,
     RESULT_LIMIT: 5,
+    /** The countries places are searched in, whichever region is selected. */
+    COUNTRIES: ['CZ', 'SK'],
     /** Places kept for resolving the selected place by ID; older entries are dropped. */
     CACHE_LIMIT: 100,
 };

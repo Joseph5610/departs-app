@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NetworkCoverage } from '@/types';
-import { findCityAt, findCityByLoaded, isCityVisible, stopsInBox, nearestCityCentreIn, fleetsInView, isViewTooWide, pickCity, type Box } from './coverage';
+import { findCityAt, findCityByLoaded, isCityVisible, stopsInBox, nearestCityCentreIn, fleetsInView, isViewTooWide, pickCity, viewCentre, type Box } from './coverage';
 
 const city = (slug: string, center: [number, number]) => ({ slug, center, bounds: [center[0] - 1, center[1] - 1, center[0] + 1, center[1] + 1] as [number, number, number, number] });
 
@@ -51,6 +51,13 @@ describe('pickCity', () => {
         expect(findCityByLoaded(cities, coverages, [16.6, 49.2], 'brno')?.slug).toBe('brno');
         expect(findCityByLoaded(cities, coverages, [13.5, 50.5], 'brno')?.slug).toBe('prague');
         expect(findCityByLoaded(cities, coverages, [20, 45], 'brno')).toBeUndefined();
+    });
+});
+
+describe('viewCentre', () => {
+    it('is the middle of a south,west,north,east view, longitude first', () => {
+        expect(viewCentre('49.0,16.0,49.5,17.5')).toEqual([16.75, 49.25]);
+        expect(viewCentre(null)).toBeNull();
     });
 });
 

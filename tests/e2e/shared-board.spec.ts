@@ -34,7 +34,7 @@ const openSharedBoard = async (page: Page, idzkDepartures = IDZK_DEPARTURES) => 
             'VLAK-LK18': { name: 'R18', type: 'train', route_color: '#145651' },
         },
     });
-    await mockPlaces(page, { networks: ['brno', 'idzk'], stations: [[BRNO_STATION, IDZK_STATION]], platforms: [[`${BRNO_STATION}Z1`, 'VLAK-CZ36575']] });
+    await mockPlaces(page, { networks: ['brno', 'idzk'], stations: [[BRNO_STATION, IDZK_STATION]], platforms: [[`${BRNO_STATION}Z1`, 'VLAK-CZ36575']], lines: [['train', 'S5', 'S5']] });
     await mockCoverage(page, 'brno', PLATFORM);
     await mockCoverage(page, 'idzk', PLATFORM);
     await page.route('**/api/brno/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: BRNO_DEPARTURES }) }));
@@ -94,6 +94,12 @@ test.describe('A stop two networks share', () => {
         await expect(page.getByTestId('departure-item-brno-s5')).toBeVisible();
         await expect(page.getByTestId('departure-item-idzk-s5-later')).toBeVisible();
         await expect(page.getByTestId('departure-item-idzk-r18')).toHaveCount(0);
+    });
+
+    test('names both networks under a line both run while the neighbour lists none of its trains', async ({ page }) => {
+        await openSharedBoard(page, [train('idzk-r18', 'R18', 'Praha hl. n.', 9)]);
+        await expect(page.getByTestId('departure-item-brno-s5')).toContainText('IDS JMK', { timeout: 30000 });
+        await expect(page.getByTestId('departure-item-brno-s5')).toContainText('IDZK');
     });
 
     test('opens a neighbour\'s departure as a trip of its own network', async ({ page }) => {

@@ -10,6 +10,7 @@ import { memoizeLast } from '@/lib/memoize';
 import { canonicalStopId, opensStop } from '@/domain/stops';
 import { departuresQueryOptions, useLiveDepartures, useNetworkDepartures } from '@/hooks/data/useDepartures';
 import { useResolvedStop, useStops } from '@/hooks/data/useStops';
+import { useSelectedStop } from './useSelectedStop';
 import { useStopTwin } from './useStopTwin';
 
 const enrichStopDepartures = memoizeLast(enrichLiveDepartures);
@@ -45,6 +46,7 @@ export const useStopDepartures = () => {
     const departuresId = useResolvedStop(city, stopId)?.departuresId ?? null;
 
     const query = useQuery(departuresQueryOptions(city, departuresId, refreshMs));
+    const board = useSelectedStop()?.board;
     const twin = useStopTwin();
     const { departures: twinDepartures, isLoading: isTwinLoading } = useNetworkDepartures(twin?.city ?? null, twin?.departuresIds ?? NO_IDS);
 
@@ -52,10 +54,10 @@ export const useStopDepartures = () => {
     const { model } = useStops(city);
     const ownDepartures = useLiveDepartures(city, platformsOf(query.data?.departures ?? NO_DEPARTURES, model), dataUpdatedAt, enrichStopDepartures);
     // Both networks' departures under the platforms the board's network names, where the two stand on one spot.
-    const allDepartures = withTwinDepartures(ownDepartures, twinPlatformsOf(twinDepartures, twin?.model), twin?.city ?? null, twin?.platforms);
+    const allDepartures = withTwinDepartures(ownDepartures, twinPlatformsOf(twinDepartures, twin?.model), city, twin, board?.lines);
     const networks = networksOf(allDepartures, city);
     const boardNetwork = pickedNetwork && networks.includes(pickedNetwork) ? pickedNetwork : null;
-    const liveDepartures = ofNetwork(allDepartures, boardNetwork, city);
+    const liveDepartures = ofNetwork(allDepartures, boardNetwork);
     const { filtered, hiddenByVehicleFilters, hasAirConditioningData, hasAccessibilityData, hasRequestStop } = filterDepartures(liveDepartures, selectedLine, requireAirConditioned, requireWheelchairAccessible);
     const favoriteLines = usePreferencesStore(s => s.favoriteLines);
     const favoriteKeys = useMemo(() => {
@@ -70,15 +72,12 @@ export const useStopDepartures = () => {
     const { data, isError, error, refetch } = query;
     // The board waits for its neighbour's departures too, rather than reflowing when they arrive.
     const isLoading = query.isLoading || isTwinLoading;
-    /** The board's own network where it is shared with a neighbour, named under its own lines. */
-    const ownNetwork = networks.length > 1 ? city : undefined;
 
     return useMemo(() => ({
         data,
         liveDepartures,
         networks,
         boardNetwork,
-        ownNetwork,
         isLoading,
         isError,
         error,
@@ -92,5 +91,5 @@ export const useStopDepartures = () => {
         hasAccessibilityData,
         hasRequestStop,
         hiddenByVehicleFilters,
-    }), [data, liveDepartures, networks, boardNetwork, ownNetwork, isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, delayStats, isFiltered, selectedLine, hasAirConditioningData, hasAccessibilityData, hasRequestStop, hiddenByVehicleFilters]);
+    }), [data, liveDepartures, networks, boardNetwork, isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, delayStats, isFiltered, selectedLine, hasAirConditioningData, hasAccessibilityData, hasRequestStop, hiddenByVehicleFilters]);
 };

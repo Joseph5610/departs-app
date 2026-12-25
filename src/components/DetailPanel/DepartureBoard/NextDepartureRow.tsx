@@ -41,10 +41,8 @@ interface NextDepartureRowProps {
     children?: React.ReactNode;
     /** Overrides the row's test id, `departure-item-<tripId>` by default. */
     testId?: string;
-    /** The line's network, named under its badge on a board two networks share. */
-    network?: string;
-    /** The other network running the line too, named under `network`. */
-    sharedNetwork?: string;
+    /** The networks running the line, named under its badge on a board two networks share. */
+    networks?: string[];
     /** A row of fixed height for cards side by side: the headsign on one line, no notes, and no swipe, which the cards' carousel owns. */
     isGlance?: boolean;
 }
@@ -54,7 +52,7 @@ interface NextDepartureRowProps {
  * amenities and notes. A div with the button role, as a button's inner box breaks the row's subgrid.
  */
 export const NextDepartureRow = memo(({
-    departure: dep, line, headsign, routeColor, track, platform, timeZone, isHighlighted, onDepartureClick, hidesBadge, action, marksPinned = true, later, children, testId, network, sharedNetwork, isGlance = false,
+    departure: dep, line, headsign, routeColor, track, platform, timeZone, isHighlighted, onDepartureClick, hidesBadge, action, marksPinned = true, later, children, testId, networks, isGlance = false,
 }: NextDepartureRowProps) => {
     const { t } = useTranslation();
     const { forHeadsign } = useInterchanges();
@@ -82,9 +80,9 @@ export const NextDepartureRow = memo(({
             )}
         >
             {!hidesBadge && (
-                <span className={cn("row-span-2 flex flex-col gap-1", network ? "items-center" : "items-start justify-self-start", sharedNetwork && "-mb-2")}>
+                <span className={cn("row-span-3 flex flex-col gap-1", networks ? "items-center" : "items-start justify-self-start", children && "-mb-2.5")}>
                     <LineBadge name={line} routeColor={routeColor} size="lg" />
-                    {network && [network, sharedNetwork].map(slug => slug && (
+                    {networks?.map(slug => (
                         <span key={slug} className="whitespace-nowrap type-badge leading-none text-muted-foreground">{networkLabelOf(slug)}</span>
                     ))}
                 </span>

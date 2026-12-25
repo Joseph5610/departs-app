@@ -23,8 +23,8 @@ export const useHistorySelect = () => {
         const flyToResult = (center: [number, number]) => flyTo({ center, zoom: MAP_CAMERA.STOP_SELECT_ZOOM, duration: MAP_CAMERA.FLY_MS });
 
         if (item.type === 'place') {
-            navigate(paths.city(targetCity));
-            flyToResult(item.coordinates);
+            navigate(paths.city(selectedCity));
+            flyTo({ center: item.coordinates, zoom: MAP_CAMERA.STOP_SELECT_ZOOM, duration: MAP_CAMERA.FLY_MS }, { movesRegion: true });
             rememberPlace({ id: item.place_id, name: item.name, subtitle: item.subtitle || '', coordinates: item.coordinates });
             setSelectedPlaceId(item.place_id);
             return item.name;

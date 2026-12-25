@@ -8,6 +8,8 @@ import { EXTERNAL_URLS, QUERY_TIMING_MS } from '@/config/data';
 import { GEOCODING_CONFIG } from '@/config/search';
 import { apiFetch } from '@/lib/apiClient';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { viewCentre } from '@/domain/cities';
+import { useViewportStore } from '@/state/viewportStore';
 import { queryKeys } from '@/lib/queryKeys';
 
 export interface GeocodingResult {
@@ -17,23 +19,21 @@ export interface GeocodingResult {
     coordinates: [number, number];
 }
 
-const buildPhotonUrl = (query: string, userLocation: [number, number] | null, lang: string | undefined, bbox: string): string => {
-    // Photon supports only default, de, en and fr; `bbox` is appended raw so its commas stay unencoded.
+const buildPhotonUrl = (query: string, [lng, lat]: [number, number], lang: string | undefined): string => {
+    // Photon supports only default, de, en and fr.
     const photonLang = lang?.startsWith('en') ? 'en' : 'default';
 
     const params = new URLSearchParams({
         q: query,
         limit: String(GEOCODING_CONFIG.RESULT_LIMIT),
         lang: photonLang,
+        // About 1 km, so a small move of the map asks for nothing new.
+        lon: lng.toFixed(2),
+        lat: lat.toFixed(2),
     });
+    for (const country of GEOCODING_CONFIG.COUNTRIES) params.append('countrycode', country);
 
-    if (userLocation) {
-        // Round to 2 decimal places (~1.1km) to prevent API spam when GPS location slightly shifts
-        params.set('lon', String(Math.round(userLocation[0] * 100) / 100));
-        params.set('lat', String(Math.round(userLocation[1] * 100) / 100));
-    }
-
-    return `${EXTERNAL_URLS.GEOCODER_API}?${params.toString()}&bbox=${bbox}`;
+    return `${EXTERNAL_URLS.GEOCODER_API}?${params.toString()}`;
 };
 
 const photonFeatureSchema = z.object({
@@ -108,24 +108,24 @@ export const useRememberedPlace = (id: string | null): GeocodingResult | null =>
 const NO_RESULTS: GeocodingResult[] = [];
 
 /**
- * Queries the Photon geocoding API (powered by OSM) for address/POI results within `bbox`
- * (`west,south,east,north`): the selected city's and its neighbours' in view.
+ * Queries the Photon geocoding API (powered by OSM) for address/POI results across `GEOCODING_CONFIG.COUNTRIES`.
  *
- * - Uses the user location as a soft relevance bias if available.
+ * - Ranks those near the middle of the map (`fallbackCentre` before it has a view) first, not the user's location (the privacy policy says so).
  * - Fires once typing pauses, for queries of at least `GEOCODING_CONFIG.MIN_QUERY_LENGTH` characters.
  */
 export const useGeocoding = (
     query: string,
-    userLocation: [number, number] | null,
-    bbox: string
+    fallbackCentre: [number, number]
 ): GeocodingResult[] => {
     const { i18n } = useTranslation();
     const debouncedQuery = useDebouncedValue(query.trim(), GEOCODING_CONFIG.DEBOUNCE_MS);
 
     const url = useMemo(() => {
         if (debouncedQuery.length < GEOCODING_CONFIG.MIN_QUERY_LENGTH) return null;
-        return buildPhotonUrl(debouncedQuery, userLocation, i18n.resolvedLanguage, bbox);
-    }, [debouncedQuery, userLocation, i18n.resolvedLanguage, bbox]);
+        // The view is read, not subscribed to: panning with a place's name left in the box must not search again.
+        const centre = viewCentre(useViewportStore.getState().viewBox) ?? fallbackCentre;
+        return buildPhotonUrl(debouncedQuery, centre, i18n.resolvedLanguage);
+    }, [debouncedQuery, fallbackCentre, i18n.resolvedLanguage]);
 
     const { data } = useQuery({
         queryKey: queryKeys.geocoding(url),

@@ -12,7 +12,8 @@ interface MapMetadataState {
 interface MapMetadataActions {
     setMapLoaded: (loaded: boolean) => void;
     setLabelLayerId: (id: string | undefined) => void;
-    flyTo: (options: FlyToOptions) => void;
+    /** `movesRegion`: once there, the region follows the map as after the user's own pan (`useAutoCitySwitch`). */
+    flyTo: (options: FlyToOptions, eventData?: { movesRegion: true }) => void;
     easeTo: (options: EaseToOptions) => void;
     zoomIn: () => void;
     zoomOut: () => void;
@@ -30,10 +31,10 @@ export const useMapMetadataStore = create<MapMetadataStore>((set, get) => ({
     actions: {
         setMapLoaded: (mapLoaded) => set({ mapLoaded }),
         setLabelLayerId: (labelLayerId) => set({ labelLayerId }),
-        flyTo: (options) => {
+        flyTo: (options, eventData) => {
             const ref = get().mapRef;
             if (ref.current) {
-                ref.current.flyTo(options);
+                ref.current.flyTo(options, eventData);
             }
         },
         easeTo: (options) => {

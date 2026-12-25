@@ -63,16 +63,42 @@ test.describe('Searching beside a neighbouring network', () => {
         await expect(page.getByTestId('search-item-res-stop-STCZ36575')).toHaveCount(0);
     });
 
-    test('searches places across the neighbour\'s area too', async ({ page }) => {
-        const bboxes: string[] = [];
+    test('searches places across Czechia and Slovakia, those near the middle of the map first', async ({ page }) => {
+        const asked: URLSearchParams[] = [];
         await page.route('https://photon.komoot.io/**', route => {
-            bboxes.push(new URL(route.request().url()).searchParams.get('bbox') ?? '');
+            asked.push(new URL(route.request().url()).searchParams);
             return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [] }) });
         });
         await openBrnoAtBorder(page);
         await expect(page.getByTestId('detail-panel-close')).toBeVisible({ timeout: 30000 });
 
-        await new SearchPage(page).search('Kunovice');
-        await expect.poll(() => bboxes.at(-1), { timeout: 15000 }).toBe('16.44,48.86,18.43,49.57');
+        // The map stands at the opened stop, tens of kilometres from the region's centre, once it has flown there.
+        await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('departs-last-view') ?? 'null')?.state.savedCamera?.lng), { timeout: 20000 }).toBeGreaterThan(17.3);
+
+        await new SearchPage(page).search('Karlštejn');
+        await expect.poll(() => asked.at(-1)?.get('q'), { timeout: 15000 }).toBe('Karlštejn');
+        const last = asked.at(-1)!;
+        expect(last.getAll('countrycode')).toEqual(['CZ', 'SK']);
+        expect(last.has('bbox')).toBe(false);
+        expect(Math.abs(Number(last.get('lon')) - 17.46)).toBeLessThan(0.1);
+        expect(Math.abs(Number(last.get('lat')) - 49.07)).toBeLessThan(0.1);
+    });
+
+    // Karlštejn found from Brno: the map lands among PID's stops, so PID is the region without another pan.
+    test('moves the region to a picked place\'s network once the map is there', async ({ page }) => {
+        const KARLSTEJN: [number, number] = [14.1881, 49.9395];
+        await page.route('https://photon.komoot.io/**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+            type: 'FeatureCollection',
+            features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: KARLSTEJN }, properties: { osm_id: 1, osm_type: 'W', osm_key: 'historic', osm_value: 'castle', name: 'Karlštejn', city: 'Karlštejn', country: 'Česko', countrycode: 'CZ' } }],
+        }) }));
+        await openBrnoAtBorder(page);
+        await mockCoverage(page, 'prague', KARLSTEJN);
+        await expect(page.getByTestId('detail-panel-close')).toBeVisible({ timeout: 30000 });
+
+        await new SearchPage(page).search('Karlštejn');
+        await page.getByTestId(/^search-item-place-/).first().click();
+
+        await expect(page).toHaveURL(url => url.pathname === '/prague' || url.pathname === '/', { timeout: 20000 });
+        await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('departs-last-view') ?? 'null')?.state.savedCamera?.lng), { timeout: 20000 }).toBeCloseTo(KARLSTEJN[0], 1);
     });
 });

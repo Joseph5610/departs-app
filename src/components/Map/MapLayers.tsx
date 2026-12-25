@@ -225,9 +225,6 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
                 <Layer {...vehicleLabels} filter={vehiclesFilter} paint={{ ...vehicleLabels.paint, 'text-color': textColor, 'text-halo-color': haloColor }} />
             </Source>
 
-            {/* Over the vehicles, under the stops: the stop at an alert's point stays readable over the sign's leg. */}
-            <AlertsLayer mapLoaded={mapLoaded} />
-
             <Source id={MAP_SOURCES.STATIONS} type="geojson" data={filteredStationsData}>
                 {/* Haze and lights under the zoomed-out vehicle dots, which sit under the basemap labels; the badges stay on top. */}
                 {hazes.map(haze => (
@@ -248,6 +245,9 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
                 />
                 {showStopLabels && <Layer {...stationNames} paint={{ ...stationNames.paint, 'text-color': textColor, 'text-halo-color': haloColor }} />}
             </Source>
+
+            {/* Over the vehicles, under the stops: the stop at an alert's point stays readable over the sign's leg. After the stations, whose badges it goes under. */}
+            <AlertsLayer mapLoaded={mapLoaded} />
 
             <Source id={MAP_SOURCES.STOPS} type="geojson" data={filteredStopsData}>
                 {/* Entrances under the vehicles and stations, so a station's name is placed before them. */}

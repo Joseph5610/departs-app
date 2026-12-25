@@ -38,6 +38,15 @@ describe('enrichLiveDepartures', () => {
         expect(result?.route_color).toBe('#E95000');
     });
 
+    // DÚK: the board's U57 is the timetable's S57; its L2 to Česká Lípa runs on as the timetable's L4.
+    it('keeps the board\'s line and adds the timetable\'s name, colouring by the board\'s where the network has it', () => {
+        const [s57, l2, l4]: RouteInfo[] = [{ name: 'S57', type: 'train', route_color: '#111111' }, { name: 'L2', type: 'train', route_color: '#222222' }, { name: 'L4', type: 'train', route_color: '#444444' }];
+        const board = [departure({ line: 'U57', type: 'train', route_id: 's57' }), departure({ line: 'L2', type: 'train', route_id: 'l4' })];
+        const result = enrich(board, { routes: [s57, l2, l4], byId: new Map([['s57', s57], ['l2', l2], ['l4', l4]]) });
+
+        expect(result.map(d => [d.line, d.timetableLine, d.route_color])).toEqual([['U57', 'S57', '#111111'], ['L2', 'L4', '#222222']]);
+    });
+
     it('colours a trip the departure waits for by its route id too', () => {
         const kromeriz: RouteInfo = { name: '4', type: 'bus', route_color: '#E95000' };
         const vsetin: RouteInfo = { name: '4', type: 'bus', route_color: '#57B32B' };

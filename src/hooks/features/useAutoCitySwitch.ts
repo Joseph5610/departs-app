@@ -15,7 +15,8 @@ const viewBox = (map: { getBounds(): { getWest(): number; getSouth(): number; ge
 
 /**
  * 1. Quietly switches the active city in preferencesStore when the selected network has (almost) no
- *    stops left in view and another has; where networks share ground, the selected one stays.
+ *    stops left in view and another has; where networks share ground, the selected one stays. It does so
+ *    after the user's pan and a flight to a searched place, never after opening a stop or trip.
  * 2. Automatically flies the map to the selected city's center if the selectedCity 
  *    changes (e.g. via URL) and the map is currently outside its bounds.
  */
@@ -37,8 +38,8 @@ export const useAutoCitySwitch = () => {
 
         const map = mapRef.current.getMap();
 
-        const handleMoveEnd = (e: { originalEvent?: Event }) => {
-            if (!e.originalEvent) {
+        const handleMoveEnd = (e: { originalEvent?: Event; movesRegion?: boolean }) => {
+            if (!e.originalEvent && !e.movesRegion) {
                 return;
             }
             

@@ -1,4 +1,5 @@
 import type { BoardStop, Entrance, PlacesFile, Platform, Station, Stop, StopModel } from '@/types';
+import { routeJoinKey } from '@/domain/routes';
 import { getOrCreate } from '@/lib/memoize';
 import { departuresRequestId, resolveStop } from './model';
 
@@ -9,15 +10,22 @@ interface StopRef { city: string; id: string }
 export interface Places {
     stations: ReadonlyMap<string, readonly StopRef[]>;
     platforms: ReadonlyMap<string, readonly StopRef[]>;
+    /** By `<network>|<other network>`, the first one's lines (`routeJoinKey`) with the other's names for them. */
+    lines: ReadonlyMap<string, LineNames>;
 }
 
-export const NO_PLACES: Places = { stations: new Map(), platforms: new Map() };
+/** Lines of one network (`routeJoinKey`) by the name another gives them. */
+export type LineNames = ReadonlyMap<string, string>;
+
+const NO_LINES: LineNames = new Map();
+export const NO_PLACES: Places = { stations: new Map(), platforms: new Map(), lines: new Map() };
 
 const keyOf = (city: string, id: string): string => `${city}|${id}`;
 
 export function buildPlaces(file: PlacesFile): Places {
     const stations = new Map<string, StopRef[]>();
     const platforms = new Map<string, StopRef[]>();
+    const lines = new Map<string, Map<string, string>>();
     for (const { networks: [a, b], ...pairs } of file.links) {
         for (const [index, list] of [[stations, pairs.stations], [platforms, pairs.platforms]] as const) {
             for (const [idA, idB] of list) {
@@ -25,8 +33,15 @@ export function buildPlaces(file: PlacesFile): Places {
                 getOrCreate(index, keyOf(b, idB), (): StopRef[] => []).push({ city: a, id: idA });
             }
         }
+        for (const [type, nameA, nameB] of pairs.lines ?? []) {
+            for (const [from, to, name, theirs] of [[a, b, nameA, nameB], [b, a, nameB, nameA]] as const) {
+                const names = getOrCreate(lines, keyOf(from, to), () => new Map<string, string>());
+                // A line with several names there goes by its own where that is one of them.
+                if (!names.has(routeJoinKey(type, name)) || name === theirs) names.set(routeJoinKey(type, name), theirs);
+            }
+        }
     }
-    return { stations, platforms };
+    return { stations, platforms, lines };
 }
 
 /** One network's stops, as many of them as the map or the search takes. */
@@ -72,6 +87,10 @@ export interface StopTwin {
     model: StopModel;
     /** Each platform of the board with that network's platform on the same spot, best match first. */
     platforms: ReadonlyArray<readonly [Platform, Platform]>;
+    /** Its network's lines the board's network runs too, by the board's names for them. */
+    lines: LineNames;
+    /** The board's own lines its network runs too. */
+    ownLines: LineNames;
 }
 
 /** The other networks' stations at a station's place; for a platform's or a section's board, the platforms on its own spots. */
@@ -110,5 +129,5 @@ export function stopTwin(board: BoardStop, ownCity: string, city: string, model:
         // `byId` holds the network's platforms as its own app would see them, without their city.
         return other ? [[own, { ...other, city }] as const] : [];
     }));
-    return { city, departuresIds, model, platforms };
+    return { city, departuresIds, model, platforms, lines: places.lines.get(keyOf(city, ownCity)) ?? NO_LINES, ownLines: places.lines.get(keyOf(ownCity, city)) ?? NO_LINES };
 }

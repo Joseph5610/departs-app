@@ -699,7 +699,7 @@
           "heading": "Your location",
           "paragraphs": [
             "The app uses your location only after you allow it in your browser, to show where you are, the stops near you and how far you have to walk. The app never sends your exact position to our servers. You can revoke the permission at any time in your browser or system settings.",
-            "When you search for an address, what you type and, if location is on, your position rounded to about 1 km are sent to Photon, an address search run by komoot GmbH (Germany), so nearby results come first."
+            "When you search for an address, what you type and the middle of the map on screen, rounded to about 1 km, are sent to Photon, an address search run by komoot GmbH (Germany), so nearby results come first. Your GPS position is not sent; if the map is centred on where you are, though, its middle matches that place."
           ]
         },
         {

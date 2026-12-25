@@ -89,6 +89,12 @@ export const MAP_LAYERS = {
     INDOOR_LABEL: 'indoor-label',
 } as const;
 
+/** Places in the drawing order, bottom first (`LayerSlots`): a layer names one as its `beforeId` to stay under the lines, vehicles and stops. */
+export const MAP_LAYER_SLOTS = {
+    GROUND: 'slot-ground',
+    POINTS_OF_SALE: 'slot-points-of-sale',
+} as const;
+
 /** Layers whose click opens a stop's departures. */
 export const STOP_CLICK_LAYERS: string[] = [MAP_LAYERS.STATION_BADGES, MAP_LAYERS.STATION_NAMES, MAP_LAYERS.PLATFORM_BADGES];
 /** Layers whose click opens a vehicle's detail. */

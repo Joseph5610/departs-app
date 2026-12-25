@@ -161,6 +161,8 @@ export interface PlacesFile {
         stations: Array<[string, string]>;
         /** Pairs of platform ids on one spot; a platform in several is best matched by its first. */
         platforms: Array<[string, string]>;
+        /** Lines both run at a shared station, `[mode, name, name]`; absent from a copy kept on the device since before they were published. */
+        lines?: Array<[RouteType, string, string]>;
     }>;
 }
 

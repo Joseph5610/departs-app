@@ -29,7 +29,7 @@ export const SITE = {
     /** The data controller named in the privacy policy; its line is left out while unset. */
     OPERATOR: NO_OPERATOR,
     /** Date the privacy policy and terms last changed; bump it with any change to their texts. */
-    LEGAL_UPDATED: '2026-10-30',
+    LEGAL_UPDATED: '2026-12-25',
 } as const;
 
 /** `%KEY%` placeholders and their values for the build-time template step. */
