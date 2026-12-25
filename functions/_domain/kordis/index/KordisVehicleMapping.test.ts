@@ -105,6 +105,55 @@ describe('KordisVehicleMapping.assignAll', () => {
             .toEqual({ '7001': '1', '7002': '2', '7003': '103', '7009': '109' });
     });
 
+    it('keeps a vehicle on its own trip an hour ahead under the numbering the feed is clearly on, over another numbering\'s running trip', () => {
+        const schedule = mappingSchedule(
+            { '1': RUNNING, '2': RUNNING, '10562': [630, 870, -1, 0], '15529': [630, 870, 0, 0], '9884': RUNNING },
+            [aliases({ '15529': '9884' })],
+        );
+        expect(assigned([entity('7001', '1'), entity('7002', '2'), entity('21033', '10562'), entity('21033', '15529')], schedule))
+            .toEqual({ '7001': '1', '7002': '2', '21033': '10562' });
+    });
+
+    it('hides a vehicle whose trip is not near now under the numbering the feed is clearly on', () => {
+        const schedule = mappingSchedule(
+            { '1': RUNNING, '2': RUNNING, '3': RUNNING, '104': RUNNING },
+            [aliases({ '4': '104' })],
+        );
+        expect(assigned(['1', '2', '3', '4'].map((id) => entity(`700${id}`, id)), schedule))
+            .toEqual({ '7001': '1', '7002': '2', '7003': '3' });
+    });
+
+    // An export next to one the static data lacks can win the votes by chance.
+    it('does not commit to a numbering in which the vehicles\' own ids name different runs', () => {
+        const other: ScheduleTrip = [530, 590, -1, 0];
+        const schedule = mappingSchedule(
+            { '1': RUNNING, '2': other, '3': RUNNING, '4': other, '109': RUNNING },
+            [aliases({ '9': '109' })],
+        );
+        expect(assigned([entity('7001', '1'), entity('7001', '2'), entity('7003', '3'), entity('7003', '4'), entity('7009', '9')], schedule))
+            .toMatchObject({ '7009': '109' });
+    });
+
+    it('counts yesterday\'s trips running past midnight when deciding the feed\'s numbering', () => {
+        const AFTER_MIDNIGHT = Date.parse('2026-11-07T23:10:00Z');
+        vi.setSystemTime(AFTER_MIDNIGHT);
+        const late: ScheduleTrip = [1400, 1500, 1, 0];
+        const schedule: MappingSchedule = {
+            schedule: { days: ['20261107', '20261108'], routes: ['L1'], trips: { '101': late, '102': late, '103': late, '1': [5, 60, 2, 0] } },
+            tripAliases: [aliases({ '1': '101', '2': '102', '3': '103' })],
+            clock: getLocalClock('Europe/Prague', AFTER_MIDNIGHT),
+        };
+        const now = (label: string, tripId: string) => ({ ...entity(label, tripId), vehicle: { ...entity(label, tripId).vehicle, timestamp: AFTER_MIDNIGHT / 1000 } });
+        expect(assigned([now('7001', '1'), now('7002', '2'), now('7003', '3')], schedule))
+            .toEqual({ '7001': '101', '7002': '102', '7003': '103' });
+    });
+
+    it('confirms a vehicle whose own ids name one run, not one with a single id', () => {
+        const schedule = mappingSchedule({ '1': RUNNING, '2': [540, 600, 0, 0], '3': RUNNING }, []);
+        const result = new KordisVehicleMapping().assignAll([entity('7001', '1'), entity('7001', '2'), entity('7003', '3')], schedule);
+        expect(result.map(({ tripId, confirmed }) => [tripId, confirmed])).toEqual([['1', true], ['3', false]]);
+    });
+
     it('keeps a vehicle on the trip two of its entities name over one entity\'s running recycled id', () => {
         const schedule = mappingSchedule(
             { '1': RUNNING, '22065': [750, 810, -1, 0], '8323': RUNNING },
@@ -114,20 +163,21 @@ describe('KordisVehicleMapping.assignAll', () => {
             .toEqual({ '7001': '1', '7647': '22065' });
     });
 
-    it('keeps a vehicle waiting for its trip when most, though not two thirds, of the feed is on its numbering', () => {
+    it('keeps a vehicle waiting for its trip when most, though not two thirds, of the feed\'s ids read as its numbering', () => {
         const schedule = mappingSchedule(
             { '1': RUNNING, '2': RUNNING, '3': RUNNING, '104': RUNNING, '9': STARTS_SOON, '109': RUNNING },
             [aliases({ '4': '104', '9': '109' })],
         );
         expect(assigned(['1', '2', '3', '4', '9'].map((id) => entity(`700${id}`, id)), schedule))
-            .toEqual({ '7001': '1', '7002': '2', '7003': '3', '7004': '104', '7009': '9' });
+            .toEqual({ '7001': '1', '7002': '2', '7003': '3', '7009': '9' });
     });
 });
 
 describe('KordisVehicleMapping.isInStep', () => {
     const FAR: ScheduleTrip = [800, 860, -1, 0];
     const trips = { run: RUNNING, soon: STARTS_SOON, ended: JUST_ENDED, far: FAR, evening: EVENING };
-    const inStep = (tripIds: string[]) => new KordisVehicleMapping().isInStep(tripIds, mappingSchedule(trips, []));
+    const inStep = (tripIds: string[], confirmed = false) =>
+        new KordisVehicleMapping().isInStep(tripIds.map((tripId, i) => ({ entity: entity(`${i}`, tripId), tripId, confirmed })), mappingSchedule(trips, []));
     const fleet = (counts: Record<string, number>) => Object.entries(counts).flatMap(([tripId, n]) => Array<string>(n).fill(tripId));
 
     it('holds while most vehicles drive a trip running, about to start or just ended', () => {
@@ -137,6 +187,11 @@ describe('KordisVehicleMapping.isInStep', () => {
     // A feed on an export the static data lacks lands its recycled ids on trips hours away.
     it('fails when most vehicles are matched to trips far from now', () => {
         expect(inStep(fleet({ run: 8, far: 8, evening: 8 }))).toBe(false);
+    });
+
+    // Before the morning peak many vehicles wait for trips further ahead than the clock vouches for.
+    it('holds for vehicles waiting for far trips their own ids agree on', () => {
+        expect(inStep(fleet({ run: 8, far: 16 }), true)).toBe(true);
     });
 
     it('does not judge a fleet too small to tell', () => {

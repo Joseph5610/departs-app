@@ -19,6 +19,14 @@ export interface MappingSchedule {
     clock: LocalClock;
 }
 
+/** A vehicle's entity and the trip chosen for it. */
+export interface AssignedVehicle {
+    entity: GtfsRt.IFeedEntity;
+    tripId: string;
+    /** Several of the vehicle's own ids name this run, so it is right however far from now the trip is. */
+    confirmed?: boolean;
+}
+
 /**
  * What a network does differently with its realtime feed: which entities count, which trip an entity
  * is serving, what its vehicle is called, and whether it is still waiting to start.
@@ -36,12 +44,12 @@ export interface VehicleMapping {
      * One trip per vehicle across the whole feed, for the map. Networks that repeat a vehicle under
      * several trip ids resolve the conflict here; the default takes each entity's first candidate.
      */
-    assignAll(entities: GtfsRt.IFeedEntity[], schedule: MappingSchedule): Array<{ entity: GtfsRt.IFeedEntity; tripId: string }>;
+    assignAll(entities: GtfsRt.IFeedEntity[], schedule: MappingSchedule): AssignedVehicle[];
     /**
      * Whether the trips `assignAll` chose fit the timetable. False when the feed has moved to trip ids the static
      * data does not know: its vehicles would show on unrelated trips, so the network shows offline instead.
      */
-    isInStep?(tripIds: readonly string[], schedule: MappingSchedule): boolean;
+    isInStep?(assigned: readonly AssignedVehicle[], schedule: MappingSchedule): boolean;
 }
 
 const collections = new WeakMap<object, AppVehicleCollection>();
@@ -97,7 +105,7 @@ export class VehicleIndex {
     private buildAll(): AppVehicleCollection {
         const relevant = this.entities.filter(entity => entity.vehicle && this.mapping.isRelevant(entity));
         const assigned = this.mapping.assignAll(relevant, this.schedule);
-        if (this.mapping.isInStep && !this.mapping.isInStep(assigned.map(a => a.tripId), this.schedule)) {
+        if (this.mapping.isInStep && !this.mapping.isInStep(assigned, this.schedule)) {
             return { ...OFFLINE_VEHICLES, last_updated: new Date(this.snapshot.fetchedAt).toISOString() };
         }
 
