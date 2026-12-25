@@ -6,8 +6,7 @@ import type { FleetBuild, NetworkVehicles, SingleLiveVehicle } from '../../vehic
 import { mapVehicle } from '../../gtfs/vehicles/vehiclesMapper';
 import { getGtfsRoutes, type GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
 import { getSchedule, routeIdOf } from '../../../_feeds/gtfs/schedule';
-import { bearingDeg, distanceMeters, distanceToSegmentMeters } from '../../../../shared/geo';
-import { MovementBearings } from '../../../_core/utils/MovementBearings';
+import { distanceMeters, distanceToSegmentMeters } from '../../../../shared/geo';
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
 import { getLocalClock, type LocalClock } from '../../../_core/utils/time';
 import { wrapDaySeconds } from '../../../../shared/time';
@@ -19,11 +18,6 @@ import { DUK_STATE_MAPPING } from '../dukConstants';
 import { DukTripMatcher, type TripMatch } from './DukTripMatcher';
 import { DUK_CONFIG } from '../../../_feeds/duk/config';
 import type { KnownStop, KnownStopsOf } from '../../gtfs/vehicles/liveOnlyDetail';
-
-
-/** Headings from movement, where the feed has none. */
-const movementBearings = new MovementBearings(DUK_CONFIG.BEARING_MIN_MOVE_M, DUK_CONFIG.BEARING_CACHE_MAX_ENTRIES);
-
 
 /** The mapped fleet per traffic snapshot: built once per feed read, however many requests read it. */
 const collections = new WeakMap<object, AppVehicleCollection>();
@@ -96,8 +90,7 @@ export class DukVehicleSource implements NetworkVehicles {
             const tripId = matcher && report.lineNumber ? await this.runningTrip(report, match, matcher, ctx, tracks, reportedTrips) : match?.tripId ?? null;
             const routeId = (tripId && schedule ? routeIdOf(schedule, tripId) : undefined) ?? report.lineNumber;
             const route = routeId ? routes.routes[routeId] : undefined;
-            const bearing = report.bearing ?? await this.deriveBearing(report, tripId, tracks);
-            return this.mapReport({ ...report, bearing }, reportedMs, tripId, route, stationNames);
+            return this.mapReport(report, reportedMs, tripId, route, stationNames);
         }));
         const features = mapped.filter((f): f is AppVehicleFeature => f !== null);
 
@@ -174,28 +167,6 @@ export class DukVehicleSource implements NetworkVehicles {
     }
 
     /**
-     * Heading for vehicles the feed reports without one (all of DPmÚL): towards the next stop of the
-     * matched trip, else along the trip's nearest leg, else from the vehicle's own movement.
-     */
-    private async deriveBearing(report: DukVehicleReport, tripId: string | null, tracks: TripTrackLookup): Promise<number | null> {
-        if (!tripId) return this.movementBearing(report);
-        const track = await tracks.track(tripId);
-        if (!track) return this.movementBearing(report);
-        return this.nextStopBearing(report, track) ?? this.legBearing(report, track) ?? this.movementBearing(report);
-    }
-
-    private nextStopBearing(report: DukVehicleReport, track: TripTrack): number | null {
-        const passed = this.lastPassedIndex(report, track);
-        if (passed === null) return null;
-        for (let i = passed + 1; i < track.stopIds.length; i++) {
-            const lat = track.lat[i], lon = track.lon[i];
-            if (distanceMeters(report.latitude, report.longitude, lat, lon) < DUK_CONFIG.BEARING_MIN_MOVE_M) continue;
-            return bearingDeg(report.latitude, report.longitude, lat, lon);
-        }
-        return null;
-    }
-
-    /**
      * Index in `stops` of the last stop the vehicle has passed, -1 before its first, null when unknown.
      * The feed reports it by node, which a loop visits twice; the visit due now is meant.
      */
@@ -238,23 +209,6 @@ export class DukVehicleSource implements NetworkVehicles {
             if (distance < bestDistance) { bestDistance = distance; best = k; }
         }
         return best;
-    }
-
-    private legBearing(report: DukVehicleReport, track: TripTrack): number | null {
-        let best: number | null = null;
-        let bestDistance: number = DUK_CONFIG.MAX_ROUTE_DISTANCE_M;
-        for (let i = 1; i < track.stopIds.length; i++) {
-            const aLat = track.lat[i - 1], aLon = track.lon[i - 1], bLat = track.lat[i], bLon = track.lon[i];
-            const distance = distanceToSegmentMeters(report.latitude, report.longitude, aLat, aLon, bLat, bLon);
-            if (distance >= bestDistance || (aLat === bLat && aLon === bLon)) continue;
-            bestDistance = distance;
-            best = bearingDeg(aLat, aLon, bLat, bLon);
-        }
-        return best;
-    }
-
-    private movementBearing(report: DukVehicleReport): number | null {
-        return movementBearings.bearing(`${this.city.slug}:${report.vehicleId}`, report.latitude, report.longitude);
     }
 
     /** Adds the timetable position of the vehicle's last reached stop, which the feed reports by node. */
