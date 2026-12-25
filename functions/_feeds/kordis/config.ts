@@ -21,11 +21,11 @@ export const KORDIS_CONFIG = {
     /** A vehicle whose trip ended at most this many minutes ago is in step with the timetable. */
     IN_STEP_END_GRACE_MINS: 15,
     /**
-     * Share of the matched vehicles whose trip runs now, starts within `IN_STEP_START_AHEAD_MINS` or ended within
-     * `IN_STEP_END_GRACE_MINS`, below which the feed is on an export the static data lacks and the network shows
-     * offline. In step it holds near 90%; on a missed export, recycled ids put it near a third.
+     * Share of the matched vehicles confirmed by their own ids, or whose trip runs now, starts within
+     * `IN_STEP_START_AHEAD_MINS` or ended within `IN_STEP_END_GRACE_MINS`, below which the feed is on an export the
+     * static data lacks and the network shows offline. In step it holds above 80%, on a missed export below 75%.
      */
-    MIN_IN_STEP_SHARE: 0.6,
+    MIN_IN_STEP_SHARE: 0.75,
     /** Fewest matched vehicles that share is judged on; a handful at night proves nothing. */
     MIN_IN_STEP_VEHICLES: 20,
 } as const;

@@ -1,8 +1,8 @@
 import type * as GtfsRt from '../../../_core/gtfsRtTypes';
-import type { MappingSchedule, VehicleMapping } from '../../gtfs/index/VehicleIndex';
+import type { AssignedVehicle, MappingSchedule, VehicleMapping } from '../../gtfs/index/VehicleIndex';
 import { dayBit, isWaitingToStart, isWithinMatchWindow, operatesOnDay, type Schedule, type ScheduleTrip } from '../../../_feeds/gtfs/schedule';
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
-import { DAY_MINS } from '../../../_core/utils/time';
+import { DAY_MINS, type LocalClock } from '../../../_core/utils/time';
 import { DAY_S, wrapDaySeconds } from '../../../../shared/time';
 import { KORDIS_CONFIG } from '../../../_feeds/kordis/config';
 
@@ -98,8 +98,6 @@ export class KordisVehicleMapping implements VehicleMapping {
      */
     assignAll(entities: GtfsRt.IFeedEntity[], mappingSchedule: MappingSchedule) {
         const { schedule, clock } = mappingSchedule;
-        const todayBit = dayBit(schedule, clock.date);
-        const currentMins = clock.mins;
 
         // Grouped by vehicle first, then by the order the feed lists them: equally strong claims are
         // decided by this order, so it has to be the same one every time.
@@ -128,18 +126,18 @@ export class KordisVehicleMapping implements VehicleMapping {
                     index,
                     tripId,
                     readings,
-                    gapMins: this.windowGap(schedule.trips[tripId], todayBit, currentMins),
+                    gapMins: windowGap(schedule, tripId, clock),
                 }));
             }
         }
 
-        const { preferred, decisive } = this.feedReading(claims, 1 + mappingSchedule.tripAliases.length, schedule);
+        const { preferred, decisive, agreement } = this.feedReading(claims, 1 + mappingSchedule.tripAliases.length, schedule);
         const eligible = decisive
             ? claims.filter((claim) => isReading(claim, preferred))
             : this.withoutFallbacks(withoutOutvoted(claims), entities, mappingSchedule, preferred);
         const order = claimOrder(eligible, preferred);
 
-        const tripOf: Array<string | undefined> = new Array(entities.length);
+        const claimOf: Array<TripClaim | undefined> = new Array(entities.length);
         const takenVehicles = new Set<string>();
         const takenTrips = new Set<string>();
         for (let k = 0; k < order.length; k++) {
@@ -147,27 +145,30 @@ export class KordisVehicleMapping implements VehicleMapping {
             if (takenVehicles.has(claim.label) || takenTrips.has(claim.tripId)) continue;
             takenVehicles.add(claim.label);
             takenTrips.add(claim.tripId);
-            tripOf[claim.index] = claim.tripId;
+            claimOf[claim.index] = claim;
         }
 
         // Strength decided the claims; the answer keeps the feed's own order.
-        const assigned: Array<{ entity: GtfsRt.IFeedEntity; tripId: string }> = [];
+        const assigned: AssignedVehicle[] = [];
         for (let i = 0; i < entities.length; i++) {
-            const tripId = tripOf[i];
-            if (tripId !== undefined) assigned.push({ entity: entities[i], tripId });
+            const claim = claimOf[i];
+            if (claim) assigned.push({ entity: entities[i], tripId: claim.tripId, confirmed: isReading(claim, preferred) && agreement.get(claim.label) === true });
         }
         return assigned;
     }
 
-    /** At least `MIN_IN_STEP_SHARE` of the vehicles drive a trip running now, about to start or just ended. */
-    isInStep(tripIds: readonly string[], { schedule, clock }: MappingSchedule): boolean {
-        if (tripIds.length < KORDIS_CONFIG.MIN_IN_STEP_VEHICLES) return true;
+    /**
+     * At least `MIN_IN_STEP_SHARE` of the vehicles are confirmed by their own ids or drive a trip running now, about to
+     * start or just ended. Before the morning peak many wait for trips further ahead, so the clock alone cannot tell.
+     */
+    isInStep(assigned: readonly AssignedVehicle[], { schedule, clock }: MappingSchedule): boolean {
+        if (assigned.length < KORDIS_CONFIG.MIN_IN_STEP_VEHICLES) return true;
         let inStep = 0;
-        for (const tripId of tripIds) {
+        for (const { tripId, confirmed } of assigned) {
             const window = schedule.trips[tripId];
-            if (window && (isNearWindow(window, clock.mins) || isNearWindow(window, clock.mins + DAY_MINS))) inStep++;
+            if (confirmed || (window && (isNearWindow(window, clock.mins) || isNearWindow(window, clock.mins + DAY_MINS)))) inStep++;
         }
-        return inStep >= tripIds.length * KORDIS_CONFIG.MIN_IN_STEP_SHARE;
+        return inStep >= assigned.length * KORDIS_CONFIG.MIN_IN_STEP_SHARE;
     }
 
     /**
@@ -179,7 +180,7 @@ export class KordisVehicleMapping implements VehicleMapping {
      * goes to the newer numbering. `decisive` when the winner holds a majority of the votes and the
      * vehicles' own ids agree in it: an export next to a missing one can win the votes, never the agreement.
      */
-    private feedReading(claims: TripClaim[], readingCount: number, schedule: Schedule): { preferred: number; decisive: boolean } {
+    private feedReading(claims: TripClaim[], readingCount: number, schedule: Schedule): { preferred: number; decisive: boolean; agreement: Map<string, boolean> } {
         const running = new Map<number, number>();
         for (const claim of claims) {
             if (claim.gapMins === 0) running.set(claim.index, (running.get(claim.index) ?? 0) | claim.readings);
@@ -194,9 +195,10 @@ export class KordisVehicleMapping implements VehicleMapping {
             total += votes[reading];
             if (votes[reading] > votes[preferred]) preferred = reading;
         }
+        const agreement = vehicleAgreement(claims.filter((claim) => isReading(claim, preferred)), schedule);
         const decisive = total > 0 && votes[preferred] > total * KORDIS_CONFIG.DECISIVE_FEED_READING_SHARE
-            && vehiclesAgree(claims.filter((claim) => isReading(claim, preferred)), schedule);
-        return { preferred, decisive };
+            && mostAgree(agreement);
+        return { preferred, decisive, agreement };
     }
 
     /**
@@ -216,15 +218,24 @@ export class KordisVehicleMapping implements VehicleMapping {
             return !alias || alias === rawTripId;
         });
     }
+}
 
-    /** Minutes between now and a trip's window today: 0 while running, Infinity if it does not run today. */
-    private windowGap(window: ScheduleTrip | undefined, todayBit: number, currentMins: number): number {
-        if (!window) return Infinity;
-        if (todayBit && !operatesOnDay(window, todayBit)) return Infinity;
-        if (currentMins < window[0]) return window[0] - currentMins;
-        if (currentMins > window[1]) return currentMins - window[1];
-        return 0;
-    }
+/** Minutes between now and the trip's nearest run, today's or yesterday's past midnight: 0 while running, Infinity if it runs on neither day. */
+function windowGap(schedule: Schedule, tripId: string, clock: LocalClock): number {
+    const window = schedule.trips[tripId];
+    if (!window) return Infinity;
+    return Math.min(
+        gapOnDay(window, dayBit(schedule, clock.date), clock.mins),
+        gapOnDay(window, dayBit(schedule, clock.previousDate), clock.mins + DAY_MINS),
+    );
+}
+
+/** The gap to the window of one service day; a day the schedule does not cover rules no trip out. */
+function gapOnDay(window: ScheduleTrip, bit: number, mins: number): number {
+    if (bit && !operatesOnDay(window, bit)) return Infinity;
+    if (mins < window[0]) return window[0] - mins;
+    if (mins > window[1]) return mins - window[1];
+    return 0;
 }
 
 /**
@@ -243,27 +254,28 @@ function sortedByLabel(byVehicle: Map<string, number[]>): Array<[string, number[
     return [...numeric, ...rest];
 }
 
-/** Whether most vehicles with several claims have them all on one run: the same route at the same times, on whichever days. */
-function vehiclesAgree(claims: TripClaim[], { trips }: Schedule): boolean {
-    const runs = new Map<string, { first: ScheduleTrip; count: number; agree: boolean }>();
+/** For each vehicle with several claims, whether they are all on one run: the same route at the same times, on whichever days. */
+function vehicleAgreement(claims: TripClaim[], { trips }: Schedule): Map<string, boolean> {
+    const firstTrip = new Map<string, ScheduleTrip>();
+    const agreement = new Map<string, boolean>();
     for (const { label, tripId } of claims) {
         const trip = trips[tripId];
-        const run = runs.get(label);
-        if (!run) {
-            runs.set(label, { first: trip, count: 1, agree: true });
+        const first = firstTrip.get(label);
+        if (!first) {
+            firstTrip.set(label, trip);
             continue;
         }
-        run.count++;
-        if (trip[3] !== run.first[3] || trip[0] !== run.first[0] || trip[1] !== run.first[1]) run.agree = false;
+        const same = trip[3] === first[3] && trip[0] === first[0] && trip[1] === first[1];
+        agreement.set(label, same && agreement.get(label) !== false);
     }
+    return agreement;
+}
+
+/** At least half of the vehicles agree; none to judge counts as agreeing. */
+function mostAgree(agreement: ReadonlyMap<string, boolean>): boolean {
     let agreeing = 0;
-    let disagreeing = 0;
-    for (const { count, agree } of runs.values()) {
-        if (count < 2) continue;
-        if (agree) agreeing++;
-        else disagreeing++;
-    }
-    return agreeing >= disagreeing;
+    for (const agrees of agreement.values()) if (agrees) agreeing++;
+    return agreeing * 2 >= agreement.size;
 }
 
 /**

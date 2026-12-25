@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - Brno vehicles waiting for a later trip no longer show an unrelated line, such as a bus as a train: once the timetable export the KORDIS feed uses is clear, its trip ids are read in that export alone.
+- Brno vehicles on trips running past midnight stay on the map when the KORDIS feed lags behind the timetable.
+- Brno shows its live vehicles as unavailable more reliably when the KORDIS feed is on a timetable export the static data lacks.
 
 ## [0.115.6] - 2026-12-24
 

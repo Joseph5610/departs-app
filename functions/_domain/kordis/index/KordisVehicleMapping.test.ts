@@ -134,6 +134,26 @@ describe('KordisVehicleMapping.assignAll', () => {
             .toMatchObject({ '7009': '109' });
     });
 
+    it('counts yesterday\'s trips running past midnight when deciding the feed\'s numbering', () => {
+        const AFTER_MIDNIGHT = Date.parse('2026-11-07T23:10:00Z');
+        vi.setSystemTime(AFTER_MIDNIGHT);
+        const late: ScheduleTrip = [1400, 1500, 1, 0];
+        const schedule: MappingSchedule = {
+            schedule: { days: ['20261107', '20261108'], routes: ['L1'], trips: { '101': late, '102': late, '103': late, '1': [5, 60, 2, 0] } },
+            tripAliases: [aliases({ '1': '101', '2': '102', '3': '103' })],
+            clock: getLocalClock('Europe/Prague', AFTER_MIDNIGHT),
+        };
+        const now = (label: string, tripId: string) => ({ ...entity(label, tripId), vehicle: { ...entity(label, tripId).vehicle, timestamp: AFTER_MIDNIGHT / 1000 } });
+        expect(assigned([now('7001', '1'), now('7002', '2'), now('7003', '3')], schedule))
+            .toEqual({ '7001': '101', '7002': '102', '7003': '103' });
+    });
+
+    it('confirms a vehicle whose own ids name one run, not one with a single id', () => {
+        const schedule = mappingSchedule({ '1': RUNNING, '2': [540, 600, 0, 0], '3': RUNNING }, []);
+        const result = new KordisVehicleMapping().assignAll([entity('7001', '1'), entity('7001', '2'), entity('7003', '3')], schedule);
+        expect(result.map(({ tripId, confirmed }) => [tripId, confirmed])).toEqual([['1', true], ['3', false]]);
+    });
+
     it('keeps a vehicle on the trip two of its entities name over one entity\'s running recycled id', () => {
         const schedule = mappingSchedule(
             { '1': RUNNING, '22065': [750, 810, -1, 0], '8323': RUNNING },
@@ -156,7 +176,8 @@ describe('KordisVehicleMapping.assignAll', () => {
 describe('KordisVehicleMapping.isInStep', () => {
     const FAR: ScheduleTrip = [800, 860, -1, 0];
     const trips = { run: RUNNING, soon: STARTS_SOON, ended: JUST_ENDED, far: FAR, evening: EVENING };
-    const inStep = (tripIds: string[]) => new KordisVehicleMapping().isInStep(tripIds, mappingSchedule(trips, []));
+    const inStep = (tripIds: string[], confirmed = false) =>
+        new KordisVehicleMapping().isInStep(tripIds.map((tripId, i) => ({ entity: entity(`${i}`, tripId), tripId, confirmed })), mappingSchedule(trips, []));
     const fleet = (counts: Record<string, number>) => Object.entries(counts).flatMap(([tripId, n]) => Array<string>(n).fill(tripId));
 
     it('holds while most vehicles drive a trip running, about to start or just ended', () => {
@@ -166,6 +187,11 @@ describe('KordisVehicleMapping.isInStep', () => {
     // A feed on an export the static data lacks lands its recycled ids on trips hours away.
     it('fails when most vehicles are matched to trips far from now', () => {
         expect(inStep(fleet({ run: 8, far: 8, evening: 8 }))).toBe(false);
+    });
+
+    // Before the morning peak many vehicles wait for trips further ahead than the clock vouches for.
+    it('holds for vehicles waiting for far trips their own ids agree on', () => {
+        expect(inStep(fleet({ run: 8, far: 16 }), true)).toBe(true);
     });
 
     it('does not judge a fleet too small to tell', () => {
