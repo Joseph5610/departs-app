@@ -6,7 +6,7 @@ import type { FleetBuild, NetworkVehicles } from '../../vehicles/vehicleSource';
 import { mapVehicle } from '../../gtfs/vehicles/vehiclesMapper';
 import { getGtfsRoutes, getRoutesByName, type GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
 import { getSchedule, routeIdOf } from '../../../_feeds/gtfs/schedule';
-import { TripTrackLookup } from '../../../_feeds/gtfs/tripTracks';
+import { TripTimesLookup } from '../../../_feeds/gtfs/stopTimes';
 import { getLocalClock } from '../../../_core/utils/time';
 import { JIHLAVA_CONFIG } from '../../../_feeds/jihlava/config';
 import { getElpStations, getJihlavaVehicleFeed, getJihlavaVehicleSnapshot, type JihlavaVehicleReport } from '../../../_feeds/jihlava/jihlavaVehicleFeed';
@@ -41,12 +41,12 @@ export class JihlavaVehicleSource implements NetworkVehicles {
             getSchedule(this.city, ctx),
             getElpStations(this.city),
         ]);
-        const tracks = await TripTrackLookup.create(this.city, schedule, ctx.mins);
+        const stopTimes = await TripTimesLookup.create(this.city, schedule, ctx.mins);
         const routesByName = getRoutesByName(routes.routes);
         const observedAt = new Date(snapshot.fetchedAt).toISOString();
 
         const trips = schedule
-            ? await assignTrips(snapshot.data, (report, taken) => matchJihlavaTrip(report, schedule, routes.routes, elpStations, tripId => tracks.track(tripId), ctx, taken))
+            ? await assignTrips(snapshot.data, (report, taken) => matchJihlavaTrip(report, schedule, routes.routes, elpStations, tripId => stopTimes.trip(tripId), ctx, taken))
             : [];
 
         const features = await Promise.all(snapshot.data.map(async (report, i): Promise<AppVehicleFeature> => {
@@ -56,7 +56,7 @@ export class JihlavaVehicleSource implements NetworkVehicles {
                 ?? routesByName[report.lineName.toUpperCase()]
                 ?? { name: report.lineName, type: JIHLAVA_CONFIG.VEHICLE_TYPES.get(report.kind) ?? 'bus' };
 
-            const atStop = trip ? isAtReportedStop(report, await tracks.track(trip.tripId)) : false;
+            const atStop = trip ? isAtReportedStop(report, await stopTimes.trip(trip.tripId)) : false;
             const vp: IVehiclePosition = {
                 position: { latitude: report.latitude, longitude: report.longitude, bearing: report.bearing ?? undefined },
                 currentStatus: atStop ? VehicleStopStatus.STOPPED_AT : VehicleStopStatus.IN_TRANSIT_TO,

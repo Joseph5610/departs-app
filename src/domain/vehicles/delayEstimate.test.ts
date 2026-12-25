@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { StopTimeSlice, VehicleCollection } from '@/types';
+import type { VehicleCollection } from '@/types';
+import { indexStopTimes, type StopTimesFile } from '@shared/stopTimes';
 import { MIN, NOW, at, patch, vehicle } from '@/test/factories';
-import { estimateDelay, estimateFleetDelays, indexStopTimeSlice, withEstimatedPatches, type StopTimeIndex } from './delayEstimate';
+import { estimateDelay, estimateFleetDelays, withEstimatedPatches } from './delayEstimate';
 import { delaySourceOf } from './status';
 
 const TZ = 'Europe/Prague';
@@ -10,12 +11,12 @@ const B: [number, number] = [16.62, 49.20];
 const HALFWAY_AB: [number, number] = [16.61, 49.20];
 
 // NOW is 14:00 in Prague. trip-1: A 13:50, B 13:54–13:55, C 14:00 (end).
-const slice: StopTimeSlice = {
+const file: StopTimesFile = {
     stops: ['A', 'B', 'C'],
     coords: [A, B, [16.64, 49.20]],
     trips: { 'trip-1': [0, 830, 0, 1, 4, 1, 2, 5, 0] },
 };
-const index = indexStopTimeSlice(slice) as StopTimeIndex;
+const index = indexStopTimes(file);
 
 const onTrip = (offsetMs: number, lastStop: string, state: 'on_track' | 'at_stop', position: [number, number] = HALFWAY_AB) =>
     vehicle('trip-1', { delay: null, last_stop_id: lastStop, state_position: state, origin_timestamp: at(offsetMs) }, position);
@@ -72,18 +73,18 @@ describe('estimateDelay', () => {
 
     // GTFS writes a trip running past midnight as 24:02; the vehicle's clock already reads 00:03.
     it('compares across midnight', () => {
-        const night = indexStopTimeSlice({ ...slice, trips: { 'trip-1': [0, 1438, 0, 1, 4, 0, 2, 5, 0] } }) as StopTimeIndex;
+        const night = indexStopTimes({ ...file, trips: { 'trip-1': [0, 1438, 0, 1, 4, 0, 2, 5, 0] } });
         const vehicleAt = vehicle('trip-1', { delay: null, last_stop_id: 'B', state_position: 'on_track', origin_timestamp: at((10 * 60 + 3) * MIN) }, HALFWAY_AB);
 
         expect(estimateDelay(vehicleAt, night, TZ)).toBe(180);
     });
 
-    it('has no delay for a trip missing from the slice', () => {
+    it('has no delay for a trip missing from the hour', () => {
         expect(estimateDelay(vehicle('trip-2', { last_stop_id: 'B', origin_timestamp: at(0) }), index, TZ)).toBeNull();
     });
 
-    it('has no delay for a trip the slice lists without calls', () => {
-        const empty = indexStopTimeSlice({ ...slice, trips: { 'trip-1': [] } }) as StopTimeIndex;
+    it('has no delay for a trip the hour lists without calls', () => {
+        const empty = indexStopTimes({ ...file, trips: { 'trip-1': [] } });
         expect(estimateDelay(vehicle('trip-1', { state_position: 'before_track', origin_timestamp: at(0) }), empty, TZ)).toBeNull();
         expect(estimateDelay(vehicle('constructor', { state_position: 'before_track', origin_timestamp: at(0) }), index, TZ)).toBeNull();
     });

@@ -56,10 +56,8 @@ export const GTFS_CONFIG = {
     RECENT_BUCKETS_MAX_ENTRIES: 4,
     RECENT_BUCKETS_TTL_MS: 30_000,
 
-    /** `tracks/<HH>.json`, where each trip should be, for networks whose feed names no trip (DÚK, Jihlava). */
-    TRACKS: {
-        /** Track files store coordinates as integers at this scale; mirrors TRACK_COORD_SCALE in departs-data. */
-        COORD_SCALE: 1_000_000,
+    /** `stop_times/<HH>.json`, when and where each trip calls, for networks whose feed names no trip or a wrong one (Jihlava, DÚK). */
+    STOP_TIMES: {
         HOURS_PER_DAY: 24,
         /** Hour files an isolate keeps decoded; each is a few hundred kilobytes. */
         HOURS_CACHED: 4,

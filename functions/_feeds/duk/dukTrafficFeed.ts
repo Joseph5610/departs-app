@@ -166,17 +166,13 @@ async function readPublishedStationNames(build: StaticBuild): Promise<DukStation
     const res = await build.fetch(DUK_CONFIG.STATION_NAMES_FILE).catch(() => null);
     if (!res || !res.ok) return null;
     // `feed_index/station_names.json`: Portabo node id -> stop name, as departs-data writes it.
-    const file = await res.json().catch(() => null) as DukStationNames | null;
-    return file && hasNames(file) ? file : null;
+    return await res.json().catch(() => null) as DukStationNames | null;
 }
 
 /** Portabo node id -> stop name, read as published: a cold isolate would spend more copying it into a Map than parsing it. */
 export type DukStationNames = Readonly<Record<string, string>>;
 
-function hasNames(names: DukStationNames): boolean {
-    for (const _ in names) return true;
-    return false;
-}
+const NO_NAMES: DukStationNames = {};
 
 /** Portabo node id -> stop name, used for the headsign of vehicles. Empty when unavailable. */
 export async function getDukStationNames(city: CityConfig): Promise<DukStationNames> {
@@ -184,7 +180,7 @@ export async function getDukStationNames(city: CityConfig): Promise<DukStationNa
     return getOrFetch<DukStationNames>(
         `${build.key}/station_names`,
         DUK_CONFIG.STATION_NAMES_TTL_MS,
-        async () => await readPublishedStationNames(build) ?? {},
-        (names) => !names || !hasNames(names)
+        async () => await readPublishedStationNames(build) ?? NO_NAMES,
+        (names) => names === NO_NAMES
     );
 }

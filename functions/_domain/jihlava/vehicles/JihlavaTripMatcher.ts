@@ -1,6 +1,6 @@
 import type { GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
 import { routeIdOf, runningTrips, type Schedule, type TripOnClock } from '../../../_feeds/gtfs/schedule';
-import type { TripTrack } from '../../../_feeds/gtfs/tripTracks';
+import type { TripCalls } from '../../../_feeds/gtfs/stopTimes';
 import type { LocalClock } from '../../../_core/utils/time';
 import { JIHLAVA_CONFIG } from '../../../_feeds/jihlava/config';
 import type { JihlavaVehicleReport } from '../../../_feeds/jihlava/jihlavaVehicleFeed';
@@ -45,7 +45,7 @@ async function lastStopTrip(
     report: JihlavaVehicleReport,
     isLastStop: (stopId: string) => boolean,
     candidates: readonly TripOnClock[],
-    trackOf: (tripId: string) => Promise<TripTrack | null>,
+    timesOf: (tripId: string) => Promise<TripCalls | null>,
     clock: LocalClock,
     endsAt: (stopId: string) => boolean
 ): Promise<{ trip: TripOnClock; gapMins: number } | null> {
@@ -53,13 +53,13 @@ async function lastStopTrip(
     let best: TripOnClock | null = null;
     let bestGap = Infinity;
     for (const candidate of candidates) {
-        const track = await trackOf(candidate.tripId);
-        if (!track || !endsAt(track.stopIds[track.stopIds.length - 1]!)) continue;
-        const at = (i: number) => track.departureSecs[i]! / 60 + candidate.offsetMins;
-        track.stopIds.forEach((stopId, i) => {
+        const times = await timesOf(candidate.tripId);
+        if (!times || !endsAt(times.stopIds[times.stopIds.length - 1]!)) continue;
+        const at = (i: number) => times.departureSecs[i]! / 60 + candidate.offsetMins;
+        times.stopIds.forEach((stopId, i) => {
             if (!isLastStop(stopId)) return;
             const left = at(i);
-            const next = i + 1 < track.stopIds.length ? at(i + 1) : left;
+            const next = i + 1 < times.stopIds.length ? at(i + 1) : left;
             const gap = due < left ? left - due : due > next ? due - next : 0;
             if (gap <= JIHLAVA_CONFIG.LAST_STOP_FIT_MIN && gap < bestGap) { bestGap = gap; best = candidate; }
         });
@@ -75,16 +75,16 @@ async function lastStopTrip(
 async function waitingTrip(
     isFirstStop: (stopId: string) => boolean,
     candidates: readonly TripOnClock[],
-    trackOf: (tripId: string) => Promise<TripTrack | null>,
+    timesOf: (tripId: string) => Promise<TripCalls | null>,
     clock: LocalClock,
     endsAt: (stopId: string) => boolean,
     startsAt: number | null
 ): Promise<{ trip: TripOnClock; offMins: number } | null> {
     let best: { trip: TripOnClock; offMins: number } | null = null;
     for (const candidate of candidates) {
-        const track = await trackOf(candidate.tripId);
-        if (!track || !isFirstStop(track.stopIds[0]!) || !endsAt(track.stopIds[track.stopIds.length - 1]!)) continue;
-        const start = track.departureSecs[0]! / 60 + candidate.offsetMins;
+        const times = await timesOf(candidate.tripId);
+        if (!times || !isFirstStop(times.stopIds[0]!) || !endsAt(times.stopIds[times.stopIds.length - 1]!)) continue;
+        const start = times.departureSecs[0]! / 60 + candidate.offsetMins;
         const offMins = startsAt !== null ? Math.abs(start - startsAt) : start - clock.mins;
         const fits = startsAt !== null
             ? offMins <= JIHLAVA_CONFIG.WAITING_START_TOLERANCE_MIN
@@ -107,7 +107,7 @@ export async function matchJihlavaTrip(
     schedule: Schedule,
     routes: Record<string, GtfsRoute>,
     elpStations: ReadonlyMap<number, string>,
-    trackOf: (tripId: string) => Promise<TripTrack | null>,
+    timesOf: (tripId: string) => Promise<TripCalls | null>,
     clock: LocalClock,
     taken: ReadonlySet<string> = new Set()
 ): Promise<JihlavaTripMatch | null> {
@@ -129,7 +129,7 @@ export async function matchJihlavaTrip(
         const lastStation = stationOf(report.lastStop);
         const margin = Math.max(startsIn, 0) + JIHLAVA_CONFIG.WAITING_START_TOLERANCE_MIN;
         const upcoming = runningTrips(schedule, lineTrips, clock, margin).filter(notTaken);
-        const waiting = await waitingTrip((stopId) => stationOfStop(stopId) === lastStation, upcoming, trackOf, clock, endsAt, clock.mins + startsIn);
+        const waiting = await waitingTrip((stopId) => stationOfStop(stopId) === lastStation, upcoming, timesOf, clock, endsAt, clock.mins + startsIn);
         return waiting ? { ...waiting.trip, rank: RANK.WAITING + waiting.offMins } : null;
     }
     const candidates = runningTrips(schedule, lineTrips, clock, marginSecs / 60).filter(notTaken);
@@ -137,26 +137,26 @@ export async function matchJihlavaTrip(
         const lastStation = stationOf(report.lastStop);
         // A station holds both directions' platforms, so without a destination only the exact platform tells them apart.
         if (destination !== null || report.lastPost === null) {
-            const fromLastStop = await lastStopTrip(report, (stopId) => stationOfStop(stopId) === lastStation, candidates, trackOf, clock, endsAt);
+            const fromLastStop = await lastStopTrip(report, (stopId) => stationOfStop(stopId) === lastStation, candidates, timesOf, clock, endsAt);
             if (fromLastStop) return { ...fromLastStop.trip, rank: RANK.LAST_STOP + fromLastStop.gapMins };
         }
         // A halted vehicle at a terminus already names its next trip's destination, so the trip it just ended no longer fits.
         if (destination !== null && !report.speed) {
             const upcoming = runningTrips(schedule, lineTrips, clock, JIHLAVA_CONFIG.WAITING_TRIP_LEAD_MIN).filter(notTaken);
-            const waiting = await waitingTrip((stopId) => stationOfStop(stopId) === lastStation, upcoming, trackOf, clock, endsAt, null);
+            const waiting = await waitingTrip((stopId) => stationOfStop(stopId) === lastStation, upcoming, timesOf, clock, endsAt, null);
             if (waiting) return { ...waiting.trip, rank: RANK.WAITING + waiting.offMins };
         }
         // The layer can name a terminus past the timetable's (a stretch the JDF leaves out); the exact platform keeps the direction.
         if (report.lastPost !== null) {
             const platform = `${report.lastStop}-${report.lastPost}`;
-            const atPlatform = await lastStopTrip(report, (stopId) => stopId === platform, candidates, trackOf, clock, () => true);
+            const atPlatform = await lastStopTrip(report, (stopId) => stopId === platform, candidates, timesOf, clock, () => true);
             if (atPlatform) return { ...atPlatform.trip, rank: RANK.PLATFORM + atPlatform.gapMins };
         }
     }
     const nearest = await closestRunningTrip(
         { latitude: report.latitude, longitude: report.longitude, delaySecs: report.delaySecs },
         candidates,
-        trackOf,
+        timesOf,
         clock,
         { marginSecs, maxDistanceM: JIHLAVA_CONFIG.RUNNING_TRIP_FIT_M },
         endsAt
@@ -186,10 +186,10 @@ export async function assignTrips<R>(
 }
 
 /** Whether a halted vehicle stands at the platform of its trip it reports as its last stop. */
-export function isAtReportedStop(report: JihlavaVehicleReport, track: TripTrack | null): boolean {
-    if (!track || report.speed !== 0 || report.lastStop === null || report.lastPost === null) return false;
+export function isAtReportedStop(report: JihlavaVehicleReport, times: TripCalls | null): boolean {
+    if (!times || report.speed !== 0 || report.lastStop === null || report.lastPost === null) return false;
     const platform = `${report.lastStop}-${report.lastPost}`;
     // A loop trip can call at the same platform twice.
-    return track.stopIds.some((stopId, i) =>
-        stopId === platform && distanceMeters(report.latitude, report.longitude, track.lat[i]!, track.lon[i]!) <= JIHLAVA_CONFIG.AT_STOP_M);
+    return times.stopIds.some((stopId, i) =>
+        stopId === platform && distanceMeters(report.latitude, report.longitude, times.coords[i]![1], times.coords[i]![0]) <= JIHLAVA_CONFIG.AT_STOP_M);
 }

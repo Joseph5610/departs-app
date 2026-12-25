@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - DÚK vehicles show a direction arrow only where Portabo sends one; the estimated arrows were often wrong.
+- DÚK, Jihlava and Brno timetables by hour come in one `stop_times/` format with one reader shared by the app and the server.
 
 ## [0.116.1] - 2026-12-25
 
