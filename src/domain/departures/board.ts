@@ -3,7 +3,7 @@ import type { Departure } from '@/types';
 import { BOARD_CONFIG } from '@/config/ui';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { boardingPlace } from './status';
-import { lineFilterKey } from './lines';
+import { lineCityOf, lineFilterKey } from './lines';
 
 /** The board's departures after the line and vehicle filters; `hiddenByVehicleFilters` counts what the vehicle filters alone removed. */
 export const filterDepartures = (departures: Departure[], selectedLine: string | null, requireAirConditioned: boolean, requireWheelchairAccessible: boolean) => {
@@ -14,7 +14,7 @@ export const filterDepartures = (departures: Departure[], selectedLine: string |
     let filtered = departures;
     if (selectedLine) {
         const wanted = selectedLine.toUpperCase();
-        filtered = filtered.filter(dep => lineFilterKey(String(dep.line), dep.city).toUpperCase() === wanted);
+        filtered = filtered.filter(dep => lineFilterKey(String(dep.line), lineCityOf(dep)).toUpperCase() === wanted);
     }
     const lineFiltered = filtered.length;
     // Ignore the persistent AC preference at stops without AC data, so the board never goes empty unexpectedly.

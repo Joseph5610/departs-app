@@ -6,6 +6,7 @@ export const queryKeys = {
     dataBuild: (dataset: string) => ['data-build', dataset] as const,
     coverage: (city: string) => ['coverage', city] as const,
     stops: (city: string, version: number | string) => ['stops', city, version] as const,
+    places: () => ['places'] as const,
     routeMetadata: (city: string) => ['route-metadata', city] as const,
     vehicleMetadata: (city: string) => ['vehicle-metadata', city] as const,
     pointsOfSale: (city: string) => ['pointsOfSale', city] as const,

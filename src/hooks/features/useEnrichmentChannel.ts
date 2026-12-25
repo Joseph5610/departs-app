@@ -4,16 +4,16 @@ import { ENRICHMENT_CONFIG } from '@/config/data';
 import type { EnrichmentChannelAdapter, EnrichmentPatch } from '@/types';
 
 /**
- * Subscribes to a city's push channel (e.g. the Brno KORDIS stream) and applies its patches in batches.
+ * Subscribes to `city`'s push channel (e.g. the Brno KORDIS stream) and applies its patches in batches.
  * The socket is closed while the tab is hidden and reopened when it becomes visible again.
  */
-export const useEnrichmentChannel = (adapter: EnrichmentChannelAdapter | null) => {
+export const useEnrichmentChannel = (city: string, adapter: EnrichmentChannelAdapter | null) => {
     const applyBatchedPatches = useEnrichmentStore(s => s.applyBatchedPatches);
-    const clearAll = useEnrichmentStore(s => s.clearAll);
+    const startCity = useEnrichmentStore(s => s.startCity);
     const pruneExpired = useEnrichmentStore(s => s.pruneExpired);
 
     useEffect(() => {
-        clearAll();
+        startCity(city);
         if (!adapter) return;
 
         let isActive = true;
@@ -105,5 +105,5 @@ export const useEnrichmentChannel = (adapter: EnrichmentChannelAdapter | null) =
             document.removeEventListener('visibilitychange', handleVisibilityChange);
             disconnect();
         };
-    }, [adapter, applyBatchedPatches, clearAll, pruneExpired]);
+    }, [city, adapter, applyBatchedPatches, startCity, pruneExpired]);
 };

@@ -3,6 +3,7 @@ import { VehicleDetail } from './VehicleDetail/VehicleDetail';
 import { useSelectionStore } from '@/state/selectionStore';
 import { useVehicleDetail } from '@/hooks/data/useVehicleDetail';
 import { useRouteParams } from '@/hooks/useRouteParams';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
 import { DepartureBoard } from './DepartureBoard/DepartureBoard';
@@ -25,6 +26,7 @@ export const DetailPanelContent = memo(() => {
     const setIsFollowing = useSelectionStore(s => s.actions.setIsFollowing);
     const resetStopSelection = useSelectionStore(s => s.actions.resetStopSelection);
     const selectedCity = usePreferencesStore(s => s.selectedCity);
+    const openedCity = useOpenedCity();
     const { tripId, stopId } = useRouteParams();
 
     const selectedStop = useSelectedStop();
@@ -83,7 +85,7 @@ export const DetailPanelContent = memo(() => {
                             selectedStop={selectedStop}
                             onLeave={leave}
                             onDepartureClick={(tripId, vehicleId, departure) => {
-                                navigate(paths.trip(departure?.city ?? selectedCity, tripId, vehicleId));
+                                navigate(paths.trip(departure?.city ?? openedCity, tripId, vehicleId));
                             }}
                         />
                     )}

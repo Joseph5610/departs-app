@@ -5,9 +5,9 @@ import type { AppVehicleCollection } from '@shared/api';
 import { useViewportStore } from '@/state/viewportStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useEnrichmentStore } from '@/state/enrichmentStore';
-import { enrichVehicleCollection } from '@/domain/realtime';
+import { enrichVehicleCollection, type PatchIndex } from '@/domain/realtime';
 import { enrichVehicleRouteMetadata, withPositions, indexVehicles, filterVehiclesToView, estimateFleetDelays, withEstimatedPatches, indexStopTimeSlice } from '@/domain/vehicles';
-import { memoizeLast } from '@/lib/memoize';
+import { getOrCreate, memoizeLast } from '@/lib/memoize';
 import { useRouteMetadata } from './useRouteMetadata';
 import { useCityConfig } from './useCities';
 import { useStopTimeSlice } from './useStopTimeSlice';
@@ -59,26 +59,32 @@ export const networkVehiclesReaderOptions = (city: string) => queryOptions<Vehic
     refetchOnWindowFocus: false,
 });
 
-const brandNetworkVehicles = memoizeLast(enrichVehicleRouteMetadata);
-const indexSlice = memoizeLast(indexStopTimeSlice);
-const estimateDelays = memoizeLast(estimateFleetDelays);
-const addEstimatedPatches = memoizeLast(withEstimatedPatches);
-const enrichNetworkVehicles = memoizeLast(enrichVehicleCollection);
-const selectScreenVehicles = memoizeLast(filterVehiclesToView);
-const buildVehicleIndexes = memoizeLast(indexVehicles);
+/** One city's pipeline, so the open trip's network and the selected region don't evict each other's results. */
+const createPipeline = () => ({
+    brand: memoizeLast(enrichVehicleRouteMetadata),
+    indexSlice: memoizeLast(indexStopTimeSlice),
+    estimate: memoizeLast(estimateFleetDelays),
+    addEstimates: memoizeLast(withEstimatedPatches),
+    enrich: memoizeLast(enrichVehicleCollection),
+    view: memoizeLast(filterVehiclesToView),
+    index: memoizeLast(indexVehicles),
+});
+const pipelines = new Map<string, ReturnType<typeof createPipeline>>();
+const pipelineOf = (city: string) => getOrCreate(pipelines, city, createPipeline);
 
+const NO_PATCHES: PatchIndex = new Map();
 
-/** The push channel's patches with the app's own estimate for `fleet` added, in cities with `estimatesDelay`. */
-const usePatchesFor = (fleet: VehicleCollection | null | undefined, fleetUpdatedAt: number) => {
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const { timezone, estimatesDelay } = useCityConfig();
-    const pushByTripId = useEnrichmentStore(s => s.byTripId);
-    const byVehicleId = useEnrichmentStore(s => s.byVehicleId);
+/** `city`'s push patches with the app's own estimate for `fleet` added, in cities with `estimatesDelay`. */
+const usePatchesFor = (city: string, fleet: VehicleCollection | null | undefined, fleetUpdatedAt: number) => {
+    const { timezone, estimatesDelay } = useCityConfig(city);
+    const pushByTripId = useEnrichmentStore(s => (s.city === city ? s.byTripId : NO_PATCHES));
+    const byVehicleId = useEnrichmentStore(s => (s.city === city ? s.byVehicleId : NO_PATCHES));
 
-    const slice = useStopTimeSlice(selectedCity, timezone, !!estimatesDelay, fleetUpdatedAt);
+    const slice = useStopTimeSlice(city, timezone, !!estimatesDelay, fleetUpdatedAt);
     // Estimated once per fleet poll; each push flush only merges them.
-    const estimates = estimateDelays(fleet, indexSlice(slice), timezone, fleetUpdatedAt);
-    const byTripId = addEstimatedPatches(estimates, pushByTripId, byVehicleId);
+    const { indexSlice, estimate, addEstimates } = pipelineOf(city);
+    const estimates = estimate(fleet, indexSlice(slice), timezone, fleetUpdatedAt);
+    const byTripId = addEstimates(estimates, pushByTripId, byVehicleId);
 
     return useMemo(() => ({ byTripId, byVehicleId }), [byTripId, byVehicleId]);
 };
@@ -87,41 +93,42 @@ const usePatchesFor = (fleet: VehicleCollection | null | undefined, fleetUpdated
  * The enrichment every live consumer applies, for a consumer that does not need the fleet itself: push
  * channel patches, plus the app's own delay estimate. `enabled: false` keeps it off the fleet poll.
  */
-export const useEnrichmentPatches = (enabled = true) => {
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
+export const useEnrichmentPatches = (city: string, enabled = true) => {
     const { data, dataUpdatedAt } = useQuery({
-        ...networkVehiclesReaderOptions(selectedCity),
-        enabled: enabled && !!selectedCity,
+        ...networkVehiclesReaderOptions(city),
+        enabled: enabled && !!city,
     });
-    return usePatchesFor(data, dataUpdatedAt);
+    return usePatchesFor(city, data, dataUpdatedAt);
 };
 
 /**
- * The city's live fleet with push patches applied, as `networkVehicles`, and the part of it in the
+ * A city's live fleet (the selected city's by default) with push patches applied, as `networkVehicles`, and the part of it in the
  * current map view and filters, as `vehicles`, with the patches themselves for the fleet's other consumers.
  * One query serves the map and the stats views.
  */
-export const useVehicles = () => {
+export const useVehicles = (ofCity?: string) => {
     const bounds = useViewportStore(s => s.debouncedBounds);
     const routeFilter = useViewportStore(s => s.routeFilter);
     const routeTypeFilter = usePreferencesStore(s => s.routeTypeFilter);
     const selectedCity = usePreferencesStore(s => s.selectedCity);
+    const city = ofCity ?? selectedCity;
 
-    const { byShortName, byId } = useRouteMetadata();
+    const { byShortName, byId } = useRouteMetadata(city);
 
     // Read only: `useFleetPoll` alone polls, so the consumers' timers never fetch the fleet out of step.
     const query = useQuery({
-        ...networkVehiclesReaderOptions(selectedCity),
-        enabled: !!selectedCity,
+        ...networkVehiclesReaderOptions(city),
+        enabled: !!city,
     });
     const fleet = query.data;
-    const { byTripId, byVehicleId } = usePatchesFor(fleet, query.dataUpdatedAt);
+    const { byTripId, byVehicleId } = usePatchesFor(city, fleet, query.dataUpdatedAt);
 
-    const brandedVehicles = brandNetworkVehicles(fleet, byShortName, byId);
-    const networkVehicles = enrichNetworkVehicles(brandedVehicles, byTripId, byVehicleId, query.dataUpdatedAt || 0);
-    const screenVehicles = selectScreenVehicles(networkVehicles, bounds, routeFilter, routeTypeFilter);
+    const { brand, enrich, view, index } = pipelineOf(city);
+    const brandedVehicles = brand(fleet, byShortName, byId);
+    const networkVehicles = enrich(brandedVehicles, byTripId, byVehicleId, query.dataUpdatedAt || 0);
+    const screenVehicles = view(networkVehicles, bounds, routeFilter, routeTypeFilter);
     // Whole fleet, so off-screen vehicles resolve for the selection, departure boards and connections.
-    const { vehicleIndex, tripIndex } = buildVehicleIndexes(networkVehicles);
+    const { vehicleIndex, tripIndex } = index(networkVehicles);
 
     return useMemo(() => ({
         vehicles: screenVehicles,

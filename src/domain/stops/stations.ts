@@ -113,7 +113,7 @@ export const leadingModeByNetwork = (stops: MapStopCollection, ownCity: string):
 export interface SectionPlatforms {
     platform: string | null;
     direction: string | null;
-    groups: readonly { subGroups: readonly { departures: readonly { platformStopId?: string }[] }[] }[];
+    groups: readonly { subGroups: readonly { departures: readonly { platformStopId?: string; city?: string }[] }[] }[];
 }
 
 const isMetroOnly = (p: Platform) => p.lines.length > 0 && p.lines.every(line => line.type === 'metro');
@@ -121,7 +121,8 @@ const isMetroOnly = (p: Platform) => p.lines.length > 0 && p.lines.every(line =>
 /**
  * The stop a board section's header opens: every platform of the station the section stands for (by its code,
  * or without one by the direction it serves), comma-joined as one stop; the departures' own platforms where the
- * stop list knows none. Null for a metro section (each line numbers its own tracks) or the board already open.
+ * stop list knows none. Null for a metro section (each line numbers its own tracks), the board already open, or a
+ * section of a neighbouring network's departures alone, whose platform the board's network does not know.
  */
 export const sectionStopId = (
     platforms: readonly Platform[],
@@ -132,7 +133,7 @@ export const sectionStopId = (
         .filter(p => !isMetroOnly(p) && (platform ? p.code === platform : !!direction && !p.code && p.direction === direction))
         .map(p => p.id));
     if (found.size === 0) {
-        for (const group of groups) for (const sub of group.subGroups) for (const dep of sub.departures) if (dep.platformStopId) found.add(dep.platformStopId);
+        for (const group of groups) for (const sub of group.subGroups) for (const dep of sub.departures) if (dep.platformStopId && !dep.city) found.add(dep.platformStopId);
     }
     const stopId = [...found].join(',');
     return stopId && stopId !== openStopId ? stopId : null;

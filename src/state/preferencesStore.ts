@@ -3,7 +3,8 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import type { SearchHistoryItem, SearchHistoryBase, FavoriteLine, FavoriteStop, HomeSectionSetting } from '@/types';
 import { homeLayout } from '@/domain/home';
 import { getDefaultCitySlug } from '@/domain/cities';
-import { matchRoutePath } from '@/lib/routes';
+import { entryRegion } from '@/lib/history';
+import { detailCityOf, matchRoutePath } from '@/lib/routes';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 import { HOME_SECTION_ORDER, PREFERENCES_LIMITS } from '@/config/ui';
 import { REFRESH_INTERVAL_OPTIONS_S, TRANSIT_REFRESH_S, type RefreshIntervalS } from '@/config/data';
@@ -177,10 +178,16 @@ export const getUrlUnlockedCity = (): string | null => {
     return slug && FRONTEND_CITIES_CONFIG[slug]?.isHidden ? slug : null;
 };
 
-/** The city in the page URL; it wins over the stored one so the first render already fetches that city. */
+/**
+ * The city in the page URL; it wins over the stored one so the first render already fetches that city. A reloaded stop
+ * or trip, which may be another network's, keeps the region it was open in.
+ */
 const getUrlCitySlug = (): string | null => {
     if (typeof window === 'undefined') return null;
-    const { city } = matchRoutePath(window.location.pathname);
+    const { pathname } = window.location;
+    const region = detailCityOf(pathname) ? entryRegion() : null;
+    if (region && FRONTEND_CITIES_CONFIG[region]) return region;
+    const { city } = matchRoutePath(pathname);
     return city && FRONTEND_CITIES_CONFIG[city] ? city : null;
 };
 

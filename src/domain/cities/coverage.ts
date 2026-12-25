@@ -114,19 +114,20 @@ export const isViewTooWide = (bounds: string | null, maxSpanDeg: number): boolea
 };
 
 /**
- * The networks whose vehicles can be in the `south,west,north,east` view: the selected one, and every network
+ * The networks whose vehicles can be in the `south,west,north,east` view: the `shown` ones wherever it is, and every network
  * whose reach overlaps it (IDZK's buses on the D1 by Brno, Jihlava's beside Brno's, DÚK's lines in Prague),
- * sorted. Only the selected one with no view yet.
+ * sorted. Only the `shown` ones with no view yet.
  */
-export const fleetsInView = (cities: CityExtent[], coverages: ReadonlyMap<string, NetworkCoverage>, selectedSlug: string, bounds: string | null): string[] => {
-    if (!bounds) return [selectedSlug];
+export const fleetsInView = (cities: CityExtent[], coverages: ReadonlyMap<string, NetworkCoverage>, shown: readonly string[], bounds: string | null): string[] => {
+    const always = new Set(shown);
+    if (!bounds) return [...always].sort();
     const [south, west, north, east] = bounds.split(',').map(Number);
     const view: Box = [west, south, east, north];
     const others = cities.filter(city => {
         const coverage = coverages.get(city.slug);
-        return city.slug !== selectedSlug && !!coverage && overlaps(coverageReach(coverage), view);
+        return !always.has(city.slug) && !!coverage && overlaps(coverageReach(coverage), view);
     });
-    return [selectedSlug, ...others.map(city => city.slug)].sort();
+    return [...always, ...others.map(city => city.slug)].sort();
 };
 
 /** Whether a city is offered for picking: hidden ones only on a device that unlocked them with `?beta=<slug>`. */

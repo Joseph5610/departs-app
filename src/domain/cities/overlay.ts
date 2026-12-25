@@ -1,8 +1,8 @@
-import type { StopModel } from '@/types';
+import type { StopModel, VehicleCollection } from '@/types';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 import type { Box } from './coverage';
 
-/** A neighbouring network's vehicles or stops, each tagged with its `city_slug` so opening one moves the selection there. */
+/** A neighbouring network's vehicles or stops, each tagged with its `city_slug`, the network opening one belongs to. */
 export const tagCity = <T extends { features: { properties: object }[] }>(collection: T | null | undefined, city: string): T | null =>
     collection ? { ...collection, features: collection.features.map(f => ({ ...f, properties: { ...f.properties, city_slug: city } })) } : null;
 
@@ -13,7 +13,17 @@ export function concatCollections<T extends { features: unknown[] }>(...collecti
     return { ...present[0], features: present.flatMap(c => c.features) };
 }
 
-/** A neighbouring network's stops, each tagged with its `city` so opening one moves the selection there. */
+/**
+ * The map's vehicles of every network but `city`: the selected region's `own`, which carry no `city_slug` on the map,
+ * and the `overlay` ones.
+ */
+export function vehiclesOfOthers(city: string, selectedCity: string, own: VehicleCollection | null | undefined, overlay: VehicleCollection | null): VehicleCollection | null {
+    if (city === selectedCity) return overlay;
+    const others = overlay && { ...overlay, features: overlay.features.filter(f => f.properties.city_slug !== city) };
+    return concatCollections(tagCity(own, selectedCity), others);
+}
+
+/** A neighbouring network's stops, each tagged with its `city`, the network opening one belongs to. */
 export const stopsInCity = (model: StopModel | null | undefined, city: string): StopModel | null => model ? {
     ...model,
     city,

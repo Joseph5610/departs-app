@@ -59,3 +59,15 @@ export async function mockCoverage(page: Page, city: string, ...positions: Pos[]
     await mockDataBuilds(page);
     await page.route(new RegExp(`/${city}/${E2E_BUILD}/coverage\\.json$`), route => route.fulfill(json({ cell: COVERAGE_CELL, cells })));
 }
+
+/** The stops two networks share: pairs of station and platform ids, in `networks` order. */
+export interface PlaceLinksFixture {
+    networks: [string, string];
+    stations: Array<[string, string]>;
+    platforms: Array<[string, string]>;
+}
+
+/** Serves `links` as `places/places.json`. */
+export async function mockPlaces(page: Page, ...links: PlaceLinksFixture[]): Promise<void> {
+    await page.route(new RegExp(`/places/${E2E_BUILD}/places\\.json$`), route => route.fulfill(json({ version: 1, links })));
+}

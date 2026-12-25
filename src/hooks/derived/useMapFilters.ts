@@ -13,6 +13,8 @@ import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 export const useMapFilters = (
     selectedVehicle: VehicleDetail | null,
     selectedId: string | null | undefined,
+    /** The same trip in another network, left out like the selected one, which stands for both. */
+    twinTripId: string | undefined,
     delayFilter: string[] = []
 ) => {
     const selectedVehicleFeature = useMemo((): VehicleCollection => {
@@ -49,7 +51,8 @@ export const useMapFilters = (
     const vehiclesFilter = useMemo<FilterSpecification>(() => {
         const baseExcludeFilter: ExpressionSpecification = ['!', ['any',
             ['==', ['to-string', ['coalesce', ['get', 'vehicle_id'], '']], selectedId || 'NOMATCH'],
-            ['==', ['to-string', ['coalesce', ['get', 'gtfs_trip_id'], '']], selectedVehicle?.gtfs_trip_id || 'NOMATCH']
+            ['==', ['to-string', ['coalesce', ['get', 'gtfs_trip_id'], '']], selectedVehicle?.gtfs_trip_id || 'NOMATCH'],
+            ['==', ['to-string', ['coalesce', ['get', 'gtfs_trip_id'], '']], twinTripId || 'NOMATCH']
         ]];
 
         const delayExpr = getDelayFilterExpression(delayFilter);
@@ -59,7 +62,7 @@ export const useMapFilters = (
         }
 
         return ['all', baseExcludeFilter, delayExpr];
-    }, [selectedId, selectedVehicle?.gtfs_trip_id, delayFilter]);
+    }, [selectedId, selectedVehicle?.gtfs_trip_id, twinTripId, delayFilter]);
 
     return {
         selectedVehicleFeature,

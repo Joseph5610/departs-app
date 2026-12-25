@@ -13,7 +13,7 @@ import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/component
 import { LineBadge } from '@/components/LineBadge';
 import { Card } from '@/components/ui/card';
 import { Item } from '@/components/ui/item';
-import { usePreferencesStore } from '@/state/preferencesStore';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { stopClock } from '@/domain/delay';
 import { StopClock } from './StopClock';
 import { connectionOutlook, type ConnectionOutlook } from '@/domain/transfers';
@@ -74,7 +74,7 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
     note?: string,
     tone?: NoteTone
 }) => {
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
+    const city = useOpenedCity();
 
     const hasRealtime = !!time && typeof delay === 'number' && delay !== 0;
     const realtimeTime = time && typeof delay === 'number' && delay !== 0 ? addSecondsToTime(time, delay) : time;
@@ -102,7 +102,7 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
     if (!tripId) return <Item className={row}>{content}</Item>;
     return (
         <Item
-            render={<button type="button" onClick={() => navigate(paths.trip(selectedCity, tripId, vehicleId))} />}
+            render={<button type="button" onClick={() => navigate(paths.trip(city, tripId, vehicleId))} />}
             className={row}
         >
             {content}

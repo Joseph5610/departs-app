@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useStops } from '@/hooks/data/useStops';
 import { favoriteStopsIn, pinsOf, pinStopOf } from '@/domain/stops';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { useSelectionStore } from '@/state/selectionStore';
 import { useShareOpenTrip } from '@/hooks/features/useShareOpenTrip';
 import { usePinLine } from '@/hooks/features/usePinLine';
@@ -82,10 +83,10 @@ const FavoriteMenuItem = ({ label, isActive, onClick, testId }: { label: string;
 
 /** Pins the open trip's line and direction at the stop it was opened from, as a toolbar button or a menu item. */
 const PinLine = ({ opened, as, isFolded }: { opened: OpenedLine; as: 'button' | 'item'; isFolded?: boolean }) => {
-    const { model } = useStops();
-    const city = usePreferencesStore(s => s.selectedCity);
+    const city = useOpenedCity();
+    const { model } = useStops(city);
     const stopId = usePreferencesStore(s => pinStopOf(model, s.favoriteLines, city, opened));
-    const pin = usePinLine(stopId, opened.line, opened.headsign);
+    const pin = usePinLine(city, stopId, opened.line, opened.headsign);
     return as === 'button'
         ? <FavoriteButton label={pin.label} isActive={pin.isPinned} isFolded={isFolded} onClick={pin.toggle} data-testid="pin-line-btn" />
         : <FavoriteMenuItem label={pin.menuLabel} isActive={pin.isPinned} onClick={pin.toggle} testId="menu-pin-line" />;
@@ -110,7 +111,8 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
     const favoriteStops = usePreferencesStore(s => s.favoriteStops);
     const departureSort = usePreferencesStore(s => s.departureSort);
     const { toggleFavorite, removeFavoriteStops, setDepartureSort } = usePreferencesStore(s => s.actions);
-    const { model } = useStops();
+    const boardCity = useOpenedCity();
+    const { model } = useStops(boardCity);
 
     const tripId = selectedVehicle?.gtfs_trip_id;
     const shareOpenTrip = useShareOpenTrip(selectedVehicle);
@@ -118,7 +120,6 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
     const stopId = tripId ? undefined : selectedStop?.board?.id ?? selectedStop?.id;
     const stopName = selectedStop?.board?.name;
     const departuresId = selectedStop?.departuresId ?? null;
-    const boardCity = usePreferencesStore(s => s.selectedCity);
 
     const handleShare = () => {
         if (tripId) {

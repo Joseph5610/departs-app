@@ -4,10 +4,9 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { isSameFavoriteLine } from '@/domain/departures';
 import { PREFERENCES_LIMITS } from '@/config/ui';
 
-/** Whether one line and direction at a stop is pinned, and a toggle that confirms the change with an undo. */
-export const usePinLine = (stopId: string, line: string, headsign: string) => {
+/** Whether one line and direction at a stop of `city` is pinned, and a toggle that confirms the change with an undo. */
+export const usePinLine = (city: string, stopId: string, line: string, headsign: string) => {
     const { t } = useTranslation();
-    const city = usePreferencesStore(s => s.selectedCity);
     const isPinned = usePreferencesStore(s => s.favoriteLines.some(f => isSameFavoriteLine(f, { city, stopId, line, headsign })));
     const pinnedCount = usePreferencesStore(s => s.favoriteLines.length);
     const { toggleFavoriteLine, restoreFavoriteLines } = usePreferencesStore(s => s.actions);

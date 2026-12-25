@@ -456,13 +456,12 @@ test.describe('My trip', () => {
         await expect(page.getByTestId('boarding-bar').nth(1)).toBeVisible();
     });
 
-    // Another city's trip is kept (its pushes still come), but only the current city's trips get a bar.
-    test('hides a trip in another city without ending it', async ({ page }) => {
+    // A trip taken from a shared board may be another network's than the selected region.
+    test('shows a trip of another network beside the region\'s own', async ({ page }) => {
         await mockTrip(page);
         await seedTrips(page, [savedTrip('trip-1'), savedTrip('trip-b', 'brno')]);
         await page.goto('/prague/stop/U1111Z1P');
-        await expect(page.getByTestId('boarding-bar')).toHaveCount(1);
-        await expect(page.getByRole('button', { name: /Show all trips|Rozbalit cesty/ })).toHaveCount(0);
+        await expect(page.getByTestId('boarding-bar')).toHaveCount(2);
         expect((await storedTrips(page)).map((t: { tripId: string }) => t.tripId)).toEqual(['trip-1', 'trip-b']);
     });
 });

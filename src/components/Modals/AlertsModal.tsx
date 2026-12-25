@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useUiStore } from '@/state/uiStore';
 import { useAlerts } from '@/hooks/data/useAlerts';
+import { useCityConfig } from '@/hooks/data/useCities';
 import {
     Dialog,
     DialogContent,
@@ -48,7 +49,7 @@ const SectionHeader = ({ mode, count }: { mode: string; count: number }) => {
     );
 };
 
-/** All of the city's alerts, grouped by mode, filterable by type and searchable; the body of the alerts dialog and mobile card. */
+/** All of the alerts of the region, or of the open trip's network (`alertsCity`), grouped by mode, filterable by type and searchable; the body of the alerts dialog and mobile card. */
 export const AlertsContent = () => {
     const { t } = useTranslation();
 
@@ -66,7 +67,8 @@ export const AlertsContent = () => {
         }
     }
 
-    const { alerts, isLoading: loadingRSS } = useAlerts();
+    const alertsCity = useUiStore(s => s.alertsCity) ?? undefined;
+    const { alerts, isLoading: loadingRSS } = useAlerts(alertsCity);
 
     const sections = useMemo(() => alertSections(alerts ?? [], filterMode, searchQuery), [alerts, filterMode, searchQuery]);
 
@@ -189,7 +191,8 @@ export const AlertsModal = memo(() => {
     const { t } = useTranslation();
     const isAlertsOpen = useUiStore(s => s.isAlertsOpen);
     const { setIsAlertsOpen } = useUiStore(s => s.actions);
-    const { hasAlerts } = useAlerts();
+    const alertsCity = useUiStore(s => s.alertsCity) ?? undefined;
+    const hasAlerts = Boolean(useCityConfig(alertsCity).hasAlerts);
     // Stays mounted once opened, so a window narrowed to a phone's width must not reopen it beside the sheet's card.
     const isMobile = useIsMobile();
 

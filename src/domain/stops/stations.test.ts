@@ -114,6 +114,12 @@ describe('sectionStopId', () => {
     it('falls back to the departures\' own platforms the stop list does not know', () => {
         expect(sectionStopId(platforms, section('Z', null, ['X1', 'X1']), 'S')).toBe('X1');
     });
+
+    // The header opens a stop of the board's own network, which has no such id.
+    it('opens nothing for a platform only a neighbouring network has', () => {
+        const neighbours = { platform: '7', direction: null, groups: [{ subGroups: [{ departures: [{ platformStopId: '2894-7', city: 'duk' }] }] }] };
+        expect(sectionStopId(platforms, neighbours, 'S')).toBeNull();
+    });
 });
 
 describe('hidesNightLinesAt', () => {

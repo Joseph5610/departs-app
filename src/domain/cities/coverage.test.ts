@@ -72,16 +72,21 @@ describe('fleetsInView', () => {
     const networks = [city('brno', [16.6, 49.2]), city('idzk', [17.67, 49.23]), city('jihlava', [15.59, 49.4]), city('presov', [21.24, 49.0])];
 
     it('takes a network whose stops lie on both sides of the view, though none in it', () => {
-        expect(fleetsInView(networks, grids, 'brno', '49.15,16.70,49.22,16.84')).toEqual(['brno', 'idzk']);
+        expect(fleetsInView(networks, grids, ['brno'], '49.15,16.70,49.22,16.84')).toEqual(['brno', 'idzk']);
     });
 
     it('takes a network with no ground in common with the selected one once the view reaches it', () => {
-        expect(fleetsInView(networks, grids, 'brno', '49.10,15.40,49.50,16.70')).toEqual(['brno', 'idzk', 'jihlava']);
+        expect(fleetsInView(networks, grids, ['brno'], '49.10,15.40,49.50,16.70')).toEqual(['brno', 'idzk', 'jihlava']);
     });
 
     it('keeps the selected network alone where no other reaches, or before the map has a view', () => {
-        expect(fleetsInView(networks, grids, 'presov', '48.9,21.1,49.1,21.4')).toEqual(['presov']);
-        expect(fleetsInView(networks, grids, 'brno', null)).toEqual(['brno']);
+        expect(fleetsInView(networks, grids, ['presov'], '48.9,21.1,49.1,21.4')).toEqual(['presov']);
+        expect(fleetsInView(networks, grids, ['brno'], null)).toEqual(['brno']);
+    });
+
+    it('keeps an open trip\'s network beside the selected one wherever the map is', () => {
+        expect(fleetsInView(networks, grids, ['presov', 'idzk'], '48.9,21.1,49.1,21.4')).toEqual(['idzk', 'presov']);
+        expect(fleetsInView(networks, grids, ['brno', 'brno'], null)).toEqual(['brno']);
     });
 });
 

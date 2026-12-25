@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertIcon } from '@/components/Alerts/AlertIcon';
 import { useInfotexts } from '@/hooks/data/useInfotexts';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import type { SelectedStop, Infotext } from '@/types';
 import { formatDateTime } from '@/domain/time';
 import { boardNotices, noticeText } from '@/domain/alerts';
@@ -23,7 +24,7 @@ interface InfoTextsProps {
  * own notices whole and names the platforms that have theirs; picking one in the filter shows them.
  */
 export const InfoTexts = ({ selectedStop }: InfoTextsProps) => {
-    const allInfotexts = useInfotexts();
+    const allInfotexts = useInfotexts(useOpenedCity());
     const openPlatform = useOpenStop();
     const { board } = selectedStop;
     const onStation = !!board && isStationBoard(board);

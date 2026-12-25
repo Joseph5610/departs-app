@@ -16,7 +16,7 @@ type LineGroup = { stopId: string; lines: FavoriteLine[] };
 
 /** A pinned line's row in edit mode; removing it offers an undo, as unpinning from a board does. */
 const LineReorderRow = ({ favorite, stop, isFirst, dragHandle }: { favorite: FavoriteLine; stop: BoardStop | undefined; isFirst: boolean; dragHandle?: DragHandle }) => {
-    const pin = usePinLine(favorite.stopId, favorite.line, favorite.headsign);
+    const pin = usePinLine(favorite.city, favorite.stopId, favorite.line, favorite.headsign);
     return (
         <FavoriteReorderRow
             lead={<LineBadge name={favorite.line} routeColor={lineColorAt(stop, favorite.line)} size="lg" />}

@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BellRing, Check, ChevronDown, ChevronUp, Share, UserRound } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -16,7 +16,6 @@ import { isTripExpired, rideBarState, tripBars } from '@/domain/rides';
 import { useRideAlerts } from '@/hooks/features/useRideAlerts';
 import { useRidePush } from '@/hooks/features/useRidePush';
 import { useRideStore } from '@/state/rideStore';
-import { usePreferencesStore } from '@/state/preferencesStore';
 import { useShareTrip } from '@/hooks/features/useShare';
 import { useLiveStatusYieldsToRides } from '@/hooks/derived/useSystemStatus';
 import { LineBadge } from '@/components/LineBadge';
@@ -245,12 +244,9 @@ const TripAlerts = ({ trip, status }: { trip: MyTrip; status: MyTripStatus | nul
 export const RideBar = () => {
     const { t } = useTranslation();
     const now = useNow();
-    // Another city's trips stay stored (and pushed by the server) but get no bar or polling until the user is back there.
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const allTrips = useRideStore(s => s.trips);
-    const trips = useMemo(() => allTrips.filter(trip => trip.city === selectedCity), [allTrips, selectedCity]);
-    const storedFollowed = useRideStore(s => s.followed);
-    const followed = storedFollowed?.city === selectedCity ? storedFollowed : null;
+    // Every network's: a trip opened from a shared board may not be the selected region's.
+    const trips = useRideStore(s => s.trips);
+    const followed = useRideStore(s => s.followed);
     const { unfollow } = useRideStore(s => s.actions);
     // One status per slot, up to MY_TRIP_CONFIG.MAX_TRIPS, so the hooks keep their order.
     const first = trips[0] ?? null;
@@ -260,11 +256,11 @@ export const RideBar = () => {
     const secondStatus = useMyTripStatus(second, now);
     const thirdStatus = useMyTripStatus(third, now);
     const followedStatus = useMyTripStatus(followed, now);
-    // Trips long over by the clock go, wherever they are: another city's never get a status to end them.
+    // Trips long over by the clock go, whatever their status says.
     const { endTrip } = useRideStore(s => s.actions);
     useEffect(() => {
-        for (const trip of allTrips) if (isTripExpired(trip, now)) endTrip(trip.tripId);
-    }, [allTrips, now, endTrip]);
+        for (const trip of trips) if (isTripExpired(trip, now)) endTrip(trip.tripId);
+    }, [trips, now, endTrip]);
     const endFollow = useCallback(() => unfollow(true), [unfollow]);
     useRideAlerts(followedStatus?.phase === 'riding' ? followedStatus.ride : null, 'followed', { isOver: !!followed && !followedStatus, end: endFollow, silent: followed?.toEnd ?? false });
     useRidePush();

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mergePersisted, usePreferencesStore } from './preferencesStore';
 import { SIDEBAR } from '@/config/ui';
 
@@ -53,5 +53,32 @@ describe('mergePersisted', () => {
 
     it('ignores a stored value that is not an object at all', () => {
         expect(mergePersisted('corrupt', defaults)).toBe(defaults);
+    });
+});
+
+describe('the region at launch', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const regionAt = (pathname: string, state: unknown) => {
+        vi.stubGlobal('window', { location: { pathname, search: '' }, history: { state } });
+        return mergePersisted({ selectedCity: 'prague' }, defaults).selectedCity;
+    };
+
+    it('is the one a link from outside names', () => {
+        expect(regionAt('/brno/stop/U1', null)).toBe('brno');
+        expect(regionAt('/brno', null)).toBe('brno');
+    });
+
+    // The stored region may be older than the one a link opened, or another tab's.
+    it('is kept by a reloaded stop or trip, whose network may be another', () => {
+        expect(regionAt('/idzk/trip/T1', { depth: 1, from: '/brno/stop/U1', region: 'brno' })).toBe('brno');
+    });
+
+    it('is the URL\'s on any other page, whatever the entry says', () => {
+        expect(regionAt('/brno/stats', { depth: 1, from: null, region: 'idzk' })).toBe('brno');
+    });
+
+    it('is the URL\'s where the entry names no known region', () => {
+        expect(regionAt('/brno/trip/T1', { depth: 1, from: null, region: 'atlantis' })).toBe('brno');
     });
 });

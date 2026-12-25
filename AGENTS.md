@@ -68,6 +68,8 @@ The map runs at 60 fps; React renders are too slow for high-frequency updates.
 - **Time zones**: times are shown and compared in the city's `timezone` (`shared/cities.ts`), never the device's or a hard-coded zone.
 - **i18n**: every key goes into `cs`, `sk` and `en` (`src/i18n/locales/`).
 - **Stops**: the app reads `stops.json` as a `StopModel` (`src/domain/stops/model.ts`), every id and alias resolving through `resolveStop`. A stop has one id (station or platform) in URLs, favourites and query keys; only `departuresRequestId` expands it for networks whose departures API knows no stations. The map gets a slim GeoJSON projection (`toMapStops`); nothing else uses GeoJSON stops.
+- **Region and opened network**: `selectedCity` is the region the user is in; only the switcher, panning with nothing open, locating and a link from outside change it, never opening a stop or trip. The panel, the trip's line and its live position belong to `useOpenedCity()` (the URL's network), which is passed to data hooks whose `city` defaults to the selected region.
+- **Stops networks share** come from `places/places.json` (`src/domain/stops/places.ts`), paired by id in `departs-data`; the app never pairs two networks' stops by name or distance. A wrong pair is fixed in `departs-data` (`scripts/places-overrides.json`).
 
 ## 4. Code rules
 

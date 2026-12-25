@@ -3,7 +3,7 @@ import { z } from 'zod/mini';
 import { useQuery } from '@tanstack/react-query';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { QUERY_TIMING_MS } from '@/config/data';
-import { memoizeLast } from '@/lib/memoize';
+import { getOrCreate } from '@/lib/memoize';
 import { buildFileQuery, type BuildCopy } from '@/lib/dataBuild';
 import { useCityConfig } from './useCities';
 import type { FleetLookup } from '@/types';
@@ -28,24 +28,27 @@ const fleetQuery = buildFileQuery({
     onDevice: true,
 });
 
+type FleetFile = z.infer<typeof fleetFileSchema>;
+
 /** Ranges sorted once per loaded register. */
-const buildRanges = memoizeLast(fleetRanges);
-const selectRanges = (copy: BuildCopy<z.infer<typeof fleetFileSchema>>): FleetRange[] => buildRanges(copy.file);
+const ranges = new WeakMap<FleetFile, FleetRange[]>();
+const selectRanges = ({ file }: BuildCopy<FleetFile>): FleetRange[] => getOrCreate(ranges, file, () => fleetRanges(file));
 
 /** One lookup per loaded register, so memoized consumers see a stable function. */
-const buildLookup = memoizeLast(fleetLookup);
+const lookups = new WeakMap<FleetRange[], FleetLookup>();
 
 const NO_RANGES: FleetRange[] = [];
 
 /**
- * Operator, model and equipment by vehicle id, from the city's fleet register on the static data CDN.
+ * Operator, model and equipment by vehicle id, from a city's fleet register on the static data CDN (the selected city's by default).
  * Undefined for a city without a register.
  */
-export function useFleetLookup(): FleetLookup | undefined {
+export function useFleetLookup(ofCity?: string): FleetLookup | undefined {
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const hasRegister = useCityConfig().hasFleetRegister;
+    const city = ofCity ?? selectedCity;
+    const hasRegister = useCityConfig(city).hasFleetRegister;
 
-    const { data: ranges } = useQuery({ ...fleetQuery(selectedCity), enabled: !!selectedCity && !!hasRegister, select: selectRanges });
+    const { data = NO_RANGES } = useQuery({ ...fleetQuery(city), enabled: !!city && !!hasRegister, select: selectRanges });
 
-    return hasRegister ? buildLookup(ranges ?? NO_RANGES) : undefined;
+    return hasRegister ? getOrCreate(lookups, data, () => fleetLookup(data)) : undefined;
 }

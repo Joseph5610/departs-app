@@ -24,10 +24,12 @@ import { paths } from '@/lib/routes';
 import { navigate } from '@/lib/history';
 import { useSelectionStore } from '@/state/selectionStore';
 import { useStops } from '@/hooks/data/useStops';
+import { usePlaces } from '@/hooks/data/usePlaces';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { useUiStore } from '@/state/uiStore';
 import { MY_TRIP_CONFIG } from '@/config/transit';
-import { SHARED_GROUND } from '@/config/map';
-import { boardableStopId, indexBoardable } from '@/domain/stops';
+import { BOARDABLE_STOP_RADIUS_M } from '@/config/map';
+import { boardableStopId, indexBoardable, stopSharedWith } from '@/domain/stops';
 import { CloseIcon } from '@/components/CloseIcon';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { ExpandChevron } from '@/components/Chevrons';
@@ -43,6 +45,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
     const sharedExitParam = search.get('exit');
     const sharedBoardParam = search.get('board');
     const selectedCity = usePreferencesStore(s => s.selectedCity);
+    const city = useOpenedCity();
     const myTrip = useRideStore(s => s.trips.find(trip => trip.tripId === tripId) ?? null);
     /** The exit the user picked on this trip; a trip ridden to its end has none (its last stop is still marked as theirs). */
     const rideExitSequence = myTrip && !myTrip.toEnd ? myTrip.exitSequence : null;
@@ -53,27 +56,32 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
     /** Where a shared trip gets on and off: from the link, else from the trip being followed on this trip. */
     const sharedExitSequence = linkExitSequence ?? (followedTrip && !followedTrip.toEnd ? followedTrip.exitSequence : null);
     const sharedBoardSequence = linkBoardSequence ?? followedTrip?.board?.sequence ?? null;
-    const { timezone } = useCityConfig(selectedCity);
+    const { timezone } = useCityConfig(city);
     const now = useNowEvery(MY_TRIP_CONFIG.CLOCK_MS);
     const { endTrip, follow, unfollow } = useRideStore(s => s.actions);
 
-    const { model } = useStops();
-    const stationGrid = useMemo(() => indexBoardable(model?.stations ?? [], SHARED_GROUND.TWIN_STATION_RADIUS_M), [model]);
-    const platformGrid = useMemo(() => indexBoardable(model?.platforms ?? [], SHARED_GROUND.TWIN_STATION_RADIUS_M), [model]);
+    const { model } = useStops(city);
+    const stationGrid = useMemo(() => indexBoardable(model?.stations ?? [], BOARDABLE_STOP_RADIUS_M), [model]);
+    const platformGrid = useMemo(() => indexBoardable(model?.platforms ?? [], BOARDABLE_STOP_RADIUS_M), [model]);
     const { presetTripHighlight } = useSelectionStore(s => s.actions);
-    /** Opens a timeline stop's board; an arrival-only platform (a terminus) opens its station, see `boardableStopId`. */
+    const { places } = usePlaces(city !== selectedCity);
+    /**
+     * Opens a timeline stop's board, the selected region's where it stops there too; an arrival-only platform
+     * (a terminus) opens its station, see `boardableStopId`.
+     */
     const openStop = useCallback((stop: TimelineStop) => {
         const targetId = boardableStopId(stop, model, stationGrid, platformGrid);
         presetTripHighlight(tripId);
-        navigate(paths.stop(selectedCity, targetId));
-    }, [presetTripHighlight, tripId, selectedCity, model, stationGrid, platformGrid]);
+        const ownId = city === selectedCity ? null : stopSharedWith(selectedCity, city, model?.byId.get(targetId), places);
+        navigate(ownId ? paths.stop(selectedCity, ownId) : paths.stop(city, targetId));
+    }, [presetTripHighlight, tripId, city, selectedCity, places, model, stationGrid, platformGrid]);
 
 
     const boardingStopId = useSelectionStore(s => (s.boardingStop?.tripId === tripId ? s.boardingStop.stopId : null));
     const { openMyTrip } = useUiStore(s => s.actions);
     const openMyTripSheet = useCallback((section?: JourneyLeg) => {
-        openMyTrip({ city: selectedCity, tripId, vehicleId, stopId: myTrip ? myTrip.board?.stopId ?? null : boardingStopId, section });
-    }, [myTrip, boardingStopId, openMyTrip, selectedCity, tripId, vehicleId]);
+        openMyTrip({ city, tripId, vehicleId, stopId: myTrip ? myTrip.board?.stopId ?? null : boardingStopId, section });
+    }, [myTrip, boardingStopId, openMyTrip, city, tripId, vehicleId]);
     const endMyTrip = useCallback(() => endTrip(tripId), [endTrip, tripId]);
 
     /** An ended trip has no current or next stop: its whole run shows as past, nothing collapsed. */
@@ -101,13 +109,13 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
     const followSharedTrip = useCallback(() => {
         if (sharedKeySequence === null) return;
         follow({
-            city: selectedCity, tripId, vehicleId,
+            city, tripId, vehicleId,
             exitSequence: sharedKeySequence,
             exitStopName: sharedExit?.stopName ?? lastStop?.properties.stop_name ?? '',
             toEnd: sharedExitSequence === null,
             board: sharedBoard,
         });
-    }, [follow, selectedCity, tripId, vehicleId, sharedKeySequence, sharedExit, lastStop, sharedExitSequence, sharedBoard]);
+    }, [follow, city, tripId, vehicleId, sharedKeySequence, sharedExit, lastStop, sharedExitSequence, sharedBoard]);
 
     // A shared link follows its trip on open, unless the user stopped following it or takes this trip themselves.
     // A link naming a stop this trip doesn't have is ignored rather than followed with made-up stops.
@@ -122,7 +130,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
     const rideExit = rideExitSequence !== null ? exitArrival(stopTimes, rideExitSequence, delay) : null;
     const endArrivalTime = myTrip?.toEnd && lastStopSequence !== null ? exitArrival(stopTimes, lastStopSequence, delay)?.time ?? null : null;
     const rideExitStopName = rideExitSequence === null ? null : rideExit?.stopName ?? '';
-    const metroExit = useMetroExitAdvice(selectedCity, routeType, stopTimes, myTrip?.exitSequence ?? null);
+    const metroExit = useMetroExitAdvice(city, routeType, stopTimes, myTrip?.exitSequence ?? null);
     const rideStopsLeft = useMemo(
         () => (rideExitSequence === null || effectiveSequence === null ? null : stopsLeft(stopTimes, effectiveSequence, rideExitSequence)),
         [stopTimes, effectiveSequence, rideExitSequence],

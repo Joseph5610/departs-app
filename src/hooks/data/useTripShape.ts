@@ -2,7 +2,6 @@ import '@/lib/zodConfig';
 import { z } from 'zod/mini';
 import { useCallback } from 'react';
 import { skipToken, useQuery } from '@tanstack/react-query';
-import { usePreferencesStore } from '@/state/preferencesStore';
 import { useCityConfig } from './useCities';
 import { bucketOf } from '@shared/buckets';
 import { createTimetablePersister } from '@/lib/deviceCache';
@@ -31,23 +30,22 @@ export interface TripShapeResult {
 }
 
 /**
- * The precise route geometry of a trip, read straight from the static data CDN for cities with
+ * The precise route geometry of a trip of `city`, read straight from the static data CDN for cities with
  * `hasTripShapes`: its shape id from `trip_shape_buckets/`, then its segments from `shape_buckets/`,
  * flattened into one line.
  * Both buckets are kept on the device for a few hours.
  */
-export function useTripShape(tripId: string | null | undefined): TripShapeResult {
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const cityConfig = useCityConfig();
+export function useTripShape(city: string, tripId: string | null | undefined): TripShapeResult {
+    const cityConfig = useCityConfig(city);
     const hasTripShapes = Boolean(cityConfig.hasTripShapes);
-    const build = useDataBuild(selectedCity, hasTripShapes);
+    const build = useDataBuild(city, hasTripShapes);
 
     const tripBucket = tripId ? bucketOf(tripId, TRIP_SHAPES_CONFIG.TRIP_BUCKET_COUNT) : undefined;
     const selectShapeId = useCallback((bucket: Record<string, string>) => (tripId ? bucket[tripId] ?? null : null), [tripId]);
 
     const { data: shapeId, isLoading: isLoadingId } = useQuery({
-        queryKey: queryKeys.tripShapeIds(selectedCity, build, tripBucket),
-        queryFn: build === undefined ? skipToken : async ({ client, signal }) => tripShapeBucketSchema.parse(await fetchBuildFile<unknown>(client, selectedCity, build, `trip_shape_buckets/${tripBucket}.json`, signal)),
+        queryKey: queryKeys.tripShapeIds(city, build, tripBucket),
+        queryFn: build === undefined ? skipToken : async ({ client, signal }) => tripShapeBucketSchema.parse(await fetchBuildFile<unknown>(client, city, build, `trip_shape_buckets/${tripBucket}.json`, signal)),
         enabled: hasTripShapes && !!tripBucket,
         select: selectShapeId,
         staleTime: QUERY_TIMING_MS.TRIP_SHAPES_STALE,
@@ -68,8 +66,8 @@ export function useTripShape(tripId: string | null | undefined): TripShapeResult
     }, [shapeId]);
 
     const { data: shape, isLoading: isLoadingShape } = useQuery({
-        queryKey: queryKeys.tripShapeGeometry(selectedCity, build, shapeBucket),
-        queryFn: build === undefined ? skipToken : ({ client, signal }) => fetchBuildFile<Record<string, unknown>>(client, selectedCity, build, `shape_buckets/${shapeBucket}.json`, signal),
+        queryKey: queryKeys.tripShapeGeometry(city, build, shapeBucket),
+        queryFn: build === undefined ? skipToken : ({ client, signal }) => fetchBuildFile<Record<string, unknown>>(client, city, build, `shape_buckets/${shapeBucket}.json`, signal),
         enabled: hasTripShapes && !!shapeBucket,
         select: selectShape,
         staleTime: QUERY_TIMING_MS.TRIP_SHAPES_STALE,

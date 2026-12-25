@@ -1,5 +1,6 @@
 import type { Departure, Platform, StopModel } from '@/types';
-import { mapStable } from '@/lib/memoize';
+import { getOrCreate, mapStable } from '@/lib/memoize';
+import { parseStopRequest } from '@shared/stopIds';
 
 /** Marks a boarding key that names a platform by its direction, so it never equals a platform code. */
 const DIRECTION_KEY_PREFIX = '→';
@@ -23,15 +24,53 @@ export const withStopPlatforms = (departures: Departure[], model: StopModel | nu
         return dep;
     });
 
+/**
+ * Departures a feed sends with only their platform's code (PID, DÚK), given that platform's stop id: the one of
+ * that code at the station they were asked for by (`departuresRequestId`).
+ */
+export const withPlatformIds = (departures: Departure[], model: StopModel | null | undefined): Departure[] =>
+    mapStable(departures, dep => {
+        if (!dep.platform || dep.platformStopId || !dep.stopId || !model || model.byId.get(dep.stopId)?.kind === 'platform') return dep;
+        const { station } = parseStopRequest(dep.stopId);
+        const coded = model.stationsById.get(station ?? dep.stopId)?.platforms.filter(p => p.code === dep.platform) ?? [];
+        return coded.length === 1 ? { ...dep, platformStopId: coded[0]!.id } : dep;
+    });
+
 type PlatformName = Pick<Departure, 'platform' | 'platformDirection'>;
+
+/** Every id a platform's departures may name it by. */
+const idsOf = (platform: Platform): string[] => [platform.id, ...(platform.aliases ?? [])];
+
+/**
+ * Tells whether a board's departure and a neighbour's leave from one of `pairs`. An equal code alone proves nothing,
+ * as each network numbers its platforms itself; only the board's own may be known by its code, where its feed sends no id.
+ */
+export const sharedPlatformTest = (pairs: ReadonlyArray<readonly [Platform, Platform]>) => {
+    const ownIds = new Map<string, Set<string>>();
+    const ownCodes = new Map<string, Set<string>>();
+    for (const [own, other] of pairs) {
+        for (const id of idsOf(other)) {
+            const ids = getOrCreate(ownIds, id, () => new Set<string>());
+            for (const ownId of idsOf(own)) ids.add(ownId);
+            if (own.code) getOrCreate(ownCodes, id, () => new Set<string>()).add(own.code);
+        }
+    }
+    return (own: Departure, other: Departure): boolean => {
+        const otherId = other.platformStopId ?? other.stopId;
+        if (!otherId) return false;
+        const ownId = own.platformStopId ?? own.stopId;
+        if (ownId && ownIds.get(otherId)?.has(ownId)) return true;
+        return !own.platformStopId && !!own.platform && (ownCodes.get(otherId)?.has(own.platform) ?? false);
+    };
+};
 
 const platformKeyOf = (city: string | undefined, platformId: string) => `${city ?? ''}|${platformId}`;
 
 /**
  * Two networks' departures at a stop they share, named by one platform scheme: each pair of platforms
- * standing on one spot (`pairs`, the board's own first) takes the board's code, else the neighbour's,
- * else a direction. A neighbour's departure joins its platform's name; the board's own keeps any platform
- * its feed sends.
+ * standing on one spot (`pairs`, the board's own first, a platform's best match before its others) takes the
+ * board's code, else the neighbour's, else a direction. A neighbour's departure joins its platform's name;
+ * the board's own keeps any platform its feed sends.
  */
 export const withSharedPlatforms = (departures: Departure[], pairs: ReadonlyArray<readonly [Platform, Platform]>): Departure[] => {
     if (pairs.length === 0) return departures;
@@ -42,7 +81,10 @@ export const withSharedPlatforms = (departures: Departure[], pairs: ReadonlyArra
         const name: PlatformName | null = code ? { platform: code } : direction ? { platformDirection: direction } : null;
         if (!name) continue;
         for (const platform of [own, other]) {
-            for (const id of [platform.id, ...(platform.aliases ?? [])]) names.set(platformKeyOf(platform.city, id), name);
+            for (const id of idsOf(platform)) {
+                const key = platformKeyOf(platform.city, id);
+                if (!names.has(key)) names.set(key, name);
+            }
         }
     }
     return mapStable(departures, dep => {

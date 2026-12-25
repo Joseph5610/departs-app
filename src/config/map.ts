@@ -46,13 +46,12 @@ export const FLEET_VIEW = {
     MAX_SPAN_DEG: 5,
 };
 
+/** A timeline stop without departures opens the board of a stop of its name within this distance (`boardableStopId`). */
+export const BOARDABLE_STOP_RADIUS_M = 250;
+
 export const SHARED_GROUND = {
     /** The selected network stays selected while it has at least this share of the busiest network's stops in view. */
     KEEP_SELECTED_SHARE: 0.05,
-    /** Another network's platform this close to one of the selected network's is the same place: only one is drawn. */
-    TWIN_STOP_RADIUS_M: 15,
-    /** Another network's station of the same name this close has its label left out. */
-    TWIN_STATION_RADIUS_M: 250,
     /** When another network's vehicle of the same line is one of the selected network's, so only one is drawn (`isSameVehicle`). */
     TWIN_VEHICLE: { nearM: 300, radiusM: 2_000, maxDelayGapS: 180, maxBearingGapDeg: 90 },
 } as const;

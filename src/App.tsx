@@ -9,6 +9,7 @@ import { usePWALifecycle } from './hooks/features/usePWALifecycle';
 import { useEnrichmentChannel } from './hooks/features/useEnrichmentChannel';
 import { DisruptionPushSync } from '@/components/Alerts/DisruptionPushSync';
 import { useCityConfig } from './hooks/data/useCities';
+import { useOpenedCity } from './hooks/useOpenedCity';
 import { pushChannelOf } from '@/domain/cities';
 import { SITE } from '@shared/site';
 import { cityNames } from '@shared/cities';
@@ -25,7 +26,11 @@ function App() {
   const isMobile = useIsMobile();
   usePWALifecycle();
 
-  useEnrichmentChannel(pushChannelOf(useCityConfig()));
+  // One socket: the open trip's network when it has a push channel, else the selected region's.
+  const region = useCityConfig();
+  const opened = useCityConfig(useOpenedCity());
+  const pushed = pushChannelOf(opened) ? opened : region;
+  useEnrichmentChannel(pushed.slug, pushChannelOf(pushed));
 
   return (
     <MotionConfig reducedMotion="user">

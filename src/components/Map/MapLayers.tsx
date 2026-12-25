@@ -7,6 +7,7 @@ import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useGeolocationStore } from '@/state/geolocationStore';
 import { useRouteParams } from '@/hooks/useRouteParams';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { useVehicles } from '@/hooks/data/useVehicles';
 import { useStops } from '@/hooks/data/useStops';
 import { useOverlayVehicles, useOverlayStops } from '@/hooks/data/useOverlayNetworks';
@@ -18,6 +19,7 @@ import { useRouteShape } from '@/hooks/derived/useRouteShape';
 import { useNetworkLayer } from '@/hooks/derived/useNetworkLayer';
 import { useMapFilters } from '@/hooks/derived/useMapFilters';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
+import { useVehicleTwin } from '@/hooks/derived/useVehicleTwin';
 import { useHiddenNightLines } from '@/hooks/derived/useHiddenNightLines';
 import { useVehicleAnimation } from '@/hooks/features/useVehicleAnimation';
 import { useFleetPoll } from '@/hooks/features/useFleetPoll';
@@ -51,7 +53,7 @@ import {
 import { stopHeatColor, stopLightColor, stopOfNetwork, platformSortKey, stopBadgeImage } from '@/lib/map/stopExpressions';
 import { useModeColors, useModeColorsOf } from '@/hooks/data/useNetworkCoverage';
 import { useStopBadgeColors } from '@/hooks/features/useStopBadgeColors';
-import { withoutTwinVehicles } from '@/domain/vehicles';
+import { replacedTwinTripId, withoutTwinVehicles } from '@/domain/vehicles';
 import { SHARED_GROUND } from '@/config/map';
 import { useIsViewTooWide } from '@/hooks/data/useFleetRegions';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
@@ -98,17 +100,18 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const delayFilter = usePreferencesStore(s => s.delayFilter);
     const userLocation = useGeolocationStore(s => s.userLocation);
     const selectedCity = usePreferencesStore(s => s.selectedCity);
+    const openedCity = useOpenedCity();
 
     const { tripId, vehicleId } = useRouteParams();
     const { vehicles: ownVehicles } = useVehicles();
     const { model } = useStops();
     const hiddenNightLines = useHiddenNightLines();
     const networksInView = useNetworksInView();
-    const overlayStops = useOverlayStops(networksInView);
+    const { networks: overlayStops, places } = useOverlayStops(networksInView);
     const overlayVehicles = useOverlayVehicles();
     useFleetPoll();
     const displayVehicles = displayedVehicles(ownVehicles, overlayVehicles);
-    const shown = shownStops(model, overlayStops, stopTypeFilter);
+    const shown = shownStops(selectedCity, model, overlayStops, places, stopTypeFilter);
     const stationsData = stationFeatures(shown.stations, hiddenNightLines);
     const stopsData = platformFeatures(shown.platforms, hiddenNightLines);
     const starred = starredStops(networkPins(favoriteStops, selectedCity, model, overlayStops));
@@ -119,7 +122,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const network = useNetworkLayer();
     const networkColors = network?.colors;
     const selectedVehicle = useSelectedVehicle();
-    const { selectedVehicleFeature, vehiclesFilter } = useMapFilters(selectedVehicle, tripId || vehicleId, delayFilter);
+    const { selectedVehicleFeature, vehiclesFilter } = useMapFilters(selectedVehicle, tripId || vehicleId, replacedTwinTripId(selectedVehicle, useVehicleTwin()), delayFilter);
 
     const stationText = showStopLabels ? stationBadges.layout?.['text-field'] : '';
 
@@ -142,8 +145,9 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const routeColor = safeHexColor(routeShapeData?.features[0]?.properties?.route_color);
     const routeLine = useMemo(() => createRouteLine(routeColor, resolvedTheme === 'light' ? 'light' : 'dark'), [routeColor, resolvedTheme]);
     const hasRoute = Boolean(routeShapeData?.features.length);
-    // The selected line leaves the network only once the trip draws its own, so it never blinks out while the shape loads.
-    const routeLineName = hasDrawnLine(routeShapeData) ? selectedVehicle?.route_short_name ?? null : null;
+    // The selected line leaves the network only once the trip draws its own, so it never blinks out while the shape loads;
+    // another network's trip leaves the region's line of the same name.
+    const routeLineName = openedCity === selectedCity && hasDrawnLine(routeShapeData) ? selectedVehicle?.route_short_name ?? null : null;
     const [networkCasing, networkLine] = useMemo(
         () => createNetworkLayers(resolvedTheme === 'light' ? 'light' : 'dark', hasRoute, routeLineName, networkColors ?? []),
         [resolvedTheme, hasRoute, routeLineName, networkColors]);

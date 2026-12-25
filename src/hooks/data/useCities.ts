@@ -11,9 +11,9 @@ export function useCityConfig(slug?: string): CityConfig {
     return FRONTEND_CITIES_CONFIG[slug ?? selectedCity] ?? FALLBACK_CITY_CONFIG;
 }
 
-/** The selected city's line conventions, with the generic defaults for anything it doesn't define. */
-export function useLineRules(): LineRules {
-    const lineRules = useCityConfig().lineRules;
+/** A city's line conventions (the selected city's by default), with the generic defaults for anything it doesn't define. */
+export function useLineRules(city?: string): LineRules {
+    const lineRules = useCityConfig(city).lineRules;
     return useMemo(() => lineRulesOf(lineRules), [lineRules]);
 }
 

@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { usePreferencesStore } from '@/state/preferencesStore';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { paths } from '@/lib/routes';
 import { SITE } from '@shared/site';
 
@@ -11,7 +11,7 @@ interface ShareOptions {
     stopId?: string;
     tripId?: string;
     vehicleId?: string;
-    /** The entity's city; defaults to the selected one. */
+    /** The entity's city; defaults to the open stop's or trip's. */
     city?: string;
     /** Marks the sharer's exit stop on the shared trip. */
     exitSequence?: number;
@@ -23,25 +23,25 @@ export const useShare = () => {
     const { t } = useTranslation();
     const isSharing = useRef(false);
 
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
+    const openedCity = useOpenedCity();
 
     const getConstructedUrl = useCallback((options: ShareOptions) => {
         const origin = window.location.origin;
 
         if (options.stopId) {
-            return origin + paths.stop(options.city ?? selectedCity, options.stopId);
+            return origin + paths.stop(options.city ?? openedCity, options.stopId);
         }
         if (options.tripId) {
             const params = new URLSearchParams();
             if (options.boardSequence !== undefined) params.set('board', String(options.boardSequence));
             if (options.exitSequence !== undefined) params.set('exit', String(options.exitSequence));
             const query = params.toString() ? `?${params.toString()}` : '';
-            return origin + paths.trip(options.city ?? selectedCity, options.tripId, options.vehicleId) + query;
+            return origin + paths.trip(options.city ?? openedCity, options.tripId, options.vehicleId) + query;
         }
 
         // Never fall back to the current URL: its map parameters can carry the user's position.
         return null;
-    }, [selectedCity]);
+    }, [openedCity]);
 
     const share = useCallback(async (options: ShareOptions) => {
         if (isSharing.current) return;
@@ -92,7 +92,7 @@ export const useShare = () => {
 };
 
 export interface TripShare {
-    /** Defaults to the selected city. */
+    /** Defaults to the open trip's. */
     city?: string;
     tripId: string;
     vehicleId?: string | null;

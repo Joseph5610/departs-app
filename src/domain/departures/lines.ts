@@ -12,6 +12,9 @@ export interface LineChip {
     city?: string;
 }
 
+/** The neighbouring network whose line a departure shows under; undefined for the board's own lines, those both networks run included. */
+export const lineCityOf = (dep: Pick<Departure, 'city' | 'sharedLine'>): string | undefined => (dep.sharedLine ? undefined : dep.city);
+
 /** The line filter's value for a line: its name, prefixed with a neighbouring network's slug, so two networks' `4` filter apart. */
 export const lineFilterKey = (line: string, city?: string): string => (city ? `${city}:${line}` : line);
 
@@ -57,7 +60,7 @@ export const departureLines = (departures: readonly Departure[], routesOf: (city
         type: dep.type,
         route_color: dep.route_color ?? '',
         night: routesOf(dep.city).get(routeJoinKey(dep.type, dep.line))?.night,
-        ...(dep.city ? { city: dep.city } : {}),
+        ...(lineCityOf(dep) ? { city: lineCityOf(dep) } : {}),
     }));
 
 /** `[line, colour]` per distinct line name, in first-seen order. */

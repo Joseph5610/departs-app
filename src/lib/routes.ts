@@ -65,6 +65,12 @@ export function matchRoutePath(pathname: string): RouteParams {
     return {};
 }
 
+/** The city of the stop or trip `pathname` opens; null for any other page. */
+export function detailCityOf(pathname: string): string | null {
+    const { city, stopId, tripId } = matchRoutePath(pathname);
+    return city && (stopId || tripId) ? city : null;
+}
+
 /**
  * Decodes a route param. wouter has already applied `decodeURI`, which leaves reserved characters
  * such as `%2F` encoded, so a second pass is needed; it must not throw when the ID contains a bare `%`.

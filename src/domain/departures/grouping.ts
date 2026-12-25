@@ -1,6 +1,7 @@
 import type { StopLine, Departure, FavoriteLine, RouteType } from '@/types';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { routeTypeRank } from '@/domain/routes/routeType';
+import { lineCityOf, lineFilterKey } from './lines';
 import { boardingKey } from './platforms';
 import { getOrCreate, mapStable } from '@/lib/memoize';
 
@@ -62,7 +63,8 @@ const toLineGroup = (line: string, { ids, byHeadsign }: Direction): DepartureLin
         }))
         .sort(byFirstTime);
     const first = subGroups[0].departures[0];
-    return { lineGroupId, line: first.line, type: first.type, ...(first.city ? { city: first.city } : {}), subGroups, firstTime: subGroups[0].firstTime };
+    const city = lineCityOf(first);
+    return { lineGroupId, line: first.line, type: first.type, ...(city ? { city } : {}), subGroups, firstTime: subGroups[0].firstTime };
 };
 
 const byModeThenLine = (a: DepartureLineGroup, b: DepartureLineGroup) => {
@@ -81,8 +83,8 @@ const byModeThenLine = (a: DepartureLineGroup, b: DepartureLineGroup) => {
 export const groupDepartures = (departures: Departure[], departureSort: 'line' | 'departure'): DepartureLineGroup[] => {
     const byLine = new Map<string, Map<string, Map<string, Departure[]>>>();
     for (const dep of departures) {
-        // Two networks at one stop may both run a line `4`; each keeps its own rows.
-        const line = dep.city ? `${dep.city}:${String(dep.line).toUpperCase()}` : String(dep.line).toUpperCase();
+        // Two networks at one stop may each run a line `4` of their own; each keeps its rows.
+        const line = lineFilterKey(String(dep.line).toUpperCase(), lineCityOf(dep));
         const directions = getOrCreate(byLine, line, () => new Map<string, Map<string, Departure[]>>());
         const headsigns = getOrCreate(directions, String(dep.directionId ?? ''), () => new Map<string, Departure[]>());
         getOrCreate(headsigns, dep.headsign, (): Departure[] => []).push(dep);

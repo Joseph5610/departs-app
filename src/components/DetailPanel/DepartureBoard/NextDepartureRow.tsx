@@ -41,8 +41,10 @@ interface NextDepartureRowProps {
     children?: React.ReactNode;
     /** Overrides the row's test id, `departure-item-<tripId>` by default. */
     testId?: string;
-    /** The network named on the time line, on a board two networks share. */
+    /** The line's network, named under its badge on a board two networks share. */
     network?: string;
+    /** The other network running the line too, named under `network`. */
+    sharedNetwork?: string;
     /** A row of fixed height for cards side by side: the headsign on one line, no notes, and no swipe, which the cards' carousel owns. */
     isGlance?: boolean;
 }
@@ -52,7 +54,7 @@ interface NextDepartureRowProps {
  * amenities and notes. A div with the button role, as a button's inner box breaks the row's subgrid.
  */
 export const NextDepartureRow = memo(({
-    departure: dep, line, headsign, routeColor, track, platform, timeZone, isHighlighted, onDepartureClick, hidesBadge, action, marksPinned = true, later, children, testId, network, isGlance = false,
+    departure: dep, line, headsign, routeColor, track, platform, timeZone, isHighlighted, onDepartureClick, hidesBadge, action, marksPinned = true, later, children, testId, network, sharedNetwork, isGlance = false,
 }: NextDepartureRowProps) => {
     const { t } = useTranslation();
     const { forHeadsign } = useInterchanges();
@@ -79,7 +81,14 @@ export const NextDepartureRow = memo(({
                 mark && mark !== 'riding' && MARKED_BACKDROP
             )}
         >
-            {!hidesBadge && <LineBadge name={line} routeColor={routeColor} size="lg" className="justify-self-start" />}
+            {!hidesBadge && (
+                <span className={cn("row-span-2 flex flex-col gap-1", network ? "items-center" : "items-start justify-self-start", sharedNetwork && "-mb-2")}>
+                    <LineBadge name={line} routeColor={routeColor} size="lg" />
+                    {network && [network, sharedNetwork].map(slug => slug && (
+                        <span key={slug} className="whitespace-nowrap type-badge leading-none text-muted-foreground">{networkLabelOf(slug)}</span>
+                    ))}
+                </span>
+            )}
             <RowHeadsign headsign={headsign} isPinned={marksPinned && action?.isActive} isSingleLine={isGlance}><InterchangeBadges codes={forHeadsign(dep.headsign, dep.line)} /></RowHeadsign>
             <LiveCountdown departure={dep} size="lg" />
 
@@ -88,7 +97,6 @@ export const NextDepartureRow = memo(({
                 <ExpectedTime departure={dep} timeZone={timeZone} />
                 {track && <Badge variant="tag">{t('map.departures.trackCode', { code: track })}</Badge>}
                 {platform && <Badge variant="tag">{t('map.departures.platformCode', { code: platform })}</Badge>}
-                {network && <Badge variant="tag">{networkLabelOf(network)}</Badge>}
                 <MyTripChip departure={dep} />
             </RowTimeLine>
             <span className="col-start-3 row-start-2 mt-0.5 flex h-4.5 items-center justify-self-end"><Amenities departure={dep} /></span>

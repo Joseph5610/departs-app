@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stopModel } from '@/test/factories';
+import { buildPlaces } from './places';
 import { favoriteStopsIn, historyWithStops, lineColorAt, mapStopsOf, mapStopsWithOverlay, pinnedStops, pinsOf, pinStopOf, searchableStops } from './collections';
 
 const pin = (stopId: string, city = 'brno') => ({ city, stopId });
@@ -96,24 +97,41 @@ describe('mapStopsWithOverlay', () => {
         { id: 'ST99', name: 'Nesovice, železniční stanice', pos: [17.0796, 49.1492], platforms: [{ id: 'P99', pos: [17.0790, 49.1496], routes: ['B67'] }] },
         { id: 'ST100', name: 'Nesovice, Kotáry', pos: [17.09239, 49.14914], platforms: [{ id: 'P100', pos: [17.09251, 49.14912], routes: ['B67'] }] },
     ]);
+    const inIdzk = { ...idzk, city: 'idzk' };
+    const inBrno = { ...brno, city: 'brno' };
+    const places = buildPlaces({ version: 1, links: [{
+        networks: ['brno', 'idzk'],
+        stations: [['U16557', 'ST23024'], ['U16509', 'ST99']],
+        platforms: [['U16557Z1', '1133932']],
+    }] });
     const ids = (stops: readonly { id: string }[]) => stops.map(s => s.id);
 
-    it('leaves out a neighbour\'s station that shares a platform with ours, whatever its name', () => {
-        const shown = mapStopsWithOverlay(brno, [idzk], []);
+    it('leaves out a neighbour\'s station and platforms at the place of ours, whatever their names', () => {
+        const shown = mapStopsWithOverlay('brno', brno, [inIdzk], places, []);
         expect(ids(shown.stations)).toEqual(['U16557', 'U16509', 'ST100']);
         expect(ids(shown.platforms)).toEqual(['U16557Z1', 'U16509Z3', 'P99', 'P100']);
     });
 
     it('searches the neighbour\'s stops but those standing where ours do', () => {
-        expect(ids(searchableStops(brno, [idzk]))).toEqual(['U16557', 'U16509', 'U16557Z1', 'U16509Z3', 'ST100', 'P99', 'P100']);
+        expect(ids(searchableStops('brno', brno, [inIdzk], places))).toEqual(['U16557', 'U16509', 'U16557Z1', 'U16509Z3', 'ST100', 'P99', 'P100']);
     });
 
     it('searches the selected network\'s own stops alone without a neighbour in view', () => {
-        expect(ids(searchableStops(brno, []))).toEqual(['U16557', 'U16509', 'U16557Z1', 'U16509Z3']);
+        expect(ids(searchableStops('brno', brno, [], places))).toEqual(['U16557', 'U16509', 'U16557Z1', 'U16509Z3']);
+    });
+
+    it('keeps a neighbour\'s stop whose place of ours is not drawn', () => {
+        const withoutOwn = stopModel([]);
+        expect(ids(mapStopsWithOverlay('brno', withoutOwn, [inIdzk], places, []).stations)).toEqual(['ST23024', 'ST99', 'ST100']);
+    });
+
+    it('draws a place two neighbours share once', () => {
+        const shown = mapStopsWithOverlay('prague', stopModel([]), [inBrno, inIdzk], places, []);
+        expect(ids(shown.stations)).toEqual(['U16557', 'U16509', 'ST100']);
     });
 
     it('keeps the selected network\'s own stops whole', () => {
-        const shown = mapStopsWithOverlay(idzk, [brno], []);
+        const shown = mapStopsWithOverlay('idzk', idzk, [inBrno], places, []);
         expect(ids(shown.stations)).toEqual(['ST23024', 'ST99', 'ST100']);
         expect(ids(shown.platforms)).toEqual(['1133932', 'P99', 'P100', 'U16509Z3']);
     });

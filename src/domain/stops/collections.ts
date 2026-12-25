@@ -2,8 +2,7 @@ import type { BoardStop, Entrance, FavoriteLine, FavoriteStop, OpenedLine, Pinne
 import { mapStable } from '@/lib/memoize';
 import { servesMode } from './stations';
 import { resolveStop } from './model';
-import { indexStops, withoutTwins } from './twins';
-import { SHARED_GROUND } from '@/config/map';
+import { mergeNetworkStops, type Places } from './places';
 
 /** Whether a stop passes the map's stop-type filter; an empty filter passes every stop. */
 const matchesStopTypeFilter = (stop: { lines: readonly StopLine[] }, stopTypeFilter: readonly string[]): boolean => {
@@ -21,28 +20,14 @@ export const mapStopsOf = (model: StopModel | null | undefined, stopTypeFilter: 
     };
 };
 
-/** Where the selected network's stops stand, for `withoutTwins` to leave another network's out of. */
-const twinGrids = (own: { stations: readonly Station[]; platforms: ReadonlyArray<Platform | Entrance> }) => ({
-    platforms: indexStops(own.platforms.filter(p => p.kind === 'platform'), SHARED_GROUND.TWIN_STOP_RADIUS_M),
-    stations: indexStops(own.stations, SHARED_GROUND.TWIN_STATION_RADIUS_M),
-});
-
-/**
- * The stops the map draws: the selected network's, then each other network's where the selected one has none
- * on the same spot (`withoutTwins`).
- */
-export const mapStopsWithOverlay = (model: StopModel | null, overlay: readonly StopModel[], stopTypeFilter: readonly string[]) => {
+/** The stops the map draws: `ownCity`'s (`model`), then each other network's but those at the place of one already drawn. */
+export const mapStopsWithOverlay = (ownCity: string, model: StopModel | null, overlay: readonly StopModel[], places: Places, stopTypeFilter: readonly string[]) => {
     const own = mapStopsOf(model, stopTypeFilter);
     if (overlay.length === 0) return own;
-    const grids = twinGrids(own);
-    const stations: Station[] = [...own.stations];
-    const platforms: Array<Platform | Entrance> = [...own.platforms];
-    for (const network of overlay) {
-        const other = withoutTwins(mapStopsOf(network, stopTypeFilter), grids);
-        stations.push(...other.stations);
-        platforms.push(...other.platforms);
-    }
-    return { stations, platforms };
+    return mergeNetworkStops([
+        { city: ownCity, ...own },
+        ...overlay.map(network => ({ city: network.city ?? '', ...mapStopsOf(network, stopTypeFilter) })),
+    ], places);
 };
 
 /** The stop each of `ids` opens, for the ids the stop model knows. */
@@ -124,16 +109,18 @@ export const historyWithStops = (history: SearchHistoryItem[], model: StopModel 
     });
 
 /**
- * The stops the search box finds: the selected network's stations and platforms, then each other
- * network's (each carrying its `city`) less those standing where the selected network has its own.
+ * The stops the search box finds: `ownCity`'s stations and platforms (`model`), then each other network's
+ * (each carrying its `city`) but those at the place of one already listed.
  */
-export const searchableStops = (model: StopModel | null, overlay: readonly StopModel[]): Stop[] => {
+export const searchableStops = (ownCity: string, model: StopModel | null, overlay: readonly StopModel[], places: Places): Stop[] => {
     const own: Stop[] = model ? [...model.stations, ...model.platforms] : [];
     if (overlay.length === 0 || !model) return own;
-    const grids = twinGrids(model);
-    for (const network of overlay) {
-        const other = withoutTwins(network, grids);
-        own.push(...other.stations, ...other.platforms);
-    }
-    return own;
+    const { stations, platforms } = mergeNetworkStops([
+        { city: ownCity, stations: model.stations, platforms: model.platforms },
+        ...overlay.map(network => ({ city: network.city ?? '', stations: network.stations, platforms: network.platforms })),
+    ], places);
+    // The merged lists start with the selected network's own stops, which are listed already.
+    const found: Stop[] = [...own, ...stations.slice(model.stations.length)];
+    for (const p of platforms.slice(model.platforms.length)) if (p.kind === 'platform') found.push(p);
+    return found;
 };

@@ -1,4 +1,4 @@
-import type { VehicleCollection, VehicleFeature, VehicleProperties } from '@/types';
+import type { TripTwin, VehicleCollection, VehicleFeature, VehicleProperties } from '@/types';
 import { calculateDistance, hasPosition } from '@/lib/geo';
 
 /** What makes a neighbouring network's vehicle the same as one of the selected network's. */
@@ -68,3 +68,7 @@ export function twinVehicleOf(vehicle: TwinFields, pos: readonly number[] | null
     const key = lineKey(vehicle);
     return others.features.find(f => lineKey(f.properties) === key && isSameVehicle(vehicle, pos, f, rule));
 }
+
+/** The twin trip whose vehicle the map leaves out, as the open one stands for both; none while the open one has no position to draw. */
+export const replacedTwinTripId = (open: { geometry?: { coordinates: number[] } | null } | null, twin: TripTwin | null): string | undefined =>
+    hasPosition(open?.geometry?.coordinates) ? twin?.tripId : undefined;

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '../fixtures/test';
-import { mockCityStops, mockCoverage } from '../fixtures/stops';
+import { mockCityStops, mockCoverage, mockPlaces } from '../fixtures/stops';
 import { SearchPage } from '../page-objects/SearchPage';
 
 /** Uherské Hradiště, which IDS JMK and IDZK both serve, and Kunovice next to it, which only IDZK does. */
@@ -29,6 +29,7 @@ const openBrnoAtBorder = async (page: Page) => {
             'idzk-bus': { name: '20', type: 'bus', route_color: '#102D69' },
         },
     });
+    await mockPlaces(page, { networks: ['brno', 'idzk'], stations: [['U31027', 'STCZ36575']], platforms: [['U31027Z1', 'VLAK-CZ36575']] });
     await mockCoverage(page, 'brno', HRADISTE);
     await mockCoverage(page, 'idzk', HRADISTE);
     await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));

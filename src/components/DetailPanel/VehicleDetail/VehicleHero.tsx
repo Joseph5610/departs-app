@@ -21,11 +21,11 @@ import { safeHexColor } from '@/lib/color';
 import { getRouteTypeI18nKey } from '@/domain/routes';
 import { canReportVehicleModel, delaySourceOf, fleetRegisterUrl, vehicleIdentifiers, vehicleNotice, vehicleReference, type DelaySource, type VehicleIdentifiers } from '@/domain/vehicles';
 import { useNow } from '@/hooks/useNow';
-import { usePreferencesStore } from '@/state/preferencesStore';
 import { HeroFooter } from '@/components/DetailPanel/HeroFooter';
 import { HeroFooterSkeleton } from './VehicleDetailSkeleton';
 import { TapHint } from '@/components/TapHint';
 import { useVehicleTwin } from '@/hooks/derived/useVehicleTwin';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { useSelectionStore } from '@/state/selectionStore';
 import { useUiStore } from '@/state/uiStore';
@@ -172,7 +172,7 @@ const VehicleTwinLink = () => {
     const { t } = useTranslation();
     const twin = useVehicleTwin();
     const { tripId, vehicleId } = useRouteParams();
-    const city = usePreferencesStore(s => s.selectedCity);
+    const city = useOpenedCity();
     const setTripTwin = useSelectionStore(s => s.actions.setTripTwin);
     const network = twin ? FRONTEND_CITIES_CONFIG[twin.city]?.networkLabel : undefined;
     if (!twin || !network) return null;
@@ -202,7 +202,7 @@ const MissingModelReport = ({ vehicleId, ids, line, operator }: {
     operator?: string;
 }) => {
     const { t } = useTranslation();
-    const city = usePreferencesStore(s => s.selectedCity);
+    const city = useOpenedCity();
     const openFeedbackDraft = useUiStore(s => s.actions.openFeedbackDraft);
     const cityName = FRONTEND_CITIES_CONFIG[city]?.name ?? city;
     const report = () => openFeedbackDraft({
@@ -239,8 +239,8 @@ const IdLine = ({ children }: { children: React.ReactNode }) => {
 /** A fleet number or plate, linked to its seznam-autobusu.cz page when it pins down one vehicle. */
 const RegisterLink = ({ value, text, operator }: { value: string; text: string; operator?: string }) => {
     const { t } = useTranslation();
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const url = fleetRegisterUrl(selectedCity, operator, value);
+    const city = useOpenedCity();
+    const url = fleetRegisterUrl(city, operator, value);
     const className = 'shrink-0 tabular-nums';
     if (!url) return <span className={className}>{text}</span>;
     return (

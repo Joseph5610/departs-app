@@ -23,7 +23,7 @@ interface FavoriteLineRowProps {
 /** A pinned line and direction at one stop, laid out like its row on the stop's board. */
 export const FavoriteLineRow = ({ favorite, stop, departures, isFirst }: FavoriteLineRowProps) => {
     const { timezone } = useCityConfig();
-    const pin = usePinLine(favorite.stopId, favorite.line, favorite.headsign);
+    const pin = usePinLine(favorite.city, favorite.stopId, favorite.line, favorite.headsign);
 
     const next = useMemo(
         () => nextDeparturesOf(departures, favorite.line, favorite.headsign, DEPARTURES_CONFIG.VISIBLE_PER_GROUP),

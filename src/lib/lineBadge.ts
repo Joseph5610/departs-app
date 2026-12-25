@@ -18,7 +18,13 @@ export const lineBadgeWidth = (name: string, size: LineBadgeSize): number => {
     return config.baseWidth + Math.max(0, name.length - 2) * config.charWidth;
 };
 
-/** A `--badge-col` style as wide as the widest of `lines`' badges, so rows sharing it align; a single badge's width at least. */
-export const badgeColumnStyle = (lines: readonly string[], size: LineBadgeSize = 'lg'): React.CSSProperties => ({
-    '--badge-col': `${lines.reduce<number>((max, line) => Math.max(max, lineBadgeWidth(line, size)), LINE_BADGE_SIZES[size].columnWidth)}px`,
+/** The width in px of a character of the label under a badge (`text-label`). */
+const LABEL_CHAR_WIDTH = 6;
+
+/**
+ * A `--badge-col` style as wide as the widest of `lines`' badges, or of the `labels` under them, so rows sharing it
+ * align; a single badge's width at least.
+ */
+export const badgeColumnStyle = (lines: readonly string[], size: LineBadgeSize = 'lg', labels: readonly string[] = []): React.CSSProperties => ({
+    '--badge-col': `${Math.ceil(Math.max(LINE_BADGE_SIZES[size].columnWidth, ...lines.map(line => lineBadgeWidth(line, size)), ...labels.map(label => label.length * LABEL_CHAR_WIDTH)))}px`,
 }) satisfies React.CSSProperties;

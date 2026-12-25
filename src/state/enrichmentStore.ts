@@ -4,10 +4,13 @@ import { ENRICHMENT_CONFIG } from '@/config/data';
 import { toStoredPatch } from '@/domain/realtime';
 
 interface EnrichmentState {
+    /** The city whose push channel the patches come from; vehicle ids of two cities may match. */
+    city: string | null;
     byTripId: Map<string, StoredEnrichmentPatch>;
     byVehicleId: Map<string, StoredEnrichmentPatch>;
     applyBatchedPatches: (patches: EnrichmentPatch[]) => void;
-    clearAll: () => void;
+    /** Drops every patch, for `city`'s channel to start from nothing. */
+    startCity: (city: string | null) => void;
     /** Drops patches older than ENRICHMENT_CONFIG.SILENCE_TTL_MS; run periodically by useEnrichmentChannel. */
     pruneExpired: () => void;
 }
@@ -20,6 +23,7 @@ const withoutExpired = (patches: Map<string, StoredEnrichmentPatch>, now: number
 
 export const useEnrichmentStore = create<EnrichmentState>((set) => {
     return {
+        city: null,
         byTripId: new Map(),
         byVehicleId: new Map(),
 
@@ -55,8 +59,9 @@ export const useEnrichmentStore = create<EnrichmentState>((set) => {
             });
         },
 
-        clearAll: () => {
+        startCity: (city) => {
             set({
+                city,
                 byTripId: new Map(),
                 byVehicleId: new Map(),
             });

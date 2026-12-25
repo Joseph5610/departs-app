@@ -61,8 +61,8 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
 
     const { model } = useStops();
     const neighbours = useNetworksInView();
-    const overlay = useOverlayStops(neighbours);
-    const { query, setQuery, results: stopResults, searchIndex } = useStopSearch(searchable(model, overlay));
+    const { networks: overlay, places } = useOverlayStops(neighbours);
+    const { query, setQuery, results: stopResults, searchIndex } = useStopSearch(searchable(selectedCity, model, overlay, places));
     const geocodingResults = useGeocoding(query, userLocation, searchArea(selectedCity, neighbours));
     const posResults = usePosSearch(query, isOpen);
 

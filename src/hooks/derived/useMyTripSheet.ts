@@ -19,7 +19,7 @@ import { hasLiveDelay, liveStopSequence } from '@shared/rides';
  */
 export const useMyTripSheet = (target: MyTripTarget) => {
     const { data: detail, isLoading } = useTripDetail(target.city, target.tripId, target.vehicleId);
-    const { model } = useStops();
+    const { model } = useStops(target.city);
     const { timezone } = useCityConfig(target.city);
     const now = useNowEvery(MY_TRIP_CONFIG.CLOCK_MS);
     const userLocation = useGeolocationStore(s => s.userLocation);

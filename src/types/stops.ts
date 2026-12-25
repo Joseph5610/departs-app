@@ -152,6 +152,18 @@ export interface StopsFilePlatform {
     interchanges?: string[];
 }
 
+/** `places/places.json` on the static data CDN (departs-data `PlacesFile`): the stops networks share. */
+export interface PlacesFile {
+    version: 1;
+    links: Array<{
+        networks: [string, string];
+        /** Pairs of station ids, in `networks` order; a station may be in several. */
+        stations: Array<[string, string]>;
+        /** Pairs of platform ids on one spot; a platform in several is best matched by its first. */
+        platforms: Array<[string, string]>;
+    }>;
+}
+
 export interface StopsFileEntrance {
     id: string;
     station: string;

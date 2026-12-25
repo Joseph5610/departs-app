@@ -5,12 +5,14 @@ import { useViewportStore } from '@/state/viewportStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { enrichVehicleRouteMetadata, filterVehiclesToView } from '@/domain/vehicles';
 import { getOrCreate, memoizeLast } from '@/lib/memoize';
+import type { Places } from '@/domain/stops';
 import { concatCollections, stopsInCity, tagCity } from '@/domain/cities';
 import { buildRouteMetadata, routesQueryOptions, unlistedLineColors } from './useRouteMetadata';
 import { useModeColorsOf } from './useNetworkCoverage';
 import { networkVehiclesReaderOptions } from './useVehicles';
 import { useFleetRegions } from './useFleetRegions';
 import { stopsQueryOptions } from './useStops';
+import { usePlaces } from './usePlaces';
 
 const NO_ROUTES = new Map<string, RouteInfo>();
 const NONE: readonly string[] = [];
@@ -29,8 +31,7 @@ const concatVehicles = memoizeLast(concatCollections<VehicleCollection>);
 const presentModels = memoizeLast((...models: Array<StopModel | null>): StopModel[] => models.filter((m): m is StopModel => !!m));
 
 /**
- * The other networks' vehicles in view, each carrying its `city_slug` so opening one moves the selection to
- * its network. They come with the selected city's own fleet in its one poll (`useVehicles` polls it; this
+ * The other networks' vehicles in view, each carrying its `city_slug`, the network it opens in. They come with the selected city's own fleet in its one poll (`useVehicles` polls it; this
  * only reads it).
  */
 export const useOverlayVehicles = (): VehicleCollection | null => {
@@ -55,8 +56,15 @@ export const useOverlayVehicles = (): VehicleCollection | null => {
     }));
 };
 
-/** The stops of the other networks with stops in the map view, each carrying its `city`. */
-export const useOverlayStops = (cities: readonly string[]): StopModel[] => {
+const NO_MODELS: StopModel[] = [];
+
+/**
+ * The stops of the other networks with stops in the map view, each carrying its `city`, with the places they
+ * share. They wait for the places, so a shared stop is never drawn twice for a moment.
+ */
+export const useOverlayStops = (cities: readonly string[]): { networks: StopModel[]; places: Places } => {
     const stops = useQueries({ queries: cities.map(city => stopsQueryOptions(city)) });
-    return presentModels(...cities.map((city, i) => pipelineOf(city).tagStops(stops[i]?.data, city)));
+    const { places, isPending } = usePlaces(cities.length > 0);
+    const networks = presentModels(...cities.map((city, i) => pipelineOf(city).tagStops(stops[i]?.data, city)));
+    return { networks: isPending ? NO_MODELS : networks, places };
 };

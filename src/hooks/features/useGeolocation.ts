@@ -120,7 +120,7 @@ const focusOnUser = (map: ReturnType<MapRef['getMap']>, location: [number, numbe
             accuracyM,
             userMoved: useViewportStore.getState().userMovedAt > requestedAt,
             hasOpenEntity: hasOpenEntity(),
-            hasActiveRide: useRideStore.getState().trips.some(trip => trip.city === selectedCity && isTripUnderway(trip, Date.now())),
+            hasActiveRide: useRideStore.getState().trips.some(trip => isTripUnderway(trip, Date.now())),
             zoomSteps: LAUNCH_VIEW.ZOOM_BY_ACCURACY,
         });
         if (!target) return;

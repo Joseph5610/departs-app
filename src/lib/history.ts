@@ -8,6 +8,8 @@ import { navigate as browserNavigate, useLocationProperty } from 'wouter/use-bro
 interface AppHistoryState {
     depth: number;
     from: string | null;
+    /** The region selected while the entry was open, which a reload keeps; absent on one a link from outside opened. */
+    region?: string;
 }
 
 /** The app's own entry fields, which callers still type-check: another script may have pushed any state. */
@@ -27,10 +29,21 @@ const getHistoryDepth = (): number => {
     return typeof depth === 'number' ? depth : 0;
 };
 
+/** The region the current entry was last open in; null on one just opened by a link from outside. */
+export const entryRegion = (): string | null => {
+    const region = readState()?.region;
+    return typeof region === 'string' ? region : null;
+};
+
+/** Notes the selected region on the current entry, for a reload to return to it. */
+export const stampRegion = (region: string): void => {
+    if (entryRegion() !== region) window.history.replaceState({ ...readState(), region }, '');
+};
+
 /** Stamps depth `0` onto the entry the app booted on. Call once, before React renders. */
 export const initHistoryDepth = (): void => {
     if (typeof window === 'undefined' || typeof readState()?.depth === 'number') return;
-    window.history.replaceState({ ...readState(), depth: 0, from: null } satisfies AppHistoryState, '');
+    window.history.replaceState({ ...readState(), depth: 0, from: null } satisfies Omit<AppHistoryState, 'region'>, '');
 };
 
 /**
@@ -41,7 +54,8 @@ export const navigate = (to: string, options?: { replace?: boolean }): void => {
     const replace = options?.replace === true || to === window.location.pathname;
     const depth = replace ? getHistoryDepth() : getHistoryDepth() + 1;
     const from = replace ? readFrom() : window.location.pathname;
-    browserNavigate(to, { replace, state: { depth, from } satisfies AppHistoryState });
+    const region = entryRegion() ?? undefined;
+    browserNavigate(to, { replace, state: { depth, from, region } satisfies AppHistoryState });
 };
 
 /** Rewrites the current URL (map camera params, consumed query flags) without dropping the depth stamp. */

@@ -46,13 +46,13 @@ const selectModel = ({ file: files }: BuildCopy<StopFiles>): StopModel => getOrC
 export const stopsQueryOptions = (city: string) => ({ ...stopFilesQuery(city), select: selectModel });
 
 /**
- * Fetches the selected city's prebuilt stop list from the static data host, kept on the device (IndexedDB) across launches,
+ * Fetches a city's prebuilt stop list (the selected city's by default) from the static data host, kept on the device (IndexedDB) across launches,
  * as stations holding their platforms, with every id and alias resolving to its stop.
  */
-export const useStops = () => {
+export const useStops = (city?: string) => {
     const selectedCity = usePreferencesStore(s => s.selectedCity);
 
-    const query = useQuery(stopsQueryOptions(selectedCity));
+    const query = useQuery(stopsQueryOptions(city ?? selectedCity));
 
     const model = query.data ?? null;
     const updatedAt = query.data ? query.dataUpdatedAt : null;
@@ -61,8 +61,8 @@ export const useStops = () => {
     return useMemo(() => ({ model, updatedAt, isLoading }), [model, updatedAt, isLoading]);
 };
 
-/** The stop `stopId` opens in the selected city, with the id its departures are requested by. */
-export const useResolvedStop = (stopId: string | null): SelectedStop | null => {
-    const { model } = useStops();
+/** The stop `stopId` opens in `city`, with the id its departures are requested by. */
+export const useResolvedStop = (city: string, stopId: string | null): SelectedStop | null => {
+    const { model } = useStops(city);
     return useMemo(() => (stopId ? selectStop(stopId, model) : null), [stopId, model]);
 };

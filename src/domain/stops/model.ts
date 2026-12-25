@@ -110,7 +110,7 @@ export const resolveStop = (model: StopModel, id: string): BoardStop | null => {
  * shows, aliases included (`U1146:U1146Z22`). The station tells the Worker where the rows are filed, the platforms
  * which of them to read, so it needs no stop list of its own.
  */
-export const departuresRequestId = (board: BoardStop): string => {
+export const departuresRequestId = (board: Pick<BoardStop, 'kind' | 'id' | 'platforms'>): string => {
     const station = board.kind === 'station' ? board.id : board.platforms[0]?.station ?? board.id;
     return stopRequestId(station, board.platforms.flatMap(platformIds));
 };

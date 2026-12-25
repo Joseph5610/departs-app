@@ -4,6 +4,7 @@ import { Trolleybus } from '@/components/routeTypeIcons';
 import { LineBadge } from './LineBadge';
 import { IconTooltip } from './IconTooltip';
 import { useRouteMetadata } from '@/hooks/data/useRouteMetadata';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { routeJoinKey } from '@/domain/routes';
 import { metroLineOf } from '@/domain/stops';
 import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
@@ -27,7 +28,7 @@ const MODE_ICONS: Record<string, { icon: LucideIcon; label: string }> = {
  */
 export const InterchangeBadges = ({ codes }: { codes: readonly string[] }) => {
     const { t } = useTranslation();
-    const { byShortName } = useRouteMetadata();
+    const { byShortName } = useRouteMetadata(useOpenedCity());
     if (codes.length === 0) return null;
 
     const seenIcons = new Set<LucideIcon>();

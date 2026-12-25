@@ -2,11 +2,12 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
-import { boardingPlace, departureKey, visibleInGroup } from '@/domain/departures';
+import { boardingPlace, departureKey, lineCityOf, visibleInGroup } from '@/domain/departures';
 import { useTripMark } from '@/hooks/derived/useTripMark';
 import { MyTripChip } from './MyTripChip';
 import { useDepartureTap } from '@/hooks/features/useTapClick';
 import { usePinLine } from '@/hooks/features/usePinLine';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import type { Departure, DepartureClickHandler } from '@/types';
 import { DepartureChip } from './DepartureChip';
 import { NextDepartureRow } from './NextDepartureRow';
@@ -38,8 +39,10 @@ interface DirectionRowProps {
     timeZone: string;
     highlightedTripId: string | null;
     onDepartureClick: DepartureClickHandler;
-    /** The selected network on a board it shares with a neighbour, named on its own rows. */
+    /** The board's own network where it shares it with a neighbour, named under its own lines. */
     ownNetwork?: string;
+    /** The neighbouring network running the line too, named with its own. */
+    sharedNetwork?: string;
     /** False where every row is pinned (favourites), so the star says nothing. */
     marksPinned?: boolean;
 }
@@ -52,10 +55,10 @@ interface DirectionRowProps {
  */
 export const DirectionRow = memo(({
     groupId, line, headsign, departures, routeColor, startsLine, isFirst,
-    isExpanded, isFiltered, onToggleGroup, boardStopId, inPlatformSection, timeZone, highlightedTripId, onDepartureClick, ownNetwork, marksPinned,
+    isExpanded, isFiltered, onToggleGroup, boardStopId, inPlatformSection, timeZone, highlightedTripId, onDepartureClick, ownNetwork, sharedNetwork, marksPinned,
 }: DirectionRowProps) => {
     const { t } = useTranslation();
-    const pin = usePinLine(boardStopId, line, headsign);
+    const pin = usePinLine(useOpenedCity(), boardStopId, line, headsign);
     const { visible, hiddenCount, hasMore: canExpand } = visibleInGroup(departures, isExpanded, isFiltered);
     const hasMore = canExpand && !!onToggleGroup;
     const [next, ...later] = visible;
@@ -79,8 +82,9 @@ export const DirectionRow = memo(({
                 hidesBadge={!startsLine}
                 marksPinned={marksPinned}
                 later={later}
-                network={next.city ?? ownNetwork}
-                // A pinned line belongs to the selected network; a neighbour's line on a shared board is not pinned from it.
+                network={lineCityOf(next) ?? ownNetwork}
+                sharedNetwork={sharedNetwork}
+                // A pinned line belongs to the board's own network; a neighbour's line on a shared board is not pinned from it.
                 action={next.city ? undefined : { onTrigger: pin.toggle, isActive: pin.isPinned, label: pin.menuLabel, swipeLabel: pin.swipeLabel }}
             >
                 {(showsChips || showsRows || hasMore) && (

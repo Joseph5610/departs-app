@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useVehicleDetail } from '@/hooks/data/useVehicleDetail';
 import { useTripShape } from '@/hooks/data/useTripShape';
 import { useRouteParams } from '@/hooks/useRouteParams';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { useSelectedVehicle } from './useSelectedVehicle';
 import { buildRouteLayer, measureRoute, splitRouteAtVehicle } from '@/domain/routes';
 import type { FeatureCollection, Feature, LineString } from 'geojson';
@@ -10,7 +11,7 @@ export const useRouteShape = (): FeatureCollection | null => {
     const { data: vehicleDetail } = useVehicleDetail();
     const selectedVehicle = useSelectedVehicle();
     const { tripId } = useRouteParams();
-    const { shape: tripShape, isLoading: isShapeLoading } = useTripShape(tripId);
+    const { shape: tripShape, isLoading: isShapeLoading } = useTripShape(useOpenedCity(), tripId);
 
     const routeColor = vehicleDetail?.route_color || selectedVehicle?.route_color || '';
     const geojson = useMemo(

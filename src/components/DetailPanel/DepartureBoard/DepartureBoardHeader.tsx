@@ -7,6 +7,7 @@ import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { useStopDepartures } from '@/hooks/derived/useStopDepartures';
 import { useLineRules } from '@/hooks/data/useCities';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { departureLines, lineChips, lineFilterKey, type LineChip } from '@/domain/departures';
 import { useRouteMetadata } from '@/hooks/data/useRouteMetadata';
 import { cn } from '@/lib/cn';
@@ -37,8 +38,9 @@ export const DepartureBoardHeader = memo(() => {
     const { liveDepartures, networks, boardNetwork, delayStats, isError, hasAirConditioningData, hasAccessibilityData } = useStopDepartures();
 
     const sharedBoard = networks.length > 1;
-    const lineRules = useLineRules();
-    const { byShortName } = useRouteMetadata();
+    const openedCity = useOpenedCity();
+    const lineRules = useLineRules(openedCity);
+    const { byShortName } = useRouteMetadata(openedCity);
     const { byShortName: neighbourRoutes } = useRouteMetadata(networks[1] ?? null);
 
     const showHeader = !!selectedStop && !tripId && !isError;

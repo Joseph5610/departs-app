@@ -4,7 +4,7 @@ import { Flag } from 'lucide-react';
 import { navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
 import { useVehicles } from '@/hooks/data/useVehicles';
-import { usePreferencesStore } from '@/state/preferencesStore';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { useSelectionStore } from '@/state/selectionStore';
 import { lastStopOf } from '@/domain/vehicles';
 import { formatClock } from '@/domain/time';
@@ -15,9 +15,9 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 /** Replaces a finished trip's live state: says it has ended, stops following it, and offers the vehicle's next trip when known. */
 export const TripEndedNotice = ({ vehicle, hasEnded }: { vehicle: DisplayVehicle; hasEnded: boolean }) => {
     const { t } = useTranslation();
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
+    const city = useOpenedCity();
     const { setIsFollowing } = useSelectionStore(s => s.actions);
-    const { vehicleIndex } = useVehicles();
+    const { vehicleIndex } = useVehicles(city);
 
     const stops = vehicle.stop_times?.features ?? [];
 
@@ -49,7 +49,7 @@ export const TripEndedNotice = ({ vehicle, hasEnded }: { vehicle: DisplayVehicle
                 <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => navigate(paths.trip(selectedCity, next.tripId, vehicle.vehicle_id))}
+                    onClick={() => navigate(paths.trip(city, next.tripId, vehicle.vehicle_id))}
                     className="col-start-2 mt-1.5 justify-self-start"
                 >
                     {t('map.vehicleDetails.ended.nextTrip', { line: next.line })}

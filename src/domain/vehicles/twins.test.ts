@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { VehicleCollection } from '@/types';
 import { vehicle } from '@/test/factories';
-import { twinVehicleOf, withoutTwinVehicles } from './twins';
+import { replacedTwinTripId, twinVehicleOf, withoutTwinVehicles } from './twins';
 
 const RULE = { nearM: 300, radiusM: 2_000, maxDelayGapS: 180, maxBearingGapDeg: 90 };
 const AT: [number, number] = [14.25, 50.4];
@@ -63,5 +63,20 @@ describe('twinVehicleOf', () => {
         const others = collection(bus('duk-1', '415', NEAR));
         expect(twinVehicleOf(bus('pid-1', '400', AT).properties, AT, others, RULE)).toBeUndefined();
         expect(twinVehicleOf(bus('pid-1', '415', AT).properties, undefined, others, RULE)).toBeUndefined();
+    });
+});
+
+describe('replacedTwinTripId', () => {
+    const twin = { city: 'idzk', tripId: 'idzk-1', vehicleId: null };
+
+    it('leaves the twin\'s vehicle out where the open trip is drawn', () => {
+        expect(replacedTwinTripId({ geometry: { coordinates: AT } }, twin)).toBe('idzk-1');
+        expect(replacedTwinTripId({ geometry: { coordinates: AT } }, null)).toBeUndefined();
+    });
+
+    // A board pairs trips by timetable, so the open one may have no vehicle while its twin's runs.
+    it('keeps the twin\'s vehicle while the open trip has no position', () => {
+        expect(replacedTwinTripId({ geometry: null }, twin)).toBeUndefined();
+        expect(replacedTwinTripId(null, twin)).toBeUndefined();
     });
 });

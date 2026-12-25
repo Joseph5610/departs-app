@@ -22,7 +22,11 @@ export interface Departure extends AppDeparture {
     continues_as?: Continuation;
     /** Set in the app on a neighbouring network's departure shown on this board (`withNetworkDepartures`). */
     city?: string;
-    /** Set in the app on a row a neighbouring network also lists (`withNetworkDepartures`): that network's trip. */
+    /** Set in the app on a neighbouring network's departure of a line both networks run: it shows under the board's own line. */
+    sharedLine?: boolean;
+    /** Set in the app on a row a neighbouring network also lists (`withNetworkDepartures`): that network. */
+    sharedWith?: string;
+    /** That network's trip, where it names one. */
     twin?: TripTwin;
 }
 

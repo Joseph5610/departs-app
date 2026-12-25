@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { safeHexColor } from '@/lib/color';
 import { useUiStore } from '@/state/uiStore';
 import { useCityConfig } from '@/hooks/data/useCities';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { pushChannelOf } from '@/domain/cities';
 import { CondensedAlertItem } from '@/components/Alerts/CondensedAlertItem';
 import { Card } from '@/components/ui/card';
@@ -55,8 +56,9 @@ export const VehicleDetail = ({
     onToggleFollow
 }: VehicleDetailProps) => {
     const { t } = useTranslation();
-    const { alerts } = useAlerts();
-    const cityConfig = useCityConfig();
+    const city = useOpenedCity();
+    const { alerts } = useAlerts(city);
+    const cityConfig = useCityConfig(city);
 
     // Already merged by useSelectedVehicle; spreading the detail over it again would overwrite push data.
     const displayVehicle = useMemo<DisplayVehicle | null>(() => selectedVehicle && {
@@ -142,6 +144,7 @@ const LineAlertList = ({ alerts }: { alerts: RSSItem[] }) => {
     const { t } = useTranslation();
     const [showAll, setShowAll] = useState(false);
     const { openAlert } = useUiStore(s => s.actions);
+    const city = useOpenedCity();
 
     const previewCount = alerts.length - VEHICLE_ALERTS.PREVIEW_COUNT < VEHICLE_ALERTS.MIN_OVERFLOW
         ? alerts.length
@@ -156,7 +159,7 @@ const LineAlertList = ({ alerts }: { alerts: RSSItem[] }) => {
                 key={alertKey(alert, idx)}
                 item={alert}
                 compact
-                onOpenFull={guid ? () => openAlert(guid) : undefined}
+                onOpenFull={guid ? () => openAlert(guid, city) : undefined}
                 className={cn(idx > 0 && "row-separator-top", isHighPriorityAlert(alert.priority) && "bg-tint-red/16")}
             />
         );

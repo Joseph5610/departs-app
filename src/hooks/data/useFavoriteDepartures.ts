@@ -55,7 +55,7 @@ export const useFavoriteDepartures = (stopIds: string[], isIdle = false) => {
         if (!isIdle && dataUpdatedAt > 0 && Date.now() - dataUpdatedAt >= refreshMs) void refetch({ cancelRefetch: false });
     }, [isIdle, dataUpdatedAt, refreshMs, refetch]);
 
-    const live = useLiveDepartures(query.data?.departures ?? NO_DEPARTURES, query.dataUpdatedAt || 0, enrichFavoriteDepartures);
+    const live = useLiveDepartures(selectedCity, query.data?.departures ?? NO_DEPARTURES, query.dataUpdatedAt || 0, enrichFavoriteDepartures);
 
     return { departuresByStop: splitByStop(live, requests), isLoading: query.isLoading, isError: query.isError };
 };

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTripDetail } from '@/hooks/data/useVehicleDetail';
 import { useEnrichmentPatches } from '@/hooks/data/useVehicles';
-import { usePreferencesStore } from '@/state/preferencesStore';
+import { useIsFleetPolled } from '@/hooks/useOpenedCity';
 import type { MyTrip, MyTripStatus, Ride, VehicleDetail } from '@/types';
 import { deriveMyTrip } from '@/domain/rides';
 import { applyEnrichment } from '@/domain/realtime';
@@ -24,12 +24,12 @@ const useRideDetail = (ride: Ride | null) => {
     }
     const sameTripLive = lastLive && lastLive.gtfs_trip_id === tripId ? lastLive : undefined;
     const fetched = sameTripLive && (!data || data.is_static_fallback) ? sameTripLive : data;
-    // Patches are the selected city's, so a ride in another city keeps its fetched delay.
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const { byTripId, byVehicleId } = useEnrichmentPatches(ride?.city === selectedCity);
+    // Patches need the fleet, so a ride in a city whose fleet is not polled keeps its fetched delay.
+    const isFleetPolled = useIsFleetPolled(ride?.city);
+    const { byTripId, byVehicleId } = useEnrichmentPatches(ride?.city ?? '', isFleetPolled);
     const detail = useMemo(
-        () => fetched && ride?.city === selectedCity ? applyEnrichment(fetched, fetched.gtfs_trip_id, fetched.vehicle_id, byTripId, byVehicleId, dataUpdatedAt) : fetched,
-        [fetched, ride?.city, selectedCity, byTripId, byVehicleId, dataUpdatedAt],
+        () => fetched && isFleetPolled ? applyEnrichment(fetched, fetched.gtfs_trip_id, fetched.vehicle_id, byTripId, byVehicleId, dataUpdatedAt) : fetched,
+        [fetched, isFleetPolled, byTripId, byVehicleId, dataUpdatedAt],
     );
     return { detail, isError };
 };

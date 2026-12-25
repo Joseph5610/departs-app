@@ -4,6 +4,21 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.116.0] - 2026-12-25
+
+### Changed
+
+- Stops two networks share are paired by the national stop register in departs-data instead of by distance in the app.
+- A board two networks share names the networks running each line under its number, and a line both run shows once.
+- Opening another network's stop or trip no longer switches the region: the map, favourites and alerts stay where you are, and closing it returns there.
+- Trips of every network show in the bar above the map, not only the selected region's.
+
+### Fixed
+
+- A station two networks place metres apart (Praha-Vršovice, Praha hl. n., Brno hl. n.) shows once on the map and opens one board with both networks' departures.
+- PID and DÚK departures on a shared board are listed under one platform, and a trip whose networks name different destinations shows once.
+- A shared board keeps the neighbouring network's departures when the map moves away from the stop.
+
 ## [0.115.9] - 2026-12-25
 
 ### Fixed

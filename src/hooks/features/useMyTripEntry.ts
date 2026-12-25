@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { usePreferencesStore } from '@/state/preferencesStore';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { useRideStore } from '@/state/rideStore';
 import { useUiStore } from '@/state/uiStore';
 import type { Departure } from '@/types';
@@ -7,9 +7,9 @@ import type { Departure } from '@/types';
 /** Opening a board departure's My trip sheet from its stop, and whether the user already takes it; null without a trip. */
 export const useMyTripEntry = (dep: Departure) => {
     const { t } = useTranslation();
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
+    const openedCity = useOpenedCity();
     // A neighbouring network's departure on a shared board is that network's trip.
-    const city = dep.city ?? selectedCity;
+    const city = dep.city ?? openedCity;
     const { openMyTrip } = useUiStore(s => s.actions);
     const isSet = useRideStore(s => !!dep.tripId && s.trips.some(trip => trip.tripId === dep.tripId && trip.city === city));
     const stopId = dep.platformStopId ?? dep.stopId;

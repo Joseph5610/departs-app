@@ -13,6 +13,8 @@ interface UiState {
     isAlertsOpen: boolean;
     /** Alert to scroll to and expand when the alerts modal opens. */
     focusedAlertGuid: string | null;
+    /** The city whose alerts are open, when an open trip's network is not the selected region; null for the region's. */
+    alertsCity: string | null;
     isMcpModalOpen: boolean;
     /** The phone's city picker, a card in the map sheet. */
     isCityPickerOpen: boolean;
@@ -32,7 +34,8 @@ interface UiActions {
     /** Closes the form after a report was sent, dropping its draft. */
     finishFeedback: () => void;
     setIsAlertsOpen: (open: boolean) => void;
-    openAlert: (guid: string) => void;
+    /** Opens the alerts at one of them, of `city` when it is not the selected region's. */
+    openAlert: (guid: string, city?: string) => void;
     setIsMcpModalOpen: (open: boolean) => void;
     setIsCityPickerOpen: (open: boolean) => void;
     openMyTrip: (target: MyTripTarget) => void;
@@ -51,6 +54,7 @@ export const useUiStore = create<UiStore>()((set, get) => ({
     feedbackDraft: null,
     isAlertsOpen: false,
     focusedAlertGuid: null,
+    alertsCity: null,
     isMcpModalOpen: false,
     isCityPickerOpen: false,
     myTripTarget: null,
@@ -69,8 +73,8 @@ export const useUiStore = create<UiStore>()((set, get) => ({
             feedbackDraft: s.feedbackDraft?.message === draft.message ? s.feedbackDraft : draft,
         })),
         finishFeedback: () => set({ isFeedbackOpen: false, feedbackDraft: null }),
-        setIsAlertsOpen: (open) => set(open ? { isAlertsOpen: true } : { isAlertsOpen: false, focusedAlertGuid: null }),
-        openAlert: (guid) => set({ isAlertsOpen: true, focusedAlertGuid: guid }),
+        setIsAlertsOpen: (open) => set(open ? { isAlertsOpen: true, alertsCity: null } : { isAlertsOpen: false, focusedAlertGuid: null }),
+        openAlert: (guid, city) => set({ isAlertsOpen: true, focusedAlertGuid: guid, alertsCity: city ?? null }),
         setIsMcpModalOpen: (open) => set({ isMcpModalOpen: open }),
         setIsCityPickerOpen: (open) => set({ isCityPickerOpen: open }),
         openMyTrip: (target) => set({ myTripTarget: target }),
