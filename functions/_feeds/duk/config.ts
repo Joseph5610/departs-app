@@ -21,10 +21,7 @@ export const DUK_CONFIG = {
     /** Portabo drops a source for minutes at a time (DPmÚL, ~3 min); a vehicle missing from a read is kept this long past its own last report. */
     MISSING_REPORT_HOLD_MS: 300_000,
 
-    /** Minimum distance before a heading is derived towards a stop or from movement. */
-    BEARING_MIN_MOVE_M: 15,
-    BEARING_CACHE_MAX_ENTRIES: 1024,
-    /** Beyond this from a leg of its trip a vehicle is off it, so the leg says nothing about heading or progress. */
+    /** Beyond this from a leg of its trip a vehicle is off it, so the leg says nothing about its progress. */
     MAX_ROUTE_DISTANCE_M: 300,
     /** Within this of a stop a vehicle is at it, whatever the legs around it say. */
     AT_STOP_RADIUS_M: 40,

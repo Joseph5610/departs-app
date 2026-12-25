@@ -6,11 +6,12 @@ import { useViewportStore } from '@/state/viewportStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useEnrichmentStore } from '@/state/enrichmentStore';
 import { enrichVehicleCollection, type PatchIndex } from '@/domain/realtime';
-import { enrichVehicleRouteMetadata, withPositions, indexVehicles, filterVehiclesToView, estimateFleetDelays, withEstimatedPatches, indexStopTimeSlice } from '@/domain/vehicles';
+import { enrichVehicleRouteMetadata, withPositions, indexVehicles, filterVehiclesToView, estimateFleetDelays, withEstimatedPatches } from '@/domain/vehicles';
+import { indexStopTimes } from '@shared/stopTimes';
 import { getOrCreate, memoizeLast } from '@/lib/memoize';
 import { useRouteMetadata } from './useRouteMetadata';
 import { useCityConfig } from './useCities';
-import { useStopTimeSlice } from './useStopTimeSlice';
+import { useStopTimes } from './useStopTimes';
 import { LIVE_FETCH_OPTIONS, QUERY_TIMING_MS, LIVE_VEHICLES_CONFIG } from '@/config/data';
 import { apiFetch } from '@/lib/apiClient';
 import { queryKeys } from '@/lib/queryKeys';
@@ -62,7 +63,7 @@ export const networkVehiclesReaderOptions = (city: string) => queryOptions<Vehic
 /** One city's pipeline, so the open trip's network and the selected region don't evict each other's results. */
 const createPipeline = () => ({
     brand: memoizeLast(enrichVehicleRouteMetadata),
-    indexSlice: memoizeLast(indexStopTimeSlice),
+    indexTimes: memoizeLast(indexStopTimes),
     estimate: memoizeLast(estimateFleetDelays),
     addEstimates: memoizeLast(withEstimatedPatches),
     enrich: memoizeLast(enrichVehicleCollection),
@@ -80,10 +81,10 @@ const usePatchesFor = (city: string, fleet: VehicleCollection | null | undefined
     const pushByTripId = useEnrichmentStore(s => (s.city === city ? s.byTripId : NO_PATCHES));
     const byVehicleId = useEnrichmentStore(s => (s.city === city ? s.byVehicleId : NO_PATCHES));
 
-    const slice = useStopTimeSlice(city, timezone, !!estimatesDelay, fleetUpdatedAt);
+    const stopTimes = useStopTimes(city, timezone, !!estimatesDelay, fleetUpdatedAt);
     // Estimated once per fleet poll; each push flush only merges them.
-    const { indexSlice, estimate, addEstimates } = pipelineOf(city);
-    const estimates = estimate(fleet, indexSlice(slice), timezone, fleetUpdatedAt);
+    const { indexTimes, estimate, addEstimates } = pipelineOf(city);
+    const estimates = estimate(fleet, stopTimes && indexTimes(stopTimes), timezone, fleetUpdatedAt);
     const byTripId = addEstimates(estimates, pushByTripId, byVehicleId);
 
     return useMemo(() => ({ byTripId, byVehicleId }), [byTripId, byVehicleId]);

@@ -85,14 +85,3 @@ export interface VehicleMetadata {
 
 /** A vehicle's register entry by its id; undefined for a vehicle the register does not list. */
 export type FleetLookup = (vehicleId: string | null | undefined) => VehicleMetadata | undefined;
-
-/**
- * One hour of a city's timetable (`stop_times/<HH>.json` on the static data CDN, departs-data
- * `StopTimeSliceFile`): every trip a vehicle may be running in that hour. A trip row repeats `[stopIndex, arrMin, dwellMin]`; `arrMin` is service-day minutes for the
- * first stop and minutes since the previous stop's departure after it.
- */
-export interface StopTimeSlice {
-    stops: string[];
-    coords: [number, number][];
-    trips: Record<string, number[]>;
-}

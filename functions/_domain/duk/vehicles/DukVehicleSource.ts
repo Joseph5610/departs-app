@@ -5,25 +5,19 @@ import { deriveAsync, type Snapshot } from '../../../_core/feed/source';
 import type { FleetBuild, NetworkVehicles, SingleLiveVehicle } from '../../vehicles/vehicleSource';
 import { mapVehicle } from '../../gtfs/vehicles/vehiclesMapper';
 import { getGtfsRoutes, type GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
-import { getSchedule, routeIdOf } from '../../../_feeds/gtfs/schedule';
-import { bearingDeg, distanceMeters, distanceToSegmentMeters } from '../../../../shared/geo';
-import { MovementBearings } from '../../../_core/utils/MovementBearings';
+import { getSchedule, routeIdOf, type Schedule } from '../../../_feeds/gtfs/schedule';
+import { distanceMeters, distanceToSegmentMeters } from '../../../../shared/geo';
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
 import { getLocalClock, type LocalClock } from '../../../_core/utils/time';
 import { wrapDaySeconds } from '../../../../shared/time';
 import { getDukStationNames, getDukTrafficFeed, getDukTrafficSnapshot, type DukStationNames, type DukVehicleReport } from '../../../_feeds/duk/dukTrafficFeed';
-import { readTripTrack, TripTrackLookup, type TripTrack } from '../../../_feeds/gtfs/tripTracks';
-import { closestRunningTrip, distanceFromSchedule } from '../../gtfs/vehicles/scheduleFit';
+import { readTripTimes, TripTimesLookup, type TripCalls } from '../../../_feeds/gtfs/stopTimes';
+import { closestRunningTrip, distanceFromSchedule, runsNow } from '../../gtfs/vehicles/scheduleFit';
 import { getDukMissingSources } from '../../../_feeds/duk/dukHealth';
 import { DUK_STATE_MAPPING } from '../dukConstants';
 import { DukTripMatcher, type TripMatch } from './DukTripMatcher';
 import { DUK_CONFIG } from '../../../_feeds/duk/config';
 import type { KnownStop, KnownStopsOf } from '../../gtfs/vehicles/liveOnlyDetail';
-
-
-/** Headings from movement, where the feed has none. */
-const movementBearings = new MovementBearings(DUK_CONFIG.BEARING_MIN_MOVE_M, DUK_CONFIG.BEARING_CACHE_MAX_ENTRIES);
-
 
 /** The mapped fleet per traffic snapshot: built once per feed read, however many requests read it. */
 const collections = new WeakMap<object, AppVehicleCollection>();
@@ -33,6 +27,9 @@ const isAtNode = (stopId: string, node: number): boolean => {
     const n = String(node);
     return stopId === n || (stopId.startsWith(n) && stopId[n.length] === '-');
 };
+
+/** A trip's call as the `lat, lon` the distance helpers take. */
+const latLonOf = ({ coords }: TripCalls, i: number): [number, number] => [coords[i][1], coords[i][0]];
 
 /** Reports by vehicle id, built once per cached feed and collected with it. */
 const reportIndexes = new WeakMap<DukVehicleReport[], Map<string, DukVehicleReport>>();
@@ -78,7 +75,7 @@ export class DukVehicleSource implements NetworkVehicles {
             getDukMissingSources(this.city),
         ]);
 
-        const tracks = await TripTrackLookup.create(this.city, schedule, ctx.mins);
+        const stopTimes = await TripTimesLookup.create(this.city, schedule, ctx.mins);
         const matcher = schedule ? new DukTripMatcher(schedule) : null;
         const nowMs = Date.now();
 
@@ -93,11 +90,10 @@ export class DukVehicleSource implements NetworkVehicles {
 
             const match = matches[i] ?? null;
             // A train's number is unique in a day, so only a bus may be on another trip of its line than reported.
-            const tripId = matcher && report.lineNumber ? await this.runningTrip(report, match, matcher, ctx, tracks, reportedTrips) : match?.tripId ?? null;
+            const tripId = matcher && schedule && report.lineNumber ? await this.runningTrip(report, match, matcher, schedule, ctx, stopTimes, reportedTrips) : match?.tripId ?? null;
             const routeId = (tripId && schedule ? routeIdOf(schedule, tripId) : undefined) ?? report.lineNumber;
             const route = routeId ? routes.routes[routeId] : undefined;
-            const bearing = report.bearing ?? await this.deriveBearing(report, tripId, tracks);
-            return this.mapReport({ ...report, bearing }, reportedMs, tripId, route, stationNames);
+            return this.mapReport(report, reportedMs, tripId, route, stationNames);
         }));
         const features = mapped.filter((f): f is AppVehicleFeature => f !== null);
 
@@ -114,13 +110,14 @@ export class DukVehicleSource implements NetworkVehicles {
      * on other days (weekend numbers on a weekday evening) or later that day; then the line's trip
      * running now towards the vehicle's final stop, closest to where the vehicle is, wins.
      */
-    private async runningTrip(report: DukVehicleReport, match: TripMatch | null, matcher: DukTripMatcher, ctx: LocalClock, tracks: TripTrackLookup, reportedTrips: ReadonlySet<string>): Promise<string | null> {
+    private async runningTrip(report: DukVehicleReport, match: TripMatch | null, matcher: DukTripMatcher, schedule: Schedule, ctx: LocalClock, stopTimes: TripTimesLookup, reportedTrips: ReadonlySet<string>): Promise<string | null> {
         const isMoving = report.state !== null && DUK_STATE_MAPPING[report.state] === 'on_track';
         if (!isMoving || !report.lineNumber) return match?.tripId ?? null;
         const position = { latitude: report.latitude, longitude: report.longitude, delaySecs: report.delay };
         const marginSecs = DUK_CONFIG.SCHEDULE_FIT_MARGIN_S;
-        const reportedTrack = match ? await tracks.track(match.tripId) : null;
-        const reported = match && reportedTrack ? distanceFromSchedule(position, match, reportedTrack, ctx, marginSecs) : null;
+        if (match && !runsNow(position, match, schedule.trips[match.tripId], ctx, marginSecs)) return match.tripId;
+        const reportedTimes = match ? await stopTimes.trip(match.tripId) : null;
+        const reported = match && reportedTimes ? distanceFromSchedule(position, match, reportedTimes, ctx, marginSecs) : null;
         // A late vehicle's trip can fall outside the timetable's window; only one placed far off is on another trip.
         if (match && (reported === null || reported <= DUK_CONFIG.TRIP_FIT_M)) return match.tripId;
 
@@ -128,7 +125,7 @@ export class DukVehicleSource implements NetworkVehicles {
         const running = await closestRunningTrip(
             position,
             matcher.runningNow(report.lineNumber, ctx, marginSecs / 60).filter(candidate => !reportedTrips.has(candidate.tripId)),
-            tripId => tracks.track(tripId),
+            tripId => stopTimes.trip(tripId),
             ctx,
             { marginSecs, maxDistanceM: DUK_CONFIG.RUNNING_TRIP_FIT_M },
             finalNode !== null ? stopId => isAtNode(stopId, finalNode) : undefined
@@ -174,60 +171,38 @@ export class DukVehicleSource implements NetworkVehicles {
     }
 
     /**
-     * Heading for vehicles the feed reports without one (all of DPmÚL): towards the next stop of the
-     * matched trip, else along the trip's nearest leg, else from the vehicle's own movement.
-     */
-    private async deriveBearing(report: DukVehicleReport, tripId: string | null, tracks: TripTrackLookup): Promise<number | null> {
-        if (!tripId) return this.movementBearing(report);
-        const track = await tracks.track(tripId);
-        if (!track) return this.movementBearing(report);
-        return this.nextStopBearing(report, track) ?? this.legBearing(report, track) ?? this.movementBearing(report);
-    }
-
-    private nextStopBearing(report: DukVehicleReport, track: TripTrack): number | null {
-        const passed = this.lastPassedIndex(report, track);
-        if (passed === null) return null;
-        for (let i = passed + 1; i < track.stopIds.length; i++) {
-            const lat = track.lat[i], lon = track.lon[i];
-            if (distanceMeters(report.latitude, report.longitude, lat, lon) < DUK_CONFIG.BEARING_MIN_MOVE_M) continue;
-            return bearingDeg(report.latitude, report.longitude, lat, lon);
-        }
-        return null;
-    }
-
-    /**
      * Index in `stops` of the last stop the vehicle has passed, -1 before its first, null when unknown.
      * The feed reports it by node, which a loop visits twice; the visit due now is meant.
      */
-    private lastPassedIndex(report: DukVehicleReport, track: TripTrack): number | null {
+    private lastPassedIndex(report: DukVehicleReport, times: TripCalls): number | null {
         if (report.stationNode === null) return null;
         const dueSecs = getLocalClock(this.city.timezone).secs - (report.delay ?? 0);
         let reported = -1;
         let closestGap = Infinity;
-        track.stopIds.forEach((id, i) => {
+        times.stopIds.forEach((id, i) => {
             if (!isAtNode(id, report.stationNode!)) return;
-            const gap = Math.abs(wrapDaySeconds(track.departureSecs[i] - dueSecs));
+            const gap = Math.abs(wrapDaySeconds(times.departureSecs[i] - dueSecs));
             if (gap < closestGap) { closestGap = gap; reported = i; }
         });
         if (reported < 0) return null;
         // Before its trip, the reported node is the first stop, still to come.
-        return isBeforeTrip(report) ? reported - 1 : this.legStartNear(report, track, reported);
+        return isBeforeTrip(report) ? reported - 1 : this.legStartNear(report, times, reported);
     }
 
     /**
      * The reported stop moved to the start of the leg a moving vehicle actually lies on: the feed
      * announces a stop ahead before reaching it and misses some it passes.
      */
-    private legStartNear(report: DukVehicleReport, track: TripTrack, reported: number): number {
+    private legStartNear(report: DukVehicleReport, times: TripCalls, reported: number): number {
         if (report.state === null || DUK_STATE_MAPPING[report.state] !== 'on_track') return reported;
         // An arrival at the last stop stands; buses lay over away from the stop post.
-        if (reported === track.stopIds.length - 1) return reported;
+        if (reported === times.stopIds.length - 1) return reported;
 
         const { latitude: lat, longitude: lon } = report;
-        if (distanceMeters(lat, lon, track.lat[reported], track.lon[reported]) < DUK_CONFIG.AT_STOP_RADIUS_M) return reported;
+        if (distanceMeters(lat, lon, ...latLonOf(times, reported)) < DUK_CONFIG.AT_STOP_RADIUS_M) return reported;
         const legDistance = (k: number) => {
-            if (k < 0 || k + 1 >= track.stopIds.length) return Infinity;
-            return distanceToSegmentMeters(lat, lon, track.lat[k], track.lon[k], track.lat[k + 1], track.lon[k + 1]);
+            if (k < 0 || k + 1 >= times.stopIds.length) return Infinity;
+            return distanceToSegmentMeters(lat, lon, ...latLonOf(times, k), ...latLonOf(times, k + 1));
         };
 
         let best = reported;
@@ -240,23 +215,6 @@ export class DukVehicleSource implements NetworkVehicles {
         return best;
     }
 
-    private legBearing(report: DukVehicleReport, track: TripTrack): number | null {
-        let best: number | null = null;
-        let bestDistance: number = DUK_CONFIG.MAX_ROUTE_DISTANCE_M;
-        for (let i = 1; i < track.stopIds.length; i++) {
-            const aLat = track.lat[i - 1], aLon = track.lon[i - 1], bLat = track.lat[i], bLon = track.lon[i];
-            const distance = distanceToSegmentMeters(report.latitude, report.longitude, aLat, aLon, bLat, bLon);
-            if (distance >= bestDistance || (aLat === bLat && aLon === bLon)) continue;
-            bestDistance = distance;
-            best = bearingDeg(aLat, aLon, bLat, bLon);
-        }
-        return best;
-    }
-
-    private movementBearing(report: DukVehicleReport): number | null {
-        return movementBearings.bearing(`${this.city.slug}:${report.vehicleId}`, report.latitude, report.longitude);
-    }
-
     /** Adds the timetable position of the vehicle's last reached stop, which the feed reports by node. */
     async augmentSingleLiveVehicle(result: SingleLiveVehicle): Promise<SingleLiveVehicle> {
         const { liveMatch } = result;
@@ -265,13 +223,13 @@ export class DukVehicleSource implements NetworkVehicles {
         if (!liveMatch || !tripId || !liveVehicleId) return { liveMatch };
 
         // One trip, so its own bucket is the cheap read here, and it carries the stop sequences the app shows.
-        const [reports, track] = await Promise.all([
+        const [reports, times] = await Promise.all([
             getDukTrafficFeed(this.city).catch(() => null),
-            readTripTrack(this.city, tripId),
+            readTripTimes(this.city, tripId),
         ]);
         const report = reports ? getReportIndex(reports).get(liveVehicleId) : undefined;
-        const passed = report && track ? this.lastPassedIndex(report, track) : null;
-        const sequence = passed === null || passed < 0 ? undefined : track?.sequence?.[passed];
+        const passed = report && times ? this.lastPassedIndex(report, times) : null;
+        const sequence = passed === null || passed < 0 ? undefined : times?.sequence?.[passed];
         if (sequence === undefined) return { liveMatch };
 
         return { liveMatch: { ...liveMatch, properties: { ...liveMatch.properties, last_stop_sequence: sequence } } };
