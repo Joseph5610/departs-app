@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import type { CityFacts } from '@shared/cities';
 import { groupCitiesByCountry } from '@/domain/cities';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
+import { CITY_ART_MASKS } from '@/config/cityArt';
 
 interface CitySelectionListProps {
     cities: CityFacts[];
@@ -50,7 +51,7 @@ export const CitySelectionList = ({
                     "h-17 gap-3 px-4 py-3",
                 )}
             >
-                <div
+                {CITY_ART_MASKS[city.slug] && <div
                     aria-hidden
                     className={cn(
                         "absolute right-1 top-1.5 -bottom-1 w-3/5 pointer-events-none bg-current transition-[opacity,color] duration-300",
@@ -59,8 +60,8 @@ export const CitySelectionList = ({
                             : "text-foreground opacity-30 group-hover:opacity-50"
                     )}
                     style={{
-                        maskImage: `url(/cities/${city.slug}-line.webp)`,
-                        WebkitMaskImage: `url(/cities/${city.slug}-line.webp)`,
+                        maskImage: CITY_ART_MASKS[city.slug],
+                        WebkitMaskImage: CITY_ART_MASKS[city.slug],
                         maskSize: 'contain',
                         WebkitMaskSize: 'contain',
                         maskRepeat: 'no-repeat',
@@ -68,7 +69,7 @@ export const CitySelectionList = ({
                         maskPosition: 'right bottom',
                         WebkitMaskPosition: 'right bottom',
                     }}
-                />
+                />}
 
                 <div className={cn(
                     "relative z-10 flex items-center justify-center w-6 h-6 rounded-full border-2 transition-[border-color,background-color,color] duration-300 shrink-0",

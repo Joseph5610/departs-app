@@ -96,7 +96,7 @@ export default defineConfig({
     }),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['favicon.png', 'icon.png', 'cities/*.webp'],
+      includeAssets: ['favicon.png', 'icon.png'],
       // Icons, favicon and iOS launch screens come from pwa-assets.config.ts; their <link> tags are injected into index.html.
       pwaAssets: {
         config: true,
