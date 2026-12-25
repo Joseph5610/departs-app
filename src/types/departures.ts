@@ -18,15 +18,15 @@ export interface Departure extends AppDeparture {
     /** Set in the app for a platform without a code: the direction it serves (`withStopPlatforms`). */
     platformDirection?: string;
     route_color?: string;
+    /** Set in the app where the timetable names the line otherwise than the live board (`route_id`): its name there. */
+    timetableLine?: string;
     connections?: DepartureFeeder[];
     continues_as?: Continuation;
     /** Set in the app on a neighbouring network's departure shown on this board (`withNetworkDepartures`). */
     city?: string;
-    /** Set in the app on a neighbouring network's departure of a line both networks run: it shows under the board's own line. */
-    sharedLine?: boolean;
-    /** Set in the app on a row a neighbouring network also lists (`withNetworkDepartures`): that network. */
-    sharedWith?: string;
-    /** That network's trip, where it names one. */
+    /** Set in the app on a board two networks share: those running the departure's line there, the board's own first. */
+    networks?: string[];
+    /** The same trip in the neighbouring network, where both list it. */
     twin?: TripTwin;
 }
 

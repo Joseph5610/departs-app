@@ -10,7 +10,7 @@ import { DepartureBoardSkeleton } from './DepartureBoardSkeleton';
 import { ErrorState } from '@/components/ErrorState';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { FALLBACK_ROUTE_COLOR } from '@/config/ui';
-import { groupsHidingTrips, isMetroClosed, lineOfFilter, sectionGroupId, sectionPreview, sectionsHidingTrips, stationBoardSections, type DepartureLineGroup, type PlatformSection, lineSharedWith } from '@/domain/departures';
+import { groupsHidingTrips, isMetroClosed, lineOfFilter, sectionGroupId, sectionPreview, sectionsHidingTrips, stationBoardSections, type DepartureLineGroup, type PlatformSection } from '@/domain/departures';
 import { Button } from '@/components/ui/button';
 import { networkLabelOf } from '@/domain/cities';
 import { isStationBoard, sectionStopId, servesMode } from '@/domain/stops';
@@ -45,7 +45,7 @@ interface DepartureBoardProps {
  */
 export const DepartureBoard = ({ selectedStop, onDepartureClick, onLeave }: DepartureBoardProps) => {
     const { t } = useTranslation();
-    const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, hiddenByVehicleFilters, ownNetwork } = useStopDepartures();
+    const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, hiddenByVehicleFilters } = useStopDepartures();
     const city = useOpenedCity();
     const lineRules = useLineRules(city);
     const { timezone } = useCityConfig(city);
@@ -102,11 +102,11 @@ export const DepartureBoard = ({ selectedStop, onDepartureClick, onLeave }: Depa
     // One badge column for the whole board, as wide as its widest badge, or the network named under it, so headsigns align and sit close.
     const badgeColumn = useMemo(() => badgeColumnStyle(
         groupedDepartures.map(group => String(group.line)), 'lg',
-        ownNetwork ? groupedDepartures.flatMap(group => [group.city ?? ownNetwork, lineSharedWith(group) ?? ownNetwork].map(networkLabelOf)) : []), [groupedDepartures, ownNetwork]);
+        groupedDepartures.flatMap(group => (group.networks ?? []).map(networkLabelOf))), [groupedDepartures]);
 
     const rowProps = useMemo(
-        () => ({ isFiltered, expandedGroups, onToggleGroup, boardStopId, timeZone: timezone, highlightedTripId, onDepartureClick, ownNetwork }),
-        [isFiltered, expandedGroups, onToggleGroup, boardStopId, timezone, highlightedTripId, onDepartureClick, ownNetwork]);
+        () => ({ isFiltered, expandedGroups, onToggleGroup, boardStopId, timeZone: timezone, highlightedTripId, onDepartureClick }),
+        [isFiltered, expandedGroups, onToggleGroup, boardStopId, timezone, highlightedTripId, onDepartureClick]);
 
     if (isLoading && groupedDepartures.length === 0) {
         return <DepartureBoardSkeleton sections={onStation} />;
@@ -179,39 +179,34 @@ interface DirectionRowsProps {
     timeZone: string;
     highlightedTripId: string | null;
     onDepartureClick: DepartureClickHandler;
-    ownNetwork?: string;
 }
 
 /** The board's rows, one per line and headsign, a line's headsigns following each other without a divider. */
-const DirectionRows = ({ groups, inPlatformSection, isFiltered, expandedGroups, onToggleGroup, boardStopId, timeZone, highlightedTripId, onDepartureClick, ownNetwork }: DirectionRowsProps) =>
-    groups.map((lineGroup, groupIdx) => {
-        const sharedNetwork = lineSharedWith(lineGroup);
-        return lineGroup.subGroups.map((subGroup, subIdx) => {
-            const first = subGroup.departures[0];
-            return (
-                <DirectionRow
-                    key={subGroup.groupId}
-                    groupId={subGroup.groupId}
-                    line={String(lineGroup.line)}
-                    headsign={subGroup.headsign}
-                    departures={subGroup.departures}
-                    routeColor={safeHexColor(first.route_color) || FALLBACK_ROUTE_COLOR}
-                    startsLine={subIdx === 0}
-                    isFirst={groupIdx === 0 && subIdx === 0}
-                    isExpanded={isFiltered || expandedGroups.has(subGroup.groupId)}
-                    isFiltered={isFiltered}
-                    onToggleGroup={onToggleGroup}
-                    boardStopId={boardStopId}
-                    inPlatformSection={inPlatformSection}
-                    timeZone={timeZone}
-                    highlightedTripId={highlightedTripId}
-                    onDepartureClick={onDepartureClick}
-                    ownNetwork={ownNetwork}
-                    sharedNetwork={sharedNetwork}
-                />
-            );
-        });
-    });
+const DirectionRows = ({ groups, inPlatformSection, isFiltered, expandedGroups, onToggleGroup, boardStopId, timeZone, highlightedTripId, onDepartureClick }: DirectionRowsProps) =>
+    groups.map((lineGroup, groupIdx) => lineGroup.subGroups.map((subGroup, subIdx) => {
+        const first = subGroup.departures[0];
+        return (
+            <DirectionRow
+                key={subGroup.groupId}
+                groupId={subGroup.groupId}
+                line={String(lineGroup.line)}
+                headsign={subGroup.headsign}
+                departures={subGroup.departures}
+                routeColor={safeHexColor(first.route_color) || FALLBACK_ROUTE_COLOR}
+                startsLine={subIdx === 0}
+                isFirst={groupIdx === 0 && subIdx === 0}
+                isExpanded={isFiltered || expandedGroups.has(subGroup.groupId)}
+                isFiltered={isFiltered}
+                onToggleGroup={onToggleGroup}
+                boardStopId={boardStopId}
+                inPlatformSection={inPlatformSection}
+                timeZone={timeZone}
+                highlightedTripId={highlightedTripId}
+                onDepartureClick={onDepartureClick}
+                networks={lineGroup.networks}
+            />
+        );
+    }));
 
 interface PlatformSectionViewProps {
     section: PlatformSection;

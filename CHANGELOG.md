@@ -4,6 +4,19 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.116.1] - 2026-12-25
+
+### Changed
+
+- Addresses and places are searched across Czechia and Slovakia whichever region is selected, those near the middle of the map first; the search gets that instead of the user's location.
+- Picking a place moves the region to its network once the map is there.
+- Which lines two networks share comes from departs-data (buses by their national number, trains by name) instead of being worked out from the board.
+
+### Fixed
+
+- A line both networks run at a stop shows once, under both networks' names, also while only one of them lists its next trip (R18 at Praha hl. n.).
+- DÚK trains the live board names otherwise than the timetable (U57 for S57, U32 for S32) open their trip and show under the line PID runs too.
+
 ## [0.116.0] - 2026-12-25
 
 ### Changed

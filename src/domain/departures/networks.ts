@@ -1,15 +1,20 @@
-import type { Departure, Platform } from '@/types';
+import type { Departure, Platform, StopLine } from '@/types';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { foldDiacritics } from '@shared/text';
-import { getOrCreate } from '@/lib/memoize';
+import { routeJoinKey } from '@/domain/routes';
 import { sortByExpectedTime } from './board';
-import type { DepartureLineGroup } from './grouping';
 import { sharedPlatformTest, withSharedPlatforms } from './platforms';
 
 const NO_DEPARTURES: Departure[] = [];
-const NO_PAIRS: ReadonlyArray<readonly [Platform, Platform]> = [];
+const NO_LINES: readonly StopLine[] = [];
 
 const minuteOf = (dep: Departure): number => Math.floor(Date.parse(dep.scheduled) / 60_000);
+
+/** The names a departure's line goes by: the board's, then the timetable's where that differs. */
+const lineNames = (dep: Departure): string[] => (dep.timetableLine ? [String(dep.line), dep.timetableLine] : [String(dep.line)]);
+
+const runsOneLine = (a: Departure, b: Departure): boolean =>
+    lineNames(a).some(name => lineNames(b).some(other => name.toUpperCase() === other.toUpperCase()));
 
 const headsignWords = (headsign: string): Set<string> =>
     new Set(foldDiacritics(headsign).split(/[^a-z0-9]+/).filter(word => word.length >= DEPARTURES_CONFIG.SAME_TRIP_WORD_CHARS));
@@ -27,7 +32,7 @@ const sharesWord = (a: Set<string>, b: Set<string>): boolean => {
  * line is enough: a network may end the trip at its border (`Štětí,záv.`, `Mělník,Mlazice`).
  */
 const sameTripRank = (own: Departure, other: Departure, ownWords: Set<string>, otherWords: Set<string>, sharesPlatform: (own: Departure, other: Departure) => boolean): number | null => {
-    const sameLine = String(own.line).toUpperCase() === String(other.line).toUpperCase();
+    const sameLine = runsOneLine(own, other);
     const sameWord = sharesWord(ownWords, otherWords);
     if (sameLine && sameWord) return 0;
     if (own.type !== 'train') return sameLine && sharesPlatform(own, other) ? 1 : null;
@@ -35,57 +40,63 @@ const sameTripRank = (own: Departure, other: Departure, ownWords: Set<string>, o
     return sameLine ? 2 : null;
 };
 
-/** A line both networks run, known by a trip they share. */
-interface SharedLine {
-    own: Departure;
-    /** By the neighbour's direction and platform (`wayKey`), what the board calls them; null where its trips disagree. */
-    ways: Map<string, Pick<Departure, 'directionId' | 'platformDirection'> | null>;
+/** The neighbour's place at the board's (`StopTwin`): its network, the platforms the two share and the lines both run. */
+export interface NeighbourPlace {
+    city: string;
+    platforms: ReadonlyArray<readonly [Platform, Platform]>;
+    /** The neighbour's lines both run, by the board's names for them. */
+    lines: ReadonlyMap<string, string>;
+    /** The board's own lines both run. */
+    ownLines: ReadonlyMap<string, string>;
 }
 
-const lineKey = (dep: Departure): string => `${dep.type}|${String(dep.line).toUpperCase()}`;
-const wayKey = (dep: Departure): string => `${dep.directionId}|${dep.platformStopId ?? dep.stopId ?? ''}`;
+/** What the board calls a neighbour's direction and platform. */
+type Way = Pick<Departure, 'directionId' | 'platformDirection'>;
 
-const sharedLines = (pairs: ReadonlyMap<Departure, Departure>): Map<string, SharedLine> => {
-    const lines = new Map<string, SharedLine>();
+const lineKey = (dep: Pick<Departure, 'type' | 'line'>): string => routeJoinKey(dep.type, String(dep.line));
+const wayKey = (dep: Departure): string => `${lineKey(dep)}|${dep.directionId}|${dep.platformStopId ?? dep.stopId ?? ''}`;
+
+const sharedName = (dep: Departure, names: ReadonlyMap<string, string>): string | undefined => {
+    for (const line of lineNames(dep)) {
+        const name = names.get(lineKey({ type: dep.type, line }));
+        if (name) return name;
+    }
+    return undefined;
+};
+
+/** The names the board shows its lines under (`U57`) by the timetable's (`S57`), where it shows none under that. */
+const shownNames = (own: readonly Departure[]): Map<string, string> => {
+    const names = new Map<string, string>();
+    for (const dep of own) if (dep.timetableLine) names.set(lineKey({ type: dep.type, line: dep.timetableLine }), String(dep.line));
+    for (const dep of own) names.delete(lineKey(dep));
+    return names;
+};
+
+/** The board's ways by the neighbour's (`wayKey`), told by the trips both list; null where those disagree. */
+const sharedWays = (pairs: ReadonlyMap<Departure, Departure>): Map<string, Way | null> => {
+    const ways = new Map<string, Way | null>();
     for (const [own, other] of pairs) {
-        if (lineKey(own) !== lineKey(other)) continue;
-        const { ways } = getOrCreate(lines, lineKey(own), (): SharedLine => ({ own, ways: new Map() }));
-        const way = { directionId: own.directionId, platformDirection: own.platform ? undefined : own.platformDirection };
+        const way: Way = { directionId: own.directionId, platformDirection: own.platform ? undefined : own.platformDirection };
         const known = ways.get(wayKey(other));
         const agrees = !known || (known.directionId === way.directionId && known.platformDirection === way.platformDirection);
         ways.set(wayKey(other), known === null || !agrees ? null : way);
     }
-    return lines;
-};
-
-/** A neighbour's departure the board's own network does not list, under the board's own line where both run it. */
-const underSharedLine = (dep: Departure, lines: ReadonlyMap<string, SharedLine>): Departure => {
-    const line = lines.get(lineKey(dep));
-    if (!line) return dep;
-    const way = line.ways.get(wayKey(dep));
-    return {
-        ...dep,
-        sharedLine: true,
-        line: line.own.line,
-        route_color: line.own.route_color ?? dep.route_color,
-        ...(way ? { directionId: way.directionId } : {}),
-        ...(way?.platformDirection && !dep.platform ? { platformDirection: way.platformDirection } : {}),
-    };
+    return ways;
 };
 
 /**
- * The board's departures with those of a neighbouring network at the same place (`city`), in expected-time
- * order, each of the neighbour's tagged with its network. A trip both networks list (a train across the
- * border) shows once: the board's own, with the neighbour's live delay where only that carries one, and the
- * neighbour's trip as its `twin`. Each departure pairs with at most one of the other network's, surest pairs
- * first. The neighbour's other departures of a line shared that way join the board's own line: a busy station's
- * list ends hours before a quieter network's, so its later trips have nothing to pair with. `platformPairs` are
- * the platforms the two share, which both networks' departures are named by (`withSharedPlatforms`).
+ * The board's departures with those of a neighbouring network at the same place, in expected-time order, each
+ * tagged with the networks running its line. A trip both list (a train across the border) shows once: the board's
+ * own, with the neighbour's live delay where only that carries one, and the neighbour's trip as its `twin`. Each
+ * departure pairs with at most one of the other network's, surest pairs first. The neighbour's other departures of
+ * a line both run join the board's own line: a busy station's list ends hours before a quieter network's, so its
+ * later trips have nothing to pair with. `stopLines` are the lines of the board's stop, for their colours.
  */
-export const withNetworkDepartures = (ownDepartures: Departure[], neighbours: Departure[], city: string | null, platformPairs = NO_PAIRS): Departure[] => {
-    if (!city) return ownDepartures;
+export const withNetworkDepartures = (ownDepartures: Departure[], neighbours: Departure[], ownCity: string, neighbour: NeighbourPlace | null, stopLines: readonly StopLine[] = NO_LINES): Departure[] => {
+    if (!neighbour) return ownDepartures;
+    const { city, platforms: platformPairs, lines, ownLines } = neighbour;
     const own = withSharedPlatforms(ownDepartures, platformPairs);
-    if (neighbours.length === 0) return own;
+    if (neighbours.length === 0 && !own.some(dep => sharedName(dep, ownLines))) return own;
     const other = withSharedPlatforms(neighbours.map((dep): Departure => (dep.city === city ? dep : { ...dep, city })), platformPairs);
     const sharesPlatform = sharedPlatformTest(platformPairs);
     const ownByMinute = new Map<string, Array<{ dep: Departure; words: Set<string> }>>();
@@ -120,52 +131,52 @@ export const withNetworkDepartures = (ownDepartures: Departure[], neighbours: De
         pairedOther.add(pair.other);
     }
 
-    const lines = sharedLines(pairedOwn);
-    const added = other.filter(dep => !pairedOther.has(dep)).map(dep => underSharedLine(dep, lines));
-    let replacedAny = false;
-    const merged = own.map(dep => {
+    const both = [ownCity, city];
+    const ways = sharedWays(pairedOwn);
+    const shown = shownNames(own);
+    const colors = new Map([...own.map(dep => [lineKey(dep), dep.route_color] as const), ...stopLines.map(({ name, type, route_color }) => [lineKey({ type, line: name }), route_color] as const)]);
+    const merged = own.map((dep): Departure => {
         const twin = pairedOwn.get(dep);
-        if (!twin) return dep;
-        replacedAny = true;
-        const link = { sharedWith: city, ...(twin.tripId ? { twin: { city, tripId: twin.tripId, vehicleId: twin.vehicleId ?? null } } : {}) };
+        if (!twin) return { ...dep, networks: sharedName(dep, ownLines) ? both : [ownCity] };
         // The board's own row stays, in its own line and spelling, with the neighbour's live delay.
-        return dep.delay !== null || twin.delay === null
-            ? { ...dep, ...link }
-            : { ...dep, ...link, delay: twin.delay, timestamp: twin.timestamp };
+        return {
+            ...dep,
+            networks: both,
+            ...(twin.tripId ? { twin: { city, tripId: twin.tripId, vehicleId: twin.vehicleId ?? null } } : {}),
+            ...(dep.delay === null && twin.delay !== null ? { delay: twin.delay, timestamp: twin.timestamp } : {}),
+        };
     });
-    if (added.length === 0 && !replacedAny) return own;
+    const added = other.filter(dep => !pairedOther.has(dep)).map((dep): Departure => {
+        const name = sharedName(dep, lines);
+        if (!name) return { ...dep, networks: [city] };
+        const line = shown.get(lineKey({ type: dep.type, line: name })) ?? name;
+        const way = ways.get(wayKey(dep));
+        return {
+            ...dep,
+            networks: both,
+            line,
+            route_color: colors.get(lineKey({ type: dep.type, line })) ?? dep.route_color,
+            ...(way ? { directionId: way.directionId } : {}),
+            ...(way?.platformDirection && !dep.platform ? { platformDirection: way.platformDirection } : {}),
+        };
+    });
     return sortByExpectedTime([...merged, ...added]);
 };
 
 /** The departure whose trip a tap opens: the row's own, or its twin's where only the neighbour names the trip; null when neither does. */
 export const departureToOpen = (dep: Departure): (Departure & { tripId: string }) | null => {
-    const { tripId, twin, sharedWith: _sharedWith, ...row } = dep;
+    const { tripId, twin, ...row } = dep;
     if (tripId) return { ...dep, tripId };
     return twin ? { ...row, tripId: twin.tripId, vehicleId: twin.vehicleId ?? undefined, city: twin.city } : null;
 };
 
-/** Only the departures `network` lists, shared ones too: a neighbour's slug, or `ownCity` for the board's own; all of them when null. */
-export const departuresOfNetwork = (departures: Departure[], network: string | null, ownCity: string): Departure[] => {
+/** Only the departures of lines `network` runs; all of them when null. One without `networks` is the board's own, on a board its neighbour has nothing for. */
+export const departuresOfNetwork = (departures: Departure[], network: string | null): Departure[] => {
     if (!network) return departures;
-    const kept = departures.filter(dep => (dep.city ?? ownCity) === network || dep.sharedWith === network);
+    const kept = departures.filter(dep => !dep.networks || dep.networks.includes(network));
     return kept.length === departures.length ? departures : kept.length === 0 ? NO_DEPARTURES : kept;
 };
 
-/** The networks whose departures the board shows, its own first; one network means nothing to filter. */
-export const boardNetworks = (departures: Departure[], ownCity: string): string[] => {
-    const networks = new Set([ownCity]);
-    for (const dep of departures) {
-        const other = dep.city ?? dep.sharedWith;
-        if (other) networks.add(other);
-    }
-    return [...networks];
-};
-
-/** The other network running a line of the board too, by any of its departures; undefined for a line of one network. */
-export const lineSharedWith = (group: DepartureLineGroup): string | undefined => {
-    for (const { departures } of group.subGroups) for (const dep of departures) {
-        const other = dep.sharedWith ?? (dep.sharedLine ? dep.city : undefined);
-        if (other) return other;
-    }
-    return undefined;
-};
+/** The networks whose lines the board shows, its own first; one network means nothing to filter. */
+export const boardNetworks = (departures: Departure[], ownCity: string): string[] =>
+    [...new Set([ownCity, ...departures.flatMap(dep => dep.networks ?? [])])];

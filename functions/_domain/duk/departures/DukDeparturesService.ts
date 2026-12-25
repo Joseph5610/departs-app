@@ -7,33 +7,19 @@ import { normalizeRouteType } from '../../../_core/utils/routeTypes';
 import { boardVehicles, collectDepartureTuples, collectTripIds } from '../../gtfs/departures/DeparturesService';
 import type { DeparturesUseCase } from '../../useCases';
 import { indexVehiclesByTrip, type DepartureSource } from '../../gtfs/departures/departuresMapper';
-import type { GtfsDepartureTuple } from '../../../_feeds/gtfs/types';
 import type { VehiclesService } from '../../vehicles/VehiclesService';
-import { getGtfsRoutes, type GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
+import { getGtfsRoutes } from '../../../_feeds/gtfs/gtfsData';
 import { getDukStationBoard, type DukBoardDeparture } from '../../../_feeds/duk/dukStationBoard';
 import { DUK_CONFIG } from '../../../_feeds/duk/config';
 import { getStationPlatforms, getStopRelations, type StopRelation } from '../../../_feeds/gtfs/departureRows';
 import { platformCode, stationOfRequest, toStopRequest, type StopRequest } from './stopRequests';
 import { stationBoard } from './stationBoard';
 import { checkRequestedStops } from '../../gtfs/index/stopTargets';
-import { nameKey } from '../../../../shared/text';
-
-const minuteOf = (epochMs: number) => Math.round(epochMs / 60_000);
-const linkKey = (node: string, line: string, epochMs: number) => `${node}|${line.toUpperCase()}|${minuteOf(epochMs)}`;
-const lineKey = (node: string, line: string) => `${node}|${line.toUpperCase()}`;
-
-interface TimetableLink {
-    tripId: string;
-    headsign: string;
-    routeType: string | number;
-    isWheelchairAccessible: boolean | null;
-    isRequestStop: boolean;
-}
+import { distinctEntries, indexTimetable, lineTypeAt, linkBoard, type TimetableLink } from './boardLinks';
 
 /**
  * DÚK departures are Portabo's live boards, as tabule.portabo.cz shows them per platform. Each
- * departure is linked to the CIS JŘ timetable trip of the same line and minute, for the trip's
- * timeline, vehicle and accessibility. Departures come from Portabo only: without its board the request fails.
+ * departure is linked to its timetable trip (`linkBoard`), for the trip's timeline, vehicle and accessibility. Departures come from Portabo only: without its board the request fails.
  *
  * Platforms are `<node>-<post>`; a station's node comes from its platforms, listed in its departure bucket.
  */
@@ -80,53 +66,22 @@ export class DukDeparturesService implements DeparturesUseCase {
         }
         const vehiclesByTrip = indexVehiclesByTrip(vehicles);
 
-        const links = new Map<string, TimetableLink[]>();
-        /** The mode of each line the timetable has at a station, for board entries that link to no trip and carry no traction. */
-        const lineTypes = new Map<string, string | number>();
-        for (const { stopId: node, tuple } of tuples) {
-            const route = routes[tuple[1]];
-            if (!route) continue;
-            const ofLine = lineKey(node, String(route.name));
-            if (!lineTypes.has(ofLine)) lineTypes.set(ofLine, route.type);
-            const key = linkKey(node, String(route.name), tuple[3]);
-            const bucket = links.get(key);
-            const link = toLink(tuple, route);
-            if (bucket) bucket.push(link);
-            else links.set(key, [link]);
-        }
-
+        const timetable = indexTimetable(tuples, routes);
         const departures: AppDeparture[] = [];
 
         for (const request of requests) {
             const knownPlatforms = new Set(platformsOf(request));
-            const board = boardOf.get(request.id) ?? [];
-            const directionsAt = new Map<string, Set<string>>();
-            for (const entry of board) {
-                const key = linkKey(request.node, entry.line, entry.scheduledMs);
-                const directions = directionsAt.get(key) ?? new Set<string>();
-                directions.add(directionKey(entry.direction));
-                directionsAt.set(key, directions);
-            }
-            const used = new Set<TimetableLink>();
-            const seen = new Set<string>();
-            for (const entry of board) {
-                // Portabo repeats a trip it knows from two sources, not always with the platform; the live copy comes first.
-                const identity = `${entry.line}|${directionKey(entry.direction)}|${entry.scheduledMs}`;
-                if (seen.has(identity)) continue;
-                seen.add(identity);
-
-                const key = linkKey(request.node, entry.line, entry.scheduledMs);
-                const isOneWay = (directionsAt.get(key)?.size ?? 0) <= 1;
-                const link = pickLink(links.get(key), entry, used, isOneWay) ?? nearbyLink(links, entry, request.node, used);
-                if (link) used.add(link);
-
+            const entries = distinctEntries(boardOf.get(request.id) ?? []);
+            const links = linkBoard(entries, request.node, timetable);
+            for (const entry of entries) {
+                const link = links.get(entry);
                 const platform = platformCode(entry.post, request.node, knownPlatforms);
 
                 // Boards label some through trips "konečná zastávka"; only a timetable link tells them from arrivals.
                 const isTerminating = entry.direction === DUK_CONFIG.TERMINATING_DIRECTION;
                 if (isTerminating && !link) continue;
 
-                departures.push(this.mapEntry(entry, request.id, platform, isTerminating ? link?.headsign : undefined, link, link ? vehiclesByTrip.get(link.tripId) : undefined, lineTypes.get(lineKey(request.node, entry.line))));
+                departures.push(this.mapEntry(entry, request.id, platform, isTerminating ? link?.headsign : undefined, link, link ? vehiclesByTrip.get(link.tripId) : undefined, lineTypeAt(timetable, request.node, entry.line)));
             }
         }
 
@@ -183,6 +138,8 @@ export class DukDeparturesService implements DeparturesUseCase {
             vehicleId: vehicle?.vehicle_id ?? undefined,
             line: entry.line,
             type,
+            // Only where the timetable names the line otherwise, so the app can tell it by either name.
+            route_id: link && link.line !== entry.line ? link.routeId : undefined,
             directionId: '0',
             headsign: headsignOverride ?? entry.direction,
             scheduled: new Date(entry.scheduledMs).toISOString(),
@@ -196,60 +153,4 @@ export class DukDeparturesService implements DeparturesUseCase {
             is_request_stop: link?.isRequestStop,
         };
     }
-}
-
-/** A stop name reduced to its last part for comparison: "Ústí n.L.,Dobětice točna" -> "dobeticetocna". */
-function directionKey(name: string): string {
-    const last = name.split(',').pop() ?? name;
-    return nameKey(last);
-}
-
-/**
- * The timetable departure a board entry is: the same line and minute can leave in both directions,
- * so the one heading where the board says wins. A trip heading elsewhere is still the entry's when
- * the board shows that minute going one way only (through-running beyond the timetable's end).
- */
-function pickLink(
-    candidates: TimetableLink[] | undefined,
-    entry: DukBoardDeparture,
-    used: Set<TimetableLink>,
-    isOneWay: boolean
-): TimetableLink | undefined {
-    const direction = directionKey(entry.direction);
-    let fallback: TimetableLink | undefined;
-    for (const link of candidates ?? []) {
-        if (used.has(link)) continue;
-        const headsign = directionKey(link.headsign);
-        if (direction && headsign && (direction.includes(headsign) || headsign.includes(direction))) return link;
-        if (isOneWay) fallback ??= link;
-    }
-    return fallback;
-}
-
-/** A timetable departure heading the same way within a couple of minutes, where JDF and Portabo times differ. */
-function nearbyLink(
-    links: Map<string, TimetableLink[]>,
-    entry: DukBoardDeparture,
-    node: string,
-    used: Set<TimetableLink>
-): TimetableLink | undefined {
-    for (let offset = 1; offset <= DUK_CONFIG.LINK_TOLERANCE_MINS; offset++) {
-        for (const sign of [-1, 1]) {
-            const candidates = links.get(linkKey(node, entry.line, entry.scheduledMs + sign * offset * 60_000));
-            const link = pickLink(candidates, entry, used, false);
-            if (link) return link;
-        }
-    }
-    return undefined;
-}
-
-function toLink(tuple: GtfsDepartureTuple, route: GtfsRoute): TimetableLink {
-    const wheelchair = tuple[4];
-    return {
-        tripId: tuple[0],
-        headsign: tuple[2],
-        routeType: route.type,
-        isWheelchairAccessible: wheelchair === 1 ? true : wheelchair === 2 ? false : null,
-        isRequestStop: tuple[5] === 1,
-    };
 }

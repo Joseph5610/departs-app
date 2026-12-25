@@ -13,7 +13,7 @@ export interface LineChip {
 }
 
 /** The neighbouring network whose line a departure shows under; undefined for the board's own lines, those both networks run included. */
-export const lineCityOf = (dep: Pick<Departure, 'city' | 'sharedLine'>): string | undefined => (dep.sharedLine ? undefined : dep.city);
+export const lineCityOf = (dep: Pick<Departure, 'city' | 'networks'>): string | undefined => (dep.networks && dep.networks.length > 1 ? undefined : dep.city);
 
 /** The line filter's value for a line: its name, prefixed with a neighbouring network's slug, so two networks' `4` filter apart. */
 export const lineFilterKey = (line: string, city?: string): string => (city ? `${city}:${line}` : line);

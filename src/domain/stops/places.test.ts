@@ -53,3 +53,20 @@ describe('a stop\'s place in another network', () => {
         expect(stopTwin(resolveStop(pid, 'bus')!, 'prague', 'duk', stopModel([]), places)).toBeNull();
     });
 });
+
+describe('the lines two networks share', () => {
+    const model = stopModel([{ id: 'S', platforms: [{ id: 'S1' }] }]);
+    const places = buildPlaces({ version: 1, links: [{ networks: ['brno', 'idzk'], stations: [['S', 'S']], platforms: [], lines: [['train', 'S5', 'Sp5'], ['train', 'S5', 'S5']] }] });
+    const twinOf = (own: string, city: string, at = places) => stopTwin(resolveStop(model, 'S')!, own, city, model, at);
+
+    it('are named as the board\'s network names them, from either side', () => {
+        expect(Object.fromEntries(twinOf('brno', 'idzk')!.lines)).toEqual({ 'train|S5': 'S5', 'train|SP5': 'S5' });
+        expect(Object.fromEntries(twinOf('idzk', 'brno')!.lines)).toEqual({ 'train|S5': 'S5' });
+        expect([...twinOf('idzk', 'brno')!.ownLines.keys()].sort()).toEqual(['train|S5', 'train|SP5']);
+    });
+
+    it('are none in a file from before they were published', () => {
+        const old = buildPlaces({ version: 1, links: [{ networks: ['brno', 'idzk'], stations: [['S', 'S']], platforms: [] }] });
+        expect(twinOf('brno', 'idzk', old)!.lines.size).toBe(0);
+    });
+});

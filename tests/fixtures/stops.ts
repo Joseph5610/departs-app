@@ -65,6 +65,8 @@ export interface PlaceLinksFixture {
     networks: [string, string];
     stations: Array<[string, string]>;
     platforms: Array<[string, string]>;
+    /** Lines both run: `[mode, name, name]`. */
+    lines?: Array<[string, string, string]>;
 }
 
 /** Serves `links` as `places/places.json`. */

@@ -712,7 +712,7 @@
           "heading": "Vaše poloha",
           "paragraphs": [
             "Polohu aplikace používá, jen pokud ji povolíte v prohlížeči, aby ukázala, kde jste, zastávky v okolí a jak daleko to máte pěšky. Aplikace vaši přesnou polohu nikdy neodesílá na naše servery. Povolení můžete kdykoli odvolat v nastavení prohlížeče nebo systému.",
-            "Když hledáte adresu, odešle se to, co napíšete, a při zapnuté poloze i vaše poloha zaokrouhlená zhruba na 1 km službě Photon, kterou provozuje společnost komoot GmbH (Německo), aby byly blízké výsledky první."
+            "Když hledáte adresu, odešle se to, co napíšete, a střed zobrazené mapy zaokrouhlený zhruba na 1 km službě Photon, kterou provozuje společnost komoot GmbH (Německo), aby byly blízké výsledky první. Vaše poloha z GPS se jí neposílá; pokud ale máte mapu právě na místě, kde jste, její střed mu odpovídá."
           ]
         },
         {

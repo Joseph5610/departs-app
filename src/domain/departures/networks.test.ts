@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MIN, at, departure, stopModel } from '@/test/factories';
 import type { Departure, Platform } from '@/types';
-import { departureToOpen, boardNetworks, lineSharedWith, departuresOfNetwork, withNetworkDepartures } from './networks';
+import { departureToOpen, boardNetworks, departuresOfNetwork, withNetworkDepartures, type NeighbourPlace } from './networks';
 import { withPlatformIds, withSharedPlatforms } from './platforms';
 import { groupDepartures } from './grouping';
 
@@ -11,10 +11,16 @@ const platform = (id: string, overrides: Partial<Platform> = {}): Platform =>
 const train = (tripId: string, overrides: Parameters<typeof departure>[0] = {}) =>
     departure({ tripId, type: 'train', line: 'S91', headsign: 'Brno,hl.n.', scheduled: at(10 * MIN), timestamp: at(10 * MIN), ...overrides });
 
+/** The board of `brno` with `other` at a place shared with `city`; `lines` are those both run, `mode|name`. */
+const merge = (own: Departure[], other: Departure[], { city = 'idzk', platforms = [], lines = [], stopLines }: { city?: string; platforms?: NeighbourPlace['platforms']; lines?: string[]; stopLines?: Parameters<typeof withNetworkDepartures>[4] } = {}) => {
+    const names = new Map(lines.map(line => [line, line.slice(line.indexOf('|') + 1)]));
+    return withNetworkDepartures(own, other, 'brno', { city, platforms, lines: names, ownLines: names }, stopLines);
+};
+
 describe('withNetworkDepartures', () => {
     it('adds the neighbour\'s departures in time order, each tagged with its network', () => {
         const own = [departure({ tripId: 'own', timestamp: at(8 * MIN) })];
-        const result = withNetworkDepartures(own, [departure({ tripId: 'bus', line: '900', type: 'bus', timestamp: at(3 * MIN) })], 'idzk');
+        const result = merge(own, [departure({ tripId: 'bus', line: '900', type: 'bus', timestamp: at(3 * MIN) })]);
 
         expect(result.map(d => [d.tripId, d.city])).toEqual([['bus', 'idzk'], ['own', undefined]]);
     });
@@ -24,7 +30,7 @@ describe('withNetworkDepartures', () => {
         const own = [train('brno', { line: 'S5', headsign: 'Staré Město u Uherského Hradiště' })];
         const other = [train('idzk', { line: 'S5', headsign: 'St. Město u U.H.', scheduled: at(10 * MIN + 30_000) })];
 
-        expect(withNetworkDepartures(own, other, 'idzk').map(d => d.tripId)).toEqual(['brno']);
+        expect(merge(own, other).map(d => d.tripId)).toEqual(['brno']);
     });
 
     // 16:46 at Uherské Hradiště: IDZK's Sp5 is Brno's S5 to Staré Město; IDZK's S5 to Bojkovice is Brno's to Uherský Brod.
@@ -32,17 +38,17 @@ describe('withNetworkDepartures', () => {
         const own = [train('brno-mesto', { line: 'S5', headsign: 'Staré Město u Uherského Hradiště' }), train('brno-brod', { line: 'S5', headsign: 'Uherský Brod' })];
         const other = [train('idzk-bojkovice', { line: 'S5', headsign: 'Bojkovice' }), train('idzk-mesto', { line: 'Sp5', headsign: 'St. Město u U.H.' })];
 
-        expect(withNetworkDepartures(own, other, 'idzk').map(d => [d.tripId, d.twin?.tripId])).toEqual([['brno-mesto', 'idzk-mesto'], ['brno-brod', 'idzk-bojkovice']]);
+        expect(merge(own, other).map(d => [d.tripId, d.twin?.tripId])).toEqual([['brno-mesto', 'idzk-mesto'], ['brno-brod', 'idzk-bojkovice']]);
     });
 
     // The trip's panel offers the same train in the other network (Mělník: PID and DÚK both list R23).
     it('links a trip both networks list to the neighbour\'s copy', () => {
-        const result = withNetworkDepartures([train('pid')], [train('duk', { vehicleId: 'v1' })], 'duk');
+        const result = merge([train('pid')], [train('duk', { vehicleId: 'v1' })], { city: 'duk' });
         expect(result.map(d => d.twin)).toEqual([{ city: 'duk', tripId: 'duk', vehicleId: 'v1' }]);
     });
 
     it('takes the neighbour\'s live delay where only its copy carries one, keeping the board\'s own row', () => {
-        const result = withNetworkDepartures([train('brno', { delay: null })], [train('idzk', { line: 'Sp5', delay: 120, timestamp: at(12 * MIN) })], 'idzk');
+        const result = merge([train('brno', { delay: null })], [train('idzk', { line: 'Sp5', delay: 120, timestamp: at(12 * MIN) })]);
 
         expect(result).toEqual([expect.objectContaining({ tripId: 'brno', line: 'S91', delay: 120, timestamp: at(12 * MIN) })]);
         expect(result[0]?.city).toBeUndefined();
@@ -51,7 +57,7 @@ describe('withNetworkDepartures', () => {
     it('keeps the neighbour\'s trains that leave at other times or on other lines elsewhere', () => {
         const other = [train('later', { scheduled: at(15 * MIN), timestamp: at(15 * MIN) }), train('praha', { line: 'R18', headsign: 'Praha hl. n.' })];
 
-        expect(withNetworkDepartures([train('brno')], other, 'idzk').map(d => d.tripId)).toEqual(['brno', 'praha', 'later']);
+        expect(merge([train('brno')], other).map(d => d.tripId)).toEqual(['brno', 'praha', 'later']);
     });
 
     // Two towns' buses `4` may leave one stop at once, each to its own end.
@@ -59,7 +65,7 @@ describe('withNetworkDepartures', () => {
         const own = [departure({ tripId: 'brno', type: 'bus', line: '4', headsign: 'Bystřice pod Hostýnem' })];
         const other = [departure({ tripId: 'idzk', type: 'bus', line: '4', headsign: 'Kroměříž, nádraží' })];
 
-        expect(withNetworkDepartures(own, other, 'idzk')).toHaveLength(2);
+        expect(merge(own, other)).toHaveLength(2);
     });
 
     // Předboj,rozcestí: PID runs 369 on to Štětí, DÚK's copy of the trip ends at its border in Mělník.
@@ -68,8 +74,8 @@ describe('withNetworkDepartures', () => {
         const own = [departure({ tripId: 'pid', type: 'bus', line: '369', headsign: 'Štětí,záv.', platform: 'A' })];
         const other = [departure({ tripId: 'duk', type: 'bus', line: '369', headsign: 'Mělník,Mlazice', platform: '1', platformStopId: '2905-1' })];
 
-        expect(withNetworkDepartures(own, other, 'duk', pairs).map(d => [d.tripId, d.twin?.tripId])).toEqual([['pid', 'duk']]);
-        expect(withNetworkDepartures(own, other, 'duk')).toHaveLength(2);
+        expect(merge(own, other, { city: 'duk', platforms: pairs }).map(d => [d.tripId, d.twin?.tripId])).toEqual([['pid', 'duk']]);
+        expect(merge(own, other, { city: 'duk' })).toHaveLength(2);
     });
 
     // Nezabylice,Na seníku: both networks number a platform `1`, but not the same one.
@@ -78,57 +84,63 @@ describe('withNetworkDepartures', () => {
         const own = [departure({ tripId: 'pid', type: 'bus', line: '369', headsign: 'Štětí,záv.', platform: '1' })];
         const other = [departure({ tripId: 'duk', type: 'bus', line: '369', headsign: 'Praha,Ládví', platform: '1', platformStopId: '2905-1' })];
 
-        expect(withNetworkDepartures(own, other, 'duk', pairs)).toHaveLength(2);
+        expect(merge(own, other, { city: 'duk', platforms: pairs })).toHaveLength(2);
     });
 
     // One rail platform may serve both directions, so nothing tells the two apart from trains that cross here.
     it('keeps a fast and a stopping train of one number to different places apart', () => {
         const other = [train('idzk', { line: 'Sp5', headsign: 'St. Město u U.H.' })];
 
-        expect(withNetworkDepartures([train('brno', { line: 'S5', headsign: 'Uherský Brod' })], other, 'idzk')).toHaveLength(2);
+        expect(merge([train('brno', { line: 'S5', headsign: 'Uherský Brod' })], other)).toHaveLength(2);
     });
 
     it('pairs buses only on their line', () => {
         const own = [departure({ tripId: 'brno', type: 'bus', line: '900', headsign: 'Zlín,aut.st.' })];
         const other = [departure({ tripId: 'idzk', type: 'bus', line: '901', headsign: 'Zlín,aut.st.' })];
 
-        expect(withNetworkDepartures(own, other, 'idzk')).toHaveLength(2);
+        expect(merge(own, other)).toHaveLength(2);
     });
 
     it('returns the board\'s own list itself when the neighbour has nothing there', () => {
         const own = [train('brno')];
-        expect(withNetworkDepartures(own, [], 'idzk')).toBe(own);
+        expect(merge(own, [])).toBe(own);
     });
 });
 
 describe('departuresOfNetwork', () => {
-    const merged = [departure({ tripId: 'own' }), departure({ tripId: 'theirs', city: 'idzk' })];
+    const merged = [departure({ tripId: 'own', networks: ['brno'] }), departure({ tripId: 'theirs', city: 'idzk', networks: ['idzk'] })];
 
-    it('keeps one network\'s departures, the board\'s own by its city', () => {
-        expect(departuresOfNetwork(merged, 'brno', 'brno').map(d => d.tripId)).toEqual(['own']);
-        expect(departuresOfNetwork(merged, 'idzk', 'brno').map(d => d.tripId)).toEqual(['theirs']);
+    it('keeps one network\'s departures', () => {
+        expect(departuresOfNetwork(merged, 'brno').map(d => d.tripId)).toEqual(['own']);
+        expect(departuresOfNetwork(merged, 'idzk').map(d => d.tripId)).toEqual(['theirs']);
     });
 
     it('keeps all without a network picked', () => {
-        expect(departuresOfNetwork(merged, null, 'brno')).toBe(merged);
+        expect(departuresOfNetwork(merged, null)).toBe(merged);
     });
 
-    it('keeps a shared row for either of its networks', () => {
-        const shared = [departure({ tripId: 'both', sharedWith: 'idzk' })];
-        expect(departuresOfNetwork(shared, 'brno', 'brno')).toBe(shared);
-        expect(departuresOfNetwork(shared, 'idzk', 'brno')).toBe(shared);
+    // The filter outlives the neighbour's last departure of the day.
+    it('keeps the board\'s own departures once the neighbour lists nothing', () => {
+        const board = merge([departure({ tripId: 'own' })], []);
+        expect(departuresOfNetwork(board, 'brno')).toBe(board);
+    });
+
+    it('keeps a shared line for either of its networks', () => {
+        const shared = [departure({ tripId: 'both', networks: ['brno', 'idzk'] })];
+        expect(departuresOfNetwork(shared, 'brno')).toBe(shared);
+        expect(departuresOfNetwork(shared, 'idzk')).toBe(shared);
     });
 });
 
 describe('boardNetworks', () => {
-    it('lists the board\'s own network first, then the neighbours it shows', () => {
-        expect(boardNetworks([departure({ city: 'idzk' }), departure()], 'brno')).toEqual(['brno', 'idzk']);
+    it('lists the board\'s own network first, then the neighbours whose lines it shows', () => {
+        expect(boardNetworks([departure({ city: 'idzk', networks: ['idzk'] }), departure({ networks: ['brno'] })], 'brno')).toEqual(['brno', 'idzk']);
         expect(boardNetworks([departure()], 'brno')).toEqual(['brno']);
     });
 
     // A board whose every neighbour's trip pairs with its own still belongs to both networks.
     it('names a network whose departures all show on shared rows', () => {
-        expect(boardNetworks([departure({ sharedWith: 'idzk' })], 'brno')).toEqual(['brno', 'idzk']);
+        expect(boardNetworks([departure({ networks: ['brno', 'idzk'] })], 'brno')).toEqual(['brno', 'idzk']);
     });
 });
 
@@ -219,21 +231,6 @@ describe('departureToOpen', () => {
     });
 });
 
-describe('lineSharedWith', () => {
-    it('names the other network where any of the line\'s departures is shared', () => {
-        const [shared] = groupDepartures([departure({ tripId: 'a' }), departure({ tripId: 'b', sharedWith: 'idzk' })], 'line');
-        const [own] = groupDepartures([departure({ tripId: 'a' })], 'line');
-        expect([lineSharedWith(shared), lineSharedWith(own)]).toEqual(['idzk', undefined]);
-    });
-
-    it('marks a paired departure even where the neighbour names no trip', () => {
-        const own = [departure({ tripId: 'pid', line: '369' })];
-        const [merged] = withNetworkDepartures(own, [departure({ tripId: undefined, line: '369' })], 'duk');
-        expect(merged).toMatchObject({ tripId: 'pid', sharedWith: 'duk' });
-        expect(merged.twin).toBeUndefined();
-    });
-});
-
 describe('a line both networks run', () => {
     const s6 = (tripId: string, headsign: string, min: number, extra: Partial<Departure> = {}) =>
         departure({ tripId, line: 'S6', type: 'train', headsign, scheduled: at(min * MIN), timestamp: at(min * MIN), ...extra });
@@ -243,23 +240,64 @@ describe('a line both networks run', () => {
         s6('idzk-1614', 'St. Město', 10, { directionId: '0', platformStopId: 'VLAK', platformDirection: 'Šakvice', route_color: '#0f0' }),
         s6('idzk-1728', 'Kunovice', 84, { directionId: '0', platformStopId: 'VLAK', platformDirection: 'Šakvice', route_color: '#0f0' }),
     ];
+    const lines = ['train|S6'];
+    const networksOf = (board: Departure[]) => Object.fromEntries(board.map(d => [d.tripId, d.networks]));
 
     it('keeps the neighbour\'s later trips under the board\'s own line, direction and platform', () => {
-        const later = withNetworkDepartures(own, other, 'idzk')[1];
-        expect(later).toMatchObject({ tripId: 'idzk-1728', city: 'idzk', sharedLine: true, directionId: '1', platformDirection: 'Modřice', platformStopId: 'VLAK', route_color: '#f00' });
-        const groups = groupDepartures(withNetworkDepartures(own, other, 'idzk'), 'line');
-        expect(groups.map(g => [g.line, g.city, lineSharedWith(g), g.subGroups.map(s => s.headsign)])).toEqual([['S6', undefined, 'idzk', ['Staré Město', 'Kunovice']]]);
+        const board = merge(own, other, { lines });
+        expect(board[1]).toMatchObject({ tripId: 'idzk-1728', city: 'idzk', networks: ['brno', 'idzk'], directionId: '1', platformDirection: 'Modřice', platformStopId: 'VLAK', route_color: '#f00' });
+        expect(groupDepartures(board, 'line').map(g => [g.line, g.city, g.networks, g.subGroups.map(s => s.headsign)])).toEqual([['S6', undefined, ['brno', 'idzk'], ['Staré Město', 'Kunovice']]]);
     });
 
-    it('leaves a line of the same name apart where no trip is shared', () => {
-        const [, later] = withNetworkDepartures(own, [other[1]], 'idzk');
-        expect(later.sharedLine).toBeUndefined();
-        expect(groupDepartures([own[0], later], 'line')).toHaveLength(2);
+    // R18 at Praha hl. n.: PID's list ends before its next R18, IDZK's has it.
+    it('puts the neighbour\'s trips under it while the board lists none of its own', () => {
+        const theirs = [departure({ tripId: 'r18', line: 'R18', type: 'train', route_color: '#145651' }), departure({ tripId: 'ex2', line: 'Ex2', type: 'train' })];
+        const board = merge(own, theirs, { lines: ['train|R18'], stopLines: [{ name: 'R18', type: 'train', route_color: '#251E62' }] });
+        expect(networksOf(board)).toEqual({ 'brno-1614': ['brno'], r18: ['brno', 'idzk'], ex2: ['idzk'] });
+        expect(board.find(d => d.tripId === 'r18')?.route_color).toBe('#251E62');
+        expect(departuresOfNetwork(board, 'brno').map(d => d.tripId).sort()).toEqual(['brno-1614', 'r18']);
+    });
+
+    // The same R18 from IDZK's board: PID lists none of it.
+    it('names both networks while the neighbour lists none of its trips, or nothing at all', () => {
+        const bus = departure({ tripId: 'bus', line: '4', type: 'bus' });
+        expect(networksOf(merge(own, [bus], { lines }))).toEqual({ 'brno-1614': ['brno', 'idzk'], bus: ['idzk'] });
+        expect(networksOf(merge(own, [], { lines }))).toEqual({ 'brno-1614': ['brno', 'idzk'] });
+    });
+
+    // Uherské Hradiště: Brno's S5 is IDZK's S5 and Sp5.
+    it('shows the neighbour\'s trips under the board\'s name for the line', () => {
+        const place: NeighbourPlace = { city: 'idzk', platforms: [], lines: new Map([['train|SP5', 'S5']]), ownLines: new Map([['train|S5', 'Sp5']]) };
+        const board = withNetworkDepartures([train('brno', { line: 'S5' })], [train('idzk', { line: 'Sp5', scheduled: at(40 * MIN), timestamp: at(40 * MIN) })], 'brno', place);
+        expect(board.map(d => [d.tripId, d.line, d.networks])).toEqual([['brno', 'S5', ['brno', 'idzk']], ['idzk', 'S5', ['brno', 'idzk']]]);
+    });
+
+    // DÚK's boards call the timetable's S57 `U57`; PID and the shared lines know it as S57.
+    it('tells a line by its timetable name where the live board calls it otherwise', () => {
+        const u57 = train('duk', { line: 'U57', timetableLine: 'S57', headsign: 'Žatec' });
+        const pid = [train('pid', { line: 'S57', headsign: 'Rakovník' }), train('pid-later', { line: 'S57', scheduled: at(40 * MIN), timestamp: at(40 * MIN) })];
+        const shown = (board: Departure[]) => board.map(d => [d.tripId, d.line, d.networks]);
+        const both = ['brno', 'idzk'];
+
+        expect(shown(merge([u57], pid, { lines: ['train|S57'] }))).toEqual([['duk', 'U57', both], ['pid-later', 'U57', both]]);
+        expect(shown(merge([pid[1]], [u57], { lines: ['train|S57'] }))).toEqual([['duk', 'S57', both], ['pid-later', 'S57', both]]);
+    });
+
+    it('leaves a line of the same name apart where the networks do not share it', () => {
+        const board = merge(own, [other[1]]);
+        expect(networksOf(board)).toEqual({ 'brno-1614': ['brno'], 'idzk-1728': ['idzk'] });
+        expect(groupDepartures(board, 'line')).toHaveLength(2);
     });
 
     it('keeps the neighbour\'s own direction where the shared trips disagree on it', () => {
         const both = [...own, s6('brno-1628', 'Tišnov', 24, { directionId: '0', platformStopId: 'Z99', platformDirection: 'Tišnov' })];
         const theirs = [other[0], s6('idzk-1628', 'Tišnov', 24, { directionId: '0', platformStopId: 'VLAK' }), other[1]];
-        expect(withNetworkDepartures(both, theirs, 'idzk').at(-1)).toMatchObject({ sharedLine: true, directionId: '0', platformDirection: 'Šakvice' });
+        expect(merge(both, theirs, { lines }).at(-1)).toMatchObject({ networks: ['brno', 'idzk'], directionId: '0', platformDirection: 'Šakvice' });
+    });
+
+    it('marks a paired departure even where the neighbour names no trip', () => {
+        const [merged] = merge([departure({ tripId: 'pid', line: '369' })], [departure({ tripId: undefined, line: '369' })]);
+        expect(merged).toMatchObject({ tripId: 'pid', networks: ['brno', 'idzk'] });
+        expect(merged.twin).toBeUndefined();
     });
 });

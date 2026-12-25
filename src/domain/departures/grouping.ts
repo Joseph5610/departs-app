@@ -18,6 +18,8 @@ export interface DepartureLineGroup {
     type: RouteType;
     /** The neighbouring network the line belongs to, on a board showing two (`Departure.city`). */
     city?: string;
+    /** The networks running the line, on a board two share (`Departure.networks`). */
+    networks?: string[];
     subGroups: DepartureSubGroup[];
     firstTime: number;
 }
@@ -64,7 +66,9 @@ const toLineGroup = (line: string, { ids, byHeadsign }: Direction): DepartureLin
         .sort(byFirstTime);
     const first = subGroups[0].departures[0];
     const city = lineCityOf(first);
-    return { lineGroupId, line: first.line, type: first.type, ...(city ? { city } : {}), subGroups, firstTime: subGroups[0].firstTime };
+    // A line of one network may still have a trip the other lists under another name.
+    const networks = subGroups.flatMap(sub => sub.departures).reduce<string[] | undefined>((most, dep) => ((dep.networks?.length ?? 0) > (most?.length ?? 0) ? dep.networks : most), undefined);
+    return { lineGroupId, line: first.line, type: first.type, ...(city ? { city } : {}), ...(networks ? { networks } : {}), subGroups, firstTime: subGroups[0].firstTime };
 };
 
 const byModeThenLine = (a: DepartureLineGroup, b: DepartureLineGroup) => {

@@ -101,7 +101,8 @@ const RowBody = ({ action, tripAction, below, onPressDeparture, className, child
                     <Route size={20} strokeWidth={2.25} className={SWIPE_ICON} />
                 </SwipeBlock>
             )}
-            <div ref={contentRef} className="grid grid-cols-[var(--badge-col)_minmax(0,1fr)_auto] gap-x-3 py-2.5">
+            {/* The lead row's third track takes what a tall badge column needs, so the headsign and time stay together. */}
+            <div ref={contentRef} className="grid grid-cols-[var(--badge-col)_minmax(0,1fr)_auto] grid-rows-[auto_auto_1fr] gap-x-3 py-2.5">
                 <div {...lead} className={cn("relative isolate col-span-3 col-start-1 row-span-3 row-start-1 grid grid-cols-subgrid grid-rows-subgrid items-start text-left", className, SWIPING_NO_PRESS)}>
                     {children}
                 </div>
