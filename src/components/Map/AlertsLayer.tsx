@@ -5,7 +5,7 @@ import { useTheme } from 'next-themes';
 import { useAlerts } from '@/hooks/data/useAlerts';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { alertMarkers, ALERT_MARKER, MAP_SOURCES } from '@/config/mapLayers';
+import { alertMarkers, ALERT_MARKER, MAP_LAYERS, MAP_SOURCES } from '@/config/mapLayers';
 import { alertMapPoints } from '@/domain/alerts';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 import { memoizeLast } from '@/lib/memoize';
@@ -35,7 +35,7 @@ export const AlertsLayer = memo(({ mapLoaded }: AlertsLayerProps) => {
 
     return (
         <Source id={MAP_SOURCES.ALERTS} type="geojson" data={data}>
-            <Layer {...layer} />
+            <Layer {...layer} beforeId={MAP_LAYERS.STATION_BADGES} />
         </Source>
     );
 });

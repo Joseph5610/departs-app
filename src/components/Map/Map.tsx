@@ -38,6 +38,7 @@ import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { MapControls } from './MapControls';
 import { PointsOfSaleLayer } from './PointsOfSaleLayer';
 import { IndoorLayer } from './IndoorLayer';
+import { LayerSlots } from './LayerSlots';
 import { PlatformsLayer } from './PlatformsLayer';
 import { DetailPanelContent } from '@/components/DetailPanel/DetailPanelContent';
 import { VehicleTitle } from '@/components/DetailPanel/VehicleDetail/VehicleTitle';
@@ -264,6 +265,7 @@ const MapInner = () => {
                 }}
                 interactiveLayerIds={INTERACTIVE_LAYER_IDS}
             >
+                <LayerSlots mapLoaded={mapLoaded} />
                 <IndoorLayer mapLoaded={mapLoaded} />
                 <PlatformsLayer mapLoaded={mapLoaded} />
                 <PointsOfSaleLayer mapLoaded={mapLoaded} />

@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - A line both networks run at a stop shows once, under both networks' names, also while only one of them lists its next trip (R18 at Praha hl. n.).
 - DÚK trains the live board names otherwise than the timetable (U57 for S57, U32 for S32) open their trip and show under the line PID runs too.
+- Platforms and station plans are no longer drawn over the stops, vehicles and their names after the map loads or changes its style.
 
 ## [0.116.0] - 2026-12-25
 

@@ -5,7 +5,7 @@ import { useTheme } from 'next-themes';
 import { usePointsOfSale } from '@/hooks/data/usePointsOfSale';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useRouteParams } from '@/hooks/useRouteParams';
-import { pointsOfSaleIcons, MAP_SOURCES, POS_LABEL_COLORS } from '@/config/mapLayers';
+import { pointsOfSaleIcons, MAP_LAYER_SLOTS, MAP_SOURCES, POS_LABEL_COLORS } from '@/config/mapLayers';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 
 interface PointsOfSaleLayerProps {
@@ -63,7 +63,7 @@ export const PointsOfSaleLayer = memo(({ mapLoaded }: PointsOfSaleLayerProps) =>
             type="geojson"
             data={geoJsonData}
         >
-            <Layer {...iconLayerWithTheme} />
+            <Layer {...iconLayerWithTheme} beforeId={MAP_LAYER_SLOTS.POINTS_OF_SALE} />
         </Source>
     );
 });

@@ -4,7 +4,7 @@ import { useTheme } from 'next-themes';
 import { useIndoorMap } from '@/hooks/derived/useIndoorMap';
 import { useIndoorView } from '@/hooks/features/useIndoorView';
 import { indoorLevelToken } from '@/domain/indoor';
-import { createIndoorLayers, MAP_SOURCES } from '@/config/mapLayers';
+import { createIndoorLayers, MAP_LAYER_SLOTS, MAP_SOURCES } from '@/config/mapLayers';
 import { INDOOR_MAP } from '@/config/map';
 
 interface IndoorLayerProps {
@@ -27,9 +27,9 @@ export const IndoorLayer = memo(({ mapLoaded }: IndoorLayerProps) => {
 
     return (
         <>
-            <Layer {...layers[0]} />
+            <Layer {...layers[0]} beforeId={MAP_LAYER_SLOTS.GROUND} />
             <Source id={MAP_SOURCES.INDOOR} type="geojson" data={data}>
-                {layers.slice(1).map(layer => <Layer key={layer.id} {...layer} />)}
+                {layers.slice(1).map(layer => <Layer key={layer.id} {...layer} beforeId={MAP_LAYER_SLOTS.GROUND} />)}
             </Source>
         </>
     );
