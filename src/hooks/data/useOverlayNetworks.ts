@@ -3,7 +3,7 @@ import { useQueries } from '@tanstack/react-query';
 import type { StopModel, VehicleCollection, RouteInfo } from '@/types';
 import { useViewportStore } from '@/state/viewportStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { enrichVehicleRouteMetadata, filterVehiclesToView } from '@/domain/vehicles';
+import { enrichVehicleRouteMetadata, filterVehiclesToView, type NetworkFleet } from '@/domain/vehicles';
 import { getOrCreate, memoizeLast } from '@/lib/memoize';
 import type { Places } from '@/domain/stops';
 import { concatCollections, stopsInCity, tagCity } from '@/domain/cities';
@@ -30,14 +30,11 @@ const pipelineOf = (city: string) => getOrCreate(pipelines, city, createPipeline
 const concatVehicles = memoizeLast(concatCollections<VehicleCollection>);
 const presentModels = memoizeLast((...models: Array<StopModel | null>): StopModel[] => models.filter((m): m is StopModel => !!m));
 
-/**
- * The other networks' vehicles in view, each carrying its `city_slug`, the network it opens in. They come with the selected city's own fleet in its one poll (`useVehicles` polls it; this
- * only reads it).
- */
-export const useOverlayVehicles = (): VehicleCollection | null => {
-    const bounds = useViewportStore(s => s.debouncedBounds);
-    const routeFilter = useViewportStore(s => s.routeFilter);
-    const routeTypeFilter = usePreferencesStore(s => s.routeTypeFilter);
+const listFleets = memoizeLast((cities: readonly string[], ...fleets: Array<VehicleCollection | null | undefined>): NetworkFleet[] =>
+    cities.flatMap((city, i) => { const vehicles = fleets[i]; return vehicles ? [{ city, vehicles }] : []; }));
+
+/** The other networks' whole fleets the map polls (`useFleetPoll`; this only reads them), branded with their lines. */
+export const useOverlayFleets = (): readonly NetworkFleet[] => {
     const selectedCity = usePreferencesStore(s => s.selectedCity);
     const regions = useFleetRegions();
     const others = useMemo(() => (regions ? regions.split(',').filter(city => city !== selectedCity) : NONE), [regions, selectedCity]);
@@ -46,13 +43,22 @@ export const useOverlayVehicles = (): VehicleCollection | null => {
     const routes = useQueries({ queries: others.map(city => routesQueryOptions(city)) });
     const modeColors = useModeColorsOf(others);
 
-    // Narrowed exactly as the selected city's own fleet (`useVehicles`): zoomed out, with no bounds, the whole fleet shows.
-    return concatVehicles(...others.map((city, i) => {
-        const p = pipelineOf(city);
+    return listFleets(others, ...others.map((city, i) => {
         const routeData = routes[i]?.data;
         const metadata = routeData ? buildRouteMetadata(routeData, unlistedLineColors(city, modeColors[i])) : null;
-        const branded = p.brand(fleets[i]?.data ?? null, metadata?.byShortName ?? NO_ROUTES, metadata?.byId);
-        return p.tagVehicles(p.view(branded, bounds, routeFilter, routeTypeFilter), city);
+        return pipelineOf(city).brand(fleets[i]?.data ?? null, metadata?.byShortName ?? NO_ROUTES, metadata?.byId);
+    }));
+};
+
+/** The other networks' vehicles in view, each carrying its `city_slug`, the network it opens in. */
+export const useOverlayVehicles = (): VehicleCollection | null => {
+    const bounds = useViewportStore(s => s.debouncedBounds);
+    const routeFilter = useViewportStore(s => s.routeFilter);
+    const routeTypeFilter = usePreferencesStore(s => s.routeTypeFilter);
+    // Narrowed exactly as the selected city's own fleet (`useVehicles`): zoomed out, with no bounds, the whole fleet shows.
+    return concatVehicles(...useOverlayFleets().map(({ city, vehicles }) => {
+        const p = pipelineOf(city);
+        return p.tagVehicles(p.view(vehicles, bounds, routeFilter, routeTypeFilter), city);
     }));
 };
 

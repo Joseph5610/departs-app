@@ -3,16 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ArrowRight } from 'lucide-react';
 import { locateWithoutPrompt } from '@/hooks/features/useGeolocation';
+import { switchRegion } from '@/hooks/features/switchRegion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useVisibleCities } from '@/hooks/data/useCities';
 import { usePreferencesStore } from '@/state/preferencesStore';
-import { useMapMetadataStore } from '@/state/mapMetadataStore';
-import { navigate, replaceUrl } from '@/lib/history';
-import { paths } from '@/lib/routes';
+import { replaceUrl } from '@/lib/history';
 import { DEFAULT_CITY_SLUG } from '@/config/cities';
 import { CitySelectionList } from '@/components/Map/CitySelectionList';
-import { cityOverviewCamera } from '@/lib/map/view';
 
 /**
  * WelcomeModal
@@ -24,8 +22,7 @@ export const WelcomeModal = memo(() => {
     const cities = useVisibleCities();
     const globalSelectedCity = usePreferencesStore(s => s.selectedCity);
     const hasSeenWelcome = usePreferencesStore(s => s.hasSeenWelcome);
-    const { setSelectedCity, setHasSeenWelcome } = usePreferencesStore(s => s.actions);
-    const mapRef = useMapMetadataStore(s => s.mapRef);
+    const { setHasSeenWelcome } = usePreferencesStore(s => s.actions);
 
     const ctaRef = useRef<HTMLButtonElement>(null);
     const [userChosenSlug, setUserChosenSlug] = useState<string | null>(null);
@@ -66,20 +63,7 @@ export const WelcomeModal = memo(() => {
         setHasSeenWelcome(true);
         locateWithoutPrompt('welcome');
 
-        if (activeCitySlug) {
-            const city = cities.find(c => c.slug === activeCitySlug);
-            if (city) {
-                if (city.slug !== globalSelectedCity) {
-                    setSelectedCity(city.slug);
-                    navigate(paths.city(city.slug));
-                    
-                    const map = mapRef.current?.getMap();
-                    if (map && city.center) {
-                        map.flyTo(cityOverviewCamera(city.center));
-                    }
-                }
-            }
-        }
+        switchRegion(activeCitySlug, 'overview');
     };
 
     return (

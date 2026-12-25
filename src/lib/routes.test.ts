@@ -11,10 +11,11 @@ describe('withCitySegment', () => {
 
 describe('detailCityOf', () => {
     // Only a stop or trip may belong to another network than the selected region.
-    it('names the network of an open stop or trip, and of no other page', () => {
+    it('names the network of an open stop, trip or full-screen board, and of no other page', () => {
         expect(detailCityOf('/idzk/trip/VLAK-1/v2')).toBe('idzk');
         expect(detailCityOf('/duk/stop/2872-1')).toBe('duk');
-        expect(['/', '/brno', '/brno/stats', '/brno/favorites', '/prague/pos/1', '/idzk/board/ST1'].map(detailCityOf)).toEqual(Array(6).fill(null));
+        expect(detailCityOf('/IDZK/board/ST1')).toBe('idzk');
+        expect(['/', '/brno', '/brno/stats', '/brno/favorites', '/prague/pos/1'].map(detailCityOf)).toEqual(Array(5).fill(null));
     });
 });
 

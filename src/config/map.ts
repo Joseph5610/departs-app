@@ -44,6 +44,10 @@ export const MAP_CAMERA = {
 /** The map shows no vehicles, and polls no other network, over a view wider than this (about all of Czechia). */
 export const FLEET_VIEW = {
     MAX_SPAN_DEG: 5,
+    /** A neighbouring network with no vehicle within `NEAR_MARGIN_DEG` of the view is polled only this often. */
+    AWAY_REFRESH_MS: 30_000,
+    /** About 3 km, further than a train gets in `AWAY_REFRESH_MS`. */
+    NEAR_MARGIN_DEG: 0.04,
 };
 
 /** A timeline stop without departures opens the board of a stop of its name within this distance (`boardableStopId`). */

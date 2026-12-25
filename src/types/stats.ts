@@ -24,6 +24,8 @@ export interface CityStats {
         line: string;
         count: number;
         route_color: string;
+        /** The neighbouring network it belongs to; undefined for the selected region's. */
+        city?: string;
     }>;
     most_delayed: Array<{
         vehicle_id: string;
@@ -32,6 +34,8 @@ export interface CityStats {
         delay: number;
         route_type: RouteType;
         route_color: string;
+        /** The neighbouring network it belongs to; undefined for the selected region's. */
+        city?: string;
     }>;
     timestamp: string;
 }

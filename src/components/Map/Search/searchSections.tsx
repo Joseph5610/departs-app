@@ -19,7 +19,7 @@ export interface SearchRow {
     subtitle?: string;
     /** A further line under the subtitle: a point of sale's address. */
     detail?: string;
-    /** The network of a neighbour's stop, tagged beside the title. */
+    /** The network of a neighbour's stop, line or vehicle, tagged beside the title. */
     network?: string;
     lines?: LineBadgeData[];
     /** The stop a row opens, for a phone row's walking distance. */
@@ -85,12 +85,13 @@ export const searchSections = ({ search: s, stops, hidesHistory = false, t, hist
     if (queryLines) sections.push({
         id: 'lines', title: t('search.lines'),
         rows: [{
-            key: queryLines.join('-'),
+            key: queryLines.names.join('-'),
             icon: <SearchIcon size={20} strokeWidth={1.5} />,
             title: t('search.filterByLine'),
-            lines: s.queryLineBadges ?? undefined,
+            lines: queryLines.badges,
+            network: queryLines.city && networkLabelOf(queryLines.city),
             isPrimary: true,
-            testId: `search-item-line-${queryLines.join('-')}`,
+            testId: `search-item-line-${queryLines.names.join('-')}`,
             onSelect: () => s.selectLine(queryLines),
         }],
     });
@@ -99,11 +100,13 @@ export const searchSections = ({ search: s, stops, hidesHistory = false, t, hist
         id: 'vehicles', title: t('search.vehicles'),
         rows: s.vehicleResults.map(vehicle => {
             const vehicleId = vehicle.properties.vehicle_id ?? '';
+            const city = vehicle.properties.city_slug;
             return {
-                key: vehicleId,
+                key: city ? `${city}:${vehicleId}` : vehicleId,
                 icon: <BusFront size={20} strokeWidth={1.5} />,
                 title: t('search.vehicleNumber', { number: vehicleDisplayNumber(vehicleId) }),
                 subtitle: vehicle.properties.trip_headsign,
+                network: city && networkLabelOf(city),
                 lines: vehicleResultLines(vehicle),
                 testId: `search-item-vehicle-${vehicleId}`,
                 onSelect: () => s.selectVehicle(vehicle),

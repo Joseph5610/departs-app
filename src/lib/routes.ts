@@ -40,15 +40,18 @@ const PARAM_KEYS = ['city', 'stopId', 'posId', 'tripId', 'vehicleId'] as const;
 type RouteParamKey = typeof PARAM_KEYS[number];
 const isParamKey = (key: string): key is RouteParamKey => PARAM_KEYS.some(param => param === key);
 
-/** ROUTE_PATTERNS compiled like wouter does: case-insensitive, one segment per param, optional trailing slash. */
-const COMPILED_ROUTES = Object.values(ROUTE_PATTERNS).map((pattern) => {
+/** A pattern compiled like wouter does: case-insensitive, one segment per param, optional trailing slash. */
+const compileRoute = (pattern: string) => {
     const keys: (RouteParamKey | null)[] = [];
     const source = pattern.replace(/:([a-zA-Z]+)/g, (_, key: string) => {
         keys.push(isParamKey(key) ? key : null);
         return '([^/]+?)';
     });
     return { regex: new RegExp(`^${source}/?$`, 'i'), keys };
-});
+};
+
+const COMPILED_ROUTES = Object.values(ROUTE_PATTERNS).map(compileRoute);
+const COMPILED_BOARD = compileRoute(BOARD_ROUTE);
 
 /**
  * Params of the first route matching `pathname`, in ROUTE_PATTERNS order. For code outside React,
@@ -65,8 +68,10 @@ export function matchRoutePath(pathname: string): RouteParams {
     return {};
 }
 
-/** The city of the stop or trip `pathname` opens; null for any other page. */
+/** The city of the stop or trip `pathname` opens, on the map or as a full-screen board; null for any other page. */
 export function detailCityOf(pathname: string): string | null {
+    const board = COMPILED_BOARD.regex.exec(pathname);
+    if (board) return decodeRouteParam(board[1]).toLowerCase();
     const { city, stopId, tripId } = matchRoutePath(pathname);
     return city && (stopId || tripId) ? city : null;
 }

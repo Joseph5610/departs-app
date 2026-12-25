@@ -439,6 +439,7 @@
     "favoritesLimitReached": "Maximum limit of 20 favorite stops reached."
   },
   "alerts": {
+    "networkLabel": "Transport network",
     "filterLabel": "Alert type",
     "title": "Incidents and Exclusions",
     "incidents": "Incidents",

@@ -3,6 +3,7 @@ import { useMemo, memo } from 'react';
 import { AlertTriangle, BarChart3, Hash, Navigation2, Activity } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useVehicles } from '@/hooks/data/useVehicles';
+import { useMapVehicles } from '@/hooks/derived/useMapVehicles';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -45,7 +46,7 @@ const BusiestLinesCard = ({ stats }: BusiestLinesCardProps) => {
             <div className="flex flex-col">
                 {stats.busiest_lines.map(item => (
                     <FactRow
-                        key={item.line}
+                        key={`${item.city ?? ''}|${item.line}`}
                         label={<LineBadge name={item.line} routeColor={item.route_color} size="row" />}
                         value={`${item.count} ${t('stats.cars')}`}
                         onClick={() => showOnMap(item.line)}
@@ -136,11 +137,12 @@ export const StatsPanel = memo(() => {
     const setTab = usePreferencesStore(s => s.actions.setStatsTab);
     const viewMode = usePreferencesStore(s => s.statsViewMode);
 
-    const { vehicles, networkVehicles, isFetching: isNetworkFetching } = useVehicles();
+    const { networkVehicles, isFetching: isNetworkFetching } = useVehicles();
+    const mapVehicles = useMapVehicles();
     
     const screenStats = useMemo(
-        () => (vehicles?.features ? aggregateCityStats(vehicles.features) : null),
-        [vehicles]
+        () => (mapVehicles ? aggregateCityStats(mapVehicles.features) : null),
+        [mapVehicles]
     );
 
     const enrichedNetworkStats = useMemo(

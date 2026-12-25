@@ -17,13 +17,14 @@ import { ChipStrip } from '@/components/ChipStrip';
 const knownId = (id: string) => (id && id !== STATS_AGGREGATION.MISSING_ID ? id : undefined);
 
 const toRowItem = (v: CityStats['most_delayed'][number]): EnrichedVehicleItem => ({
-    id: `${v.gtfs_trip_id}-${v.vehicle_id}`,
+    id: `${v.city ?? ''}-${v.gtfs_trip_id}-${v.vehicle_id}`,
     vehicleId: knownId(v.vehicle_id),
     gtfsTripId: knownId(v.gtfs_trip_id),
     line: v.line,
     routeType: v.route_type,
     routeColor: v.route_color || FALLBACK_ROUTE_COLOR,
     delay: v.delay,
+    city: v.city,
 });
 
 interface MostDelayedCardProps {

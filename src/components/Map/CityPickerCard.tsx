@@ -1,5 +1,5 @@
 import { useVisibleCities } from '@/hooks/data/useCities';
-import { useSelectCity } from '@/hooks/features/useSelectCity';
+import { switchRegion } from '@/hooks/features/switchRegion';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useUiStore } from '@/state/uiStore';
 import { CitySelectionList } from './CitySelectionList';
@@ -9,11 +9,10 @@ import type { CityFacts } from '@shared/cities';
 export const CityPickerCard = () => {
     const cities = useVisibleCities();
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const selectCity = useSelectCity();
     const { setIsCityPickerOpen } = useUiStore(s => s.actions);
 
     const pick = (city: CityFacts) => {
-        selectCity(city);
+        switchRegion(city.slug, 'overview');
         setIsCityPickerOpen(false);
     };
 

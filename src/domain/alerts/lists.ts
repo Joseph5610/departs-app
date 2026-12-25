@@ -2,6 +2,7 @@ import { getOrCreate } from '@/lib/memoize';
 import type { RSSItem, Infotext } from '@/types';
 import { routeTypeRank } from '@/domain/routes/routeType';
 import { foldDiacritics } from '@shared/text';
+import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 
 /**
  * Whether an alert priority (RSS string or GTFS-RT numeric code) is high.
@@ -167,3 +168,7 @@ export const rotatingNotice = (notices: Infotext[], now: number, periodMs: numbe
 /** Notices whose validity window holds `now`; one without an end stays valid. */
 export const activeNotices = (notices: Infotext[], now: number): Infotext[] =>
     notices.filter(info => Date.parse(info.valid_from) <= now && (!info.valid_to || Date.parse(info.valid_to) > now));
+
+/** The networks whose alerts can be read here: the selected region's, those in view, and the open one (`chosen`); only the ones with a feed. */
+export const alertNetworks = (selectedCity: string, inView: readonly string[], chosen: string | null): string[] =>
+    [...new Set([selectedCity, ...inView, ...(chosen ? [chosen] : [])])].filter(city => FRONTEND_CITIES_CONFIG[city]?.hasAlerts);

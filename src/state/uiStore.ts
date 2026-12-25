@@ -13,7 +13,7 @@ interface UiState {
     isAlertsOpen: boolean;
     /** Alert to scroll to and expand when the alerts modal opens. */
     focusedAlertGuid: string | null;
-    /** The city whose alerts are open, when an open trip's network is not the selected region; null for the region's. */
+    /** The network whose alerts are open, when not the selected region's: an open trip's, or a neighbour picked in the alerts; null for the region's. */
     alertsCity: string | null;
     isMcpModalOpen: boolean;
     /** The phone's city picker, a card in the map sheet. */
@@ -36,6 +36,8 @@ interface UiActions {
     setIsAlertsOpen: (open: boolean) => void;
     /** Opens the alerts at one of them, of `city` when it is not the selected region's. */
     openAlert: (guid: string, city?: string) => void;
+    /** Shows another network's alerts in the open list. */
+    setAlertsCity: (city: string) => void;
     setIsMcpModalOpen: (open: boolean) => void;
     setIsCityPickerOpen: (open: boolean) => void;
     openMyTrip: (target: MyTripTarget) => void;
@@ -75,6 +77,7 @@ export const useUiStore = create<UiStore>()((set, get) => ({
         finishFeedback: () => set({ isFeedbackOpen: false, feedbackDraft: null }),
         setIsAlertsOpen: (open) => set(open ? { isAlertsOpen: true, alertsCity: null } : { isAlertsOpen: false, focusedAlertGuid: null }),
         openAlert: (guid, city) => set({ isAlertsOpen: true, focusedAlertGuid: guid, alertsCity: city ?? null }),
+        setAlertsCity: (city) => set({ alertsCity: city, focusedAlertGuid: null }),
         setIsMcpModalOpen: (open) => set({ isMcpModalOpen: open }),
         setIsCityPickerOpen: (open) => set({ isCityPickerOpen: open }),
         openMyTrip: (target) => set({ myTripTarget: target }),

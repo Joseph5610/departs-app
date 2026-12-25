@@ -4,6 +4,19 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.117.0] - 2026-12-26
+
+### Added
+
+- Search finds lines and vehicles of the neighbouring networks on the map, each named with its network.
+- The alerts list switches to the alerts of a neighbouring network in view.
+
+### Changed
+
+- A neighbouring network with no vehicle near the view is refreshed every 30 s instead of 10 s, saving up to half of the live data.
+- Statistics "on screen" count every vehicle on the map, the neighbouring networks' too.
+- Opening another region's full-screen board no longer changes the selected region.
+
 ## [0.116.2] - 2026-12-25
 
 ### Changed

@@ -20,7 +20,7 @@ export const VehicleMonitorRow = memo(({ item }: VehicleMonitorRowProps) => {
     const openVehicle = useOpenVehicle();
 
     const handleClick = () => {
-        if (item.gtfsTripId) openVehicle(selectedCity, item.gtfsTripId, item.vehicleId);
+        if (item.gtfsTripId) openVehicle(item.city ?? selectedCity, item.gtfsTripId, item.vehicleId);
     };
 
     const delaySeconds = item.delay;

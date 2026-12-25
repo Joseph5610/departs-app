@@ -26,4 +26,22 @@ test.describe('Full-screen board', () => {
         expect(radius / height).toBeGreaterThan(0.2);
         expect(radius / height).toBeLessThan(0.3);
     });
+
+    // The board opens in a tab of its own, beside the map of the rider's own region.
+    test('shows another network\'s stop and keeps the rider\'s region', async ({ page }) => {
+        await page.addInitScript(() => {
+            window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'brno' }, version: 0 }));
+        });
+        await mockStops(page, hlavniNadrazi());
+        const asked: string[] = [];
+        await page.route('**/api/*/departures*', route => {
+            asked.push(new URL(route.request().url()).pathname);
+            return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) });
+        });
+        await page.goto('/prague/board/U1111Z1P');
+
+        await expect(page.getByRole('heading', { name: /Hlavní nádraží/ })).toBeVisible({ timeout: 30000 });
+        await expect.poll(() => asked).toContain('/api/prague/departures');
+        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('departs-preferences')!).state.selectedCity)).toBe('brno');
+    });
 });

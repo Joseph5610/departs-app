@@ -8,6 +8,8 @@ export interface EnrichedVehicleItem {
     routeType: string;
     routeColor: string;
     delay: number | null;
+    /** The neighbouring network it opens in; undefined for the selected region's. */
+    city?: string;
 }
 
 export type SearchField = 'line' | 'vehicle';
