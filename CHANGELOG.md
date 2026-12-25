@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.115.7] - 2026-12-25
+
+### Fixed
+
+- Brno vehicles waiting for a later trip no longer show an unrelated line, such as a bus as a train: once the timetable export the KORDIS feed uses is clear, its trip ids are read in that export alone.
+
 ## [0.115.6] - 2026-12-24
 
 ### Changed

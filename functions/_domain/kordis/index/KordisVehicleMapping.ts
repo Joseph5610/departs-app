@@ -1,6 +1,6 @@
 import type * as GtfsRt from '../../../_core/gtfsRtTypes';
 import type { MappingSchedule, VehicleMapping } from '../../gtfs/index/VehicleIndex';
-import { dayBit, isWaitingToStart, isWithinMatchWindow, operatesOnDay, type ScheduleTrip } from '../../../_feeds/gtfs/schedule';
+import { dayBit, isWaitingToStart, isWithinMatchWindow, operatesOnDay, type Schedule, type ScheduleTrip } from '../../../_feeds/gtfs/schedule';
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
 import { DAY_MINS } from '../../../_core/utils/time';
 import { DAY_S, wrapDaySeconds } from '../../../../shared/time';
@@ -14,13 +14,11 @@ interface TripClaim {
     /** The readings of the entity's raw id naming this trip, as bits: bit 0 the id itself, bit k the k-th older export. */
     readings: number;
     gapMins: number;
-    /** The gap is to the trip's start, not past its end. */
-    beforeStart: boolean;
 }
 
 /**
- * KORDIS quirks: vehicles appear several times under ids from different timetable exports, and the
- * feed carries entries for vehicles that are not in service.
+ * KORDIS quirks: a vehicle appears once per calendar variant of its run, the trip ids may be those of an
+ * older timetable export, and the feed carries entries for vehicles that are not in service.
  */
 export class KordisVehicleMapping implements VehicleMapping {
     /** License plates starting with `dpmb` mark feed entries that are not real vehicles. */
@@ -93,11 +91,10 @@ export class KordisVehicleMapping implements VehicleMapping {
     /**
      * Picks one trip per vehicle such that no trip is served by two vehicles.
      *
-     * KORDIS emits every vehicle several times, each entity carrying the run's trip id from a
-     * different export numbering, and the feed can lag several exports behind. Resolved independently,
-     * a stale id on one vehicle can alias onto the trip another vehicle is really driving. Claims are
-     * granted strongest first - running now, then the reading of the numbering the feed is currently
-     * on, then nearest window - and a vehicle whose best reading is taken falls back to its next one.
+     * The whole feed is on one export numbering, which can lag several exports behind. Once the vote on it is
+     * decisive no other reading counts, however well its trip fits the clock: it is a recycled id. Until then
+     * claims are granted strongest first - running now, then the leading reading, then nearest window - and a
+     * vehicle whose best reading is taken falls back to its next one.
      */
     assignAll(entities: GtfsRt.IFeedEntity[], mappingSchedule: MappingSchedule) {
         const { schedule, clock } = mappingSchedule;
@@ -132,14 +129,15 @@ export class KordisVehicleMapping implements VehicleMapping {
                     tripId,
                     readings,
                     gapMins: this.windowGap(schedule.trips[tripId], todayBit, currentMins),
-                    beforeStart: currentMins < (schedule.trips[tripId]?.[0] ?? -Infinity),
                 }));
             }
         }
 
-        const { preferred, decisive } = this.feedReading(claims, 1 + mappingSchedule.tripAliases.length);
-        const eligible = this.withoutFallbacks(withoutOutvoted(claims), entities, mappingSchedule, preferred);
-        const order = claimOrder(eligible, preferred, decisive);
+        const { preferred, decisive } = this.feedReading(claims, 1 + mappingSchedule.tripAliases.length, schedule);
+        const eligible = decisive
+            ? claims.filter((claim) => isReading(claim, preferred))
+            : this.withoutFallbacks(withoutOutvoted(claims), entities, mappingSchedule, preferred);
+        const order = claimOrder(eligible, preferred);
 
         const tripOf: Array<string | undefined> = new Array(entities.length);
         const takenVehicles = new Set<string>();
@@ -178,10 +176,10 @@ export class KordisVehicleMapping implements VehicleMapping {
      *
      * KORDIS sometimes broadcasts the current export's ids and sometimes lags one or more exports behind;
      * when several readings of an id run at once, the feed-wide majority decides which one it means. A tie
-     * goes to the newer numbering. `decisive` when the winner holds a majority of the votes, so that
-     * the other readings are mostly recycled ids landing on unrelated trips.
+     * goes to the newer numbering. `decisive` when the winner holds a majority of the votes and the
+     * vehicles' own ids agree in it: an export next to a missing one can win the votes, never the agreement.
      */
-    private feedReading(claims: TripClaim[], readingCount: number): { preferred: number; decisive: boolean } {
+    private feedReading(claims: TripClaim[], readingCount: number, schedule: Schedule): { preferred: number; decisive: boolean } {
         const running = new Map<number, number>();
         for (const claim of claims) {
             if (claim.gapMins === 0) running.set(claim.index, (running.get(claim.index) ?? 0) | claim.readings);
@@ -196,7 +194,9 @@ export class KordisVehicleMapping implements VehicleMapping {
             total += votes[reading];
             if (votes[reading] > votes[preferred]) preferred = reading;
         }
-        return { preferred, decisive: total > 0 && votes[preferred] > total * KORDIS_CONFIG.DECISIVE_FEED_READING_SHARE };
+        const decisive = total > 0 && votes[preferred] > total * KORDIS_CONFIG.DECISIVE_FEED_READING_SHARE
+            && vehiclesAgree(claims.filter((claim) => isReading(claim, preferred)), schedule);
+        return { preferred, decisive };
     }
 
     /**
@@ -227,7 +227,6 @@ export class KordisVehicleMapping implements VehicleMapping {
     }
 }
 
-
 /**
  * Vehicles in numeric order where their ids are numbers, then the rest as the feed lists them.
  *
@@ -244,12 +243,34 @@ function sortedByLabel(byVehicle: Map<string, number[]>): Array<[string, number[
     return [...numeric, ...rest];
 }
 
+/** Whether most vehicles with several claims have them all on one run: the same route at the same times, on whichever days. */
+function vehiclesAgree(claims: TripClaim[], { trips }: Schedule): boolean {
+    const runs = new Map<string, { first: ScheduleTrip; count: number; agree: boolean }>();
+    for (const { label, tripId } of claims) {
+        const trip = trips[tripId];
+        const run = runs.get(label);
+        if (!run) {
+            runs.set(label, { first: trip, count: 1, agree: true });
+            continue;
+        }
+        run.count++;
+        if (trip[3] !== run.first[3] || trip[0] !== run.first[0] || trip[1] !== run.first[1]) run.agree = false;
+    }
+    let agreeing = 0;
+    let disagreeing = 0;
+    for (const { count, agree } of runs.values()) {
+        if (count < 2) continue;
+        if (agree) agreeing++;
+        else disagreeing++;
+    }
+    return agreeing >= disagreeing;
+}
+
 /**
  * Keeps only a vehicle's claims on the trip most of its entities name, where at least two agree.
  *
- * Each of a vehicle's entities carries the run's id in a different export numbering, so the true trip is
- * the one several of them read to; a trip named by one entity alone is a recycled id landing on an unrelated
- * run, however much nearer its window is.
+ * A vehicle's entities are calendar variants of one run, so the true trip is the one several of them read to;
+ * a trip named by one entity alone is a recycled id landing on an unrelated run, however much nearer its window is.
  */
 function withoutOutvoted(claims: TripClaim[]): TripClaim[] {
     const support = new Map<string, number>();
@@ -268,9 +289,9 @@ function withoutOutvoted(claims: TripClaim[]): TripClaim[] {
     });
 }
 
-/** Whether `mins` falls in the trip's window, up to `PREFERRED_START_AHEAD_MINS` before it or `PREFERRED_END_GRACE_MINS` past it. */
+/** Whether `mins` falls in the trip's window, up to `IN_STEP_START_AHEAD_MINS` before it or `IN_STEP_END_GRACE_MINS` past it. */
 function isNearWindow(window: ScheduleTrip, mins: number): boolean {
-    return mins >= window[0] - KORDIS_CONFIG.PREFERRED_START_AHEAD_MINS && mins <= window[1] + KORDIS_CONFIG.PREFERRED_END_GRACE_MINS;
+    return mins >= window[0] - KORDIS_CONFIG.IN_STEP_START_AHEAD_MINS && mins <= window[1] + KORDIS_CONFIG.IN_STEP_END_GRACE_MINS;
 }
 
 /** Whether the claim's trip is the one `reading` of the entity's raw id names. */
@@ -283,12 +304,10 @@ const MAX_KEYED_GAP_SECS = 3 * DAY_S;
 
 /**
  * Claim indexes strongest first: running now, then the reading the feed is on, then nearest window,
- * ties kept in claim order. When the feed's reading is decisive, its trip about to start or just ended
- * ranks with the running ones, so a vehicle at a terminus is not taken by another reading's recycled id
- * that happens to be running. One numeric key per claim sorted natively, since a comparator sort over every
+ * ties kept in claim order. One numeric key per claim sorted natively, since a comparator sort over every
  * claim was the costliest step of a fleet build.
  */
-function claimOrder(claims: TripClaim[], preferred: number, decisive: boolean): Uint32Array {
+function claimOrder(claims: TripClaim[], preferred: number): Uint32Array {
     const count = claims.length;
     const keys = new Float64Array(count);
     for (let i = 0; i < count; i++) {
@@ -296,8 +315,7 @@ function claimOrder(claims: TripClaim[], preferred: number, decisive: boolean): 
         const isPreferred = isReading(claims[i], preferred);
         // Gaps are whole seconds: windows are whole minutes and the clock whole seconds.
         const gap = Math.min(Math.round(gapMins * 60), MAX_KEYED_GAP_SECS + 1);
-        const nearWindow = decisive && isPreferred && gapMins <= (claims[i].beforeStart ? KORDIS_CONFIG.PREFERRED_START_AHEAD_MINS : KORDIS_CONFIG.PREFERRED_END_GRACE_MINS);
-        const rank = (gapMins > 0 && !nearWindow ? 2 : 0) + (isPreferred ? 0 : 1);
+        const rank = (gapMins > 0 ? 2 : 0) + (isPreferred ? 0 : 1);
         keys[i] = ((rank * (MAX_KEYED_GAP_SECS + 2) + gap) * count) + i;
     }
     keys.sort();

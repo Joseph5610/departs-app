@@ -105,6 +105,35 @@ describe('KordisVehicleMapping.assignAll', () => {
             .toEqual({ '7001': '1', '7002': '2', '7003': '103', '7009': '109' });
     });
 
+    it('keeps a vehicle on its own trip an hour ahead under the numbering the feed is clearly on, over another numbering\'s running trip', () => {
+        const schedule = mappingSchedule(
+            { '1': RUNNING, '2': RUNNING, '10562': [630, 870, -1, 0], '15529': [630, 870, 0, 0], '9884': RUNNING },
+            [aliases({ '15529': '9884' })],
+        );
+        expect(assigned([entity('7001', '1'), entity('7002', '2'), entity('21033', '10562'), entity('21033', '15529')], schedule))
+            .toEqual({ '7001': '1', '7002': '2', '21033': '10562' });
+    });
+
+    it('hides a vehicle whose trip is not near now under the numbering the feed is clearly on', () => {
+        const schedule = mappingSchedule(
+            { '1': RUNNING, '2': RUNNING, '3': RUNNING, '104': RUNNING },
+            [aliases({ '4': '104' })],
+        );
+        expect(assigned(['1', '2', '3', '4'].map((id) => entity(`700${id}`, id)), schedule))
+            .toEqual({ '7001': '1', '7002': '2', '7003': '3' });
+    });
+
+    // An export next to one the static data lacks can win the votes by chance.
+    it('does not commit to a numbering in which the vehicles\' own ids name different runs', () => {
+        const other: ScheduleTrip = [530, 590, -1, 0];
+        const schedule = mappingSchedule(
+            { '1': RUNNING, '2': other, '3': RUNNING, '4': other, '109': RUNNING },
+            [aliases({ '9': '109' })],
+        );
+        expect(assigned([entity('7001', '1'), entity('7001', '2'), entity('7003', '3'), entity('7003', '4'), entity('7009', '9')], schedule))
+            .toMatchObject({ '7009': '109' });
+    });
+
     it('keeps a vehicle on the trip two of its entities name over one entity\'s running recycled id', () => {
         const schedule = mappingSchedule(
             { '1': RUNNING, '22065': [750, 810, -1, 0], '8323': RUNNING },
@@ -114,13 +143,13 @@ describe('KordisVehicleMapping.assignAll', () => {
             .toEqual({ '7001': '1', '7647': '22065' });
     });
 
-    it('keeps a vehicle waiting for its trip when most, though not two thirds, of the feed is on its numbering', () => {
+    it('keeps a vehicle waiting for its trip when most, though not two thirds, of the feed\'s ids read as its numbering', () => {
         const schedule = mappingSchedule(
             { '1': RUNNING, '2': RUNNING, '3': RUNNING, '104': RUNNING, '9': STARTS_SOON, '109': RUNNING },
             [aliases({ '4': '104', '9': '109' })],
         );
         expect(assigned(['1', '2', '3', '4', '9'].map((id) => entity(`700${id}`, id)), schedule))
-            .toEqual({ '7001': '1', '7002': '2', '7003': '3', '7004': '104', '7009': '9' });
+            .toEqual({ '7001': '1', '7002': '2', '7003': '3', '7009': '9' });
     });
 });
 

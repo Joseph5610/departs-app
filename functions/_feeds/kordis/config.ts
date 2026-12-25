@@ -14,15 +14,15 @@ export const KORDIS_CONFIG = {
     DIVERSION_NUMBER_PATTERN: /\d{4}-\d{3}/,
     /** GTFS-RT effect the RT feed sends for each iRIS diversion kind: P reduced service, V detour, Z stop moved. */
     DIVERSION_EFFECTS: new Map<string, string>([['P', '2'], ['V', '4'], ['Z', '9']]),
-    /** Share of the RT feed's unambiguous entities one export numbering must exceed before its readings outrank other running ones. */
+    /** Share of the RT feed's unambiguous entities one export numbering must exceed for the whole feed to be read in it alone. */
     DECISIVE_FEED_READING_SHARE: 1 / 2,
-    /** Under a decisive numbering, its trip starting within this many minutes outranks another numbering's running trip. */
-    PREFERRED_START_AHEAD_MINS: 30,
-    /** Under a decisive numbering, its trip ended at most this many minutes ago outranks another numbering's running trip. */
-    PREFERRED_END_GRACE_MINS: 15,
+    /** A vehicle whose trip starts within this many minutes is in step with the timetable. */
+    IN_STEP_START_AHEAD_MINS: 30,
+    /** A vehicle whose trip ended at most this many minutes ago is in step with the timetable. */
+    IN_STEP_END_GRACE_MINS: 15,
     /**
-     * Share of the matched vehicles whose trip runs now, starts within `PREFERRED_START_AHEAD_MINS` or ended within
-     * `PREFERRED_END_GRACE_MINS`, below which the feed is on an export the static data lacks and the network shows
+     * Share of the matched vehicles whose trip runs now, starts within `IN_STEP_START_AHEAD_MINS` or ended within
+     * `IN_STEP_END_GRACE_MINS`, below which the feed is on an export the static data lacks and the network shows
      * offline. In step it holds near 90%; on a missed export, recycled ids put it near a third.
      */
     MIN_IN_STEP_SHARE: 0.6,
