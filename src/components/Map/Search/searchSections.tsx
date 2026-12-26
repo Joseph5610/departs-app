@@ -19,8 +19,8 @@ export interface SearchRow {
     subtitle?: string;
     /** A further line under the subtitle: a point of sale's address. */
     detail?: string;
-    /** The network of a neighbour's stop, line or vehicle, tagged beside the title. */
-    network?: string;
+    /** The network of a neighbour's stop or vehicle, or every one a line filter shows, tagged beside the title. */
+    networks?: string[];
     lines?: LineBadgeData[];
     /** The stop a row opens, for a phone row's walking distance. */
     stop?: Stop;
@@ -60,7 +60,7 @@ export const searchSections = ({ search: s, stops, hidesHistory = false, t, hist
             : <StopModeIcon lines={stop.lines} size={20} />,
         title: stop.name,
         subtitle: stopResultSubtitle(stop, t),
-        network: stop.city ? networkLabelOf(stop.city) : undefined,
+        networks: stop.city ? [networkLabelOf(stop.city)] : undefined,
         lines: stop.lines,
         stop,
         testId: `search-item-${prefix}-stop-${stop.id}`,
@@ -89,7 +89,7 @@ export const searchSections = ({ search: s, stops, hidesHistory = false, t, hist
             icon: <SearchIcon size={20} strokeWidth={1.5} />,
             title: t('search.filterByLine'),
             lines: queryLines.badges,
-            network: queryLines.city && networkLabelOf(queryLines.city),
+            networks: queryLines.city || queryLines.alsoIn.length > 0 ? [queryLines.city ?? s.selectedCity, ...queryLines.alsoIn].map(networkLabelOf) : undefined,
             isPrimary: true,
             testId: `search-item-line-${queryLines.names.join('-')}`,
             onSelect: () => s.selectLine(queryLines),
@@ -106,7 +106,7 @@ export const searchSections = ({ search: s, stops, hidesHistory = false, t, hist
                 icon: <BusFront size={20} strokeWidth={1.5} />,
                 title: t('search.vehicleNumber', { number: vehicleDisplayNumber(vehicleId) }),
                 subtitle: vehicle.properties.trip_headsign,
-                network: city && networkLabelOf(city),
+                networks: city ? [networkLabelOf(city)] : undefined,
                 lines: vehicleResultLines(vehicle),
                 testId: `search-item-vehicle-${vehicleId}`,
                 onSelect: () => s.selectVehicle(vehicle),

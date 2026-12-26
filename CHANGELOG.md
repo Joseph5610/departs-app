@@ -4,6 +4,22 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.117.1] - 2026-12-26
+
+### Changed
+
+- Statistics and alerts name the network shown under their title and pick another there, with its count of vehicles or alerts.
+- The vehicle list searches lines and vehicle numbers at once, with the vehicle type under a filter button.
+- A trip two networks list shows as one, with the stops, zones, transfers, live delay and vehicle details of both, instead of a button to the other network.
+- A vehicle two networks report is drawn once even when one's position is minutes old, and its panel finds the other network's trip by the timetable.
+- A trip's stop list names the zone only where it changes, so stop names have room.
+- A board networks share picks its network from one filter button.
+- Menus and tooltips stand out from the panel they open over.
+- System status lists every network the map shows and whether its data is live.
+- Alerts and statistics no longer offer a network the map shows only an edge of.
+- Searching for a line two networks run names them both, as the filter shows both.
+- What the map shows (layers, vehicle and stop filters) has its own panel beside the map, the same in every region, and stops filter by any vehicle type, and platforms and station interiors can be hidden; settings keep only what applies to the whole app.
+
 ## [0.117.0] - 2026-12-26
 
 ### Added

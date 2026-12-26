@@ -4,7 +4,7 @@ import type { City } from './types';
 
 export const config: CityConfig = {
     ...CITY_FACTS.idzk,
-    networkOperator: 'IDZK',
+    networkOperator: CITY_FACTS.idzk.networkLabel,
     feed: {
         realtimeUrl: 'https://datahub.idzk.cz/gtfs-rt/vehicle_positions.pb',
         alertsUrl: 'https://datahub.idzk.cz/gtfs-rt/alerts.pb',

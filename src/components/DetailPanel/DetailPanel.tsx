@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { PlatformCircle } from '@/components/PlatformCircle';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useUiStore } from '@/state/uiStore';
 
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToolbarFold } from '@/hooks/features/useToolbarFold';
@@ -72,6 +73,11 @@ export const DetailPanel = memo(({ isOpen, onClose, onBack, title, id, platformC
         const row = left && document.querySelector<HTMLElement>(`[data-testid="departure-item-${CSS.escape(left)}"]`);
         (row || titleRef.current)?.focus({ preventScroll: true });
     }, [cardKey]);
+
+    const panelRef = useRef<HTMLDivElement>(null);
+    /** An Escape pressed outside this panel closes the map options over the map first; both hear it, in either order. */
+    const isForMapOptions = ({ reason, event }: DialogRootChangeEventDetails): boolean =>
+        reason === 'escape-key' && !panelRef.current?.contains(event.target as Node) && (event.defaultPrevented || useUiStore.getState().isMapOptionsOpen);
 
     const backButton = onBack && (
         <Button
@@ -154,7 +160,7 @@ export const DetailPanel = memo(({ isOpen, onClose, onBack, title, id, platformC
             open={isOpen}
             onOpenChange={(open: boolean, details: DialogRootChangeEventDetails) => {
                 // Only Escape gets here, and it steps back like the back button; the close button closes it all: pointer dismissal is disabled, so outside-press and focus-out are ignored.
-                if (!open && details.reason !== 'outside-press' && details.reason !== 'focus-out') {
+                if (!open && details.reason !== 'outside-press' && details.reason !== 'focus-out' && !isForMapOptions(details)) {
                     (onBack ?? onClose)();
                 }
             }}
@@ -162,11 +168,12 @@ export const DetailPanel = memo(({ isOpen, onClose, onBack, title, id, platformC
             disablePointerDismissal={true}
         >
             <SheetContent
+                ref={panelRef}
                 side="left"
                 variant="glassy"
                 showCloseButton={false}
                 hideOverlay={true}
-                className="data-[side=left]:w-(--sidebar-width) data-[side=left]:sm:max-w-(--sidebar-width) top-(--chrome-top)! left-(--sidebar-inset)! bottom-(--sidebar-inset)! h-[calc(100dvh-var(--chrome-top)-var(--sidebar-inset))]! p-0 gap-2 flex flex-col outline-none rounded-sheet text-foreground"
+                className="z-1000 data-[side=left]:w-(--sidebar-width) data-[side=left]:sm:max-w-(--sidebar-width) top-(--chrome-top)! left-(--sidebar-inset)! bottom-(--sidebar-inset)! h-[calc(100dvh-var(--chrome-top)-var(--sidebar-inset))]! p-0 gap-2 flex flex-col outline-none rounded-sheet text-foreground"
                 aria-describedby={undefined}
                 // The panel sits beside the map, not over it: focusing its first button would also pop that button's tooltip.
                 initialFocus={false}

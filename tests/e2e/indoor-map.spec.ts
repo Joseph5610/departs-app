@@ -2,6 +2,7 @@ import { test, expect } from '../fixtures/test';
 import { hlavniNadrazi, mockStops } from '../fixtures/stops';
 import { dragTowardsMuzeum, mockIndoor, mockIndoorNeighbours, openMapAt } from '../fixtures/indoor';
 import { MapPage } from '../page-objects/MapPage';
+import { MapOptionsPage } from '../page-objects/MapOptionsPage';
 
 test.describe('Station floor plans', () => {
     test.beforeEach(async ({ page }) => {
@@ -95,5 +96,43 @@ test.describe('Station floor plans', () => {
 
         await expect(mapPage.mapControls).toBeVisible({ timeout: 15000 });
         await expect(mapPage.floorLevel).toHaveCount(0);
+    });
+
+    test('goes with its floor switcher and comes back from the map options', async ({ page }) => {
+        const mapPage = new MapPage(page);
+        await openMapAt(page, 17);
+        await mapPage.goto('/prague');
+        await expect(mapPage.floorLevel).toHaveText('0', { timeout: 20000 });
+
+        await mapPage.openMapOptions();
+        const { interiorsTile } = new MapOptionsPage(page);
+        await interiorsTile.click();
+        await expect(mapPage.floorLevel).toHaveCount(0);
+        await interiorsTile.click();
+        await expect(mapPage.floorLevel).toHaveText('0');
+    });
+
+    test('leaves the street-level platforms unread until they are switched on', async ({ page }) => {
+        const reads: string[] = [];
+        page.on('request', request => { if (request.url().includes('/platforms/')) reads.push(request.url()); });
+        const mapPage = new MapPage(page);
+        await openMapAt(page, 14);
+        await mapPage.goto('/prague');
+        await mapPage.openMapOptions();
+        const { platformsTile } = new MapOptionsPage(page);
+        await platformsTile.click();
+        await expect(platformsTile).toHaveAttribute('aria-pressed', 'false');
+
+        // `goto` writes fresh settings on every load, so the stored ones are put back after it.
+        const stored = await page.evaluate(() => window.localStorage.getItem('departs-preferences')!);
+        await page.addInitScript(value => window.localStorage.setItem('departs-preferences', value), stored);
+        // The plan's floor switcher tells the map is close enough for the platforms too.
+        await openMapAt(page, 17);
+        await page.reload();
+        await expect(mapPage.floorLevel).toHaveText('0', { timeout: 20000 });
+        expect(reads).toEqual([]);
+        await mapPage.openMapOptions();
+        await platformsTile.click();
+        await expect.poll(() => reads.length).toBeGreaterThan(0);
     });
 });

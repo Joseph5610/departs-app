@@ -45,6 +45,8 @@ export const historyItemLines = (item: ShownHistoryItem, routes: ReadonlyMap<str
 interface NetworkLines {
     city: string;
     lines: ReadonlyMap<string, LineMetadata>;
+    /** The map shows more than its edge (`prominentNetworks`), so its lines are worth naming beside another network's. */
+    isProminent: boolean;
 }
 
 export interface FoundLines {
@@ -52,19 +54,21 @@ export interface FoundLines {
     badges: LineBadgeData[];
     /** The one neighbour that runs them, when the selected region doesn't; undefined for the region's own. */
     city?: string;
+    /** The other prominent networks with lines of these names, which the filter shows as well. */
+    alsoIn: string[];
 }
 
 /**
  * The lines a query names (`parseLineQuery`) in the selected region, else in one of the neighbours in view, badged by the
- * network that has them. A line both run is the region's: the filter shows both networks' anyway.
+ * network that has them. The filter goes by name, so it shows every network's: `alsoIn` names the others.
  */
 export function findLines(query: string, own: ReadonlyMap<string, LineMetadata>, neighbours: readonly NetworkLines[]): FoundLines | null {
+    // A network still loading knows no lines; its generic guess would claim any number.
+    const running = neighbours.filter(({ lines }) => lines.size > 0 && parseLineQuery(query, lines));
+    const prominent = (networks: readonly NetworkLines[]) => networks.filter(n => n.isProminent).map(n => n.city);
     const names = parseLineQuery(query, own);
-    if (names) return { names, badges: lineBadges(names, own) };
-    for (const { city, lines } of neighbours) {
-        // A network still loading knows no lines; its generic guess would claim any number.
-        const theirs = lines.size > 0 ? parseLineQuery(query, lines) : null;
-        if (theirs) return { names: theirs, badges: lineBadges(theirs, lines), city };
-    }
-    return null;
+    if (names) return { names, badges: lineBadges(names, own), alsoIn: prominent(running) };
+    const [first, ...others] = running;
+    const theirs = first && parseLineQuery(query, first.lines);
+    return theirs ? { names: theirs, badges: lineBadges(theirs, first.lines), city: first.city, alsoIn: prominent(others) } : null;
 }

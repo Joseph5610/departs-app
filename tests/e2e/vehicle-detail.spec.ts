@@ -105,4 +105,42 @@ test.describe('Vehicle Detail & Timeline Tests', () => {
         // StopTimeline should render the stops (scoped to panel to avoid alert duplicates)
         await expect(mapPage.detailPanel.getByText('Florenc', { exact: true })).toBeVisible();
     });
+
+    test('names the zone only where it changes and starts the line\'s colour at the stop the vehicle is at', async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague' }, version: 0 })));
+        await mockStops(page, hlavniNadrazi());
+        const zones = ['P', 'P', 'B', 'B', '1'];
+        const clock = (minutes: number) => new Date(Date.now() + minutes * 60_000).toLocaleTimeString('en-GB', { timeZone: 'Europe/Prague' });
+        await page.route('**/api/*/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [], status: 'ok' }) }));
+        await page.route('**/api/*/vehicle-detail*', route => route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+                gtfs_trip_id: 'trip-1', vehicle_id: 'veh-1', route_short_name: '369', route_type: 'bus', trip_headsign: 'Stop 5', delay: 120, is_static_fallback: false,
+                state_position: 'at_stop', last_stop_sequence: 2, bearing: 0, geometry: { type: 'Point', coordinates: [14.44, 50.09] },
+                stop_times: { features: zones.map((zone_id, i) => ({
+                    type: 'Feature', geometry: { type: 'Point', coordinates: [14.43 + i / 100, 50.09] },
+                    properties: { stop_id: `S${i + 1}`, stop_name: `Stop ${i + 1}`, stop_sequence: i + 1, zone_id, arrival_time: clock(i * 5 - 5), departure_time: clock(i * 5 - 5) },
+                })) },
+            }),
+        }));
+        await page.goto('/prague/trip/trip-1/veh-1');
+
+        const headings = page.getByTestId('zone-heading');
+        const pastStops = page.getByRole('button', { name: /past stop/ });
+        const expectRailAtStop = async () => {
+            const middleOf = async (name: string) => { const box = (await page.getByRole('button', { name: new RegExp(`${name}$`) }).boundingBox())!; return box.y + box.height / 2; };
+            await expect.poll(async () => Math.abs((await page.getByTestId('timeline-rail').boundingBox())!.y - await middleOf('Stop 2'))).toBeLessThan(2);
+            const passed = (await page.getByTestId('timeline-rail-passed').boundingBox())!;
+            expect(Math.abs(passed.y + passed.height - await middleOf('Stop 2'))).toBeLessThan(2);
+        };
+        await expect(headings).toHaveText([/Zone\s*P$/, /Zone\s*B$/, /Zone\s*1$/], { timeout: 30000 });
+        await expectRailAtStop();
+
+        // The stops ahead go on in the zone the passed ones end in, so it is named once above them all.
+        await pastStops.click();
+        await expect(page.getByRole('button', { name: /Stop 1$/ })).toBeVisible();
+        await expect(headings).toHaveCount(3);
+        await expectRailAtStop();
+    });
 });

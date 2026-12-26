@@ -1,14 +1,11 @@
 import type { BoardStop, Entrance, FavoriteLine, FavoriteStop, OpenedLine, PinnedStop, Platform, SearchHistoryBase, SearchHistoryItem, ShownHistoryItem, Station, Stop, StopLine, StopModel } from '@/types';
 import { mapStable } from '@/lib/memoize';
-import { servesMode } from './stations';
 import { resolveStop } from './model';
 import { mergeNetworkStops, type Places } from './places';
 
 /** Whether a stop passes the map's stop-type filter; an empty filter passes every stop. */
-const matchesStopTypeFilter = (stop: { lines: readonly StopLine[] }, stopTypeFilter: readonly string[]): boolean => {
-    if (stopTypeFilter.length === 0) return true;
-    return (stopTypeFilter.includes('metro') && servesMode(stop, 'metro')) || (stopTypeFilter.includes('train') && servesMode(stop, 'train'));
-};
+const matchesStopTypeFilter = (stop: { lines: readonly StopLine[] }, stopTypeFilter: readonly string[]): boolean =>
+    stopTypeFilter.length === 0 || stop.lines.some(line => stopTypeFilter.includes(line.type));
 
 /** The stops the map draws: alight-only ones are left out, and with a stop-type filter so are entrances and stops of other modes. */
 export const mapStopsOf = (model: StopModel | null | undefined, stopTypeFilter: readonly string[]): { stations: Station[]; platforms: Array<Platform | Entrance> } => {

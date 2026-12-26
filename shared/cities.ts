@@ -9,7 +9,12 @@ export type CountryCode = typeof COUNTRY_CODES[number];
 
 export interface CityFacts {
     slug: string;
+    /** The place: the region's city or the region itself. */
     name: string;
+    /** Its transport network's short name, as riders know it. Every screen and text names a network by this or `networkName`. */
+    networkLabel: string;
+    /** The network's full name. */
+    networkName: string;
     country: CountryCode;
     /** IANA zone the city's timetables are written in; times are shown and compared in it. */
     timezone: string;
@@ -26,17 +31,14 @@ export interface CityFacts {
     hasAlerts?: boolean;
     /** Whether its alerts carry a location, so they can be drawn on the map. */
     hasAlertLocations?: boolean;
-    /** The vehicle and stop modes offered as map filters, in display order. */
-    filters: {
-        vehicles: string[];
-        stops: string[];
-    };
 }
 
 export const CITY_FACTS = {
     prague: {
         slug: 'prague',
         name: 'Praha',
+        networkLabel: 'PID',
+        networkName: 'Pražská integrovaná doprava',
         country: 'CZ',
         timezone: 'Europe/Prague',
         center: [14.4212, 50.0875],
@@ -44,14 +46,12 @@ export const CITY_FACTS = {
         hasPointsOfSale: true,
         hasMetroExits: true,
         hasAlerts: true,
-        filters: {
-            vehicles: ['metro', 'tram', 'bus', 'trolleybus', 'train', 'ferry', 'funicular'],
-            stops: ['metro', 'train'],
-        },
     },
     brno: {
         slug: 'brno',
         name: 'Brno',
+        networkLabel: 'IDS JMK',
+        networkName: 'IDS Jihomoravského kraje',
         country: 'CZ',
         timezone: 'Europe/Prague',
         center: [16.6068, 49.1951],
@@ -59,54 +59,46 @@ export const CITY_FACTS = {
         hasAlerts: true,
         hasAlertLocations: true,
         isBeta: true,
-        filters: {
-            vehicles: ['tram', 'bus', 'trolleybus', 'train', 'ferry'],
-            stops: [],
-        },
     },
     presov: {
         slug: 'presov',
         name: 'Prešov',
+        networkLabel: 'DPMP',
+        networkName: 'MHD Prešov',
         country: 'SK',
         timezone: 'Europe/Bratislava',
         center: [21.2393, 48.9985],
         bounds: [21.13, 48.93, 21.37, 49.08],
         isBeta: true,
-        filters: {
-            vehicles: ['bus', 'trolleybus'],
-            stops: [],
-        },
     },
     duk: {
         slug: 'duk',
         name: 'Ústecký kraj',
+        networkLabel: 'DÚK',
+        networkName: 'Doprava Ústeckého kraje',
         country: 'CZ',
         timezone: 'Europe/Prague',
         center: [14.0322, 50.6607],
         bounds: [12.93, 50.11, 14.61, 51.05],
         isBeta: true,
-        filters: {
-            vehicles: ['train', 'bus', 'trolleybus', 'tram', 'ferry'],
-            stops: [],
-        },
     },
     idzk: {
         slug: 'idzk',
         name: 'Zlín',
+        networkLabel: 'IDZK',
+        networkName: 'Integrovaná doprava Zlínského kraje',
         country: 'CZ',
         timezone: 'Europe/Prague',
         center: [17.6666, 49.2265],
         bounds: [17.14, 48.86, 18.43, 49.57],
         isBeta: true,
         hasAlerts: true,
-        filters: {
-            vehicles: ['bus', 'trolleybus', 'train'],
-            stops: [],
-        },
     },
     jihlava: {
         slug: 'jihlava',
         name: 'Jihlava',
+        networkLabel: 'DPMJ',
+        networkName: 'MHD Jihlava',
         country: 'CZ',
         timezone: 'Europe/Prague',
         center: [15.5911, 49.3961],
@@ -115,10 +107,6 @@ export const CITY_FACTS = {
         isHidden: true,
         hasAlerts: true,
         hasAlertLocations: true,
-        filters: {
-            vehicles: ['trolleybus', 'bus'],
-            stops: [],
-        },
     },
 } satisfies Record<string, CityFacts>;
 
@@ -129,3 +117,7 @@ export function cityNames(conjunction: string, include: (city: CityFacts) => boo
     const names = Object.values(CITY_FACTS as Record<string, CityFacts>).filter(city => !city.isHidden && include(city)).map(city => city.name);
     return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${conjunction} ${names[names.length - 1]}`;
 }
+
+/** The short names of the networks offered to everyone: "PID, IDS JMK, DPMP". */
+export const networkLabels = (): string =>
+    Object.values(CITY_FACTS as Record<string, CityFacts>).filter(city => !city.isHidden).map(city => city.networkLabel).join(', ');

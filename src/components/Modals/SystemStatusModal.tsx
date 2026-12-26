@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
     Dialog,
@@ -10,6 +11,8 @@ import { Card } from '@/components/ui/card';
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { secondsUntilRefresh, useSystemStatus } from '@/hooks/derived/useSystemStatus';
 import { useCityConfig } from '@/hooks/data/useCities';
+import { networkVehiclesReaderOptions } from '@/hooks/data/useVehicles';
+import { useProminentNetworks } from '@/hooks/derived/useNetworksInView';
 import { useNow } from '@/hooks/useNow';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { RefreshIntervalPicker } from '@/components/RefreshIntervalPicker';
@@ -56,6 +59,28 @@ const StatusRow = ({ icon, title, valueClassName, render, children }: StatusRowP
     </Item>
 );
 
+/** One network on the map: its name, linking to its data, and whether its vehicles are live. */
+const NetworkRow = ({ city, isOnline }: { city: string; isOnline: boolean }) => {
+    const { t } = useTranslation();
+    const { networkName, dataProviderUrl } = useCityConfig(city);
+    const { data, isError, isPending } = useQuery(networkVehiclesReaderOptions(city));
+    const isDown = isError || data?.status === 'upstream_offline';
+    const isWarned = isDown || data?.status === 'stale' || !!data?.missing_sources?.length;
+    const label = !isOnline ? 'offline' : isPending ? 'refreshing' : isDown ? 'upstreamError' : data?.status === 'stale' ? 'stale' : isWarned ? 'partial' : 'live';
+    return (
+        <Item render={<a href={dataProviderUrl} target="_blank" rel="noopener noreferrer" />} data-testid={`status-network-${city}`}>
+            <ItemMedia variant="icon"><Database strokeWidth={1.5} /></ItemMedia>
+            <ItemContent className="min-w-0">
+                <ItemTitle className="block w-full truncate type-row text-foreground">{networkName}</ItemTitle>
+            </ItemContent>
+            <ItemActions className={cn('shrink-0 type-row', !isOnline || isPending ? 'text-muted-foreground' : isWarned ? 'text-tint-amber' : 'text-tint-mint')}>
+                {t(`liveStatus.${label}`)}
+                <ExternalLinkIcon />
+            </ItemActions>
+        </Item>
+    );
+};
+
 interface TimetableFailureDetailsProps {
     failure: DataBuildFailure;
     timeZone: string;
@@ -85,6 +110,7 @@ const TimetableFailureDetails = ({ failure, timeZone }: TimetableFailureDetailsP
 const SystemStatusDetails = () => {
     const { t } = useTranslation();
     const cityConfig = useCityConfig();
+    const neighbours = useProminentNetworks();
     const status = useSystemStatus();
     const now = useNow();
     const refreshIntervalS = usePreferencesStore(s => s.refreshIntervalS);
@@ -159,8 +185,6 @@ const SystemStatusDetails = () => {
     };
 
     const statusDetails = getStatusDetails();
-    const providerName = t(cityConfig.dataProvider.nameKey);
-    const providerUrl = cityConfig.dataProvider.url;
 
     return (
         <>
@@ -187,10 +211,7 @@ const SystemStatusDetails = () => {
                             {status.isOnline ? t('liveStatus.online') : t('liveStatus.offline')}
                         </StatusRow>
 
-                        <StatusRow icon={<Database strokeWidth={1.5} />} title={t('liveStatus.dataProvider')} valueClassName="flex-1 justify-end type-row min-w-0" render={<a href={providerUrl} target="_blank" rel="noopener noreferrer" />}>
-                            <span className="truncate">{providerName}</span>
-                            <ExternalLinkIcon />
-                        </StatusRow>
+                        {[cityConfig.slug, ...neighbours].map(city => <NetworkRow key={city} city={city} isOnline={status.isOnline} />)}
 
                         <StatusRow icon={<RefreshCw strokeWidth={1.5} />} title={t('liveStatus.dataFreshness')} valueClassName="ml-auto type-row tabular-nums flex-col items-end gap-0 whitespace-nowrap">
                             <span className="font-semibold">{freshnessText}</span>

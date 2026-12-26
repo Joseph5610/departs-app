@@ -4,22 +4,11 @@ import { Locator } from '@playwright/test';
 export class SettingsPage extends BasePage {
     readonly container: Locator = this.page.getByTestId('settings-modal-content');
 
-    // Rows, the labels of their switches
-    readonly showVehiclesRow: Locator = this.container.locator('label').filter({ hasText: /Show vehicles|Zobrazit vozidla/i });
-    readonly showStopsRow: Locator = this.container.locator('label').filter({ hasText: /Show stops|Zobrazit zastávky/i });
+    // Row, the label of its switch
     readonly disruptionPushRow: Locator = this.container.locator('label').filter({ hasText: /Disruptions on my lines|Mimořádnosti na mých linkách/i });
-    
-    // Switches (for state verification)
-    readonly showVehiclesSwitch: Locator = this.container.getByRole('switch').first();
-    readonly showStopsSwitch: Locator = this.container.getByRole('switch').nth(1);
     
     // Close Button
     readonly closeButton: Locator = this.container.getByRole('button', { name: 'Close' });
-    
-    // Vehicle Types
-    async toggleVehicleType(id: string) {
-        await this.container.getByTestId(`vehicle-type-${id}`).click();
-    }
 
     async changeLanguage(lang: 'en' | 'cs') {
         const langRegex = lang === 'en' ? /English|Angličtina/i : /Čeština|Czech/i;

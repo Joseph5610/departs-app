@@ -39,11 +39,41 @@
     "vehicles": "Vozidlá",
     "vehicleNumber": "Vozidlo {{number}}"
   },
+  "mapOptions": {
+    "title": "Mapa",
+    "reset": "Resetovať",
+    "display": "Zobrazenie",
+    "layers": {
+      "vehicles": "Vozidlá",
+      "stops": "Zastávky",
+      "stopNames": "Názvy zastávok",
+      "lines": "Linky",
+      "alerts": "Výluky",
+      "pointsOfSale": "Predajné miesta",
+      "mapLabels": "Popisy mapy",
+      "platforms": "Nástupištia",
+      "interiors": "Interiéry staníc"
+    },
+    "vehicleTypes": "Typy vozidiel",
+    "delay": "Meškanie",
+    "stopTypes": "Typy zastávok",
+    "delayTiers": {
+      "aheadOfTime": "Vpred (1+ min)",
+      "onTime": "Načas (−1 až 2 min)",
+      "moderate": "2–5 min",
+      "high": "5–10 min",
+      "severe": "10+ min"
+    },
+    "colourBy": {
+      "title": "Farbiť vozidlá podľa",
+      "line": "Linky",
+      "delay": "Meškania"
+    }
+  },
   "settings": {
     "title": "Nastavenia",
     "sections": {
       "data": "Živé dáta",
-      "display": "Zobrazenie",
       "language": "Jazyk",
       "ai": "AI integrácie",
       "notifications": "Upozornenia"
@@ -54,34 +84,6 @@
       "light": "Svetlý",
       "dark": "Tmavý"
     },
-    "liveVehicles": {
-      "title": "Zobraziť vozidlá",
-      "filterTitle": "Typy vozidiel"
-    },
-    "colorVehiclesByDelay": {
-      "title": "Farbiť vozidlá podľa meškania",
-      "description": "Namiesto farby linky",
-      "filterTitle": "Filtrovať podľa meškania",
-      "aheadOfTime": "Vpred (1+ min)",
-      "onTime": "Načas (−1 až 2 min)",
-      "moderate": "2–5 min",
-      "high": "5–10 min",
-      "severe": "10+ min"
-    },
-    "showStops": {
-      "title": "Zobraziť zastávky",
-      "labels": "Zobraziť názvy zastávok",
-      "filterTitle": "Typy zastávok"
-    },
-    "showNetworkLines": {
-      "title": "Zobraziť linky MHD"
-    },
-    "showAlertsOnMap": {
-      "title": "Zobraziť výluky na mape"
-    },
-    "showPointsOfSale": {
-      "title": "Zobraziť predajné miesta"
-    },
     "vehicleTypes": {
       "metro": "Metro",
       "tram": "Električka",
@@ -90,10 +92,6 @@
       "train": "Vlak",
       "ferry": "Prievoz",
       "funicular": "Lanovka"
-    },
-    "mapStyle": {
-      "title": "Zobraziť popisy mapy",
-      "description": "Ulice, mestá a zaujímavé miesta"
     },
     "language": {
       "title": "Jazyk",
@@ -139,13 +137,7 @@
   },
   "map": {
     "regions": {
-      "title": "Departs aktuálne podporuje tieto regióny:",
-      "prague": "Praha a Stredočeský kraj",
-      "brno": "Brno a Juhomoravský kraj",
-      "presov": "MHD Prešov",
-      "duk": "Ústecký kraj",
-      "idzk": "Zlínsky kraj",
-      "jihlava": "MHD Jihlava"
+      "title": "Departs aktuálne podporuje tieto regióny:"
     },
     "controls": {
       "myLocation": "Moja poloha",
@@ -159,6 +151,7 @@
       "floorDown": "O poschodie nižšie"
     },
     "vehicleDetails": {
+      "zone": "Zóna",
       "previousTrip": "Spoj zatiaľ nevyšiel",
       "previousTripDescription": "Vozidlo ešte nezačalo tento spoj. Sledovanie polohy bude aktívne po výjazde.",
       "beforeTrackDelayed": "Očakávané meškanie pri výjazde",
@@ -187,7 +180,6 @@
       "lineTitle": "Linka <badge/>",
       "runNumber": "Obeh",
       "fleetRegisterLink": "Vozidlo na seznam-autobusu.cz",
-      "otherNetwork": "Zobraziť v {{network}}",
       "delaySource": {
         "live": "Meškanie posiela priamo vozidlo v reálnom čase.",
         "estimated": "Meškanie odhadujeme z cestovného poriadku a aktuálnej polohy vozidla.",
@@ -248,7 +240,7 @@
       "delayStatsTooltip": "Priemerné meškanie na základe {{count}} spojov",
       "openInMaps": "Otvoriť Mapy",
       "onlyLine": "Len linka {{line}}",
-      "onlyNetwork": "Len odchody {{network}}",
+      "allNetworks": "Všetky siete",
       "networkFilters": "Siete",
       "addToFavorites": "Pridať do obľúbených",
       "removeFromFavorites": "Odobrať z obľúbených",
@@ -418,20 +410,13 @@
     "explanationText": "Aplikácia Departs sleduje verejnú dopravu v reálnom čase sťahovaním súradníc vozidiel z oficiálnych otvorených dátových zdrojov každých {{seconds}} sekúnd. Tento panel ukazuje aktuálny stav týchto integrácií.",
     "connection": "Vaše pripojenie",
     "online": "Online",
-    "dataProvider": "Zdroj dát",
-    "providerGolemio": "Praha PID (Golemio)",
-    "providerKordis": "Brno IDS JMK (Kordis)",
-    "providerDpmp": "Prešov MHD (DPMP)",
-    "providerDuk": "Ústecký kraj DÚK (Portabo)",
-    "providerIdzk": "Zlínsky kraj IDZK",
-    "providerJihlava": "Statutárne mesto Jihlava",
     "dataFreshness": "Vek dát",
     "nextRefreshIn": "ďalšie za {{seconds}}s",
     "secondsAgo": "pred {{seconds}}s",
     "minutesAgo": "pred {{minutes}}m",
     "justNow": "práve teraz",
     "statusOk": "V poriadku",
-    "statusOkDesc": "Všetky integrácie sú v poriadku. Živé súradnice sa aktualizujú normálne.",
+    "statusOkDesc": "Živé polohy vozidiel sa aktualizujú normálne.",
     "statusStaleDesc": "API server je online, ale v poslednom čase neprišli žiadne nové súradnice.",
     "statusErrorDesc": "Pri sťahovaní alebo spracovaní dát o doprave nastala chyba.",
     "upstreamErrorDesc": "API dopravného podniku je momentálne nedostupné alebo vracia chyby.",
@@ -451,6 +436,10 @@
   },
   "alerts": {
     "networkLabel": "Dopravná sieť",
+    "count_one": "{{count}} upozornenie",
+    "count_few": "{{count}} upozornenia",
+    "count_many": "{{count}} upozornenia",
+    "count_other": "{{count}} upozornení",
     "filterLabel": "Typ udalosti",
     "title": "Mimoriadnosti a výluky",
     "incidents": "Mimoriadnosti",
@@ -611,10 +600,13 @@
     "cars": "vozidiel",
     "noData": "Žiadne dáta nie sú k dispozícii.",
     "onScreen": "Na obrazovke",
-    "network": "Celá sieť",
     "networkDelayNotice": "Živé dáta o meškaní pre celú sieť nie sú v tomto regióne k dispozícii. Prepnite, prosím, na záložku \"Na obrazovke\" pre zobrazenie živých dát pre vozidlá aktuálne v zornom poli.",
     "scopeLabel": "Rozsah štatistík",
-    "title": "Štatistiky siete",
+    "vehicleCount_one": "{{count}} vozidlo",
+    "vehicleCount_few": "{{count}} vozidlá",
+    "vehicleCount_many": "{{count}} vozidla",
+    "vehicleCount_other": "{{count}} vozidiel",
+    "title": "Štatistiky",
     "lines": "Linky",
     "punctuality": "Presnosť spojov",
     "averageDelay": "Priemerné meškanie",
@@ -623,15 +615,11 @@
     "delayed1to5": "Meškanie 1-5 min",
     "delayedOver5Plus": "Meškanie > 5 min",
     "monitor": {
-      "fieldLabel": "Hľadať podľa",
       "overview": "Prehľad",
       "vehicles": "Zoznam vozidiel",
-      "showingCount": "Zobrazených {{count}} z {{total}} vozidiel",
       "noVehiclesFound": "Žiadne vozidlá nezodpovedajú zadaným filtrom.",
-      "fieldLine": "Linka",
-      "fieldVehicle": "Ev. č.",
-      "searchByLine": "Číslo linky...",
-      "searchByVehicle": "Ev. číslo..."
+      "searchPlaceholder": "Linka alebo číslo vozidla",
+      "modeFilter": "Druh dopravy"
     },
     "minutesValue": "{{value}} min",
     "hoursValue": "+{{value}} h"
@@ -785,7 +773,7 @@
         {
           "heading": "Služba",
           "paragraphs": [
-            "departs.app je bezplatná nezávislá služba, ktorá bez registrácie zobrazuje odchody verejnej dopravy, polohy vozidiel a mimoriadnosti. Neprevádzkuje ju PID, IDS JMK, DPMP, DÚK, žiadny dopravca ani orgán verejnej správy a nie je s nimi nijako spojená."
+            "departs.app je bezplatná nezávislá služba, ktorá bez registrácie zobrazuje odchody verejnej dopravy, polohy vozidiel a mimoriadnosti. Neprevádzkuje ju {{networks}}, žiadny dopravca ani orgán verejnej správy a nie je s nimi nijako spojená."
           ]
         },
         {

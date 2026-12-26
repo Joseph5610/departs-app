@@ -1,5 +1,5 @@
 import { useRideStore } from '@/state/rideStore';
-import { usePreferencesStore } from '@/state/preferencesStore';
+import { isMapFiltered, usePreferencesStore } from '@/state/preferencesStore';
 import { useMemo } from 'react';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useVehicles } from '@/hooks/data/useVehicles';
@@ -71,8 +71,6 @@ export const useSystemStatus = (): SystemStatus => {
 export const useLiveStatusYieldsToRides = (): boolean => {
     const status = useSystemStatus();
     const hasRide = useRideStore(s => s.trips.length > 0 || !!s.followed);
-    const isFiltered = usePreferencesStore(
-        s => s.routeTypeFilter.length > 0 || s.delayFilter.length > 0 || s.stopTypeFilter.length > 0
-    );
+    const isFiltered = usePreferencesStore(isMapFiltered);
     return hasRide && !isFiltered && (status.type === 'healthy' || status.type === 'refreshing');
 };

@@ -77,6 +77,10 @@ test.describe('Searching beside a neighbouring network', () => {
         await search.search('20');
         await expect(page.getByTestId('search-item-line-20')).toContainText('IDZK', { timeout: 15000 });
 
+        // S5 runs in both, and the filter shows both.
+        await search.search('S5');
+        await expect(page.getByTestId('search-item-line-S5')).toContainText('IDS JMKIDZK', { timeout: 15000 });
+
         await search.search('7001');
         const result = page.getByTestId('search-item-vehicle-7001');
         await expect(result).toContainText('IDZK', { timeout: 20000 });
@@ -102,8 +106,10 @@ test.describe('Searching beside a neighbouring network', () => {
         await expect(alerts.getByText('Výluka brno')).toBeVisible({ timeout: 15000 });
         expect(asked).not.toContain('idzk');
 
-        await alerts.getByRole('radio', { name: 'IDZK' }).click();
+        await alerts.getByTestId('title-menu').click();
+        await page.getByRole('menuitemradio', { name: 'IDZK' }).click();
         await expect(alerts.getByText('Výluka idzk')).toBeVisible({ timeout: 15000 });
+        await expect(alerts.getByText('1 alert', { exact: true })).toBeVisible();
         await expect(alerts.getByText('Výluka brno')).toHaveCount(0);
     });
 

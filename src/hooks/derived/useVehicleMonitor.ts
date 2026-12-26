@@ -9,11 +9,10 @@ interface UseVehicleMonitorProps extends MonitorOptions {
 export const useVehicleMonitor = ({
     vehiclesCollection,
     searchQuery,
-    searchField,
     modeFilter,
     sortBy,
 }: UseVehicleMonitorProps) =>
     useMemo(
-        () => monitorVehicles(vehiclesCollection, { searchQuery, searchField, modeFilter, sortBy }),
-        [vehiclesCollection, searchQuery, searchField, modeFilter, sortBy],
+        () => monitorVehicles(vehiclesCollection, { searchQuery, modeFilter, sortBy }),
+        [vehiclesCollection, searchQuery, modeFilter, sortBy],
     );

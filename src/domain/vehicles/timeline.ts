@@ -49,8 +49,36 @@ export const vehicleMarker = (stops: StopTimeFeature[], current: number | null, 
 
 /** The first stop from `current` on with transfers, in timetable order. */
 export const firstTransferSequence = (stops: StopTimeFeature[], current: number | null): number | null => {
-    const first = stops.find((s) => Number(s.properties.stop_sequence) >= (current ?? 0) && !!s.properties.connections?.length);
+    const first = stops.find((s) => (current === null || Number(s.properties.stop_sequence) >= current) && !!s.properties.connections?.length);
     return first ? Number(first.properties.stop_sequence) : null;
+};
+
+/** The zones a stop is in: the open trip's network's, and the other network's where the trip is joined with its. */
+export interface StopZones { own?: string; twin?: string }
+
+/** A zone worth showing; PID writes `-` at stops outside its zones. */
+export const realZone = (zone: string | undefined): string | undefined => (zone && zone !== '-' ? zone : undefined);
+
+const zonesOf = ({ properties: p }: { properties: StopTimeFeature['properties'] & { twin_zone_id?: string } }): StopZones | null => {
+    const own = realZone(p.zone_id), twin = realZone(p.twin_zone_id);
+    return own || twin ? { own, twin } : null;
+};
+
+/** The zones at the last of `stops` that names any. */
+export const lastZones = (stops: StopTimeFeature[]): StopZones | null =>
+    stops.reduce<StopZones | null>((last, stop) => zonesOf(stop) ?? last, null);
+
+/** The zones by the sequence of each stop where they change from the stops before, `from` being those before the first; a stop naming none changes nothing. */
+export const zoneChanges = (stops: StopTimeFeature[], from: StopZones | null = null): Map<number, StopZones> => {
+    const changes = new Map<number, StopZones>();
+    let last = from;
+    for (const stop of stops) {
+        const zones = zonesOf(stop);
+        if (!zones || (last && last.own === zones.own && last.twin === zones.twin)) continue;
+        changes.set(Number(stop.properties.stop_sequence), zones);
+        last = zones;
+    }
+    return changes;
 };
 
 /** The stops the vehicle has already left and those still ahead; all are ahead before the trip starts. */

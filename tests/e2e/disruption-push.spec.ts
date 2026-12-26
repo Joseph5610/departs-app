@@ -64,10 +64,14 @@ test.describe('Disruption push', () => {
         await expect.poll(() => bodies.at(-1)).toMatchObject({ action: 'remove', endpoint: SUBSCRIPTION.endpoint });
     });
 
-    test('is not offered in a city without an alerts feed', async ({ page }) => {
+    test('turns on in a region without an alerts feed, registering nothing there', async ({ page }) => {
+        const bodies = await recordBodies(page);
         const settings = await openSettings(page, 'presov');
-        await expect(settings.container).toBeVisible();
-        await expect(settings.disruptionPushRow).toHaveCount(0);
+        await settings.disruptionPushRow.click();
+        await expect(settings.disruptionPushRow.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
+        // The sync that follows a change has run by then (`SYNC_DEBOUNCE_MS`).
+        await page.waitForTimeout(4000);
+        expect(bodies).toEqual([]);
     });
 
     // The switch lives in settings alone, so the alerts view stays a plain list.

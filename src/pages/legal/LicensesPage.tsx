@@ -12,12 +12,10 @@ import { isCityVisible } from '@/domain/cities';
 import { LegalLayout, LegalSection } from './LegalLayout';
 import { ExternalLinkIcon } from '@/components/ExternalLinkIcon';
 
-const attributionGroups = (unlockedCities: string[]): Array<{ labelKey: string; sources: DataAttribution[] }> => [
-    ...Object.values(FRONTEND_CITIES_CONFIG)
-        .filter(city => isCityVisible(city, unlockedCities))
-        .map(city => ({ labelKey: `map.regions.${city.slug}`, sources: city.attributions })),
-    { labelKey: 'settings.attributions.shared', sources: SHARED_DATA_ATTRIBUTIONS },
-];
+interface AttributionGroupProps {
+    heading: string;
+    sources: DataAttribution[];
+}
 
 /** A source credited as its licence asks: creator, the linked dataset and the linked licence. */
 const AttributionItem = ({ source }: { source: DataAttribution }) => {
@@ -48,6 +46,16 @@ const AttributionItem = ({ source }: { source: DataAttribution }) => {
     );
 };
 
+const AttributionGroup = ({ heading, sources }: AttributionGroupProps) => (
+    <LegalSection heading={heading}>
+        <Card size="none" className="overflow-hidden gap-0">
+            <ItemGroup className="gap-0">
+                {sources.map(source => <AttributionItem key={`${source.url}|${source.title}`} source={source} />)}
+            </ItemGroup>
+        </Card>
+    </LegalSection>
+);
+
 interface LinkedItemProps {
     href: string;
     icon: React.ReactNode;
@@ -71,7 +79,7 @@ const LinkedItem = ({ href, icon, title, description, badge }: LinkedItemProps) 
     </Item>
 );
 
-/** Every data source the app shows, credited with its licence, grouped by city. */
+/** Every data source the app shows, credited with its licence, grouped by network. */
 const LicensesPage = () => {
     const { t } = useTranslation();
     const unlockedCities = usePreferencesStore(s => s.unlockedCities);
@@ -86,15 +94,10 @@ const LicensesPage = () => {
                 />
             </p>
 
-            {attributionGroups(unlockedCities).map(group => (
-                <LegalSection key={group.labelKey} heading={t(group.labelKey)}>
-                    <Card size="none" className="overflow-hidden gap-0">
-                        <ItemGroup className="gap-0">
-                            {group.sources.map(source => <AttributionItem key={`${source.url}|${source.title}`} source={source} />)}
-                        </ItemGroup>
-                    </Card>
-                </LegalSection>
-            ))}
+            {Object.values(FRONTEND_CITIES_CONFIG)
+                .filter(city => isCityVisible(city, unlockedCities))
+                .map(city => <AttributionGroup key={city.slug} heading={city.networkName} sources={city.attributions} />)}
+            <AttributionGroup heading={t('settings.attributions.shared')} sources={SHARED_DATA_ATTRIBUTIONS} />
 
             <LegalSection heading={t('legal.licenses.softwareHeading')}>
                 <Card size="none" className="overflow-hidden gap-0">

@@ -1,24 +1,11 @@
-import { useRouteParams } from '@/hooks/useRouteParams';
-import { useOpenedCity } from '@/hooks/useOpenedCity';
-import { useVehicles } from '@/hooks/data/useVehicles';
-import { useVehicleDetail } from '@/hooks/data/useVehicleDetail';
-import { useRouteMetadata } from '@/hooks/data/useRouteMetadata';
-import { useFleetLookup } from '@/hooks/data/useVehicleMetadata';
 import { memoizeLast } from '@/lib/memoize';
-import { mergeSelectedVehicle as mergeVehicleSources } from '@/domain/vehicles';
+import { joinTrips } from '@/domain/vehicles';
+import { useTwinReport } from './useVehicleTwin';
 
-const mergeSelectedVehicle = memoizeLast(mergeVehicleSources);
+const join = memoizeLast(joinTrips);
 
-/** The vehicle panel's single object: the route's IDs, live stream and detail API merged by `mergeSelectedVehicle`. */
+/** The vehicle panel's single object: the route's trip in its own network, joined with what another network that lists it too knows of it. */
 export const useSelectedVehicle = () => {
-    const { tripId, vehicleId } = useRouteParams();
-    const city = useOpenedCity();
-
-    const { vehicleIndex, tripIndex, byTripId, byVehicleId, dataUpdatedAt: vehiclesUpdatedAt } = useVehicles(city);
-    const { data: vehicleDetail, dataUpdatedAt: detailUpdatedAt } = useVehicleDetail();
-
-    const { byShortName, byId } = useRouteMetadata(city);
-    const metadata = useFleetLookup(city)?.(vehicleId ?? vehicleDetail?.vehicle_id);
-
-    return mergeSelectedVehicle(tripId, vehicleId, vehicleIndex, tripIndex, vehicleDetail, byTripId, byVehicleId, byShortName, byId, metadata, vehiclesUpdatedAt, detailUpdatedAt);
+    const { own, twin, twinVehicle } = useTwinReport();
+    return join(own, twin?.city, twinVehicle);
 };

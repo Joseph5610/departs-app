@@ -1,12 +1,13 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
-import { isTimelineGap, stopDisplayTimes, type VehicleMarker } from '@/domain/vehicles';
+import { isTimelineGap, stopDisplayTimes, type StopZones, type VehicleMarker } from '@/domain/vehicles';
 import { useInterchanges } from '@/hooks/derived/useInterchanges';
 import { InterchangeBadges } from '@/components/InterchangeBadges';
 import { stopClock } from '@/domain/delay';
 import { StopClock } from './StopClock';
 import { StopConnections, StopContinuation } from './StopTransfers';
+import { ZoneHeading, type ZoneNetworks } from './ZoneHeading';
 import type { TimelineStop } from './types';
 import type { JourneyMark } from '@/types';
 import { Pressable } from '@/components/Pressable';
@@ -16,7 +17,7 @@ import { timelineDot } from './timelineDot';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TIMELINE_PULSE } from '@/config/ui';
 
-export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effectiveSequence, vehicle, delay, liveDelay, isFirstTransfer, isLastStop, exitKind, isOnJourney = false, isLastReported = false, isBehindVehicle = false, onOpenStop }: {
+export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effectiveSequence, vehicle, delay, liveDelay, isFirstTransfer, isLastStop, zones, zoneNetworks, exitKind, isOnJourney = false, isLastReported = false, isBehindVehicle = false, onOpenStop }: {
     stop: TimelineStop,
     routeName: string,
     tripId: string,
@@ -30,6 +31,9 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
     isFirstTransfer: boolean,
     /** The line's own last stop; its transfer card is rendered outside the line's gutter instead. */
     isLastStop: boolean,
+    /** The zones the stops from this one on are in, where they change. */
+    zones?: StopZones,
+    zoneNetworks: ZoneNetworks | null,
     /** A stop of the user's trip: where they get off (`own`) or board (`board`), or the exit a shared ride link marks (`shared`). */
     exitKind: JourneyMark,
     /** Between the vehicle and the ride's exit. */
@@ -50,7 +54,6 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
     const isNext = hasVehicle && !vehicle.atStop;
     const isLeft = isCurrent && !!vehicle && !vehicle.atStop;
     const isExit = exitKind !== null;
-    const showZone = !!stop.properties.zone_id;
 
     const rawStopId = stop.properties.stop_id ? String(stop.properties.stop_id) : '';
 
@@ -71,6 +74,7 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
 
     return (
         <>
+            {zones && <ZoneHeading zones={zones} networks={zoneNetworks} />}
             <div
                 className="group flex justify-between items-center relative py-1.5 min-h-10"
             >
@@ -102,12 +106,7 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
 
                 {hasVehicle && <TimelineVehicleMarker tripId={tripId} atStop={vehicle.atStop} />}
 
-                <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1.5 min-w-0 pr-2 flex-1">
-                    {showZone ? (
-                        <span className="grid h-4.5 min-w-4.5 place-items-center rounded-badge bg-fill-2 px-1 type-micro text-muted-foreground tabular-nums shrink-0 transition-colors duration-700">
-                            {stop.properties.zone_id}
-                        </span>
-                    ) : <span />}
+                <div className="min-w-0 flex-1 pr-3">
                     <div className="flex items-center gap-1.5 min-w-0">
                         {rawStopId ? (
                             <Pressable
@@ -115,14 +114,14 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
                                 aria-label={t('map.vehicleDetails.viewStopDepartures', { stopName: stop.properties.stop_name })}
                                 className={cn(
                                     // The whole row is the target; the row is what it is positioned to.
-                                    "before:absolute before:-inset-y-0.5 before:inset-x-0 type-row truncate min-w-0 text-left transition-colors duration-700 focus-visible:ring-1 focus-visible:ring-ring rounded-badge hover:underline active:opacity-80",
+                                    "before:absolute before:-inset-y-0.5 before:inset-x-0 type-row line-clamp-2 min-w-0 text-left transition-colors duration-700 focus-visible:ring-1 focus-visible:ring-ring rounded-badge hover:underline active:opacity-80",
                                     nameClass
                                 )}
                             >
                                 {stop.properties.stop_name}
                             </Pressable>
                         ) : (
-                            <span className={cn("type-row truncate min-w-0 transition-colors duration-700", nameClass)}>
+                            <span className={cn("type-row line-clamp-2 min-w-0 transition-colors duration-700", nameClass)}>
                                 {stop.properties.stop_name}
                             </span>
                         )}
@@ -134,9 +133,9 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
                         </div>
                     </div>
                     {isExit ? (
-                        <span className="col-start-2 type-label text-tint-mint mt-0.5">{exitKind === 'shared' ? t('share.sharedExit') : exitKind === 'board' ? t('myTrip.boardHere') : t('ride.yourStop')}</span>
+                        <span className="block type-label text-tint-mint mt-0.5">{exitKind === 'shared' ? t('share.sharedExit') : exitKind === 'board' ? t('myTrip.boardHere') : t('ride.yourStop')}</span>
                     ) : isLastReported ? (
-                        <span className="col-start-2 type-note text-muted-foreground">{t('map.vehicleDetails.lastReportedStop')}</span>
+                        <span className="block type-note text-muted-foreground">{t('map.vehicleDetails.lastReportedStop')}</span>
                     ) : null}
                 </div>
                 <StopClock clock={clock} isPast={isPast} />

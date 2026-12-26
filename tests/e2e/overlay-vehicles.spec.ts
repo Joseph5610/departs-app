@@ -59,4 +59,41 @@ test.describe('Vehicles of another network', () => {
         expect(polls.brno - before).toBeGreaterThanOrEqual(2);
         expect(polls.idzk).toBe(1);
     });
+
+    // Line 617: one network's position of the bus was minutes old, before a bend.
+    test('are drawn once where the selected city reports them too', async ({ page }) => {
+        const ZOOM = 14;
+        await page.addInitScript(([lng, lat, zoom]) => {
+            window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'brno' }, version: 0 }));
+            window.localStorage.setItem('departs-last-view', JSON.stringify({ state: { savedCamera: { lat, lng, zoom }, savedCameraAt: Date.now() }, version: 1 }));
+        }, [...SLAPANICE, ZOOM]);
+        await mockCoverage(page, 'brno', SLAPANICE);
+        await mockCoverage(page, 'idzk', SLAPANICE);
+        /** The place `px` screen pixels below the middle of the map. */
+        const below = (px: number): [number, number] => {
+            const degPerPx = 360 / (512 * 2 ** ZOOM);
+            return [SLAPANICE[0], SLAPANICE[1] - px * degPerPx * Math.cos(SLAPANICE[1] * Math.PI / 180)];
+        };
+        const bus = (trip: string, line: string, coordinates: [number, number], bearing: number) =>
+            ({ type: 'Feature', geometry: { type: 'Point', coordinates }, properties: { gtfs_trip_id: trip, vehicle_id: trip, route_short_name: line, route_type: 'bus', delay: 60, state_position: 'on_track', bearing } });
+        const fleets: Record<string, object[]> = {
+            brno: [bus('brno-303', '303', below(0), 100)],
+            idzk: [bus('idzk-303', '303', below(-120), 5), bus('idzk-303-passing', '303', below(180), 280), bus('idzk-990', '990', below(100), 5)],
+        };
+        await page.route('**/api/*/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: fleets[new URL(route.request().url()).pathname.split('/')[2]] ?? [], status: 'ok' }) }));
+        await page.goto('/brno?beta=idzk');
+
+        const map = (await page.locator('.maplibregl-canvas').boundingBox())!;
+        /** Whether a vehicle is drawn there, told by the pointer over it, as the map is a canvas. */
+        const isVehicleAt = async (px: number) => {
+            await page.mouse.move(map.x + map.width / 2 + 250, map.y + map.height / 2);
+            await page.mouse.move(map.x + map.width / 2, map.y + map.height / 2 + px);
+            await page.waitForTimeout(150);
+            return page.locator('.maplibregl-canvas').evaluate(canvas => getComputedStyle(canvas).cursor === 'pointer');
+        };
+        await expect.poll(() => isVehicleAt(100), { timeout: 30000 }).toBe(true);
+        expect(await isVehicleAt(0)).toBe(true);
+        expect(await isVehicleAt(180)).toBe(true);
+        expect(await isVehicleAt(-120)).toBe(false);
+    });
 });

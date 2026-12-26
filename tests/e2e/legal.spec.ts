@@ -19,7 +19,8 @@ test.describe('Legal pages', () => {
         await page.goto('/licenses');
 
         await expect(page.getByRole('heading', { level: 1, name: /Data sources & licences|Zdroje dat a licence/i })).toBeVisible();
-        await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
+        await expect(page.getByRole('heading', { level: 2, name: 'Pražská integrovaná doprava' })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 2, name: 'Integrovaná doprava Zlínského kraje' })).toBeVisible();
         await expect(page.getByRole('link', { name: /CC BY 4\.0/i }).first()).toBeVisible();
         await expect(page.getByRole('link', { name: /documented here|zdokumentovány zde/i })).toHaveAttribute('href', /departs-data/);
         await expect(page.getByRole('link', { name: /Open-source libraries|Open-source knihovny/i })).toHaveAttribute('href', '/THIRD_PARTY_LICENSES.txt');

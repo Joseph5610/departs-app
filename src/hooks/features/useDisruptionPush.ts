@@ -137,6 +137,7 @@ export const useDisruptionPushToggle = () => {
     const { setDisruptionPush, markDisruptionPushSynced } = usePreferencesStore(s => s.actions);
     const city = usePreferencesStore(s => s.selectedCity);
     const favoriteLines = usePreferencesStore(s => s.favoriteLines);
+    const hasAlerts = Boolean(useCityConfig().hasAlerts);
     const { byId, byName } = useRouteMetadata();
     const lines = useMemo<WatchedLine[] | null>(() => (byId.size > 0 ? alertKeysOfLines(pinnedLineNames(favoriteLines, city), byId, byName) : null), [favoriteLines, city, byId, byName]);
     const isBusy = useRef(false);
@@ -156,8 +157,10 @@ export const useDisruptionPushToggle = () => {
         try {
             const title = pushTitle(t);
             const path = paths.city(city);
-            const result = lines?.length
-                ? await startDisruptionPush(city, lines, title, path, true)
+            // A region without an alerts feed has nothing to watch; the pins of the others follow from `useDisruptionPush`.
+            const watched = hasAlerts ? lines : null;
+            const result = watched?.length
+                ? await startDisruptionPush(city, watched, title, path, true)
                 : await subscribePush();
             if (!result.ok) {
                 toast(t('disruptionPush.failed'), { description: failureText(result.reason, t) });
@@ -165,12 +168,12 @@ export const useDisruptionPushToggle = () => {
             }
             // Marked synced even when cancelled meanwhile, so the switch-off withdraws what this just registered.
             const endpoint = await pushEndpoint();
-            if (endpoint && lines?.length) markDisruptionPushSynced(city, { key: disruptionSyncKey(endpoint, lines, title, path), at: Date.now() });
+            if (endpoint && watched?.length) markDisruptionPushSynced(city, { key: disruptionSyncKey(endpoint, watched, title, path), at: Date.now() });
             if (!isCancelled.current) setDisruptionPush(true);
         } finally {
             isBusy.current = false;
         }
-    }, [city, lines, setDisruptionPush, markDisruptionPushSynced, t]);
+    }, [city, hasAlerts, lines, setDisruptionPush, markDisruptionPushSynced, t]);
 };
 
 const failureText = (reason: string, t: TFunction): string => {

@@ -58,8 +58,12 @@ export const BOARDABLE_STOP_RADIUS_M = 250;
 export const SHARED_GROUND = {
     /** The selected network stays selected while it has at least this share of the busiest network's stops in view. */
     KEEP_SELECTED_SHARE: 0.05,
-    /** When another network's vehicle of the same line is one of the selected network's, so only one is drawn (`isSameVehicle`). */
-    TWIN_VEHICLE: { nearM: 300, radiusM: 2_000, maxDelayGapS: 180, maxBearingGapDeg: 90 },
+    /** A neighbour's alerts are offered where the view holds this share of the busiest network's stops, or of the neighbour's own. */
+    PROMINENT: { OF_BUSIEST: 0.1, OF_OWN: 0.5 },
+    /** Within `radiusM`, what a bus drives while one network's position is three minutes old, two networks' vehicles of one line can be one, drawn once (`withoutTwinVehicles`). A vehicle only one network reports is hidden where the other has a different one that near: neither heading nor the report's age tells them apart. The open trip's panel checks the timetables of its `maxTried` nearest ones. */
+    TWIN_VEHICLE: { radiusM: 4_000, maxTried: 3 },
+    /** When two networks' trips are one (`joinTrips`): they call at the same places at the same timetable times, at this many stops and this share of the stops the sparser one has a position for. */
+    TWIN_TRIP: { stopRadiusM: 500, maxGapS: 180, minStops: 2, minShare: 0.5 },
 } as const;
 
 export const VEHICLE_ANIMATION = {

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useFavorites } from '@/hooks/derived/useFavorites';
 import { useUiStore } from '@/state/uiStore';
-import { Button } from '@/components/ui/button';
+import { PanelAction } from '@/components/PanelAction';
 
 /** Starts and ends editing (removing and reordering), beside the panel's close button; hidden with nothing listed. */
 export const FavoritesReorderButton = () => {
@@ -13,8 +13,8 @@ export const FavoritesReorderButton = () => {
     if (lines.length === 0 && stops.length === 0) return null;
 
     return (
-        <Button variant="secondary" size="sm" onClick={() => setIsReordering(!isReordering)} disabled={isLoading} data-testid="favorites-reorder-toggle">
+        <PanelAction onClick={() => setIsReordering(!isReordering)} disabled={isLoading} data-testid="favorites-reorder-toggle">
             {isReordering ? t('favorites.reorderDone') : t('favorites.edit')}
-        </Button>
+        </PanelAction>
     );
 };

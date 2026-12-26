@@ -1,11 +1,11 @@
-import { useState, useEffect, useMemo, useCallback, memo } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Settings, LocateFixed, Plus, Minus, Compass, Star, AlertTriangle, BarChart3, Filter } from 'lucide-react';
+import { Settings, LocateFixed, Plus, Minus, Compass, Star, AlertTriangle, BarChart3, Filter, Layers } from 'lucide-react';
 import { closeDetail, navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
 import { useAlerts } from '@/hooks/data/useAlerts';
 import { countIncidents } from '@/domain/alerts';
-import { usePreferencesStore } from '@/state/preferencesStore';
+import { isMapFiltered, usePreferencesStore } from '@/state/preferencesStore';
 import { useUiStore } from '@/state/uiStore';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { useGeolocationStore } from '@/state/geolocationStore';
@@ -18,13 +18,14 @@ import { MAP_CAMERA } from '@/config/map';
 import { Badge } from '@/components/ui/badge';
 import { FloorSwitcher } from './FloorSwitcher';
 import { MapControlButton } from './MapControlButton';
+import { MapOptionsPopover } from './MapOptions/MapOptionsPopover';
 
 // The fade stays on the glass itself: on a parent it would cut the glass off from the map behind it.
 const PILL = 'glassy rounded-full overflow-hidden';
 const SHEET_PILL = cn(PILL, 'opacity-(--sheet-controls-opacity,1)');
 
 interface MapControlsProps {
-    /** `corner` floats top-right of the map; `sheet` rides above the mobile sheet's top edge with only settings and locate. */
+    /** `corner` floats top-right of the map; `sheet` rides above the mobile sheet's top edge with only the map options, settings and locate. */
     placement?: 'corner' | 'sheet';
     /** Fades the sheet controls out, for a sheet pulled up to full height. */
     hidden?: boolean;
@@ -33,11 +34,11 @@ interface MapControlsProps {
 export const MapControls = memo(({ placement = 'corner', hidden = false }: MapControlsProps) => {
     const { t } = useTranslation();
 
-    const { setIsSettingsOpen, setIsAlertsOpen } = useUiStore(s => s.actions);
+    const { setIsSettingsOpen, setIsMapOptionsOpen, setIsAlertsOpen } = useUiStore(s => s.actions);
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const isFiltered = usePreferencesStore(
-        s => s.routeTypeFilter.length > 0 || s.delayFilter.length > 0 || s.stopTypeFilter.length > 0
-    );
+    const isMapOptionsOpen = useUiStore(s => s.isMapOptionsOpen);
+    const cornerRef = useRef<HTMLDivElement>(null);
+    const isFiltered = usePreferencesStore(isMapFiltered);
 
     const { isStatsRoute, isFavoritesRoute } = useRouteParams();
 
@@ -107,6 +108,17 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
             testId="map-settings-btn"
         >
             <Settings size={20} strokeWidth={1.5} />
+        </MapControlButton>
+    );
+
+    const mapOptionsButton = (
+        <MapControlButton
+            placement={placement}
+            onClick={() => setIsMapOptionsOpen(!isMapOptionsOpen)}
+            title={t('mapOptions.title')}
+            testId="map-options-btn"
+        >
+            <Layers size={20} strokeWidth={1.5} className={cn(isMapOptionsOpen && "text-tint-mint")} />
             {isFiltered && (
                 <span className="absolute top-1.5 right-1.5 grid size-4 place-items-center rounded-full bg-primary text-primary-foreground pointer-events-none">
                     <Filter className="size-2.5" strokeWidth={2.5} />
@@ -153,6 +165,8 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
                 <FloorSwitcher className={SHEET_PILL} placement="sheet" />
                 {compassButton && <ButtonGroup orientation="vertical" className={SHEET_PILL}>{compassButton}</ButtonGroup>}
                 <ButtonGroup orientation="vertical" className={SHEET_PILL}>
+                    {mapOptionsButton}
+                    <ButtonGroupSeparator orientation="horizontal" />
                     {settingsButton}
                     <ButtonGroupSeparator orientation="horizontal" />
                     <MapControlButton
@@ -170,7 +184,8 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
 
     return (
         <div className="fixed top-0 md:top-(--chrome-top) right-0 safe-top safe-right p-4 md:p-0 md:right-5 z-40 pointer-events-none" data-testid="map-controls">
-            <div className="flex flex-col gap-2 items-end pointer-events-auto">
+            <MapOptionsPopover anchor={cornerRef} />
+            <div ref={cornerRef} className="flex flex-col gap-2 items-end pointer-events-auto">
                 <ButtonGroup orientation="vertical" className={PILL}>
                     <MapControlButton
                         onClick={(e) => onLocate(e)}
@@ -182,6 +197,8 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
                 </ButtonGroup>
 
                 <ButtonGroup orientation="vertical" className={PILL}>
+                    {mapOptionsButton}
+                    <ButtonGroupSeparator orientation="horizontal" />
                     {settingsButton}
                     {alertsButton}
                     <ButtonGroupSeparator orientation="horizontal" />
