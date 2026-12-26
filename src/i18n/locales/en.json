@@ -36,11 +36,41 @@
     "vehicles": "Vehicles",
     "vehicleNumber": "Vehicle {{number}}"
   },
+  "mapOptions": {
+    "title": "Map",
+    "reset": "Reset",
+    "display": "Display",
+    "layers": {
+      "vehicles": "Vehicles",
+      "stops": "Stops",
+      "stopNames": "Stop names",
+      "lines": "Lines",
+      "alerts": "Disruptions",
+      "pointsOfSale": "Points of sale",
+      "mapLabels": "Map labels",
+      "platforms": "Platforms",
+      "interiors": "Station interiors"
+    },
+    "vehicleTypes": "Vehicle types",
+    "delay": "Delay",
+    "stopTypes": "Stop types",
+    "delayTiers": {
+      "aheadOfTime": "Early (1+ min)",
+      "onTime": "On time (−1 to 2 min)",
+      "moderate": "2–5 min",
+      "high": "5–10 min",
+      "severe": "10+ min"
+    },
+    "colourBy": {
+      "title": "Colour vehicles by",
+      "line": "Line",
+      "delay": "Delay"
+    }
+  },
   "settings": {
     "title": "Settings",
     "sections": {
       "data": "Live data",
-      "display": "Display",
       "language": "Language",
       "ai": "AI Integrations",
       "notifications": "Notifications"
@@ -51,34 +81,6 @@
       "light": "Light",
       "dark": "Dark"
     },
-    "liveVehicles": {
-      "title": "Show vehicles",
-      "filterTitle": "Vehicle types"
-    },
-    "colorVehiclesByDelay": {
-      "title": "Color vehicles by delay",
-      "description": "Instead of the line color",
-      "filterTitle": "Filter by delay",
-      "aheadOfTime": "Early (1+ min)",
-      "onTime": "On time (−1 to 2 min)",
-      "moderate": "2–5 min",
-      "high": "5–10 min",
-      "severe": "10+ min"
-    },
-    "showStops": {
-      "title": "Show stops",
-      "labels": "Show stop names",
-      "filterTitle": "Stop types"
-    },
-    "showNetworkLines": {
-      "title": "Show transit lines"
-    },
-    "showAlertsOnMap": {
-      "title": "Show disruptions on map"
-    },
-    "showPointsOfSale": {
-      "title": "Show points of sale"
-    },
     "vehicleTypes": {
       "metro": "Metro",
       "tram": "Tram",
@@ -87,10 +89,6 @@
       "train": "Train",
       "ferry": "Ferry",
       "funicular": "Funicular"
-    },
-    "mapStyle": {
-      "title": "Show map labels",
-      "description": "Streets, places and landmarks"
     },
     "language": {
       "title": "Language",
@@ -136,13 +134,7 @@
   },
   "map": {
     "regions": {
-      "title": "Departs currently supports these regions:",
-      "prague": "Prague & Central Bohemia",
-      "brno": "Brno & South Moravia",
-      "presov": "MHD Prešov",
-      "duk": "Ústí nad Labem Region",
-      "idzk": "Zlín Region",
-      "jihlava": "Jihlava city transit"
+      "title": "Departs currently supports these regions:"
     },
     "controls": {
       "myLocation": "My Location",
@@ -156,6 +148,7 @@
       "floorDown": "Floor down"
     },
     "vehicleDetails": {
+      "zone": "Zone",
       "previousTrip": "Trip has not started yet",
       "previousTripDescription": "The vehicle has not started this trip yet. Live tracking will begin once it departs.",
       "beforeTrackDelayed": "Expected delay at departure",
@@ -184,7 +177,6 @@
       "lineTitle": "Line <badge/>",
       "runNumber": "Run",
       "fleetRegisterLink": "This vehicle on seznam-autobusu.cz",
-      "otherNetwork": "View in {{network}}",
       "delaySource": {
         "live": "The delay comes straight from the vehicle in real time.",
         "estimated": "The delay is estimated from the timetable and the vehicle’s current position.",
@@ -242,7 +234,7 @@
       "delayStatsTooltip": "Average delay based on {{count}} vehicles",
       "openInMaps": "Open in Maps",
       "onlyLine": "Only line {{line}}",
-      "onlyNetwork": "Only {{network}} departures",
+      "allNetworks": "All networks",
       "networkFilters": "Networks",
       "addToFavorites": "Add to favorites",
       "removeFromFavorites": "Remove from favorites",
@@ -407,20 +399,13 @@
     "explanationText": "Departs tracks public transit in real-time by fetching vehicle coordinates from official open data streams every {{seconds}} seconds. This panel shows the live health of those integrations.",
     "connection": "Your connection",
     "online": "Online",
-    "dataProvider": "Data source",
-    "providerGolemio": "Prague PID (Golemio)",
-    "providerKordis": "Brno IDS JMK (Kordis)",
-    "providerDpmp": "Prešov MHD (DPMP)",
-    "providerDuk": "Ústecký kraj DÚK (Portabo)",
-    "providerIdzk": "Zlínský kraj IDZK",
-    "providerJihlava": "City of Jihlava",
     "dataFreshness": "Data freshness",
     "nextRefreshIn": "next in {{seconds}}s",
     "secondsAgo": "{{seconds}}s ago",
     "minutesAgo": "{{minutes}}m ago",
     "justNow": "Just now",
     "statusOk": "Healthy",
-    "statusOkDesc": "All integrations are healthy. Live coordinates are updating normally.",
+    "statusOkDesc": "Live vehicle positions are updating normally.",
     "statusStaleDesc": "The API server is online, but no new coordinates have been received recently.",
     "statusErrorDesc": "An error occurred while fetching or processing transit data.",
     "upstreamErrorDesc": "The transit agency API is currently unavailable or returning errors.",
@@ -440,6 +425,8 @@
   },
   "alerts": {
     "networkLabel": "Transport network",
+    "count_one": "{{count}} alert",
+    "count_other": "{{count}} alerts",
     "filterLabel": "Alert type",
     "title": "Incidents and Exclusions",
     "incidents": "Incidents",
@@ -598,10 +585,11 @@
     "cars": "cars",
     "noData": "No data available.",
     "onScreen": "On Screen",
-    "network": "Network",
     "networkDelayNotice": "Live delay data for the entire network is not available in this region. Please switch to the \"On Screen\" tab to see live data for vehicles currently in view.",
     "scopeLabel": "Stats scope",
-    "title": "Network Stats",
+    "vehicleCount_one": "{{count}} vehicle",
+    "vehicleCount_other": "{{count}} vehicles",
+    "title": "Statistics",
     "lines": "Lines",
     "punctuality": "Punctuality",
     "averageDelay": "Average Delay",
@@ -610,14 +598,10 @@
     "delayed1to5": "Delayed 1-5 min",
     "delayedOver5Plus": "Delayed > 5 min",
     "monitor": {
-      "fieldLabel": "Search by",
       "overview": "Overview",
       "vehicles": "Vehicle List",
-      "fieldLine": "Line",
-      "fieldVehicle": "Veh. No.",
-      "searchByLine": "Line number...",
-      "searchByVehicle": "Vehicle number...",
-      "showingCount": "Showing {{count}} of {{total}} vehicles",
+      "searchPlaceholder": "Line or vehicle number",
+      "modeFilter": "Vehicle type",
       "noVehiclesFound": "No vehicles match the current filters."
     },
     "minutesValue": "{{value}} min",
@@ -772,7 +756,7 @@
         {
           "heading": "The service",
           "paragraphs": [
-            "departs.app is a free, independent service that shows public transport departures, vehicle positions and service alerts without registration. It is not run by, or affiliated with, PID, IDS JMK, DPMP, DÚK, any transport operator or any public authority."
+            "departs.app is a free, independent service that shows public transport departures, vehicle positions and service alerts without registration. It is not run by, or affiliated with, {{networks}}, any transport operator or any public authority."
           ]
         },
         {

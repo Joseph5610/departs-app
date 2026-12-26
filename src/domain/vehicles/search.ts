@@ -39,7 +39,7 @@ export function searchNetworkVehicles(query: string, own: VehicleCollection | nu
     for (const { city, vehicles } of neighbours) {
         const matches = searchVehicles(query, vehicles).map(f => ({ ...f, properties: { ...f.properties, city_slug: city } }));
         // Only against the region's matches: a twin it numbers differently is not in the list.
-        found.push(...withoutTwinVehicles({ ...vehicles, features: matches }, { ...vehicles, features: ownMatches }, SHARED_GROUND.TWIN_VEHICLE)?.features ?? []);
+        found.push(...withoutTwinVehicles({ ...vehicles, features: matches }, { ...vehicles, features: ownMatches }, SHARED_GROUND.TWIN_VEHICLE.radiusM)?.features ?? []);
     }
     return found.slice(0, VEHICLE_SEARCH.RESULT_LIMIT);
 }

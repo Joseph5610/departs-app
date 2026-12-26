@@ -7,7 +7,7 @@ export const config: CityConfig = {
     feed: {
         baseUrl: 'https://tabule.portabo.cz/api/v1-tabule/cis',
     },
-    networkOperator: 'Doprava Ústeckého kraje'
+    networkOperator: CITY_FACTS.duk.networkName
 };
 
 /**

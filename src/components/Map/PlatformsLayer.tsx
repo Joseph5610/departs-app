@@ -16,11 +16,12 @@ interface PlatformsLayerProps {
 /** The selected city's tram and train platforms on street level, from OpenStreetMap, drawn when zoomed in close and no plan shows another floor. */
 export const PlatformsLayer = memo(({ mapLoaded }: PlatformsLayerProps) => {
     const city = usePreferencesStore(s => s.selectedCity);
+    const showPlatforms = usePreferencesStore(s => s.showPlatforms);
     const isIndoorZoom = useViewportStore(s => s.isIndoorZoom);
     const { station, level } = useIndoorMap();
-    const { data } = usePlatforms(city, isIndoorZoom);
+    const { data } = usePlatforms(city, showPlatforms && isIndoorZoom);
     // Street-level platforms belong to floor 0; under a plan showing another floor they would mix with its platforms.
-    const isVisible = station === null || level === INDOOR_MAP.DEFAULT_LEVEL;
+    const isVisible = showPlatforms && (station === null || level === INDOOR_MAP.DEFAULT_LEVEL);
 
     const { resolvedTheme } = useTheme();
     const theme = resolvedTheme === 'light' ? 'light' : 'dark';

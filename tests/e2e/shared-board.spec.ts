@@ -61,15 +61,20 @@ test.describe('A stop two networks share', () => {
         await expect(page.getByTestId('departure-item-idzk-r18')).toBeVisible({ timeout: 30000 });
 
         // Both networks list the S5, so it stays whichever is picked; the R18 is IDZK's alone.
-        await page.getByTestId('filter-network-idzk').click();
+        const pickNetwork = async (network: string) => {
+            await page.getByTestId('filter-network').click();
+            await page.getByTestId(`filter-network-${network}`).click();
+        };
+        await pickNetwork('idzk');
         await expect(page.getByTestId('departure-item-brno-s5')).toBeVisible();
         await expect(page.getByTestId('departure-item-idzk-r18')).toBeVisible();
 
-        await page.getByTestId('filter-network-brno').click();
+        await pickNetwork('brno');
+        await expect(page.getByTestId('filter-network')).toContainText('IDS JMK');
         await expect(page.getByTestId('departure-item-idzk-r18')).toHaveCount(0);
         await expect(page.getByTestId('departure-item-brno-s5')).toBeVisible();
 
-        await page.getByTestId('filter-network-brno').click();
+        await pickNetwork('all');
         await expect(page.getByTestId('departure-item-idzk-r18')).toBeVisible();
     });
 
@@ -107,6 +112,89 @@ test.describe('A stop two networks share', () => {
 
         await page.getByTestId('departure-item-idzk-r18').click();
         await expect(page).toHaveURL(/\/idzk\/trip\/idzk-r18/, { timeout: 15000 });
+    });
+});
+
+const clock = (minutes: number) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Prague', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(Date.now() + minutes * 60_000);
+const call = (sequence: number, id: string, name: string, coordinates: [number, number], minutes: number, extra: object = {}) => ({
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates },
+    properties: { stop_id: id, stop_name: name, stop_sequence: sequence, arrival_time: clock(minutes), departure_time: clock(minutes), ...extra },
+});
+const STARE_MESTO: [number, number] = [17.4430, 49.0750];
+const KUNOVICE: [number, number] = [17.4700, 49.0450];
+
+/** Opens Brno's S5, which IDZK lists from a stop earlier, `idzkShift` minutes off Brno's timetable. */
+const openPairedTrain = async (page: Page, idzkShift = 0) => {
+    const detail = (tripId: string, headsign: string, stops: object[], extra: object = {}) => ({
+        gtfs_trip_id: tripId, vehicle_id: null, route_short_name: 'S5', trip_headsign: headsign, route_type: 'train', route_color: 'C1193A',
+        delay: null, is_static_fallback: true, state_position: 'unknown', last_stop_sequence: null, stop_times: { features: stops }, ...extra,
+    });
+    await page.route('**/api/brno/vehicle-detail*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(detail('brno-s5', 'Staré Město u Uherského Hradiště', [
+        call(1, `${BRNO_STATION}Z1`, 'Uherské Hradiště', PLATFORM, 5, { zone_id: '957' }),
+        call(2, 'U9Z1', 'Staré Město', STARE_MESTO, 11, { zone_id: '957' }),
+    ])) }));
+    await page.route('**/api/idzk/vehicle-detail*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(detail('idzk-s5', 'St. Město u U.H.', [
+        call(1, 'P500', 'Kunovice', KUNOVICE, idzkShift),
+        call(2, 'VLAK-CZ36575', 'Uherské Hradiště', PLATFORM, 5 + idzkShift),
+        call(3, 'VLAK-9', 'St. Město u U.H.', STARE_MESTO, 11 + idzkShift),
+    ], { delay: 120, has_trip_update: true })) }));
+    await openSharedBoard(page);
+    // IDZK's departures pair the train, so the tap waits for them.
+    await expect(page.getByTestId('departure-item-idzk-r18')).toBeVisible({ timeout: 30000 });
+    await page.getByTestId('departure-item-brno-s5').click();
+    await expect(page).toHaveURL(/\/brno\/trip\/brno-s5/, { timeout: 15000 });
+    await expect(page.getByText('957').first()).toBeVisible({ timeout: 15000 });
+};
+
+test.describe('A trip two networks list', () => {
+    test('shows as one, with the other network\'s stops and delay', async ({ page }) => {
+        await openPairedTrain(page);
+
+        const panel = page.getByTestId('detail-panel');
+        await expect(panel.getByRole('button', { name: /Kunovice/ })).toBeVisible({ timeout: 15000 });
+        await expect(panel.getByText(/2 min/).first()).toBeVisible();
+        await expect(panel.getByRole('button', { name: /Uherské Hradiště$/ })).toHaveCount(1);
+
+        await page.getByRole('button', { name: /Kunovice/ }).first().click();
+        await expect(page).toHaveURL(/\/idzk\/stop\/P500/);
+    });
+
+    // A line's next train an hour later calls at the same places.
+    test('stays its own network\'s while the timetables disagree', async ({ page }) => {
+        const asked = page.waitForResponse(/api\/idzk\/vehicle-detail/, { timeout: 45000 });
+        await openPairedTrain(page, 60);
+        await asked;
+
+        await expect(page.getByRole('button', { name: /Staré Město/ }).first()).toBeVisible();
+        await expect(page.getByText('Kunovice')).toHaveCount(0);
+    });
+
+    // IDZK's position of the train is minutes old and headed elsewhere, and its next train of the line runs nearer.
+    test('opened from the map joins the one of the line\'s vehicles whose timetable agrees', async ({ page }) => {
+        await openSharedBoard(page);
+        const json = (body: object) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+        const vehicle = (trip: string, id: string, coordinates: [number, number], bearing: number) => ({
+            type: 'Feature', geometry: { type: 'Point', coordinates },
+            properties: { gtfs_trip_id: trip, vehicle_id: id, route_short_name: 'S5', route_type: 'train', bearing, delay: 60, state_position: 'on_track' },
+        });
+        const detail = (trip: string, id: string, coordinates: [number, number], stops: object[]) => ({
+            ...vehicle(trip, id, coordinates, 0).properties, geometry: { type: 'Point', coordinates }, trip_headsign: 'Staré Město', is_static_fallback: false, last_stop_sequence: null, stop_times: { features: stops },
+        });
+        const later = (minutes: number, zone_id: string) => [call(1, 'VLAK-CZ36575', 'Uherské Hradiště', PLATFORM, 5 + minutes, { zone_id }), call(2, 'VLAK-9', 'St. Město u U.H.', STARE_MESTO, 11 + minutes, { zone_id })];
+        const NEARER: [number, number] = [PLATFORM[0], PLATFORM[1] + 0.002];
+        const LAGGING: [number, number] = [PLATFORM[0], PLATFORM[1] + 0.02];
+        await page.route('**/api/brno/vehicles*', route => route.fulfill(json({ type: 'FeatureCollection', features: [vehicle('brno-s5', 'b1', PLATFORM, 100)] })));
+        await page.route('**/api/idzk/vehicles*', route => route.fulfill(json({ type: 'FeatureCollection', features: [vehicle('idzk-s5-later', 'z2', NEARER, 100), vehicle('idzk-s5', 'z1', LAGGING, 5)] })));
+        await page.route('**/api/brno/vehicle-detail*', route => route.fulfill(json(detail('brno-s5', 'b1', PLATFORM, [
+            call(1, `${BRNO_STATION}Z1`, 'Uherské Hradiště', PLATFORM, 5, { zone_id: '957' }), call(2, 'U9Z1', 'Staré Město', STARE_MESTO, 11, { zone_id: '957' }),
+        ]))));
+        await page.route('**/api/idzk/vehicle-detail*', route => route.fulfill(json(route.request().url().includes('idzk-s5-later')
+            ? detail('idzk-s5-later', 'z2', NEARER, later(60, '11'))
+            : detail('idzk-s5', 'z1', LAGGING, later(0, '22')))));
+        await page.goto('/brno/trip/brno-s5/b1?beta=idzk');
+
+        await expect(page.getByTestId('stop-zones')).toHaveText(['IDS JMK 957, IDZK 22', 'IDS JMK 957, IDZK 22'], { timeout: 30000 });
     });
 });
 

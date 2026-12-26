@@ -35,7 +35,7 @@ test.describe('A city\'s own fleet', () => {
             await page.goto(`/${slug}`);
             await expect(page.getByTestId('live-status')).toContainText('Live', { timeout: 20_000 });
 
-            await page.getByRole('button', { name: 'Network Stats' }).click();
+            await page.getByRole('button', { name: 'Statistics' }).click();
             const card = page.locator('[data-slot="card"]').filter({ hasText: 'Busiest Lines' });
             await expect(card.getByRole('button').filter({ hasText: '2 cars' })).toBeVisible({ timeout: 20_000 });
         });
@@ -66,7 +66,7 @@ test.describe('A city\'s own fleet', () => {
             await page.waitForTimeout(5_000);
             await expect(page.getByTestId('live-status')).toContainText('Live', { timeout: 20_000 });
 
-            await page.getByRole('button', { name: 'Network Stats' }).click();
+            await page.getByRole('button', { name: 'Statistics' }).click();
             const card = page.locator('[data-slot="card"]').filter({ hasText: 'Busiest Lines' });
             await expect(card.getByRole('button').filter({ hasText: '2 cars' })).toBeVisible({ timeout: 20_000 });
         });
@@ -91,7 +91,7 @@ test.describe('A city\'s own fleet', () => {
 
         await page.goto('/jihlava');
         await expect(page.getByTestId('live-status')).toContainText('Live', { timeout: 20_000 });
-        await page.getByRole('button', { name: 'Network Stats' }).click();
+        await page.getByRole('button', { name: 'Statistics' }).click();
         const card = page.locator('[data-slot="card"]').filter({ hasText: 'Busiest Lines' });
         await expect(card.getByRole('button').filter({ hasText: '2 cars' })).toBeVisible({ timeout: 10_000 });
         // The next poll lands one refresh interval (10 s) later, not after the hanging networks time out.

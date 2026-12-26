@@ -63,7 +63,9 @@ const NOTE_TONE_CLASS: Record<NoteTone, string> = {
 const OUTLOOK_TONE: Record<ConnectionOutlook['kind'], NoteTone> = { scheduled: 'muted', ok: 'muted', held: 'positive', missed: 'warning' };
 
 /** One onward trip; opens it when its trip id is known. */
-const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, delay, note, tone = 'muted' }: {
+const ConnectionRow = ({ city, tripId, vehicleId, line, routeColor, headsign, time, delay, note, tone = 'muted' }: {
+    /** The onward trip's network, when not the open trip's. */
+    city?: string,
     tripId?: string,
     vehicleId?: string,
     line: string,
@@ -74,7 +76,7 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
     note?: string,
     tone?: NoteTone
 }) => {
-    const city = useOpenedCity();
+    const openedCity = useOpenedCity();
 
     const hasRealtime = !!time && typeof delay === 'number' && delay !== 0;
     const realtimeTime = time && typeof delay === 'number' && delay !== 0 ? addSecondsToTime(time, delay) : time;
@@ -102,7 +104,7 @@ const ConnectionRow = ({ tripId, vehicleId, line, routeColor, headsign, time, de
     if (!tripId) return <Item className={row}>{content}</Item>;
     return (
         <Item
-            render={<button type="button" onClick={() => navigate(paths.trip(city, tripId, vehicleId))} />}
+            render={<button type="button" onClick={() => navigate(paths.trip(city ?? openedCity, tripId, vehicleId))} />}
             className={row}
         >
             {content}
@@ -156,6 +158,7 @@ export const StopConnections = memo(({ connections, arrivalTime, liveDelay, isPa
                 return (
                     <ConnectionRow
                         key={c.trip_id}
+                        city={c.city}
                         tripId={c.trip_id}
                         vehicleId={c.vehicle_id}
                         line={lineLabel(c)}

@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Share, MoreHorizontal, MessageSquareHeart, Star, Clock, ArrowDownAz, Monitor } from 'lucide-react';
@@ -103,6 +103,7 @@ interface PanelActionsProps {
 
 export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
     const { t } = useTranslation();
+    const toolbarRef = useRef<HTMLDivElement>(null);
     const { share } = useShare();
     const queryClient = useQueryClient();
     const selectedStop = useSelectedStop();
@@ -163,9 +164,10 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
 
     return (
         <div
+            ref={toolbarRef}
             data-testid="sheet-toolbar"
             className={cn(
-                "glassy max-md:fixed! md:absolute! bottom-[max(1rem,calc(env(safe-area-inset-bottom,0px)-0.375rem))] z-20 flex h-12 items-center justify-end rounded-full px-0.5 transition-[width,right] duration-450 ease-[cubic-bezier(.32,.72,0,1)]",
+                "glassy glassy-raised max-md:fixed! md:absolute! bottom-[max(1rem,calc(env(safe-area-inset-bottom,0px)-0.375rem))] z-20 flex h-12 items-center justify-end rounded-full px-0.5 transition-[width,right] duration-450 ease-[cubic-bezier(.32,.72,0,1)]",
                 collapsed ? "right-4 w-12" : stopId || opened ? "right-[calc(50%-4.25rem)] w-34" : "right-[calc(50%-2.875rem)] w-23"
             )}
         >
@@ -182,7 +184,7 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
                         <MoreHorizontal strokeWidth={1.75} />
                     </ToolbarButton>
                 } />
-                <DropdownMenuContent align="end" className="w-68">
+                <DropdownMenuContent align={collapsed ? 'end' : 'center'} sideOffset={8} anchor={toolbarRef} className="w-66">
                     {/* The folded toolbar shows only this menu, so it takes over the buttons that folded away. */}
                     {collapsed && (
                         <>

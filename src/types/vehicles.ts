@@ -1,4 +1,5 @@
 import type { AppContinuation, AppRouteType, AppStopConnection, AppStopTimeProperties, AppVehicleCollection, AppVehicleDetail, AppVehicleFeature, AppVehicleProperties } from '@shared/api';
+import type { TripTwin } from './departures';
 
 export type RouteType = AppRouteType;
 
@@ -54,12 +55,30 @@ export interface VehicleDetail extends BaseVehicleProperties {
         }>;
     };
     has_trip_update?: AppVehicleDetail['has_trip_update'];
+    /** What another network that lists the same trip added to it (`joinTrips`). */
+    joined?: JoinedTrip;
+}
+
+/** The same trip in another network, as joined into the open one. */
+export interface JoinedTrip extends TripTwin {
+    /** Both networks have zones on this trip, so each is shown under its network's name. */
+    hasBothZones: boolean;
+    /** The delay and progress shown are the other network's, which knows more of the vehicle now. */
+    carriesLive: boolean;
+    /** The vehicle's description, with its number, is the other network's. */
+    describesVehicle: boolean;
+    /** The open trip's stops with those only the other network lists before and after them. */
+    stops: StopTimeFeature[];
 }
 
 /** A stop of a trip as the API sends it, with the onward trips the app has resolved. */
 export interface StopTimeProperties extends AppStopTimeProperties {
     connections?: StopConnection[];
     continues_as?: Continuation;
+    /** The other network's zone, on a trip two networks list. */
+    twin_zone_id?: string;
+    /** The network of a stop only the other network lists on this trip. */
+    city?: string;
 }
 
 /** One stop of a trip's `stop_times`. */
@@ -68,6 +87,8 @@ export type StopTimeFeature = NonNullable<VehicleDetail['stop_times']>['features
 /** An onward trip scheduled to wait at a stop for the trip being viewed. */
 export interface StopConnection extends AppStopConnection {
     route_color?: string;
+    /** Its network, when not the open trip's. */
+    city?: string;
 }
 
 /** The trip the same vehicle continues as; ids are absent when only the line is known. */

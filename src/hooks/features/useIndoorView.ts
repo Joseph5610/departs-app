@@ -3,6 +3,7 @@ import { activeIndoorStation } from '@/domain/indoor';
 import type { Box } from '@/domain/cities';
 import { useIndoorIndex } from '@/hooks/data/useIndoorIndex';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
+import { usePreferencesStore } from '@/state/preferencesStore';
 import { useViewportStore } from '@/state/viewportStore';
 import { INDOOR_MAP } from '@/config/map';
 
@@ -16,7 +17,8 @@ export const useIndoorView = (): void => {
     const setIndoorView = useViewportStore(s => s.actions.setIndoorView);
     /** The visible box, null zoomed out too far for floor plans. */
     const [view, setView] = useState<Box | null>(null);
-    const { data: index } = useIndoorIndex(view !== null);
+    const showInteriors = usePreferencesStore(s => s.showInteriors);
+    const { data: index } = useIndoorIndex(showInteriors && view !== null);
 
     useEffect(() => {
         const map = mapRef.current?.getMap();
@@ -33,6 +35,6 @@ export const useIndoorView = (): void => {
 
     useEffect(() => {
         const shown = useViewportStore.getState().indoorStation;
-        setIndoorView(view !== null, view && index ? activeIndoorStation(index, view, shown) : null);
-    }, [view, index, setIndoorView]);
+        setIndoorView(view !== null, showInteriors && view && index ? activeIndoorStation(index, view, shown) : null);
+    }, [showInteriors, view, index, setIndoorView]);
 };

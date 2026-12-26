@@ -9,6 +9,7 @@ import type {
     FilterSpecification
 } from 'maplibre-gl';
 import type { RouteType } from '@/types';
+import { MAP_CAMERA } from './map';
 import { DELAY_TIERS } from './transit';
 import { FALLBACK_ROUTE_COLOR } from './ui';
 import { mixHex } from '@/lib/color';
@@ -783,7 +784,7 @@ export const alertMarkers: SymbolLayerSpecification = {
     id: MAP_LAYERS.ALERTS,
     type: 'symbol',
     source: MAP_SOURCES.ALERTS,
-    minzoom: 12,
+    minzoom: MAP_CAMERA.CITY_OVERVIEW_ZOOM,
     layout: {
         'icon-image': ['concat', MAP_ICONS.ALERT_MARKER_PREFIX, ['get', 'kind'], ':', ['get', 'tone']],
         'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.7, 14, 0.85, 17, 1],

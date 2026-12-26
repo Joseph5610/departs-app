@@ -17,17 +17,20 @@ interface SelectionState {
     openedLine: OpenedLine | null;
     /** The neighbouring network's copy of a trip, as the board it was opened from paired them. */
     tripTwin: { tripId: string; twin: TripTwin } | null;
+    /** The neighbouring networks' trips whose timetables showed them not to be the open trip. */
+    refutedTwins: { tripId: string; twinTripIds: readonly string[] } | null;
 }
 
 interface SelectionActions {
     setIsFollowing: (isFollowing: boolean) => void;
     toggleLineFilter: (line: string | null) => void;
-    toggleBoardNetwork: (city: string) => void;
+    setBoardNetwork: (city: string | null) => void;
     presetLineFilter: (line: string) => void;
     presetTripHighlight: (tripId: string) => void;
     setBoardingStop: (tripId: string, stopId: string | null) => void;
     setOpenedLine: (openedLine: OpenedLine | null) => void;
     setTripTwin: (tripId: string, twin: TripTwin | null) => void;
+    refuteTwin: (tripId: string, twinTripId: string) => void;
     /** Applies the presets for a newly opened stop, or clears the filter and highlight when none is pending. */
     resetStopSelection: () => void;
 }
@@ -46,6 +49,7 @@ export const useSelectionStore = create<SelectionStore>((set) => ({
     boardingStop: null,
     openedLine: null,
     tripTwin: null,
+    refutedTwins: null,
 
     actions: {
         setIsFollowing: (isFollowing) => set({ isFollowing }),
@@ -55,7 +59,7 @@ export const useSelectionStore = create<SelectionStore>((set) => ({
                 selectedLine: state.selectedLine === line ? null : line,
             })),
 
-        toggleBoardNetwork: (city) => set((state) => ({ boardNetwork: state.boardNetwork === city ? null : city, selectedLine: null })),
+        setBoardNetwork: (boardNetwork) => set({ boardNetwork, selectedLine: null }),
 
         presetLineFilter: (line) => set({ pendingLine: line }),
 
@@ -66,6 +70,11 @@ export const useSelectionStore = create<SelectionStore>((set) => ({
         setOpenedLine: (openedLine) => set({ openedLine }),
 
         setTripTwin: (tripId, twin) => set({ tripTwin: twin ? { tripId, twin } : null }),
+
+        refuteTwin: (tripId, twinTripId) =>
+            set(({ refutedTwins: known }) => ({
+                refutedTwins: { tripId, twinTripIds: known?.tripId === tripId ? [...known.twinTripIds, twinTripId] : [twinTripId] },
+            })),
 
         resetStopSelection: () => set((state) => ({
             selectedLine: state.pendingLine,

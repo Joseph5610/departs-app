@@ -4,7 +4,7 @@ import type { City } from './types';
 
 export const config: CityConfig = {
     ...CITY_FACTS.prague,
-    networkOperator: 'PID'
+    networkOperator: CITY_FACTS.prague.networkLabel
 };
 
 /**

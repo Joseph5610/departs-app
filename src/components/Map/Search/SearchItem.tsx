@@ -5,12 +5,16 @@ import { Autocomplete } from '@base-ui/react/autocomplete';
 import type { SearchRow } from './searchSections';
 
 /** A search result's text, the same on the desktop dropdown and the phone's list. */
-export const SearchRowBody = ({ row: { title, subtitle, detail, network, lines } }: { row: SearchRow }) => (
+export const SearchRowBody = ({ row: { title, subtitle, detail, networks, lines } }: { row: SearchRow }) => (
     <div className="flex flex-col gap-0.5 min-w-0 flex-1">
         {title && (
             <span className="flex min-w-0 items-center gap-1.5">
                 <span className="min-w-0 truncate text-foreground type-headsign">{title}</span>
-                {network && <Badge variant="tag" className="ml-auto">{network}</Badge>}
+                {networks && (
+                    <span className="ml-auto flex shrink-0 gap-1">
+                        {networks.map(network => <Badge key={network} variant="tag">{network}</Badge>)}
+                    </span>
+                )}
             </span>
         )}
         {(subtitle || (lines && lines.length > 0)) && (

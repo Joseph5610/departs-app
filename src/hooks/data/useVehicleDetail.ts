@@ -18,8 +18,8 @@ const fetchVehicleDetail = async (city: string, vehicleId: string | null, tripId
     return apiFetch<VehicleDetail>(`/${city}/vehicle-detail?${params.toString()}`, LIVE_FETCH_OPTIONS);
 };
 
-/** A trip's detail, re-read with every fleet refresh of its city; also used for a ride while another page is open. */
-export const useTripDetail = (city: string, tripId: string | null, vehicleId: string | null) => {
+/** A trip's detail, re-read with every fleet refresh of its city unless `isRefreshed` is false; also used for a ride while another page is open. */
+export const useTripDetail = (city: string, tripId: string | null, vehicleId: string | null, isRefreshed = true) => {
     const refreshMs = usePreferencesStore(s => s.refreshIntervalS) * 1000;
     const isFleetPolled = useIsFleetPolled(city);
     const { byShortName, byId } = useRouteMetadata(city || null);
@@ -31,11 +31,15 @@ export const useTripDetail = (city: string, tripId: string | null, vehicleId: st
 
     // Keyed by the map's fleet refresh, so the detail is re-read with every map update and never shown from an older one.
     const query = useQuery<Awaited<ReturnType<typeof fetchVehicleDetail>>, AppError>({
-        queryKey: queryKeys.vehicleDetail(city, vehicleId, tripId, fleetUpdatedAt),
+        queryKey: queryKeys.vehicleDetail(city, vehicleId, tripId, isRefreshed ? fleetUpdatedAt : 0),
         queryFn: tripId && city ? () => fetchVehicleDetail(city, vehicleId, tripId) : skipToken,
         // The refresh of a polled fleet, in the key, re-reads the detail; another city's trip, or one while that fleet fails, polls by itself.
         staleTime: refreshMs,
-        refetchInterval: !isFleetPolled || isFleetFailing ? refreshMs : false,
+        // A report read only once is asked for again until it arrives, or the network says it has no such trip.
+        refetchInterval: ({ state }) => {
+            const isDue = isRefreshed ? !isFleetPolled || isFleetFailing : !!state.error && state.error.status !== 404;
+            return isDue ? refreshMs : false;
+        },
         gcTime: QUERY_TIMING_MS.LIVE_GC,
         // Only the same trip's previous detail bridges a refresh, including the moment a planned trip gains its vehicle.
         placeholderData: (previous, previousQuery) =>

@@ -6,6 +6,7 @@ import { useRouteParams } from '@/hooks/useRouteParams';
 import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
+import { useRememberTwin } from '@/hooks/features/useRememberTwin';
 import { DepartureBoard } from './DepartureBoard/DepartureBoard';
 import { closeDetail, navigate } from '@/lib/history';
 import { paths } from '@/lib/routes';
@@ -31,6 +32,7 @@ export const DetailPanelContent = memo(() => {
 
     const selectedStop = useSelectedStop();
     const selectedVehicle = useSelectedVehicle();
+    useRememberTwin(selectedVehicle);
 
     const selectedPos = useSelectedPos();
 

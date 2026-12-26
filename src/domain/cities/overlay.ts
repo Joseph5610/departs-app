@@ -1,4 +1,4 @@
-import type { StopModel, VehicleCollection } from '@/types';
+import type { StopModel } from '@/types';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 
 /** A neighbouring network's vehicles or stops, each tagged with its `city_slug`, the network opening one belongs to. */
@@ -12,16 +12,6 @@ export function concatCollections<T extends { features: unknown[] }>(...collecti
     return { ...present[0], features: present.flatMap(c => c.features) };
 }
 
-/**
- * The map's vehicles of every network but `city`: the selected region's `own`, which carry no `city_slug` on the map,
- * and the `overlay` ones.
- */
-export function vehiclesOfOthers(city: string, selectedCity: string, own: VehicleCollection | null | undefined, overlay: VehicleCollection | null): VehicleCollection | null {
-    if (city === selectedCity) return overlay;
-    const others = overlay && { ...overlay, features: overlay.features.filter(f => f.properties.city_slug !== city) };
-    return concatCollections(tagCity(own, selectedCity), others);
-}
-
 /** A neighbouring network's stops, each tagged with its `city`, the network opening one belongs to. */
 export const stopsInCity = (model: StopModel | null | undefined, city: string): StopModel | null => model ? {
     ...model,
@@ -30,5 +20,5 @@ export const stopsInCity = (model: StopModel | null | undefined, city: string): 
     platforms: model.platforms.map(p => ({ ...p, city })),
 } : null;
 
-/** A network's name as riders know it (`IDS JMK`, `IDZK`), its slug where it has none. */
+/** A network's short name (`IDS JMK`, `IDZK`). */
 export const networkLabelOf = (city: string): string => FRONTEND_CITIES_CONFIG[city]?.networkLabel ?? city;

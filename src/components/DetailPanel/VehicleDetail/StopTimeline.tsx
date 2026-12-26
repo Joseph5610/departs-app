@@ -26,6 +26,7 @@ import { useSelectionStore } from '@/state/selectionStore';
 import { useStops } from '@/hooks/data/useStops';
 import { usePlaces } from '@/hooks/data/usePlaces';
 import { useOpenedCity } from '@/hooks/useOpenedCity';
+import { useRailEnds } from '@/hooks/features/useRailEnds';
 import { useUiStore } from '@/state/uiStore';
 import { MY_TRIP_CONFIG } from '@/config/transit';
 import { BOARDABLE_STOP_RADIUS_M } from '@/config/map';
@@ -33,11 +34,12 @@ import { boardableStopId, indexBoardable, stopSharedWith } from '@/domain/stops'
 import { CloseIcon } from '@/components/CloseIcon';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { ExpandChevron } from '@/components/Chevrons';
+import { networkLabelOf } from '@/domain/cities';
 import { TIMELINE_GLIDE } from '@/config/ui';
 import { AnimatePresence, motion } from 'framer-motion';
 
 /** The trip's stops on a vertical line, with past stops collapsed behind a toggle. */
-export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effectiveSequence, statePosition, delay, liveDelay, tripId, vehicleId, hasEnded }: StopTimelineProps) => {
+export const StopTimeline = ({ stopTimes, joined, routeName, routeType, routeColor, effectiveSequence, statePosition, delay, liveDelay, tripId, vehicleId, hasEnded }: StopTimelineProps) => {
     const { t } = useTranslation();
     const [showPastStops, setShowPastStops] = useState(false);
     const searchString = useSearch();
@@ -63,6 +65,9 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
     const { model } = useStops(city);
     const stationGrid = useMemo(() => indexBoardable(model?.stations ?? [], BOARDABLE_STOP_RADIUS_M), [model]);
     const platformGrid = useMemo(() => indexBoardable(model?.platforms ?? [], BOARDABLE_STOP_RADIUS_M), [model]);
+    const { model: joinedModel } = useStops(joined?.city ?? city);
+    const joinedStationGrid = useMemo(() => indexBoardable(joinedModel?.stations ?? [], BOARDABLE_STOP_RADIUS_M), [joinedModel]);
+    const joinedPlatformGrid = useMemo(() => indexBoardable(joinedModel?.platforms ?? [], BOARDABLE_STOP_RADIUS_M), [joinedModel]);
     const { presetTripHighlight } = useSelectionStore(s => s.actions);
     const { places } = usePlaces(city !== selectedCity);
     /**
@@ -70,11 +75,15 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
      * (a terminus) opens its station, see `boardableStopId`.
      */
     const openStop = useCallback((stop: TimelineStop) => {
+        if (stop.properties.city) {
+            if (joined) presetTripHighlight(joined.tripId);
+            return navigate(paths.stop(stop.properties.city, boardableStopId(stop, joinedModel, joinedStationGrid, joinedPlatformGrid)));
+        }
         const targetId = boardableStopId(stop, model, stationGrid, platformGrid);
         presetTripHighlight(tripId);
         const ownId = city === selectedCity ? null : stopSharedWith(selectedCity, city, model?.byId.get(targetId), places);
         navigate(ownId ? paths.stop(selectedCity, ownId) : paths.stop(city, targetId));
-    }, [presetTripHighlight, tripId, city, selectedCity, places, model, stationGrid, platformGrid]);
+    }, [presetTripHighlight, tripId, joined, city, selectedCity, places, model, stationGrid, platformGrid, joinedModel, joinedStationGrid, joinedPlatformGrid]);
 
 
     const boardingStopId = useSelectionStore(s => (s.boardingStop?.tripId === tripId ? s.boardingStop.stopId : null));
@@ -84,21 +93,27 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
     }, [myTrip, boardingStopId, openMyTrip, city, tripId, vehicleId]);
     const endMyTrip = useCallback(() => endTrip(tripId), [endTrip, tripId]);
 
+    /** Every stop to draw; the ride and its exit stay among `stopTimes`, the open trip's own. */
+    const shownStops = joined?.stops ?? stopTimes;
+    const zoneNetworks = useMemo(() => (joined?.hasBothZones ? { own: networkLabelOf(city), twin: networkLabelOf(joined.city) } : null), [joined, city]);
+
     /** An ended trip has no current or next stop: its whole run shows as past, nothing collapsed. */
     const currentSequence = hasEnded ? null : effectiveSequence;
 
-    const vehicle = useMemo(() => vehicleMarker(stopTimes, currentSequence, statePosition), [stopTimes, currentSequence, statePosition]);
+    const vehicle = useMemo(() => vehicleMarker(shownStops, currentSequence, statePosition), [shownStops, currentSequence, statePosition]);
 
     /** Only the first upcoming stop with transfers starts expanded, so long lists stay scannable. */
-    const firstTransferSequence = useMemo(() => (hasEnded ? null : firstTransfer(stopTimes, currentSequence)), [stopTimes, currentSequence, hasEnded]);
+    const firstTransferSequence = useMemo(() => (hasEnded ? null : firstTransfer(shownStops, currentSequence)), [shownStops, currentSequence, hasEnded]);
 
-    const { past: pastStops, upcoming: upcomingStops } = useMemo(() => splitTimeline(stopTimes, currentSequence), [stopTimes, currentSequence]);
+    const { past: pastStops, upcoming: upcomingStops } = useMemo(() => splitTimeline(shownStops, currentSequence), [shownStops, currentSequence]);
     const pastStopsCount = pastStops.length;
 
     /** The line must stop at the last dot, not run behind that stop's own transfer card. */
+    const terminus = useMemo(() => lastStopOf(shownStops), [shownStops]);
+    const terminusSequence = terminus ? Number(terminus.properties.stop_sequence) : null;
+    const terminusIsPast = hasEnded || terminusSequence !== null && effectiveSequence !== null && terminusSequence < effectiveSequence;
     const lastStop = useMemo(() => lastStopOf(stopTimes), [stopTimes]);
     const lastStopSequence = lastStop ? Number(lastStop.properties.stop_sequence) : null;
-    const lastStopIsPast = hasEnded || lastStopSequence !== null && effectiveSequence !== null && lastStopSequence < effectiveSequence;
     const sharedExit = useMemo(() => (sharedExitSequence !== null ? exitArrival(stopTimes, sharedExitSequence, delay) : null), [stopTimes, sharedExitSequence, delay]);
     const sharedBoard = useMemo(() => (sharedBoardSequence !== null ? boardingAt(stopTimes, sharedBoardSequence, now, timezone) : null), [stopTimes, sharedBoardSequence, now, timezone]);
     const sharedDepart = sharedBoardSequence !== null ? stopDepartureClock(stopTimes, sharedBoardSequence, delay) : null;
@@ -136,6 +151,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
         [stopTimes, effectiveSequence, rideExitSequence],
     );
 
+    const rail = useRailEnds();
     const isFullTimetable = hasFullTimetable(stopTimes);
     const reportedSequence = useMemo(() => lastReportedSequence(stopTimes, statePosition), [stopTimes, statePosition]);
 
@@ -197,7 +213,8 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                         <div className="relative">
                         {currentSequence !== null && pastStopsCount > 0 && (
                             <>
-                            <div className="absolute top-5.5 -bottom-5 -left-4.75 w-1.5 bg-fill-2" />
+                            {/* Both rails meet at the first stop ahead, in the middle of its row. */}
+                            <div data-testid="timeline-rail-passed" className="absolute top-5.5 -left-4.75 w-1.5 bg-fill-2" style={{ bottom: -rail.top }} />
                             <CollapsibleTrigger className="relative flex h-11 w-full cursor-pointer items-center justify-between type-meta font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:underline">
                                 <span className="absolute -left-5 size-2 rounded-full bg-label-3" />
                                 {t('map.vehicleDetails.pastStops', { count: pastStopsCount })}
@@ -209,7 +226,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                         <CollapsibleContent className="animate-in fade-in-0 slide-in-from-top-1 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-1 data-[state=closed]:overflow-hidden data-[state=open]:overflow-visible">
                             {pastStops.map((stop, idx) => (
                                     <StopTimelineItem
-                                        key={`past-${stop.properties.stop_sequence || idx}`}
+                                        key={`past-${stop.properties.stop_sequence ?? idx}`}
                                         stop={stop}
                                         routeName={routeName}
                                         tripId={tripId}
@@ -220,6 +237,7 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                                         liveDelay={liveDelay}
                                         isFirstTransfer={false}
                                         isLastStop={false}
+                                        zoneNetworks={zoneNetworks}
                                         exitKind={null}
                                         onOpenStop={openStop}
                                     />
@@ -230,13 +248,14 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
 
                         <div className="relative">
                         {isFullTimetable && (
-                            <div className={cn("absolute top-5 bottom-5 -left-4.75 w-1.5 rounded-full", hasEnded ? "bg-fill-2" : "bg-(--line)")} />
+                            <div data-testid="timeline-rail" className={cn("absolute -left-4.75 w-1.5 rounded-full", hasEnded ? "bg-fill-2" : "bg-(--line)")} style={{ top: rail.top, bottom: rail.bottom }} />
                         )}
                         <AnimatePresence initial={false}>
                         {upcomingStops.map((stop, idx) => (
                             // A stop the vehicle leaves behind folds away instead of jumping the list up.
-                            <motion.div key={`future-${stop.properties.stop_sequence || idx}`} exit={{ height: 0, opacity: 0, transition: { height: TIMELINE_GLIDE, opacity: { duration: 0.12 } } }}>
+                            <motion.div key={`future-${stop.properties.stop_sequence ?? idx}`} exit={{ height: 0, opacity: 0, transition: { height: TIMELINE_GLIDE, opacity: { duration: 0.12 } } }}>
                                 <StopTimelineItem
+                                    rowRef={rail.rowRef(idx, upcomingStops.length)}
                                     stop={stop}
                                     routeName={routeName}
                                     tripId={tripId}
@@ -246,7 +265,8 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                                     delay={delay}
                                     liveDelay={liveDelay}
                                     isFirstTransfer={Number(stop.properties.stop_sequence) === firstTransferSequence}
-                                    isLastStop={Number(stop.properties.stop_sequence) === lastStopSequence}
+                                    isLastStop={Number(stop.properties.stop_sequence) === terminusSequence}
+                                    zoneNetworks={zoneNetworks}
                                     exitKind={journeyMark(Number(stop.properties.stop_sequence), journey)}
                                     isOnJourney={!hasEnded && isOnJourney(Number(stop.properties.stop_sequence), journey)}
                                     isLastReported={Number(stop.properties.stop_sequence) === reportedSequence}
@@ -261,19 +281,19 @@ export const StopTimeline = ({ stopTimes, routeName, routeType, routeColor, effe
                     </div>
 
                     {/* The last stop's own transfers render outside the line's gutter so the line ends at its dot. */}
-                    {lastStop && (lastStop.properties.connections || lastStop.properties.continues_as) && (
+                    {terminus && (terminus.properties.connections || terminus.properties.continues_as) && (
                         <div className="pl-7">
-                            {lastStop.properties.connections && (
+                            {terminus.properties.connections && (
                                 <StopConnections
-                                    connections={lastStop.properties.connections}
-                                    arrivalTime={lastStop.properties.arrival_time || lastStop.properties.departure_time}
-                                    liveDelay={lastStopIsPast ? null : liveDelay}
-                                    isPast={lastStopIsPast}
-                                    defaultOpen={Number(lastStop.properties.stop_sequence) === firstTransferSequence}
+                                    connections={terminus.properties.connections}
+                                    arrivalTime={terminus.properties.arrival_time || terminus.properties.departure_time}
+                                    liveDelay={terminusIsPast ? null : liveDelay}
+                                    isPast={terminusIsPast}
+                                    defaultOpen={Number(terminus.properties.stop_sequence) === firstTransferSequence}
                                 />
                             )}
-                            {lastStop.properties.continues_as && (
-                                <StopContinuation continuation={lastStop.properties.continues_as} isPast={lastStopIsPast} />
+                            {terminus.properties.continues_as && (
+                                <StopContinuation continuation={terminus.properties.continues_as} isPast={terminusIsPast} />
                             )}
                         </div>
                     )}

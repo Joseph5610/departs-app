@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NetworkCoverage } from '@/types';
-import { findCityAt, findCityByLoaded, isCityVisible, stopsInBox, nearestCityCentreIn, fleetsInView, isViewTooWide, pickCity, viewCentre, type Box } from './coverage';
+import { findCityAt, findCityByLoaded, isCityVisible, stopsInBox, nearestCityCentreIn, fleetsInView, isViewTooWide, pickCity, prominentNetworks, viewCentre, type Box } from './coverage';
 
 const city = (slug: string, center: [number, number]) => ({ slug, center, bounds: [center[0] - 1, center[1] - 1, center[0] + 1, center[1] + 1] as [number, number, number, number] });
 
@@ -51,6 +51,25 @@ describe('pickCity', () => {
         expect(findCityByLoaded(cities, coverages, [16.6, 49.2], 'brno')?.slug).toBe('brno');
         expect(findCityByLoaded(cities, coverages, [13.5, 50.5], 'brno')?.slug).toBe('prague');
         expect(findCityByLoaded(cities, coverages, [20, 45], 'brno')).toBeUndefined();
+    });
+});
+
+describe('prominentNetworks', () => {
+    // South Moravia with a corner of PID by Kolín and the whole of Jihlava's small network.
+    const grids = new Map<string, NetworkCoverage>([
+        ['brno', { cell: 1, cells: { '16|49': 7600 } }],
+        ['prague', { cell: 1, cells: { '15|49': 380, '14|50': 15000 } }],
+        ['idzk', { cell: 1, cells: { '17|49': 4100 } }],
+        ['jihlava', { cell: 1, cells: { '15|49': 200 } }],
+    ]);
+    const neighbours = ['prague', 'idzk', 'jihlava'];
+
+    it('leaves out a large network the view shows only an edge of, not a small one it shows whole', () => {
+        expect(prominentNetworks(neighbours, grids, 'brno', '49.1,15.1,49.9,17.9')).toEqual(['idzk', 'jihlava']);
+    });
+
+    it('takes the large one once the view holds a fair share of the stops from it', () => {
+        expect(prominentNetworks(neighbours, grids, 'brno', '49.1,14.1,50.9,17.9')).toEqual(['prague', 'idzk', 'jihlava']);
     });
 });
 

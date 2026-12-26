@@ -29,12 +29,14 @@ const toRowItem = (v: CityStats['most_delayed'][number]): EnrichedVehicleItem =>
 
 interface MostDelayedCardProps {
     stats: CityStats;
+    /** The network the vehicles open in, unless one names its own. */
+    city: string;
 }
 
-export const MostDelayedCard = ({ stats }: MostDelayedCardProps) => {
+export const MostDelayedCard = ({ stats, city }: MostDelayedCardProps) => {
     const { t } = useTranslation();
     const [isDelayedExpanded, setIsDelayedExpanded] = useState(false);
-    const [delayFilterType, setDelayFilterType] = useState<string | 'all'>('all');
+    const [pickedType, setPickedType] = useState<string | 'all'>('all');
 
     const delayTypes = useMemo(() => {
         if (!stats?.most_delayed) return [];
@@ -44,6 +46,9 @@ export const MostDelayedCard = ({ stats }: MostDelayedCardProps) => {
         });
         return Array.from(types);
     }, [stats]);
+
+    // A type picked in one network may not be delayed in the next one.
+    const delayFilterType = delayTypes.includes(pickedType) ? pickedType : 'all';
 
     const filteredDelayed = useMemo(() => {
         if (!stats?.most_delayed) return [];
@@ -62,16 +67,16 @@ export const MostDelayedCard = ({ stats }: MostDelayedCardProps) => {
             {delayTypes.length > 1 && (
                 <div className="px-3.5 pb-3">
                     <ChipStrip>
-                        <FilterChip label={t('common.all')} isActive={delayFilterType === 'all'} onClick={() => setDelayFilterType('all')} />
+                        <FilterChip label={t('common.all')} isActive={delayFilterType === 'all'} onClick={() => setPickedType('all')} />
                         {delayTypes.map(tType => (
-                            <FilterChip key={tType} icon={routeTypeIcon(tType)} label={t(getRouteTypeI18nKey(tType))} isActive={delayFilterType === tType} onClick={() => setDelayFilterType(tType)} />
+                            <FilterChip key={tType} icon={routeTypeIcon(tType)} label={t(getRouteTypeI18nKey(tType))} isActive={delayFilterType === tType} onClick={() => setPickedType(tType)} />
                         ))}
                     </ChipStrip>
                 </div>
             )}
 
             <div className="flex flex-col">
-                {displayedItems.map(item => <VehicleMonitorRow key={item.id} item={item} />)}
+                {displayedItems.map(item => <VehicleMonitorRow key={item.id} item={item} city={city} />)}
             </div>
 
             {filteredDelayed.length > STATS_AGGREGATION.MOST_DELAYED_PREVIEW && (

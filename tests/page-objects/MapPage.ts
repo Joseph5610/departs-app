@@ -19,6 +19,10 @@ export class MapPage extends BasePage {
         await this.page.getByTestId('map-settings-btn').click();
     }
 
+    async openMapOptions() {
+        await this.page.getByTestId('map-options-btn').click();
+    }
+
     async openAlerts() {
         await this.page.getByTestId('map-alerts-btn').click();
     }
