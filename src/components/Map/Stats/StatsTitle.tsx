@@ -4,7 +4,7 @@ import { TitleMenu } from '@/components/TitleMenu';
 import { networkLabelOf } from '@/domain/cities';
 import type { VehicleCollection } from '@/types';
 import { networkVehiclesReaderOptions } from '@/hooks/data/useVehicles';
-import { useMapVehicles } from '@/hooks/derived/useMapVehicles';
+import { useScreenVehicles } from '@/hooks/derived/useScreenVehicles';
 import { useStatsScope } from '@/hooks/derived/useStatsScope';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useUiStore } from '@/state/uiStore';
@@ -21,11 +21,11 @@ export const StatsTitle = () => {
     const { isOnScreen, network, networks } = useStatsScope();
     const setTab = usePreferencesStore(s => s.actions.setStatsTab);
     const { setStatsNetwork } = useUiStore(s => s.actions);
-    const mapVehicles = useMapVehicles();
+    const screenVehicles = useScreenVehicles();
     const fleets = useQueries({ queries: networks.map(city => networkVehiclesReaderOptions(city)) });
 
     const options = [
-        { value: ON_SCREEN, label: t('stats.onScreen'), count: mapVehicles?.features.length ?? 0 },
+        { value: ON_SCREEN, label: t('stats.onScreen'), count: screenVehicles?.features.length ?? 0 },
         ...networks.map((city, i) => ({ value: city, label: networkLabelOf(city), count: fleetSize(fleets[i]) })),
     ];
     const value = isOnScreen ? ON_SCREEN : network;

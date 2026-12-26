@@ -29,8 +29,8 @@ export const VEHICLE_BOUNDS_GRID = {
 };
 
 export const MAP_CAMERA = {
-    /** Whole-city view, used when opening or switching a city. */
-    CITY_OVERVIEW_ZOOM: 12,
+    /** Whole-city view, used when opening or switching a city. Just under 12, where the basemap needs twice as many tiles. */
+    CITY_OVERVIEW_ZOOM: 11.9,
     /** Opening view when restoring the user's last known location. */
     USER_LOCATION_ZOOM: 16,
     STOP_SELECT_ZOOM: 16,

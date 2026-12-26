@@ -48,6 +48,25 @@ test.describe('Statistics', () => {
         await expect(page.getByText('on the map')).toBeVisible();
     });
 
+    // Zoomed out this far, the map holds whole fleets, whatever part of them it shows.
+    test('on screen counts only the vehicles in the view, also zoomed far out', async ({ page }) => {
+        await mockTwoNetworks(page);
+        await page.addInitScript(([lng, lat]) => {
+            window.localStorage.setItem('departs-last-view', JSON.stringify({ state: { savedCamera: { lat, lng, zoom: 8.5 }, savedCameraAt: Date.now() }, version: 1 }));
+        }, HLAVNI);
+        const at = (id: string, coordinates: [number, number]) => ({ ...vehicle(id, '31', 0), geometry: { type: 'Point', coordinates } });
+        await page.route('**/api/brno/vehicles*', route => {
+            const features = [at('1', HLAVNI), at('2', [14.42, 50.08]), at('3', [14.43, 50.08])];
+            return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features, status: 'ok' }) });
+        });
+        await page.route('**/api/idzk/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [], status: 'ok' }) }));
+
+        await page.goto('/brno/stats');
+        await page.getByTestId('title-menu').click();
+        await expect(page.getByRole('menuitemradio', { name: 'IDS JMK' })).toContainText('3', { timeout: 20000 });
+        await expect(page.getByRole('menuitemradio', { name: 'On Screen' })).toContainText(/On Screen\s*1$/);
+    });
+
     test('the vehicle list switches to a neighbour in view and opens its vehicle there', async ({ page }) => {
         await mockTwoNetworks(page);
 

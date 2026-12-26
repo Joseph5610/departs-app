@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - A trip's stop list names the zone only where it changes, so stop names have room.
 - A board networks share picks its network from one filter button.
 - Menus and tooltips stand out from the panel they open over.
+- Statistics "on screen" count only the vehicles in the visible map, also zoomed far out, where they counted whole networks.
+- Opening or switching a city downloads about a third less map data, so the streets show sooner.
 - System status lists every network the map shows and whether its data is live.
 - Alerts and statistics no longer offer a network the map shows only an edge of.
 - Searching for a line two networks run names them both, as the filter shows both.

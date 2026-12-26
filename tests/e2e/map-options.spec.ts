@@ -99,7 +99,8 @@ test.describe('Map options', () => {
         const last = options.container.getByTestId('stop-type-funicular');
         await expect(last).not.toBeInViewport();
         await options.stopsTile.hover();
-        await page.mouse.wheel(0, 2000);
+        // A little sideways too, as a trackpad does: the panel scrolls down only.
+        await page.mouse.wheel(300, 2000);
         await expect(last).toBeInViewport({ ratio: 1 });
     });
 

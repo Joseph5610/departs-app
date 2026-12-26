@@ -3,7 +3,7 @@ import { useMemo, memo } from 'react';
 import { AlertTriangle, BarChart3, Hash, Navigation2, Activity } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useVehicles } from '@/hooks/data/useVehicles';
-import { useMapVehicles } from '@/hooks/derived/useMapVehicles';
+import { useScreenVehicles } from '@/hooks/derived/useScreenVehicles';
 import { useStatsScope } from '@/hooks/derived/useStatsScope';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { Card, CardContent } from '@/components/ui/card';
@@ -138,11 +138,11 @@ export const StatsPanel = memo(() => {
 
     const { networkVehicles: fleet, isPlaceholder, isFetching: isNetworkFetching } = useVehicles(network);
     const networkVehicles = isPlaceholder ? null : fleet;
-    const mapVehicles = useMapVehicles();
+    const screenVehicles = useScreenVehicles();
     
     const screenStats = useMemo(
-        () => (mapVehicles ? aggregateCityStats(mapVehicles.features) : null),
-        [mapVehicles]
+        () => (screenVehicles ? aggregateCityStats(screenVehicles.features) : null),
+        [screenVehicles]
     );
 
     const enrichedNetworkStats = useMemo(
@@ -158,7 +158,7 @@ export const StatsPanel = memo(() => {
         <div className="flex flex-col gap-0 pt-0">
             {viewMode === 'vehicles' ? (
                 <VehicleMonitorList
-                    vehicles={isOnScreen ? mapVehicles : networkVehicles}
+                    vehicles={isOnScreen ? screenVehicles : networkVehicles}
                     isFetching={isNetworkFetching}
                     city={network}
                 />
