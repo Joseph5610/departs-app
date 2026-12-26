@@ -5,7 +5,6 @@ import { isViewTooWide, type Camera } from '@/domain/cities';
 import { FLEET_VIEW } from '@/config/map';
 import '@/lib/zodConfig';
 import { z } from 'zod/mini';
-import type { IndoorFloorPick } from '@/domain/indoor';
 
 interface ViewportState {
     bounds: string | null;
@@ -21,8 +20,12 @@ interface ViewportState {
     savedCameraAt: number;
     /** When the user last moved the map themselves; a later automatic move must not undo it. */
     userMovedAt: number;
-    /** The floor last picked on a station's floor plan, with that station. */
-    indoorFloor: IndoorFloorPick | null;
+    /** The map is close enough for station floor plans. */
+    isIndoorZoom: boolean;
+    /** The station whose floor plan is shown; which one depends on the one shown before (`activeIndoorStation`). */
+    indoorStation: string | null;
+    /** The floor last picked at each station; a floor of one means nothing at another. */
+    indoorFloors: Readonly<Record<string, number>>;
 }
 
 interface ViewportActions {
@@ -33,7 +36,8 @@ interface ViewportActions {
     setSelectedPlaceId: (id: string | null) => void;
     saveCamera: (camera: Camera, at: number) => void;
     markUserMoved: (at: number) => void;
-    setIndoorFloor: (pick: IndoorFloorPick) => void;
+    setIndoorView: (isIndoorZoom: boolean, indoorStation: string | null) => void;
+    setIndoorFloor: (station: string, level: number) => void;
 }
 
 export interface ViewportStore extends ViewportState {
@@ -61,7 +65,9 @@ export const useViewportStore = create<ViewportStore>()(
             savedCamera: null,
             savedCameraAt: 0,
             userMovedAt: 0,
-            indoorFloor: null,
+            isIndoorZoom: false,
+            indoorStation: null,
+            indoorFloors: {},
 
             actions: {
                 setBounds: (bounds) => set({ bounds }),
@@ -71,7 +77,8 @@ export const useViewportStore = create<ViewportStore>()(
                 setSelectedPlaceId: (selectedPlaceId) => set({ selectedPlaceId }),
                 saveCamera: ({ lat, lng, zoom }, at) => set({ savedCamera: { lat: coarsen(lat), lng: coarsen(lng), zoom: Math.round(zoom * 10) / 10 }, savedCameraAt: at }),
                 markUserMoved: (userMovedAt) => set({ userMovedAt }),
-                setIndoorFloor: (indoorFloor) => set({ indoorFloor }),
+                setIndoorView: (isIndoorZoom, indoorStation) => set({ isIndoorZoom, indoorStation }),
+                setIndoorFloor: (station, level) => set(({ indoorFloors }) => ({ indoorFloors: { ...indoorFloors, [station]: level } })),
             },
         }),
         {

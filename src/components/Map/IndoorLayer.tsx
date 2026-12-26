@@ -13,7 +13,8 @@ interface IndoorLayerProps {
 
 /** The floor plan of the station in view from OpenStreetMap, one floor at a time; `MapControls` holds the floor switcher. */
 export const IndoorLayer = memo(({ mapLoaded }: IndoorLayerProps) => {
-    const { station, data, level } = useIndoorMap(useIndoorView());
+    useIndoorView();
+    const { station, data, level } = useIndoorMap();
     const hasPlan = station !== null;
 
     const { resolvedTheme } = useTheme();
