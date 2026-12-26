@@ -1,13 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, MapPinOff, TrainFront } from 'lucide-react';
 import { useNow } from '@/hooks/useNow';
 import { useSelectedStop } from '@/hooks/derived/useSelectedStop';
 import { boardStopIds } from '@/domain/stops';
+import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { useBoardDepartures } from '@/hooks/data/useDepartures';
 import { useWakeLock } from '@/hooks/features/useWakeLock';
 import { useCityConfig } from '@/hooks/data/useCities';
-import { usePreferencesStore } from '@/state/preferencesStore';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 import { BOARD_CONFIG } from '@/config/ui';
 import { boardWalkParam } from '@/lib/routes';
@@ -22,20 +22,15 @@ const BoardPage = ({ city, stopId }: { city: string; stopId: string }) => {
     const { t } = useTranslation();
     const now = useNow();
     const { timezone } = useCityConfig(city);
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const { setSelectedCity } = usePreferencesStore(s => s.actions);
     const [walkMins] = useState(() => offeredWalkMins(boardWalkParam(window.location.search)));
     const isKnownCity = !!FRONTEND_CITIES_CONFIG[city];
-
-    useEffect(() => {
-        if (isKnownCity && selectedCity !== city) setSelectedCity(city);
-    }, [isKnownCity, city, selectedCity, setSelectedCity]);
+    const network = useOpenedCity();
 
     useWakeLock(true);
 
     const stop = useSelectedStop(stopId)?.board;
     const stopNoticeIds = useMemo(() => stop ? boardStopIds(stop) : [], [stop]);
-    const { departures, isLoading, isError } = useBoardDepartures(selectedCity === city ? stopId : '');
+    const { departures, isLoading, isError } = useBoardDepartures(network, isKnownCity ? stopId : '');
     const rows = useMemo(() => catchableDepartures(departures, now, walkMins).slice(0, BOARD_CONFIG.MAX_ROWS), [departures, walkMins, now]);
     const listRef = useRef<HTMLUListElement>(null);
 
@@ -66,7 +61,7 @@ const BoardPage = ({ city, stopId }: { city: string; stopId: string }) => {
             ) : !isLoading && (
                 <EmptyState size="board" icon={TrainFront} title={t('map.departures.noUpcoming')} description={t('map.departures.noUpcomingDescription')} />
             )}
-            {stop && <BoardNotices stopIds={stopNoticeIds} now={now} />}
+            {stop && <BoardNotices city={network} stopIds={stopNoticeIds} now={now} />}
         </div>
     );
 };

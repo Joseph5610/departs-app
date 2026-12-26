@@ -8,9 +8,9 @@ import { activeNotices, noticesForStops, noticeText, rotatingNotice } from '@/do
 import { BOARD_CONFIG } from '@/config/ui';
 
 /** The stop's current notices in the board's footer, one at a time. */
-export const BoardNotices = ({ stopIds, now }: { stopIds: string[]; now: number }) => {
+export const BoardNotices = ({ city, stopIds, now }: { city: string; stopIds: string[]; now: number }) => {
     const { i18n } = useTranslation();
-    const infotexts = useInfotexts();
+    const infotexts = useInfotexts(city);
     const notices = useMemo(() => noticesForStops(infotexts ?? [], stopIds), [infotexts, stopIds]);
     const active = activeNotices(notices, now);
     const shown = rotatingNotice(active, now, BOARD_CONFIG.NOTICE_ROTATE_MS);

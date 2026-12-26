@@ -12,7 +12,7 @@ export type LineBadgeData = { name: string; type: string; route_color?: string }
  * one multi-line filter. A token counts when the city runs that line, or, until the city's lines
  * have loaded, when it has the generic line shape.
  */
-export function parseLineQuery(query: string, knownLines: ReadonlyMap<string, LineMetadata>): string[] | null {
+function parseLineQuery(query: string, knownLines: ReadonlyMap<string, LineMetadata>): string[] | null {
     const tokens = query.split(',').map(s => s.trim().toUpperCase()).filter(s => s.length > 0);
     if (tokens.length === 0) return null;
     const isLine = knownLines.size > 0
@@ -40,3 +40,31 @@ export const historyItemLines = (item: ShownHistoryItem, routes: ReadonlyMap<str
     item.type === 'stop' ? item.stop?.lines :
     item.type === 'line' ? lineBadges(item.lines, routes) :
     undefined;
+
+/** A network's lines by upper-cased name. */
+interface NetworkLines {
+    city: string;
+    lines: ReadonlyMap<string, LineMetadata>;
+}
+
+export interface FoundLines {
+    names: string[];
+    badges: LineBadgeData[];
+    /** The one neighbour that runs them, when the selected region doesn't; undefined for the region's own. */
+    city?: string;
+}
+
+/**
+ * The lines a query names (`parseLineQuery`) in the selected region, else in one of the neighbours in view, badged by the
+ * network that has them. A line both run is the region's: the filter shows both networks' anyway.
+ */
+export function findLines(query: string, own: ReadonlyMap<string, LineMetadata>, neighbours: readonly NetworkLines[]): FoundLines | null {
+    const names = parseLineQuery(query, own);
+    if (names) return { names, badges: lineBadges(names, own) };
+    for (const { city, lines } of neighbours) {
+        // A network still loading knows no lines; its generic guess would claim any number.
+        const theirs = lines.size > 0 ? parseLineQuery(query, lines) : null;
+        if (theirs) return { names: theirs, badges: lineBadges(theirs, lines), city };
+    }
+    return null;
+}

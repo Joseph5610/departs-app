@@ -16,7 +16,10 @@ import { cn } from '@/lib/cn';
 import { routeTypeIcon } from '@/components/routeTypeIcons';
 import { ALERTS_LIST } from '@/config/ui';
 import { SectionHeading } from '@/components/SectionHeading';
-import { alertSections, type AlertFilterMode } from '@/domain/alerts';
+import { alertNetworks, alertSections, type AlertFilterMode } from '@/domain/alerts';
+import { networkLabelOf } from '@/domain/cities';
+import { useNetworksInView } from '@/hooks/derived/useNetworksInView';
+import { usePreferencesStore } from '@/state/preferencesStore';
 import { Card } from '@/components/ui/card';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { SearchField } from '@/components/SearchField';
@@ -49,7 +52,7 @@ const SectionHeader = ({ mode, count }: { mode: string; count: number }) => {
     );
 };
 
-/** All of the alerts of the region, or of the open trip's network (`alertsCity`), grouped by mode, filterable by type and searchable; the body of the alerts dialog and mobile card. */
+/** All of the alerts of the region, of the open trip's network or of a neighbour in view (`alertsCity`), grouped by mode, filterable by type and searchable; the body of the alerts dialog and mobile card. */
 export const AlertsContent = () => {
     const { t } = useTranslation();
 
@@ -67,7 +70,13 @@ export const AlertsContent = () => {
         }
     }
 
-    const alertsCity = useUiStore(s => s.alertsCity) ?? undefined;
+    const selectedCity = usePreferencesStore(s => s.selectedCity);
+    const pickedCity = useUiStore(s => s.alertsCity);
+    const { setAlertsCity } = useUiStore(s => s.actions);
+    const alertsCity = pickedCity ?? selectedCity;
+    const neighbours = useNetworksInView();
+    const networks = useMemo(() => alertNetworks(selectedCity, neighbours, pickedCity), [selectedCity, neighbours, pickedCity]);
+    // A neighbour's alerts are downloaded only once it is picked here.
     const { alerts, isLoading: loadingRSS } = useAlerts(alertsCity);
 
     const sections = useMemo(() => alertSections(alerts ?? [], filterMode, searchQuery), [alerts, filterMode, searchQuery]);
@@ -114,6 +123,14 @@ export const AlertsContent = () => {
     return (
         <div className="flex-1 flex flex-col min-h-0">
             <div className="flex shrink-0 flex-col gap-2.5 px-(--panel-gutter) pb-1">
+                {networks.length > 1 && (
+                    <Tabs value={alertsCity} onValueChange={setAlertsCity}>
+                        <OptionsList aria-label={t('alerts.networkLabel')}>
+                            {networks.map(city => <OptionsItem key={city} value={city}>{networkLabelOf(city)}</OptionsItem>)}
+                        </OptionsList>
+                    </Tabs>
+                )}
+
                 <SearchField
                     value={searchQuery}
                     onValueChange={setSearchQuery}
@@ -151,6 +168,7 @@ export const AlertsContent = () => {
                             </div>
                         )}
                         <Virtuoso
+                            key={alertsCity}
                             className="h-full"
                             scrollerRef={el => { scrollerRef.current = el instanceof HTMLElement ? el : null; }}
                             onScrollCapture={syncTopSection}

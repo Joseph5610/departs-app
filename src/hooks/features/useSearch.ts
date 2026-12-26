@@ -7,18 +7,18 @@ import { usePosSearch } from '@/hooks/derived/usePosSearch';
 import { useGeocoding, useRememberedPlace, type GeocodingResult } from '@/hooks/data/useGeocoding';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { useStops } from '@/hooks/data/useStops';
-import { useOverlayStops } from '@/hooks/data/useOverlayNetworks';
+import { useOverlayFleets, useOverlayStops } from '@/hooks/data/useOverlayNetworks';
 import { useNetworksInView } from '@/hooks/derived/useNetworksInView';
 import { useVehicles } from '@/hooks/data/useVehicles';
-import { useRouteMetadata } from '@/hooks/data/useRouteMetadata';
+import { useRouteMetadata, useRouteMetadataOf } from '@/hooks/data/useRouteMetadata';
 import { useHistorySelect } from '@/hooks/features/useHistorySelect';
 import { useOpenVehicle } from '@/hooks/features/useOpenVehicle';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useViewportStore } from '@/state/viewportStore';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
-import { lineBadges, parseLineQuery } from '@/domain/routes';
+import { findLines, lineBadges, type FoundLines } from '@/domain/routes';
 import { favoriteStopsIn, historyWithStops, pinnedStops, searchableStops, searchStops, stopHistoryEntry } from '@/domain/stops';
-import { searchVehicles } from '@/domain/vehicles';
+import { searchNetworkVehicles } from '@/domain/vehicles';
 import type { PosSearchResult } from '@/domain/pointsOfSale';
 import { MAP_CAMERA } from '@/config/map';
 import { memoizeLast } from '@/lib/memoize';
@@ -61,12 +61,16 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
     const pinnedStopIds = useMemo(() => new Set(pinnedStopList.map(stop => stop.id)), [pinnedStopList]);
 
     const { byName: routesByName } = useRouteMetadata();
-    const queryLines = useMemo(() => parseLineQuery(query, routesByName), [query, routesByName]);
-    const queryLineBadges = useMemo(() => queryLines && lineBadges(queryLines, routesByName), [queryLines, routesByName]);
-    const activeFilterBadges = useMemo(() => activeFilter && lineBadges(activeFilter, routesByName), [activeFilter, routesByName]);
+    const neighbourRoutes = useRouteMetadataOf(neighbours);
+    const neighbourLines = useMemo(() => [...neighbourRoutes].map(([city, { byName }]) => ({ city, lines: byName })), [neighbourRoutes]);
+    const queryLines = useMemo(() => findLines(query, routesByName, neighbourLines), [query, routesByName, neighbourLines]);
+    const activeFilterBadges = useMemo(
+        () => activeFilter && (findLines(activeFilter.join(','), routesByName, neighbourLines)?.badges ?? lineBadges(activeFilter, routesByName)),
+        [activeFilter, routesByName, neighbourLines]);
 
     const { networkVehicles } = useVehicles();
-    const vehicleResults = useMemo(() => searchVehicles(query, networkVehicles), [query, networkVehicles]);
+    const neighbourFleets = useOverlayFleets();
+    const vehicleResults = useMemo(() => searchNetworkVehicles(query, networkVehicles, neighbourFleets), [query, networkVehicles, neighbourFleets]);
 
     const lineFilterLabel = activeFilter ? t('search.lineFilter', { line: activeFilter.join(', '), count: activeFilter.length }) : null;
 
@@ -95,15 +99,15 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
         finish(onMap ? 'map' : 'panel', keep, onMap);
     };
 
-    const selectLine = (lines: string[]) => {
-        setRouteFilter(lines);
-        addToHistory({ type: 'line', city_slug: selectedCity, lines });
+    const selectLine = ({ names, city }: FoundLines) => {
+        setRouteFilter(names);
+        addToHistory({ type: 'line', city_slug: city ?? selectedCity, lines: names });
         finish('map', '', true);
     };
 
     const selectVehicle = (vehicle: VehicleFeature) => {
-        const { gtfs_trip_id, vehicle_id } = vehicle.properties;
-        openVehicle(selectedCity, gtfs_trip_id, vehicle_id);
+        const { gtfs_trip_id, vehicle_id, city_slug } = vehicle.properties;
+        openVehicle(city_slug ?? selectedCity, gtfs_trip_id, vehicle_id);
         finish('panel');
     };
 
@@ -157,7 +161,7 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
     return {
         query, setQuery,
         stopResults, pinnedStopList, pinnedStopIds, searchHistory,
-        vehicleResults, posResults, geocodingResults, queryLines, queryLineBadges,
+        vehicleResults, posResults, geocodingResults, queryLines,
         activeFilter, activeFilterBadges, lineFilterLabel, selectedPlace, selectedPlaceId,
         selectStop, selectHistory, selectLine, selectVehicle, selectPos, selectPlace, selectTopResult,
         clearSelection, setRouteFilter, setSelectedPlaceId,

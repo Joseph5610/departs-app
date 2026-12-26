@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AlertLine, Infotext, RSSItem } from '@/types';
 import { MIN, NOW, at } from '@/test/factories';
-import { activeNotices, rotatingNotice, alertSections, alertsForLine, countIncidents, incidentsOnLines, boardNotices } from './lists';
+import { activeNotices, alertNetworks, rotatingNotice, alertSections, alertsForLine, countIncidents, incidentsOnLines, boardNotices } from './lists';
 
 const alert = (title: string, overrides: Partial<RSSItem> = {}): RSSItem => ({
     type: 'exclusion',
@@ -163,5 +163,17 @@ describe('countIncidents', () => {
             alert('exclusion'),
         ])).toBe(1);
         expect(countIncidents(undefined)).toBe(0);
+    });
+});
+
+describe('alertNetworks', () => {
+    it('offers the region first, then the networks in view that publish alerts', () => {
+        expect(alertNetworks('brno', ['duk', 'idzk'], null)).toEqual(['brno', 'idzk']);
+    });
+
+    // An open trip's network can be out of the view.
+    it('keeps the network whose alerts are open', () => {
+        expect(alertNetworks('brno', [], 'idzk')).toEqual(['brno', 'idzk']);
+        expect(alertNetworks('brno', ['idzk'], 'idzk')).toEqual(['brno', 'idzk']);
     });
 });

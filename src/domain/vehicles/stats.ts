@@ -17,7 +17,7 @@ export function aggregateCityStats(features: VehicleFeature[]): CityStats {
     const delayDistribution = { on_time: 0, delayed_1_to_5: 0, delayed_5_plus: 0 };
     const stateDistribution = { in_transit: 0, at_stop: 0, off_track: 0, other: 0 };
     const vehicleTypes: Record<string, number> = {};
-    const lineCounts: Record<string, { count: number; route_color: string }> = {};
+    const lineCounts: Record<string, CityStats['busiest_lines'][number]> = {};
     const delayedVehicles: CityStats['most_delayed'] = [];
 
     for (const feature of features) {
@@ -25,11 +25,11 @@ export function aggregateCityStats(features: VehicleFeature[]): CityStats {
 
         const p = feature.properties;
         if (p.route_short_name) {
-            const lineStr = p.route_short_name.toString();
-            if (!lineCounts[lineStr]) {
-                lineCounts[lineStr] = { count: 0, route_color: p.route_color || '' };
-            }
-            lineCounts[lineStr].count++;
+            const line = p.route_short_name.toString();
+            // Two networks' lines of one name are two lines.
+            const key = `${p.city_slug ?? ''}|${line}`;
+            lineCounts[key] ??= { line, count: 0, route_color: p.route_color || '', city: p.city_slug };
+            lineCounts[key].count++;
         }
 
         const delay = typeof p.delay === 'number' ? p.delay : null;
@@ -70,7 +70,8 @@ export function aggregateCityStats(features: VehicleFeature[]): CityStats {
                     line: p.route_short_name.toString(),
                     delay,
                     route_type: rType,
-                    route_color: p.route_color || ''
+                    route_color: p.route_color || '',
+                    city: p.city_slug
                 });
             }
         }
@@ -78,8 +79,7 @@ export function aggregateCityStats(features: VehicleFeature[]): CityStats {
 
     delayedVehicles.sort((a, b) => b.delay - a.delay);
 
-    const busiest_lines = Object.entries(lineCounts)
-        .map(([line, data]) => ({ line, count: data.count, route_color: data.route_color }))
+    const busiest_lines = Object.values(lineCounts)
         .sort((a, b) => b.count - a.count)
         .slice(0, STATS_AGGREGATION.BUSIEST_LINES_LIMIT);
 

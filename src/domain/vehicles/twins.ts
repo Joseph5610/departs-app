@@ -1,5 +1,6 @@
 import type { TripTwin, VehicleCollection, VehicleFeature, VehicleProperties } from '@/types';
 import { calculateDistance, hasPosition } from '@/lib/geo';
+import { SHARED_GROUND } from '@/config/map';
 
 /** What makes a neighbouring network's vehicle the same as one of the selected network's. */
 export interface VehicleTwinRule {
@@ -60,6 +61,13 @@ export function withoutTwinVehicles(other: VehicleCollection | null, own: Vehicl
     };
     const kept = other.features.filter(f => !isTwin(f));
     return kept.length === other.features.length ? other : { ...other, features: kept };
+}
+
+/** The selected network's vehicles with the neighbours' (`overlay`) appended, less those it shows already; `own` itself when there are none. */
+export function withNeighbourVehicles(own: VehicleCollection | null | undefined, overlay: VehicleCollection | null): VehicleCollection | null {
+    const others = withoutTwinVehicles(overlay, own, SHARED_GROUND.TWIN_VEHICLE);
+    if (!others?.features.length) return own ?? null;
+    return own ? { ...own, features: [...own.features, ...others.features] } : others;
 }
 
 /** The neighbouring network's report of `vehicle` at `pos`, if `others` holds one (the vehicle panel's link to it). */

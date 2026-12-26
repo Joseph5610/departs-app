@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '../fixtures/test';
 import { mockCityStops, mockCoverage, mockPlaces } from '../fixtures/stops';
+import { MapPage } from '../page-objects/MapPage';
 import { SearchPage } from '../page-objects/SearchPage';
 
 /** Uherské Hradiště, which IDS JMK and IDZK both serve, and Kunovice next to it, which only IDZK does. */
@@ -61,6 +62,49 @@ test.describe('Searching beside a neighbouring network', () => {
         await new SearchPage(page).search('Uherské Hradiště');
         await expect(page.getByTestId('search-item-res-stop-U31027')).toBeVisible({ timeout: 15000 });
         await expect(page.getByTestId('search-item-res-stop-STCZ36575')).toHaveCount(0);
+    });
+
+    test('finds the neighbour\'s line and vehicle, named with its network, and opens the vehicle there', async ({ page }) => {
+        await page.route('https://photon.komoot.io/**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [] }) }));
+        await openBrnoAtBorder(page);
+        await page.route('**/api/idzk/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+            type: 'FeatureCollection',
+            features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: KUNOVICE }, properties: { gtfs_trip_id: 'IDZK-1', vehicle_id: '7001', route_short_name: '20', route_type: 'bus', delay: 0, state_position: 'on_track', bearing: 0 } }],
+        }) }));
+        await expect(page.getByTestId('detail-panel-close')).toBeVisible({ timeout: 30000 });
+
+        const search = new SearchPage(page);
+        await search.search('20');
+        await expect(page.getByTestId('search-item-line-20')).toContainText('IDZK', { timeout: 15000 });
+
+        await search.search('7001');
+        const result = page.getByTestId('search-item-vehicle-7001');
+        await expect(result).toContainText('IDZK', { timeout: 20000 });
+        await result.click();
+        await expect(page).toHaveURL(/\/idzk\/trip\/IDZK-1\/7001/, { timeout: 15000 });
+        // The region stays the one the search was made from.
+        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('departs-preferences')!).state.selectedCity)).toBe('brno');
+    });
+
+    test('offers the neighbour\'s alerts and downloads them only once picked', async ({ page }) => {
+        const asked: string[] = [];
+        await openBrnoAtBorder(page);
+        await page.route('**/api/*/alerts*', route => {
+            const city = new URL(route.request().url()).pathname.split('/')[2];
+            asked.push(city);
+            return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ alerts: [{ type: 'exclusion', title: `Výluka ${city}`, description: null, valid_from: null, valid_to: null, link: '', guid: city }] }) });
+        });
+        await expect(page.getByTestId('detail-panel-close')).toBeVisible({ timeout: 30000 });
+        await page.getByTestId('detail-panel-close').click();
+
+        await new MapPage(page).openAlerts();
+        const alerts = page.getByTestId('alerts-modal-content');
+        await expect(alerts.getByText('Výluka brno')).toBeVisible({ timeout: 15000 });
+        expect(asked).not.toContain('idzk');
+
+        await alerts.getByRole('radio', { name: 'IDZK' }).click();
+        await expect(alerts.getByText('Výluka idzk')).toBeVisible({ timeout: 15000 });
+        await expect(alerts.getByText('Výluka brno')).toHaveCount(0);
     });
 
     test('searches places across Czechia and Slovakia, those near the middle of the map first', async ({ page }) => {

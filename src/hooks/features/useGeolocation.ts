@@ -12,9 +12,9 @@ import { isTripUnderway } from '@/domain/rides';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { useVisibleCities } from '@/hooks/data/useCities';
 import { useNetworkCoverage, useNetworkCoverageSettled } from '@/hooks/data/useNetworkCoverage';
-import { navigate } from '@/lib/history';
-import { matchRoutePath, paths } from '@/lib/routes';
+import { matchRoutePath } from '@/lib/routes';
 import { findCityAt, findCityByLoaded, launchFocus } from '@/domain/cities';
+import { switchRegion } from './switchRegion';
 import type { NetworkCoverage } from '@/types';
 import type { CityFacts } from '@shared/cities';
 
@@ -103,15 +103,8 @@ const requestFocus = (request: FocusRequest) => {
  * after the welcome screen it only moves within the city picked there.
  */
 const focusOnUser = (map: ReturnType<MapRef['getMap']>, location: [number, number], accuracyM: number, cities: CityFacts[], coverages: ReadonlyMap<string, NetworkCoverage>, request: FocusRequest, requestedAt: number) => {
-    const { selectedCity, actions } = usePreferencesStore.getState();
+    const { selectedCity } = usePreferencesStore.getState();
     const city = (request === 'launch' ? findCityByLoaded : findCityAt)(cities, coverages, location, selectedCity);
-
-    const switchTo = (slug: string, zoom: number) => {
-        // Jump before switching, so useAutoCitySwitch sees the map already inside the new city and doesn't fly to its overview.
-        map.jumpTo({ center: location, zoom });
-        actions.setSelectedCity(slug);
-        navigate(paths.city(slug), { replace: true });
-    };
 
     if (request === 'launch') {
         const target = launchFocus({
@@ -124,7 +117,7 @@ const focusOnUser = (map: ReturnType<MapRef['getMap']>, location: [number, numbe
             zoomSteps: LAUNCH_VIEW.ZOOM_BY_ACCURACY,
         });
         if (!target) return;
-        if (target.switchesCity) switchTo(target.city, target.zoom);
+        if (target.switchesCity) switchRegion(target.city, { center: location, zoom: target.zoom });
         else map.jumpTo({ center: location, zoom: target.zoom });
         return;
     }
@@ -136,7 +129,7 @@ const focusOnUser = (map: ReturnType<MapRef['getMap']>, location: [number, numbe
     }
 
     if (city && city.slug !== selectedCity) {
-        switchTo(city.slug, camera.zoom);
+        switchRegion(city.slug, camera);
         return;
     }
     map.flyTo({ ...camera, duration: MAP_CAMERA.FLY_MS });

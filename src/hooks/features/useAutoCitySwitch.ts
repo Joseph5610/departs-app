@@ -2,11 +2,11 @@ import { useEffect, useRef } from 'react';
 import { useCityConfig, useVisibleCities } from '@/hooks/data/useCities';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
-import { navigate } from '@/lib/history';
-import { matchRoutePath, withCitySegment } from '@/lib/routes';
+import { matchRoutePath } from '@/lib/routes';
 import { cityOverviewCamera } from '@/lib/map/view';
 import { nearestCityCentreIn, overlapsBounds, pickCity, stopsInBox, type Box } from '@/domain/cities';
 import { useNetworkCoverage } from '@/hooks/data/useNetworkCoverage';
+import { switchRegion } from './switchRegion';
 
 const viewBox = (map: { getBounds(): { getWest(): number; getSouth(): number; getEast(): number; getNorth(): number } }): Box => {
     const b = map.getBounds();
@@ -27,9 +27,6 @@ export const useAutoCitySwitch = () => {
     
     const mapRef = useMapMetadataStore(s => s.mapRef);
     const mapLoaded = useMapMetadataStore(s => s.mapLoaded);
-
-    /** A city the map switched to itself, already in view: it must not be flown to. */
-    const autoSwitchedTo = useRef<string | null>(null);
 
     useEffect(() => {
         if (!mapLoaded || !mapRef.current || cities.length === 0) {
@@ -54,13 +51,7 @@ export const useAutoCitySwitch = () => {
             const newCity = pickCity(cities, coverages, box, currentSelectedCity) ?? nearestCityCentreIn(cities, box, [center.lng, center.lat]);
 
             if (newCity && newCity.slug !== currentSelectedCity) {
-                autoSwitchedTo.current = newCity.slug;
-                usePreferencesStore.getState().actions.setSelectedCity(newCity.slug);
-                
-                // The URL follows too, so useRouteParams doesn't revert it; camera params (lat, lng, z) are kept.
-                const newUrl = `${withCitySegment(window.location.pathname, newCity.slug)}${window.location.search}`;
-
-                navigate(newUrl, { replace: true });
+                switchRegion(newCity.slug, 'stay');
             }
         };
 
@@ -84,11 +75,6 @@ export const useAutoCitySwitch = () => {
 
     useEffect(() => {
         if (!mapLoaded || !mapRef.current) return;
-        if (autoSwitchedTo.current === citySlug) {
-            autoSwitchedTo.current = null;
-            return;
-        }
-
         const map = mapRef.current.getMap();
         const city = cityRef.current;
         const coverage = coveragesRef.current.get(citySlug);

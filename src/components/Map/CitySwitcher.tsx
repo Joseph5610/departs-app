@@ -9,7 +9,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { CitySelectionList } from './CitySelectionList';
 import { cn } from '@/lib/cn';
-import { useSelectCity } from '@/hooks/features/useSelectCity';
+import { switchRegion } from '@/hooks/features/switchRegion';
 
 /** The globe in the desktop search pill that opens the city picker. */
 export const CitySwitcher = ({ className }: { className?: string }) => {
@@ -18,14 +18,13 @@ export const CitySwitcher = ({ className }: { className?: string }) => {
     const [open, setOpen] = useState(false);
 
     const cities = useVisibleCities();
-    const selectCity = useSelectCity();
 
     if (cities.length <= 1) {
         return null;
     }
 
     const handleSelectCity = (city: typeof cities[0]) => {
-        selectCity(city);
+        switchRegion(city.slug, 'overview');
         setOpen(false);
     };
 

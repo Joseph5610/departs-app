@@ -22,7 +22,6 @@ interface SelectionState {
 interface SelectionActions {
     setIsFollowing: (isFollowing: boolean) => void;
     toggleLineFilter: (line: string | null) => void;
-    clearLineFilter: () => void;
     toggleBoardNetwork: (city: string) => void;
     presetLineFilter: (line: string) => void;
     presetTripHighlight: (tripId: string) => void;
@@ -55,8 +54,6 @@ export const useSelectionStore = create<SelectionStore>((set) => ({
             set((state) => ({
                 selectedLine: state.selectedLine === line ? null : line,
             })),
-            
-        clearLineFilter: () => set({ selectedLine: null }),
 
         toggleBoardNetwork: (city) => set((state) => ({ boardNetwork: state.boardNetwork === city ? null : city, selectedLine: null })),
 

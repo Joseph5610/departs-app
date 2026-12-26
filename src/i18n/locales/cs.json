@@ -450,6 +450,7 @@
     "favoritesLimitReached": "Dosažen maximální limit 20 oblíbených zastávek."
   },
   "alerts": {
+    "networkLabel": "Dopravní síť",
     "filterLabel": "Typ události",
     "title": "Mimořádnosti a výluky",
     "incidents": "Mimořádnosti",

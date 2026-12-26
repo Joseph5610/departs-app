@@ -77,18 +77,17 @@ const enrichBoardDepartures = memoizeLast(enrichLiveDepartures);
 const sortByTime = memoizeLast(sortByExpectedTime);
 
 /** One stop's live departures in time order, for the full-screen board. */
-export const useBoardDepartures = (stopId: string) => {
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
+export const useBoardDepartures = (city: string, stopId: string) => {
     const refreshMs = usePreferencesStore(s => s.refreshIntervalS) * 1000;
-    const departuresId = useResolvedStop(selectedCity, stopId || null)?.departuresId ?? null;
+    const departuresId = useResolvedStop(city, stopId || null)?.departuresId ?? null;
     const query = useQuery<DeparturesResponse, AppError>({
-        queryKey: queryKeys.boardDepartures(selectedCity, departuresId ?? ''),
-        queryFn: departuresId && selectedCity ? ({ signal }) => fetchDepartures(selectedCity, [departuresId], signal) : skipToken,
+        queryKey: queryKeys.boardDepartures(city, departuresId ?? ''),
+        queryFn: departuresId ? ({ signal }) => fetchDepartures(city, [departuresId], signal) : skipToken,
         refetchInterval: refreshMs,
         staleTime: refreshMs,
         retry: false,
     });
-    const live = useLiveDepartures(selectedCity, query.data?.departures ?? NO_DEPARTURES, query.dataUpdatedAt || 0, enrichBoardDepartures);
+    const live = useLiveDepartures(city, query.data?.departures ?? NO_DEPARTURES, query.dataUpdatedAt || 0, enrichBoardDepartures);
     return { departures: sortByTime(live), isLoading: query.isLoading, isError: query.isError };
 };
 

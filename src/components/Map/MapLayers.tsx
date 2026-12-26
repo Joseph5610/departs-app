@@ -8,9 +8,9 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useGeolocationStore } from '@/state/geolocationStore';
 import { useRouteParams } from '@/hooks/useRouteParams';
 import { useOpenedCity } from '@/hooks/useOpenedCity';
-import { useVehicles } from '@/hooks/data/useVehicles';
+import { useMapVehicles } from '@/hooks/derived/useMapVehicles';
 import { useStops } from '@/hooks/data/useStops';
-import { useOverlayVehicles, useOverlayStops } from '@/hooks/data/useOverlayNetworks';
+import { useOverlayStops } from '@/hooks/data/useOverlayNetworks';
 import { useNetworksInView } from '@/hooks/derived/useNetworksInView';
 import { favoriteMarks, leadingModeByNetwork, mapStopsWithOverlay, pinsByNetwork, toMapStops, type HiddenNightLinesOf } from '@/domain/stops';
 import { memoizeLast } from '@/lib/memoize';
@@ -53,8 +53,7 @@ import {
 import { stopHeatColor, stopLightColor, stopOfNetwork, platformSortKey, stopBadgeImage } from '@/lib/map/stopExpressions';
 import { useModeColors, useModeColorsOf } from '@/hooks/data/useNetworkCoverage';
 import { useStopBadgeColors } from '@/hooks/features/useStopBadgeColors';
-import { replacedTwinTripId, withoutTwinVehicles } from '@/domain/vehicles';
-import { SHARED_GROUND } from '@/config/map';
+import { replacedTwinTripId } from '@/domain/vehicles';
 import { useIsViewTooWide } from '@/hooks/data/useFleetRegions';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 import { safeHexColor } from '@/lib/color';
@@ -71,14 +70,6 @@ const platformFeatures = memoizeLast((platforms: readonly (Platform | Entrance)[
 const networkPins = memoizeLast(pinsByNetwork);
 const hazeNetworks = memoizeLast(leadingModeByNetwork);
 const starredStops = memoizeLast(favoriteMarks);
-const displayedVehicles = memoizeLast((own: Parameters<typeof withoutTwinVehicles>[1], overlay: Parameters<typeof withoutTwinVehicles>[0]) =>
-    withOverlay(own, withoutTwinVehicles(overlay, own, SHARED_GROUND.TWIN_VEHICLE)));
-
-/** A collection with a neighbouring network's features appended; the collection itself when there are none. */
-function withOverlay<T extends { features: unknown[] }>(own: T | null | undefined, overlay: T | null): T | null {
-    if (!overlay?.features.length) return own ?? null;
-    return own ? { ...own, features: [...own.features, ...overlay.features] } : overlay;
-}
 
 /**
  * This component is responsible for rendering all MapLibre sources and layers.
@@ -103,14 +94,12 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const openedCity = useOpenedCity();
 
     const { tripId, vehicleId } = useRouteParams();
-    const { vehicles: ownVehicles } = useVehicles();
     const { model } = useStops();
     const hiddenNightLines = useHiddenNightLines();
     const networksInView = useNetworksInView();
     const { networks: overlayStops, places } = useOverlayStops(networksInView);
-    const overlayVehicles = useOverlayVehicles();
     useFleetPoll();
-    const displayVehicles = displayedVehicles(ownVehicles, overlayVehicles);
+    const displayVehicles = useMapVehicles();
     const shown = shownStops(selectedCity, model, overlayStops, places, stopTypeFilter);
     const stationsData = stationFeatures(shown.stations, hiddenNightLines);
     const stopsData = platformFeatures(shown.platforms, hiddenNightLines);
@@ -157,7 +146,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const { displayGeoJSON, selectedGeoJSON } = useVehicleAnimation(
         mapRef,
         mapLoaded,
-        displayVehicles ?? null,
+        displayVehicles,
         selectedVehicleFeature,
         showVehicles
     );
