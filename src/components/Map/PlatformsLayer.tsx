@@ -3,8 +3,8 @@ import { Source, Layer } from 'react-map-gl/maplibre';
 import { useTheme } from 'next-themes';
 import { usePlatforms } from '@/hooks/data/usePlatforms';
 import { useIndoorMap } from '@/hooks/derived/useIndoorMap';
-import { useIndoorView } from '@/hooks/features/useIndoorView';
 import { usePreferencesStore } from '@/state/preferencesStore';
+import { useViewportStore } from '@/state/viewportStore';
 import { createPlatformLayers, MAP_LAYERS, MAP_SOURCES } from '@/config/mapLayers';
 import { INDOOR_MAP } from '@/config/map';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
@@ -16,9 +16,9 @@ interface PlatformsLayerProps {
 /** The selected city's tram and train platforms on street level, from OpenStreetMap, drawn when zoomed in close and no plan shows another floor. */
 export const PlatformsLayer = memo(({ mapLoaded }: PlatformsLayerProps) => {
     const city = usePreferencesStore(s => s.selectedCity);
-    const view = useIndoorView();
-    const { station, level } = useIndoorMap(view);
-    const { data } = usePlatforms(city, view !== null);
+    const isIndoorZoom = useViewportStore(s => s.isIndoorZoom);
+    const { station, level } = useIndoorMap();
+    const { data } = usePlatforms(city, isIndoorZoom);
     // Street-level platforms belong to floor 0; under a plan showing another floor they would mix with its platforms.
     const isVisible = station === null || level === INDOOR_MAP.DEFAULT_LEVEL;
 

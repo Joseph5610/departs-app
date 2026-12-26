@@ -15,7 +15,7 @@ Real-time public transport PWA for Czech and Slovak cities (`shared/cities.ts`).
 | Store              | File                  | Holds                                                                 |
 | ------------------ | --------------------- | --------------------------------------------------------------------- |
 | `SelectionStore`   | `selectionStore.ts`   | Following, line filter and highlighted trip (URL owns the IDs)        |
-| `ViewportStore`    | `viewportStore.ts`    | Map bounds, line route filter, selected geocoded place, floor picked on a station plan |
+| `ViewportStore`    | `viewportStore.ts`    | Map bounds, line route filter, selected geocoded place, shown station plan and the floor picked at each |
 | `PreferencesStore` | `preferencesStore.ts` | User settings, favorites, search history (persisted)                  |
 | `GeolocationStore` | `geolocationStore.ts` | User location, focus requests, last coarse location                   |
 | `MapMetadataStore` | `mapMetadataStore.ts` | Map loaded state, label layer ID, MapRef and camera actions           |

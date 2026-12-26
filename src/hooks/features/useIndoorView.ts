@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react';
+import { activeIndoorStation } from '@/domain/indoor';
 import type { Box } from '@/domain/cities';
+import { useIndoorIndex } from '@/hooks/data/useIndoorIndex';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
+import { useViewportStore } from '@/state/viewportStore';
 import { INDOOR_MAP } from '@/config/map';
 
-/** What of the map a floor plan is shown in: the visible box, null zoomed out too far for plans. */
-export type IndoorView = Box | null;
-
-/** The map's visible box once zoomed in far enough for station floor plans, updated when the map stops moving. */
-export const useIndoorView = (): IndoorView => {
+/**
+ * Keeps the station whose floor plan is shown in the viewport store, chosen again when the map stops moving.
+ * Mounted once (`IndoorLayer`): the choice depends on the one before, so every reader must share it.
+ */
+export const useIndoorView = (): void => {
     const mapRef = useMapMetadataStore(s => s.mapRef);
     const mapLoaded = useMapMetadataStore(s => s.mapLoaded);
-    const [view, setView] = useState<IndoorView>(null);
+    const setIndoorView = useViewportStore(s => s.actions.setIndoorView);
+    /** The visible box, null zoomed out too far for floor plans. */
+    const [view, setView] = useState<Box | null>(null);
+    const { data: index } = useIndoorIndex(view !== null);
+
     useEffect(() => {
         const map = mapRef.current?.getMap();
         if (!map) return;
@@ -23,5 +30,9 @@ export const useIndoorView = (): IndoorView => {
         map.on('moveend', update);
         return () => { map.off('moveend', update); };
     }, [mapRef, mapLoaded]);
-    return view;
+
+    useEffect(() => {
+        const shown = useViewportStore.getState().indoorStation;
+        setIndoorView(view !== null, view && index ? activeIndoorStation(index, view, shown) : null);
+    }, [view, index, setIndoorView]);
 };

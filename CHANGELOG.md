@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.116.3] - 2026-12-26
+
+### Fixed
+
+- A station's floor plan no longer swaps for a neighbouring one, or drops back to floor 0, on a small move of the map; each station remembers its picked floor.
+
 ## [0.116.2] - 2026-12-25
 
 ### Changed

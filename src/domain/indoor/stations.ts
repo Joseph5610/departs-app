@@ -1,34 +1,32 @@
 import type { IndoorIndex } from '@/types';
 import type { Box } from '@/domain/cities';
+import { INDOOR_MAP } from '@/config/map';
 
 const overlaps = (a: Box, b: Box): boolean => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 
 /**
  * The station whose plan the map shows: of the plans on screen, the one whose centre is nearest the
- * screen's centre. Null without a plan on screen.
+ * screen's centre. The `shown` one stays until another is clearly nearer (`INDOOR_MAP.SWITCH_RATIO`), so
+ * a small move between two stations does not swap their plans. Null without a plan on screen.
  */
-export const activeIndoorStation = (index: IndoorIndex, view: Box): string | null => {
+export const activeIndoorStation = (index: IndoorIndex, view: Box, shown: string | null): string | null => {
     const centerX = (view[0] + view[2]) / 2;
     const centerY = (view[1] + view[3]) / 2;
+    const lngScale = Math.cos(centerY * Math.PI / 180);
     let best: string | null = null;
     let bestDistance = Infinity;
     for (const [id, { bbox }] of Object.entries(index.stations)) {
         if (!overlaps(bbox, view)) continue;
-        const distance = ((bbox[0] + bbox[2]) / 2 - centerX) ** 2 + ((bbox[1] + bbox[3]) / 2 - centerY) ** 2;
+        const toCenter = Math.hypot(((bbox[0] + bbox[2]) / 2 - centerX) * lngScale, (bbox[1] + bbox[3]) / 2 - centerY);
+        const distance = id === shown ? toCenter / INDOOR_MAP.SWITCH_RATIO : toCenter;
         if (distance < bestDistance) { best = id; bestDistance = distance; }
     }
     return best;
 };
 
-/** A floor picked on one station's plan; it means nothing at another station. */
-export interface IndoorFloorPick {
-    station: string;
-    level: number;
-}
-
-/** The floor shown at `station`: the one picked there, else street level, else the floor nearest it (the upper one on a tie). */
-export const shownIndoorLevel = (levels: readonly number[], station: string, pick: IndoorFloorPick | null, streetLevel: number): number => {
-    if (pick && pick.station === station && levels.includes(pick.level)) return pick.level;
+/** The floor shown at a station: the one `picked` there, else street level, else the floor nearest it (the upper one on a tie). */
+export const shownIndoorLevel = (levels: readonly number[], picked: number | undefined, streetLevel: number): number => {
+    if (picked !== undefined && levels.includes(picked)) return picked;
     let best = levels[0] ?? streetLevel;
     for (const level of levels) {
         const [distance, bestDistance] = [Math.abs(level - streetLevel), Math.abs(best - streetLevel)];
