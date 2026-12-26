@@ -181,6 +181,25 @@ test.describe('Map options', () => {
         await expect(sheet.getByTestId('layer-vehicles')).toHaveCount(0);
     });
 
+    test('take the place of the card open in the phone\'s sheet, and give it up to the next one', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const mapPage = await open(page, '/prague');
+        const sheet = page.getByTestId('detail-panel');
+        const layers = sheet.getByTestId('layer-vehicles');
+        await mapPage.openSettings();
+        await expect(sheet.getByTestId('theme-light')).toBeVisible();
+        // The map's buttons hide behind a full sheet and are back over a half one.
+        await sheet.getByRole('button', { name: 'Expand or collapse the panel' }).click();
+        await mapPage.openMapOptions();
+        await expect(layers).toBeVisible();
+
+        await mapPage.openSettings();
+        await expect(sheet.getByTestId('theme-light')).toBeVisible();
+        await sheet.getByRole('button', { name: 'Close' }).first().click();
+        await expect(sheet.getByTestId('theme-light')).toHaveCount(0);
+        await expect(layers).toHaveCount(0);
+    });
+
     test('make way on a phone for the stop tapped on the map, also when it is open already', async ({ page }) => {
         const BRNO: [number, number] = [16.6068, 49.1951];
         // Up the map, as the card covers its middle.

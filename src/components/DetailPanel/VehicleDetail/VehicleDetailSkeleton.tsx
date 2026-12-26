@@ -55,7 +55,7 @@ export const StopTimelineSkeleton = () => (
             <div className="relative">
                 <div className="absolute top-5 bottom-5 -left-4.75 w-1.5 rounded-full bg-fill-2" />
                 {['w-32', 'w-40', 'w-32', 'w-44', 'w-28', 'w-36'].map((width, i) => (
-                    <div key={i} className="relative flex min-h-10 items-center justify-between py-1.5">
+                    <div key={i} className="relative flex min-h-9 items-center justify-between py-1.5">
                         <div className="absolute top-1/2 -left-5 size-2 -translate-y-1/2 rounded-full bg-muted" />
                         <Skeleton className={cn("h-4", width)} />
                         <div className="flex justify-end shrink-0 min-w-17">

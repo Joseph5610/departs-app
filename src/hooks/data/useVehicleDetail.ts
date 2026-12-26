@@ -35,7 +35,11 @@ export const useTripDetail = (city: string, tripId: string | null, vehicleId: st
         queryFn: tripId && city ? () => fetchVehicleDetail(city, vehicleId, tripId) : skipToken,
         // The refresh of a polled fleet, in the key, re-reads the detail; another city's trip, or one while that fleet fails, polls by itself.
         staleTime: refreshMs,
-        refetchInterval: isRefreshed && (!isFleetPolled || isFleetFailing) ? refreshMs : false,
+        // A report read only once is asked for again until it arrives, or the network says it has no such trip.
+        refetchInterval: ({ state }) => {
+            const isDue = isRefreshed ? !isFleetPolled || isFleetFailing : !!state.error && state.error.status !== 404;
+            return isDue ? refreshMs : false;
+        },
         gcTime: QUERY_TIMING_MS.LIVE_GC,
         // Only the same trip's previous detail bridges a refresh, including the moment a planned trip gains its vehicle.
         placeholderData: (previous, previousQuery) =>

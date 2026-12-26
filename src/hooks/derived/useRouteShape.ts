@@ -30,7 +30,8 @@ export const useRouteShape = (): FeatureCollection | null => {
 
     const hasSelection = !!selectedVehicle;
     const reportedDistance = vehicleDetail?.shape_dist_traveled;
-    const statePos = vehicleDetail?.state_position ?? selectedVehicle?.state_position;
+    // Where another network reports the vehicle, the trip's own detail knows only the timetable.
+    const statePos = (selectedVehicle?.joined?.carriesLive ? undefined : vehicleDetail?.state_position) ?? selectedVehicle?.state_position;
     const lastSeq = selectedVehicle?.last_stop_sequence ?? vehicleDetail?.last_stop_sequence;
     const pos = vehicleDetail?.geometry?.coordinates ?? selectedVehicle?.geometry?.coordinates;
     const posLng = pos?.[0];

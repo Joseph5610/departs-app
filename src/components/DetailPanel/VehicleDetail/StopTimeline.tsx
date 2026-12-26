@@ -26,6 +26,7 @@ import { useSelectionStore } from '@/state/selectionStore';
 import { useStops } from '@/hooks/data/useStops';
 import { usePlaces } from '@/hooks/data/usePlaces';
 import { useOpenedCity } from '@/hooks/useOpenedCity';
+import { useRailEnds } from '@/hooks/features/useRailEnds';
 import { useUiStore } from '@/state/uiStore';
 import { MY_TRIP_CONFIG } from '@/config/transit';
 import { BOARDABLE_STOP_RADIUS_M } from '@/config/map';
@@ -150,6 +151,7 @@ export const StopTimeline = ({ stopTimes, joined, routeName, routeType, routeCol
         [stopTimes, effectiveSequence, rideExitSequence],
     );
 
+    const rail = useRailEnds();
     const isFullTimetable = hasFullTimetable(stopTimes);
     const reportedSequence = useMemo(() => lastReportedSequence(stopTimes, statePosition), [stopTimes, statePosition]);
 
@@ -212,7 +214,7 @@ export const StopTimeline = ({ stopTimes, joined, routeName, routeType, routeCol
                         {currentSequence !== null && pastStopsCount > 0 && (
                             <>
                             {/* Both rails meet at the first stop ahead, in the middle of its row. */}
-                            <div data-testid="timeline-rail-passed" className="absolute top-5.5 -bottom-6 -left-4.75 w-1.5 bg-fill-2" />
+                            <div data-testid="timeline-rail-passed" className="absolute top-5.5 -left-4.75 w-1.5 bg-fill-2" style={{ bottom: -rail.top }} />
                             <CollapsibleTrigger className="relative flex h-11 w-full cursor-pointer items-center justify-between type-meta font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:underline">
                                 <span className="absolute -left-5 size-2 rounded-full bg-label-3" />
                                 {t('map.vehicleDetails.pastStops', { count: pastStopsCount })}
@@ -246,13 +248,14 @@ export const StopTimeline = ({ stopTimes, joined, routeName, routeType, routeCol
 
                         <div className="relative">
                         {isFullTimetable && (
-                            <div data-testid="timeline-rail" className={cn("absolute inset-y-6 -left-4.75 w-1.5 rounded-full", hasEnded ? "bg-fill-2" : "bg-(--line)")} />
+                            <div data-testid="timeline-rail" className={cn("absolute -left-4.75 w-1.5 rounded-full", hasEnded ? "bg-fill-2" : "bg-(--line)")} style={{ top: rail.top, bottom: rail.bottom }} />
                         )}
                         <AnimatePresence initial={false}>
                         {upcomingStops.map((stop, idx) => (
                             // A stop the vehicle leaves behind folds away instead of jumping the list up.
                             <motion.div key={`future-${stop.properties.stop_sequence ?? idx}`} exit={{ height: 0, opacity: 0, transition: { height: TIMELINE_GLIDE, opacity: { duration: 0.12 } } }}>
                                 <StopTimelineItem
+                                    rowRef={rail.rowRef(idx, upcomingStops.length)}
                                     stop={stop}
                                     routeName={routeName}
                                     tripId={tripId}

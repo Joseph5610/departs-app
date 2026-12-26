@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { isTimelineGap, stopDisplayTimes, stopZones, type VehicleMarker } from '@/domain/vehicles';
@@ -17,7 +18,9 @@ import { timelineDot } from './timelineDot';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TIMELINE_PULSE } from '@/config/ui';
 
-export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effectiveSequence, vehicle, delay, liveDelay, isFirstTransfer, isLastStop, zoneNetworks, exitKind, isOnJourney = false, isLastReported = false, isBehindVehicle = false, onOpenStop }: {
+export const StopTimelineItem = memo(({ rowRef, stop, routeName, tripId, isPast, effectiveSequence, vehicle, delay, liveDelay, isFirstTransfer, isLastStop, zoneNetworks, exitKind, isOnJourney = false, isLastReported = false, isBehindVehicle = false, onOpenStop }: {
+    /** Measures the row itself, without the transfers under it. */
+    rowRef?: Ref<HTMLDivElement>,
     stop: TimelineStop,
     routeName: string,
     tripId: string,
@@ -73,9 +76,7 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
 
     return (
         <>
-            <div
-                className="group flex justify-between items-center relative py-1.5 min-h-12"
-            >
+            <div ref={rowRef} className="group flex justify-between items-center relative py-1.5 min-h-9">
                 {/* Its own presence, so the rows' `initial={false}` does not jump this loop to its end. */}
                 <AnimatePresence>
                 {isNext && (

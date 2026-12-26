@@ -142,4 +142,40 @@ test.describe('Vehicle Detail & Timeline Tests', () => {
         await expect(zoneLines).toHaveCount(5);
         await expectRailAtStop();
     });
+
+    // Rows differ in height: a long name wraps, and a stop without a zone has one line.
+    test('runs the line from the first stop\'s dot to the last one\'s, however tall their rows are', async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague' }, version: 0 })));
+        await mockStops(page, hlavniNadrazi());
+        const clock = (minutes: number) => new Date(Date.now() + minutes * 60_000).toLocaleTimeString('en-GB', { timeZone: 'Europe/Prague' });
+        const stops = [
+            { stop_name: 'Passed', zone_id: 'B' },
+            { stop_name: 'First with a name long enough to wrap onto a second line of the panel, crossroads', zone_id: 'B' },
+            { stop_name: 'Middle', zone_id: undefined },
+            { stop_name: 'Last with a name long enough to wrap onto a second line of the panel, bus station', zone_id: 'B' },
+        ];
+        await page.route('**/api/*/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [], status: 'ok' }) }));
+        await page.route('**/api/*/vehicle-detail*', route => route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+                gtfs_trip_id: 'trip-1', vehicle_id: 'veh-1', route_short_name: '369', route_type: 'bus', trip_headsign: 'Last', delay: 0, is_static_fallback: false,
+                state_position: 'at_stop', last_stop_sequence: 2, bearing: 0, geometry: { type: 'Point', coordinates: [14.44, 50.09] },
+                stop_times: { features: stops.map((stop, i) => ({
+                    type: 'Feature', geometry: { type: 'Point', coordinates: [14.43 + i / 100, 50.09] },
+                    properties: { ...stop, stop_id: `S${i + 1}`, stop_sequence: i + 1, arrival_time: clock(i * 5 - 5), departure_time: clock(i * 5 - 5) },
+                })) },
+            }),
+        }));
+        await page.goto('/prague/trip/trip-1/veh-1');
+
+        const rowOf = async (name: string) => (await page.getByRole('button', { name: new RegExp(name) }).first().locator('xpath=ancestor::div[contains(@class, "group")][1]').boundingBox())!;
+        await expect(page.getByTestId('stop-zones')).toHaveCount(2, { timeout: 30000 });
+        const [first, middle, last] = [await rowOf('First with'), await rowOf('Middle'), await rowOf('Last with')];
+        expect(first.height).toBeGreaterThan(60);
+        expect(middle.height).toBeLessThan(40);
+        const rail = (await page.getByTestId('timeline-rail').boundingBox())!;
+        expect(Math.abs(rail.y - (first.y + first.height / 2))).toBeLessThan(2);
+        expect(Math.abs(rail.y + rail.height - (last.y + last.height / 2))).toBeLessThan(2);
+    });
 });
