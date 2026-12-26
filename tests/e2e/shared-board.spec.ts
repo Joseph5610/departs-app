@@ -194,10 +194,7 @@ test.describe('A trip two networks list', () => {
             : detail('idzk-s5', 'z1', LAGGING, later(0, '22')))));
         await page.goto('/brno/trip/brno-s5/b1?beta=idzk');
 
-        // One heading names the zones of both networks, as they change nowhere on the trip.
-        const heading = page.getByTestId('zone-heading');
-        await expect(heading).toHaveText(/IDS JMK\s*957\s*IDZK\s*22/, { timeout: 30000 });
-        await expect(heading).toHaveCount(1);
+        await expect(page.getByTestId('stop-zones')).toHaveText(['IDS JMK 957, IDZK 22', 'IDS JMK 957, IDZK 22'], { timeout: 30000 });
     });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stopTime } from '@/test/factories';
-import { firstTransferSequence, lastReportedSequence, lastZones, nextStopSequence, splitTimeline, stopDisplayTimes, vehicleMarker, zoneChanges } from './timeline';
+import { firstTransferSequence, lastReportedSequence, nextStopSequence, splitTimeline, stopDisplayTimes, stopZones, vehicleMarker } from './timeline';
 import { isTripEnded } from './tripEnd';
 import { liveDelayOf, vehicleNotice } from './status';
 
@@ -131,19 +131,16 @@ describe('isTripEnded with a live vehicle', () => {
     });
 });
 
-describe('zoneChanges', () => {
-    const stops = (...zones: Array<[own?: string, twin?: string]>) =>
-        zones.map(([zone_id, twin_zone_id], i) => stopTime(i + 1, '12:00:00', { zone_id, ...{ twin_zone_id } }));
+describe('stopZones', () => {
+    const at = (zone_id?: string, twin_zone_id?: string) => stopZones(stopTime(1, '12:00:00', { zone_id, ...{ twin_zone_id } }));
 
-    it('names the zones at the first stop and wherever either network\'s change', () => {
-        expect([...zoneChanges(stops(['4', '791'], ['4', '791'], ['4'], ['2'], ['2']))]).toEqual([[1, { own: '4', twin: '791' }], [3, { own: '4' }], [4, { own: '2' }]]);
+    it('names the zones of both networks at a stop, or the one that has any', () => {
+        expect(at('4', '791')).toEqual({ own: '4', twin: '791' });
+        expect(at('-', '791')).toEqual({ twin: '791' });
     });
 
-    it('takes a stop naming no zone, or PID\'s dash, for no change', () => {
-        expect([...zoneChanges(stops([], ['4'], ['-'], [], ['4'])).keys()]).toEqual([2]);
-    });
-
-    it('goes on from the zones the stops before end in', () => {
-        expect(zoneChanges(stops(['4'], ['4']), lastZones(stops(['2'], ['4'], []))).size).toBe(0);
+    it('names none at a stop without a zone, or with PID\'s dash', () => {
+        expect(at()).toBeNull();
+        expect(at('-')).toBeNull();
     });
 });

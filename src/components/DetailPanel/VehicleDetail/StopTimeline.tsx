@@ -17,9 +17,8 @@ import { boardingAt, exitArrival, followKey, isOnJourney, journeyMark, journeySp
 import { stopsLeft } from '@shared/rides';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { useNowEvery } from '@/hooks/useNow';
-import { firstTransferSequence as firstTransfer, hasFullTimetable, lastReportedSequence, lastStopOf, lastZones, splitTimeline, vehicleMarker, zoneChanges } from '@/domain/vehicles';
+import { firstTransferSequence as firstTransfer, hasFullTimetable, lastReportedSequence, lastStopOf, splitTimeline, vehicleMarker } from '@/domain/vehicles';
 import { StopConnections, StopContinuation } from './StopTransfers';
-import { ZoneHeading } from './ZoneHeading';
 import type { TimelineStop, StopTimelineProps } from './types';
 import { paths } from '@/lib/routes';
 import { navigate } from '@/lib/history';
@@ -107,11 +106,6 @@ export const StopTimeline = ({ stopTimes, joined, routeName, routeType, routeCol
 
     const { past: pastStops, upcoming: upcomingStops } = useMemo(() => splitTimeline(shownStops, currentSequence), [shownStops, currentSequence]);
     const pastStopsCount = pastStops.length;
-    const pastZones = useMemo(() => zoneChanges(pastStops), [pastStops]);
-    // With the past stops folded away, the zones they end in are named again.
-    const upcomingZones = useMemo(() => zoneChanges(upcomingStops, showPastStops ? lastZones(pastStops) : null), [upcomingStops, pastStops, showPastStops]);
-    /** Above the first stop ahead, outside its row, so it stays while the stops left behind fold away. */
-    const firstZones = upcomingStops.length > 0 ? upcomingZones.get(Number(upcomingStops[0].properties.stop_sequence)) : undefined;
 
     /** The line must stop at the last dot, not run behind that stop's own transfer card. */
     const terminus = useMemo(() => lastStopOf(shownStops), [shownStops]);
@@ -217,8 +211,8 @@ export const StopTimeline = ({ stopTimes, joined, routeName, routeType, routeCol
                         <div className="relative">
                         {currentSequence !== null && pastStopsCount > 0 && (
                             <>
-                            {/* Both rails meet at the first stop ahead, below its zone heading. */}
-                            <div data-testid="timeline-rail-passed" className={cn("absolute top-5.5 -left-4.75 w-1.5 bg-fill-2", firstZones ? "-bottom-12.5" : "-bottom-5")} />
+                            {/* Both rails meet at the first stop ahead, in the middle of its row. */}
+                            <div data-testid="timeline-rail-passed" className="absolute top-5.5 -bottom-6 -left-4.75 w-1.5 bg-fill-2" />
                             <CollapsibleTrigger className="relative flex h-11 w-full cursor-pointer items-center justify-between type-meta font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:underline">
                                 <span className="absolute -left-5 size-2 rounded-full bg-label-3" />
                                 {t('map.vehicleDetails.pastStops', { count: pastStopsCount })}
@@ -241,7 +235,6 @@ export const StopTimeline = ({ stopTimes, joined, routeName, routeType, routeCol
                                         liveDelay={liveDelay}
                                         isFirstTransfer={false}
                                         isLastStop={false}
-                                        zones={pastZones.get(Number(stop.properties.stop_sequence))}
                                         zoneNetworks={zoneNetworks}
                                         exitKind={null}
                                         onOpenStop={openStop}
@@ -253,9 +246,8 @@ export const StopTimeline = ({ stopTimes, joined, routeName, routeType, routeCol
 
                         <div className="relative">
                         {isFullTimetable && (
-                            <div data-testid="timeline-rail" className={cn("absolute bottom-5 -left-4.75 w-1.5 rounded-full", firstZones ? "top-12.5" : "top-5", hasEnded ? "bg-fill-2" : "bg-(--line)")} />
+                            <div data-testid="timeline-rail" className={cn("absolute inset-y-6 -left-4.75 w-1.5 rounded-full", hasEnded ? "bg-fill-2" : "bg-(--line)")} />
                         )}
-                        {firstZones && <ZoneHeading zones={firstZones} networks={zoneNetworks} />}
                         <AnimatePresence initial={false}>
                         {upcomingStops.map((stop, idx) => (
                             // A stop the vehicle leaves behind folds away instead of jumping the list up.
@@ -271,7 +263,6 @@ export const StopTimeline = ({ stopTimes, joined, routeName, routeType, routeCol
                                     liveDelay={liveDelay}
                                     isFirstTransfer={Number(stop.properties.stop_sequence) === firstTransferSequence}
                                     isLastStop={Number(stop.properties.stop_sequence) === terminusSequence}
-                                    zones={idx > 0 ? upcomingZones.get(Number(stop.properties.stop_sequence)) : undefined}
                                     zoneNetworks={zoneNetworks}
                                     exitKind={journeyMark(Number(stop.properties.stop_sequence), journey)}
                                     isOnJourney={!hasEnded && isOnJourney(Number(stop.properties.stop_sequence), journey)}

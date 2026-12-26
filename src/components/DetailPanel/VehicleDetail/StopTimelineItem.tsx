@@ -1,13 +1,13 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
-import { isTimelineGap, stopDisplayTimes, type StopZones, type VehicleMarker } from '@/domain/vehicles';
+import { isTimelineGap, stopDisplayTimes, stopZones, type VehicleMarker } from '@/domain/vehicles';
 import { useInterchanges } from '@/hooks/derived/useInterchanges';
 import { InterchangeBadges } from '@/components/InterchangeBadges';
 import { stopClock } from '@/domain/delay';
 import { StopClock } from './StopClock';
 import { StopConnections, StopContinuation } from './StopTransfers';
-import { ZoneHeading, type ZoneNetworks } from './ZoneHeading';
+import { StopZonesLine, type ZoneNetworks } from './StopZonesLine';
 import type { TimelineStop } from './types';
 import type { JourneyMark } from '@/types';
 import { Pressable } from '@/components/Pressable';
@@ -17,7 +17,7 @@ import { timelineDot } from './timelineDot';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TIMELINE_PULSE } from '@/config/ui';
 
-export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effectiveSequence, vehicle, delay, liveDelay, isFirstTransfer, isLastStop, zones, zoneNetworks, exitKind, isOnJourney = false, isLastReported = false, isBehindVehicle = false, onOpenStop }: {
+export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effectiveSequence, vehicle, delay, liveDelay, isFirstTransfer, isLastStop, zoneNetworks, exitKind, isOnJourney = false, isLastReported = false, isBehindVehicle = false, onOpenStop }: {
     stop: TimelineStop,
     routeName: string,
     tripId: string,
@@ -31,8 +31,6 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
     isFirstTransfer: boolean,
     /** The line's own last stop; its transfer card is rendered outside the line's gutter instead. */
     isLastStop: boolean,
-    /** The zones the stops from this one on are in, where they change. */
-    zones?: StopZones,
     zoneNetworks: ZoneNetworks | null,
     /** A stop of the user's trip: where they get off (`own`) or board (`board`), or the exit a shared ride link marks (`shared`). */
     exitKind: JourneyMark,
@@ -70,13 +68,13 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
     }
 
     const nameClass = isLeft ? "text-muted-foreground font-medium" : isCurrent ? "text-foreground font-semibold" : isNext ? "text-foreground font-semibold" : isPast ? "text-label-3 font-normal" : "text-foreground font-medium";
+    const zones = stopZones(stop);
     const clock = stopClock(stopDisplayTimes(stop, isPast, isCurrent, isLastStop, delay));
 
     return (
         <>
-            {zones && <ZoneHeading zones={zones} networks={zoneNetworks} />}
             <div
-                className="group flex justify-between items-center relative py-1.5 min-h-10"
+                className="group flex justify-between items-center relative py-1.5 min-h-12"
             >
                 {/* Its own presence, so the rows' `initial={false}` does not jump this loop to its end. */}
                 <AnimatePresence>
@@ -132,13 +130,14 @@ export const StopTimelineItem = memo(({ stop, routeName, tripId, isPast, effecti
                             <InterchangeBadges codes={forStop(stop.properties.stop_name, routeName)} />
                         </div>
                     </div>
+                    {zones && <StopZonesLine zones={zones} networks={zoneNetworks} />}
                     {isExit ? (
                         <span className="block type-label text-tint-mint mt-0.5">{exitKind === 'shared' ? t('share.sharedExit') : exitKind === 'board' ? t('myTrip.boardHere') : t('ride.yourStop')}</span>
                     ) : isLastReported ? (
                         <span className="block type-note text-muted-foreground">{t('map.vehicleDetails.lastReportedStop')}</span>
                     ) : null}
                 </div>
-                <StopClock clock={clock} isPast={isPast} />
+                <StopClock clock={clock} isPast={isPast} isStacked />
             </div>
             {!isLastStop && stop.properties.connections && (
                 <StopConnections

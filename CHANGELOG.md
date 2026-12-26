@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The vehicle list searches lines and vehicle numbers at once, with the vehicle type under a filter button.
 - A trip two networks list shows as one, with the stops, zones, transfers, live delay and vehicle details of both, instead of a button to the other network.
 - A vehicle two networks report is drawn once even when one's position is minutes old, and its panel finds the other network's trip by the timetable.
-- A trip's stop list names the zone only where it changes, so stop names have room.
+- A trip's stop list shows each stop's zones and timetable time on a second line, so stop names have room.
 - A board networks share picks its network from one filter button.
 - Menus and tooltips stand out from the panel they open over.
 - Statistics "on screen" count only the vehicles in the visible map, also zoomed far out, where they counted whole networks.

@@ -106,7 +106,7 @@ test.describe('Vehicle Detail & Timeline Tests', () => {
         await expect(mapPage.detailPanel.getByText('Florenc', { exact: true })).toBeVisible();
     });
 
-    test('names the zone only where it changes and starts the line\'s colour at the stop the vehicle is at', async ({ page }) => {
+    test('names each stop\'s zone under it and starts the line\'s colour at the stop the vehicle is at', async ({ page }) => {
         await page.addInitScript(() => localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague' }, version: 0 })));
         await mockStops(page, hlavniNadrazi());
         const zones = ['P', 'P', 'B', 'B', '1'];
@@ -126,21 +126,20 @@ test.describe('Vehicle Detail & Timeline Tests', () => {
         }));
         await page.goto('/prague/trip/trip-1/veh-1');
 
-        const headings = page.getByTestId('zone-heading');
+        const zoneLines = page.getByTestId('stop-zones');
         const pastStops = page.getByRole('button', { name: /past stop/ });
         const expectRailAtStop = async () => {
-            const middleOf = async (name: string) => { const box = (await page.getByRole('button', { name: new RegExp(`${name}$`) }).boundingBox())!; return box.y + box.height / 2; };
+            const middleOf = async (name: string) => { const box = (await page.getByRole('button', { name: new RegExp(`${name}$`) }).locator('xpath=ancestor::div[contains(@class, "group")][1]').boundingBox())!; return box.y + box.height / 2; };
             await expect.poll(async () => Math.abs((await page.getByTestId('timeline-rail').boundingBox())!.y - await middleOf('Stop 2'))).toBeLessThan(2);
             const passed = (await page.getByTestId('timeline-rail-passed').boundingBox())!;
             expect(Math.abs(passed.y + passed.height - await middleOf('Stop 2'))).toBeLessThan(2);
         };
-        await expect(headings).toHaveText([/Zone\s*P$/, /Zone\s*B$/, /Zone\s*1$/], { timeout: 30000 });
+        await expect(zoneLines).toHaveText(['Zone P', 'Zone B', 'Zone B', 'Zone 1'], { timeout: 30000 });
         await expectRailAtStop();
 
-        // The stops ahead go on in the zone the passed ones end in, so it is named once above them all.
         await pastStops.click();
         await expect(page.getByRole('button', { name: /Stop 1$/ })).toBeVisible();
-        await expect(headings).toHaveCount(3);
+        await expect(zoneLines).toHaveCount(5);
         await expectRailAtStop();
     });
 });
