@@ -182,7 +182,7 @@ export const DetailPanel = memo(({ isOpen, onClose, onBack, title, id, platformC
                 {/* Clips the content to the rounded panel; the resize handle outside it reaches past the edge. */}
                 <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden rounded-[inherit]">
                     <div className="shrink-0 flex flex-col">
-                        <div className="px-6 pt-6 pb-2">
+                        <div className="px-6 pt-4.5 pb-3.5">
                             {headerContent}
                         </div>
                         {subHeader && (
