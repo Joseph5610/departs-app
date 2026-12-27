@@ -36,6 +36,8 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { useRememberedPlace } from '@/hooks/data/useGeocoding';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { MapControls } from './MapControls';
+import { MapOptions } from './MapOptions/MapOptions';
+import { ResetButton } from './MapOptions/ResetButton';
 import { PointsOfSaleLayer } from './PointsOfSaleLayer';
 import { IndoorLayer } from './IndoorLayer';
 import { LayerSlots } from './LayerSlots';
@@ -64,6 +66,8 @@ const MyTripCardContent = lazy(() => import('@/components/Modals/MyTripSheet').t
 const MyTripSheet = lazy(() => import('@/components/Modals/MyTripSheet').then(m => ({ default: m.MyTripSheet })));
 const McpModal = lazy(() => import('@/components/Modals/McpModal/McpModal').then(m => ({ default: m.McpModal })));
 import { StatsTabs } from './Stats/StatsTabs';
+import { StatsTitle } from './Stats/StatsTitle';
+import { AlertsTitle } from '@/components/Alerts/AlertsTitle';
 import { FavoritesTabs } from '@/components/DetailPanel/FavoritesPanel/FavoritesTabs';
 import { FavoritesReorderButton } from '@/components/DetailPanel/FavoritesPanel/FavoritesReorderButton';
 import { useBrowserThemeColor } from '@/hooks/features/useBrowserThemeColor';
@@ -98,12 +102,13 @@ const MapInner = () => {
     const selectedCity = usePreferencesStore(s => s.selectedCity);
     const hasSeenWelcome = usePreferencesStore(s => s.hasSeenWelcome);
     const isSettingsOpen = useUiStore(s => s.isSettingsOpen);
+    const isMapOptionsOpen = useUiStore(s => s.isMapOptionsOpen);
     const isAlertsOpen = useUiStore(s => s.isAlertsOpen);
     const isFeedbackOpen = useUiStore(s => s.isFeedbackOpen);
     const isMcpModalOpen = useUiStore(s => s.isMcpModalOpen);
     const isMyTripOpen = useUiStore(s => !!s.myTripTarget);
     const isCityPickerOpen = useUiStore(s => s.isCityPickerOpen);
-    const { setIsSettingsOpen, setIsAlertsOpen, setIsCityPickerOpen, openAlert } = useUiStore(s => s.actions);
+    const { setIsSettingsOpen, setIsMapOptionsOpen, setIsAlertsOpen, setIsCityPickerOpen, openAlert } = useUiStore(s => s.actions);
     const { resolvedTheme } = useTheme();
     useBrowserThemeColor();
 
@@ -146,7 +151,7 @@ const MapInner = () => {
     const vehicleLine = selectedVehicle?.route_short_name;
     const vehicleRouteColor = selectedVehicle?.route_color;
     const detailTitle = useMemo(() => (
-        isStatsRoute ? t('stats.title') :
+        isStatsRoute ? <StatsTitle /> :
         isFavoritesRoute ? t('favorites.title') :
         // The panel below says it was not found; the heading only names what it is about.
         notFound ? t(notFound === 'trip' ? 'errors.tripHeading' : 'errors.stopHeading') :
@@ -167,20 +172,23 @@ const MapInner = () => {
         isStatsRoute ? <Suspense fallback={null}><StatsPanel /></Suspense> : isFavoritesRoute ? <FavoritesPanel /> : <DetailPanelContent />
     ), [isStatsRoute, isFavoritesRoute]);
 
-    // On phones settings, alerts and the city picker are cards in the sheet, over the home or whichever panel is open.
+    // On phones settings, the map options, alerts and the city picker are cards in the sheet, over the home or whichever panel is open.
     const { closeMyTrip } = useUiStore(st => st.actions);
-    const sheetCard = !isMobile ? null : isMyTripOpen ? 'myTrip' : isSettingsOpen ? 'settings' : isAlertsOpen ? 'alerts' : isCityPickerOpen ? 'city' : null;
+    const sheetCard = !isMobile ? null : isMyTripOpen ? 'myTrip' : isSettingsOpen ? 'settings' : isMapOptionsOpen ? 'mapOptions' : isAlertsOpen ? 'alerts' : isCityPickerOpen ? 'city' : null;
     const closeSheetCard = useCallback(() => {
         if (sheetCard === 'myTrip') closeMyTrip();
         else if (sheetCard === 'settings') setIsSettingsOpen(false);
+        else if (sheetCard === 'mapOptions') setIsMapOptionsOpen(false);
         else if (sheetCard === 'alerts') setIsAlertsOpen(false);
         else setIsCityPickerOpen(false);
-    }, [sheetCard, closeMyTrip, setIsSettingsOpen, setIsAlertsOpen, setIsCityPickerOpen]);
+    }, [sheetCard, closeMyTrip, setIsSettingsOpen, setIsMapOptionsOpen, setIsAlertsOpen, setIsCityPickerOpen]);
+    // The map stays usable beside the phone's map options, and what opens from it (a vehicle, a stop, the ride bar's trip) needs their place.
+    useEffect(() => { if (isMobile) setIsMapOptionsOpen(false); }, [isMobile, selectedId, selectedStopId, posId, setIsMapOptionsOpen]);
     const showsStopBoard = !sheetCard && !isStatsRoute && !isFavoritesRoute && !selectedVehicle;
-    const sheetCardTitle = sheetCard === 'myTrip' ? t('myTrip.title') : sheetCard === 'settings' ? t('settings.title') : sheetCard === 'alerts' ? t('alerts.title') : t('map.controls.switchCity');
+    const sheetCardTitle = sheetCard === 'myTrip' ? t('myTrip.title') : sheetCard === 'settings' ? t('settings.title') : sheetCard === 'mapOptions' ? t('mapOptions.title') : sheetCard === 'alerts' ? <AlertsTitle /> : t('map.controls.switchCity');
     const sheetCardContent = useMemo(() => (
         <Suspense fallback={null}>
-            {sheetCard === 'myTrip' ? <MyTripCardContent /> : sheetCard === 'settings' ? <SettingsCardContent /> : sheetCard === 'alerts' ? <AlertsCardContent /> : <CityPickerCard />}
+            {sheetCard === 'myTrip' ? <MyTripCardContent /> : sheetCard === 'settings' ? <SettingsCardContent /> : sheetCard === 'mapOptions' ? <MapOptions /> : sheetCard === 'alerts' ? <AlertsCardContent /> : <CityPickerCard />}
         </Suspense>
     ), [sheetCard]);
 
@@ -230,6 +238,9 @@ const MapInner = () => {
                         });
                         return;
                     }
+
+                    // Also for what is open already under them, which no route change tells.
+                    if (isMobile) setIsMapOptionsOpen(false);
 
                     if (VEHICLE_CLICK_LAYERS.includes(f.layer.id)) {
                         const props = f.properties;
@@ -323,7 +334,7 @@ const MapInner = () => {
                 title={sheetCard ? sheetCardTitle : detailTitle}
                 platformCode={showsStopBoard ? selectedStop?.board?.code : undefined}
                 subHeader={sheetCard ? undefined : detailSubHeader}
-                actions={sheetCard ? undefined : detailActions}
+                actions={sheetCard === 'mapOptions' ? <ResetButton /> : sheetCard ? undefined : detailActions}
                 collapseRequest={drawerCollapseRequest}
                 floating={renderSheetControls}
                 homeHeader={mobileSearch}

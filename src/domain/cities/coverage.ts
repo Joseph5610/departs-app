@@ -16,6 +16,7 @@ export const overlapsBounds = ({ bounds: [minLng, minLat, maxLng, maxLat] }: Cit
 interface ParsedCoverage {
     cells: { x: number; y: number; count: number }[];
     extent: [number, number, number, number];
+    total: number;
 }
 
 const parsed = new WeakMap<NetworkCoverage, ParsedCoverage>();
@@ -28,11 +29,13 @@ const parseCoverage = (coverage: NetworkCoverage): ParsedCoverage => {
         return { x, y, count };
     });
     const extent: ParsedCoverage['extent'] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const { x, y } of cells) {
+    let total = 0;
+    for (const { x, y, count } of cells) {
+        total += count;
         extent[0] = Math.min(extent[0], x); extent[1] = Math.min(extent[1], y);
         extent[2] = Math.max(extent[2], x); extent[3] = Math.max(extent[3], y);
     }
-    const result = { cells, extent };
+    const result = { cells, extent, total };
     parsed.set(coverage, result);
     return result;
 };
@@ -95,6 +98,23 @@ export const networksInView = (cities: CityExtent[], coverages: ReadonlyMap<stri
             return city.slug !== selectedSlug && !!coverage && stopsInBox(coverage, [west, south, east, north]) > 0;
         })
         .map(city => city.slug);
+};
+
+/** Those of `networks` (`networksInView`) the `south,west,north,east` view shows a fair part of, not just an edge (`SHARED_GROUND.PROMINENT`). */
+export const prominentNetworks = (networks: readonly string[], coverages: ReadonlyMap<string, NetworkCoverage>, selectedSlug: string, bounds: string): string[] => {
+    const [south, west, north, east] = bounds.split(',').map(Number);
+    const stopsOf = (slug: string) => {
+        const coverage = coverages.get(slug);
+        return coverage ? stopsInBox(coverage, [west, south, east, north]) : 0;
+    };
+    const counts = new Map(networks.map(slug => [slug, stopsOf(slug)]));
+    const busiest = Math.max(stopsOf(selectedSlug), ...counts.values());
+    const { OF_BUSIEST, OF_OWN } = SHARED_GROUND.PROMINENT;
+    return networks.filter(slug => {
+        const count = counts.get(slug) ?? 0;
+        const coverage = coverages.get(slug);
+        return !!coverage && (count >= busiest * OF_BUSIEST || count >= parseCoverage(coverage).total * OF_OWN);
+    });
 };
 
 /** The box a network's stops span, `[west, south, east, north]`: its vehicles run anywhere in it, between its stops too. */

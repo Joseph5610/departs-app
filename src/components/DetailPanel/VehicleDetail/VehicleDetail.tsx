@@ -117,6 +117,7 @@ export const VehicleDetail = ({
                     {displayVehicle.stop_times?.features && displayVehicle.stop_times.features.length > 0 ? (
                         <StopTimeline
                             stopTimes={displayVehicle.stop_times.features}
+                            joined={displayVehicle.joined}
                             hasEnded={hasEnded}
                             routeName={displayVehicle.routeName}
                             routeType={displayVehicle.route_type}

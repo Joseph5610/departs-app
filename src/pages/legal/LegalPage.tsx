@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { SITE } from '@shared/site';
+import { networkLabels } from '@shared/cities';
 import { formatDate } from '@/domain/time';
 import { LegalLayout, LegalSection } from './LegalLayout';
 
@@ -15,7 +16,7 @@ interface LegalPageProps {
 /** The privacy policy or terms of use. */
 const LegalPage = ({ doc }: LegalPageProps) => {
     const { t, i18n } = useTranslation();
-    const vars = { email: SITE.CONTACT_EMAIL, operator: SITE.OPERATOR };
+    const vars = { email: SITE.CONTACT_EMAIL, operator: SITE.OPERATOR, networks: networkLabels() };
     const sections = t(`legal.${doc}.sections`, { returnObjects: true, ...vars }) as LegalTextSection[];
 
     return (

@@ -14,7 +14,6 @@ import { useUiStore } from '@/state/uiStore';
 import { Plug } from 'lucide-react';
 import { DisplaySection } from './DisplaySection';
 import { DisruptionPushToggle } from '@/components/Alerts/DisruptionPushToggle';
-import { useCityConfig } from '@/hooks/data/useCities';
 import { RowText } from '@/components/SettingsControls';
 import { SettingsFooter } from './SettingsFooter';
 import { SUPPORTED_LANGUAGES } from '@/i18n/config';
@@ -22,11 +21,9 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { RowChevron } from '@/components/Chevrons';
 import { Tabs, OptionsList, OptionsItem } from '@/components/ui/tabs';
 
-/** Pushes of new disruptions on pinned lines, in cities with an alerts feed. */
+/** Pushes of new disruptions on pinned lines; offered in every region, since they cover the pinned lines of all. */
 const NotificationsSection = () => {
     const { t } = useTranslation();
-    const hasAlerts = Boolean(useCityConfig().hasAlerts);
-    if (!hasAlerts) return null;
 
     return (
         <section className="flex flex-col gap-2">

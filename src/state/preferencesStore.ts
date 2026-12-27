@@ -27,6 +27,10 @@ interface PreferencesState {
     showAlertsOnMap: boolean;
     /** The city's backbone network (metro, tram or trolleybus lines) drawn on the map at all times. */
     showNetworkLines: boolean;
+    /** Street-level platforms, drawn zoomed in close. */
+    showPlatforms: boolean;
+    /** Station floor plans, drawn zoomed in close, with their floor switcher. */
+    showInteriors: boolean;
     /** Pushes of new disruptions on pinned lines, and their count on the app icon. */
     disruptionPush: boolean;
     /** By city, what the server last got (push endpoint and lines) and when, so unchanged lines aren't sent at every launch. */
@@ -66,12 +70,16 @@ interface PreferencesActions {
     setShowPointsOfSale: (show: boolean) => void;
     setShowAlertsOnMap: (show: boolean) => void;
     setShowNetworkLines: (show: boolean) => void;
+    setShowPlatforms: (show: boolean) => void;
+    setShowInteriors: (show: boolean) => void;
     setDisruptionPush: (on: boolean) => void;
     markDisruptionPushSynced: (city: string, sync: DisruptionPushSync | null) => void;
     setStopTypeFilter: (filter: string[]) => void;
     setHasSeenWelcome: (seen: boolean) => void;
     setHasSeenInstallPrompt: (seen: boolean) => void;
     setDepartureSort: (sort: 'line' | 'departure') => void;
+    /** Puts everything the map options offer back to its default. */
+    resetMapOptions: () => void;
     setRouteTypeFilter: (filter: string[]) => void;
     setMapBaseStyle: (style: 'nolabels' | 'labels') => void;
     setSelectedCity: (city: string) => void;
@@ -116,6 +124,8 @@ const PERSISTED_KEYS = [
     'showPointsOfSale',
     'showAlertsOnMap',
     'showNetworkLines',
+    'showPlatforms',
+    'showInteriors',
     'disruptionPush',
     'disruptionPushSync',
     'stopTypeFilter',
@@ -228,29 +238,36 @@ export const mergePersisted = (persisted: unknown, current: PreferencesStore): P
     return merged as unknown as PreferencesStore;
 };
 
+/** What the map options switch on and off, as a new user has it. */
+const MAP_LAYER_DEFAULTS: Pick<PreferencesState, 'showVehicles' | 'showStops' | 'showStopLabels' | 'showPointsOfSale' | 'showAlertsOnMap' | 'showNetworkLines' | 'showPlatforms' | 'showInteriors' | 'mapBaseStyle' | 'colorVehiclesByDelay'> = {
+    showVehicles: true,
+    showStops: true,
+    showStopLabels: true,
+    showPointsOfSale: false,
+    showAlertsOnMap: true,
+    showNetworkLines: true,
+    showPlatforms: true,
+    showInteriors: true,
+    mapBaseStyle: 'labels',
+    colorVehiclesByDelay: false,
+};
+
+const NO_MAP_FILTERS: Pick<PreferencesState, 'routeTypeFilter' | 'delayFilter' | 'stopTypeFilter'> = { routeTypeFilter: [], delayFilter: [], stopTypeFilter: [] };
+
 export const usePreferencesStore = create<PreferencesStore>()(
     persist(
         (set) => ({
-            showVehicles: true,
-            showStops: true,
-            showStopLabels: true,
-            showPointsOfSale: false,
-            showAlertsOnMap: true,
-            showNetworkLines: true,
+            ...MAP_LAYER_DEFAULTS,
+            ...NO_MAP_FILTERS,
             disruptionPush: false,
             disruptionPushSync: {},
-            stopTypeFilter: [],
             departureSort: 'departure',
-            routeTypeFilter: [],
             favoriteStops: [],
             favoriteLines: [],
             searchHistory: [],
-            mapBaseStyle: 'labels',
             selectedCity: getUrlCitySlug() ?? getDefaultCitySlug(),
             requireAirConditioned: false,
             requireWheelchairAccessible: false,
-            colorVehiclesByDelay: false,
-            delayFilter: [],
             statsTab: 'screen',
             statsViewMode: 'overview',
             favoritesTab: 'lines',
@@ -268,6 +285,8 @@ export const usePreferencesStore = create<PreferencesStore>()(
                 setShowPointsOfSale: (show) => set({ showPointsOfSale: show }),
                 setShowAlertsOnMap: (show) => set({ showAlertsOnMap: show }),
                 setShowNetworkLines: (show) => set({ showNetworkLines: show }),
+                setShowPlatforms: (show) => set({ showPlatforms: show }),
+                setShowInteriors: (show) => set({ showInteriors: show }),
                 setDisruptionPush: (on) => set({ disruptionPush: on }),
                 markDisruptionPushSynced: (city, sync) => set((state) => {
                     const { [city]: _previous, ...others } = state.disruptionPushSync;
@@ -277,6 +296,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
                 setHasSeenWelcome: (seen) => set({ hasSeenWelcome: seen }),
                 setHasSeenInstallPrompt: (seen) => set({ hasSeenInstallPrompt: seen }),
                 setDepartureSort: (sort) => set({ departureSort: sort }),
+                resetMapOptions: () => set({ ...MAP_LAYER_DEFAULTS, ...NO_MAP_FILTERS }),
                 setRouteTypeFilter: (filter) => set({ routeTypeFilter: filter }),
                 setMapBaseStyle: (style) => set({ mapBaseStyle: style }),
                 setSelectedCity: (city) => set({ selectedCity: city }),
@@ -344,3 +364,11 @@ export const usePreferencesStore = create<PreferencesStore>()(
         }
     )
 );
+
+/** Whether a filter leaves some vehicles or stops off the map. */
+export const isMapFiltered = (s: PreferencesStore): boolean =>
+    s.routeTypeFilter.length > 0 || s.delayFilter.length > 0 || s.stopTypeFilter.length > 0;
+
+/** Whether anything the map options offer differs from its default. */
+export const isMapCustomized = (s: PreferencesStore): boolean =>
+    isMapFiltered(s) || (Object.keys(MAP_LAYER_DEFAULTS) as Array<keyof typeof MAP_LAYER_DEFAULTS>).some(key => s[key] !== MAP_LAYER_DEFAULTS[key]);

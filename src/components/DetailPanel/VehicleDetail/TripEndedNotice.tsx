@@ -6,7 +6,7 @@ import { paths } from '@/lib/routes';
 import { useVehicles } from '@/hooks/data/useVehicles';
 import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { useSelectionStore } from '@/state/selectionStore';
-import { lastStopOf } from '@/domain/vehicles';
+import { allStopsOf, lastStopOf } from '@/domain/vehicles';
 import { formatClock } from '@/domain/time';
 import { Button } from '@/components/ui/button';
 import type { DisplayVehicle } from './types';
@@ -19,7 +19,7 @@ export const TripEndedNotice = ({ vehicle, hasEnded }: { vehicle: DisplayVehicle
     const { setIsFollowing } = useSelectionStore(s => s.actions);
     const { vehicleIndex } = useVehicles(city);
 
-    const stops = vehicle.stop_times?.features ?? [];
+    const stops = allStopsOf(vehicle);
 
     useEffect(() => {
         if (hasEnded) setIsFollowing(false);

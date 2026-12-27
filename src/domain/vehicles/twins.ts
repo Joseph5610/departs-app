@@ -1,82 +1,73 @@
 import type { TripTwin, VehicleCollection, VehicleFeature, VehicleProperties } from '@/types';
 import { calculateDistance, hasPosition } from '@/lib/geo';
+import { getOrCreate } from '@/lib/memoize';
 import { SHARED_GROUND } from '@/config/map';
+import type { NetworkFleet } from './search';
 
-/** What makes a neighbouring network's vehicle the same as one of the selected network's. */
-export interface VehicleTwinRule {
-    /** Within this, a vehicle of the same line heading the same way is the same one, whatever the two networks say of its delay. */
-    nearM: number;
-    /** Within this, it is the same one if both delays are known and agree, and it heads the same way where both say (as within `nearM`). */
-    radiusM: number;
-    maxDelayGapS: number;
-    maxBearingGapDeg: number;
-}
+type LineFields = Pick<VehicleProperties, 'route_type' | 'route_short_name'>;
 
-type TwinFields = Pick<VehicleProperties, 'route_type' | 'route_short_name' | 'delay' | 'bearing'>;
+const lineKey = (v: LineFields) => `${v.route_type}|${String(v.route_short_name ?? '').toUpperCase()}`;
 
-const lineKey = (v: TwinFields) => `${v.route_type}|${String(v.route_short_name ?? '').toUpperCase()}`;
-
-const bearingGap = (x: number, y: number) => {
-    const gap = Math.abs(x - y) % 360;
-    return Math.min(gap, 360 - gap);
-};
-
-/**
- * Whether `b`, of the same line and mode as `a`, is the same vehicle. The networks' positions of one
- * vehicle can lag each other by a kilometre or more, and their delays can differ by half an hour.
- */
-const isSameVehicle = (a: TwinFields, aPos: [number, number], b: VehicleFeature, rule: VehicleTwinRule): boolean => {
-    const at = b.geometry?.coordinates;
-    if (!hasPosition(at)) return false;
-    const distance = calculateDistance(aPos, at);
-    if (distance > rule.radiusM) return false;
-    const p = a.bearing, q = b.properties.bearing;
-    if (p != null && q != null && bearingGap(p, q) > rule.maxBearingGapDeg) return false;
-    if (distance <= rule.nearM) return true;
-    const x = a.delay, y = b.properties.delay;
-    return x != null && y != null && Math.abs(x - y) <= rule.maxDelayGapS;
-};
-
-const byLine = (collection: VehicleCollection): Map<string, VehicleFeature[]> => {
+const byLine = (features: readonly VehicleFeature[]): Map<string, VehicleFeature[]> => {
     const index = new Map<string, VehicleFeature[]>();
-    for (const f of collection.features) {
-        const list = index.get(lineKey(f.properties));
-        if (list) list.push(f);
-        else index.set(lineKey(f.properties), [f]);
-    }
+    for (const f of features) getOrCreate(index, lineKey(f.properties), (): VehicleFeature[] => []).push(f);
     return index;
 };
 
 /**
- * `other` without the vehicles the selected network already shows, by `isSameVehicle` (PID and DÚK both
- * list the regional lines between them).
+ * `other` without the vehicles `own` already shows (PID and DÚK both list the regional lines between them): of one
+ * line, the nearest two within `radiusM` are one vehicle, then the nearest two of the rest. Heading and delay are not
+ * compared: a position minutes old lies before a bend, and the networks' delays of one bus differ by up to half an hour.
  * Returns `other` itself when none is left out.
  */
-export function withoutTwinVehicles(other: VehicleCollection | null, own: VehicleCollection | null | undefined, rule: VehicleTwinRule): VehicleCollection | null {
+export function withoutTwinVehicles(other: VehicleCollection | null, own: VehicleCollection | null | undefined, radiusM: number): VehicleCollection | null {
     if (!other?.features.length || !own?.features.length) return other;
-    const ownByLine = byLine(own);
-    const isTwin = (f: VehicleFeature) => {
-        const pos = f.geometry?.coordinates;
-        return hasPosition(pos) && (ownByLine.get(lineKey(f.properties)) ?? []).some(o => isSameVehicle(f.properties, pos, o, rule));
-    };
-    const kept = other.features.filter(f => !isTwin(f));
-    return kept.length === other.features.length ? other : { ...other, features: kept };
+    const ownByLine = byLine(own.features);
+    const near: Array<{ mine: VehicleFeature; theirs: VehicleFeature; distance: number }> = [];
+    for (const theirs of other.features) {
+        const at = theirs.geometry?.coordinates;
+        if (!hasPosition(at)) continue;
+        for (const mine of ownByLine.get(lineKey(theirs.properties)) ?? []) {
+            if (!hasPosition(mine.geometry?.coordinates)) continue;
+            const distance = calculateDistance(at, mine.geometry.coordinates);
+            if (distance <= radiusM) near.push({ mine, theirs, distance });
+        }
+    }
+    const paired = new Set<VehicleFeature>();
+    for (const { mine, theirs } of near.sort((a, b) => a.distance - b.distance)) {
+        if (!paired.has(mine) && !paired.has(theirs)) paired.add(mine).add(theirs);
+    }
+    return paired.size === 0 ? other : { ...other, features: other.features.filter(f => !paired.has(f)) };
 }
 
-/** The selected network's vehicles with the neighbours' (`overlay`) appended, less those it shows already; `own` itself when there are none. */
+/** The selected network's vehicles with each neighbour's (`overlay`, by `city_slug`) appended, less those shown already; `own` itself when there are none. */
 export function withNeighbourVehicles(own: VehicleCollection | null | undefined, overlay: VehicleCollection | null): VehicleCollection | null {
-    const others = withoutTwinVehicles(overlay, own, SHARED_GROUND.TWIN_VEHICLE);
-    if (!others?.features.length) return own ?? null;
-    return own ? { ...own, features: [...own.features, ...others.features] } : others;
+    const byNetwork = new Map<string | undefined, VehicleFeature[]>();
+    for (const f of overlay?.features ?? []) getOrCreate(byNetwork, f.properties.city_slug, (): VehicleFeature[] => []).push(f);
+    let shown = own ?? null;
+    for (const features of byNetwork.values()) {
+        const others = withoutTwinVehicles({ ...overlay!, features }, shown, SHARED_GROUND.TWIN_VEHICLE.radiusM);
+        if (others?.features.length) shown = shown ? { ...shown, features: [...shown.features, ...others.features] } : others;
+    }
+    return shown;
 }
 
-/** The neighbouring network's report of `vehicle` at `pos`, if `others` holds one (the vehicle panel's link to it). */
-export function twinVehicleOf(vehicle: TwinFields, pos: readonly number[] | null | undefined, others: VehicleCollection | null | undefined, rule: VehicleTwinRule): VehicleFeature | undefined {
-    if (!hasPosition(pos) || !others?.features.length) return undefined;
+/** Another network's vehicle that may be the open one, `distanceM` from it. */
+export interface TwinCandidate extends TripTwin { distanceM: number }
+
+/**
+ * The other networks' vehicles of the open one's line, nearest first, `limit` at most: `joinTrips` tells by the timetable
+ * which one it is, so any distance will do (a network may show a train where it last heard of it).
+ */
+export function twinCandidates(vehicle: LineFields, pos: readonly number[] | null | undefined, fleets: readonly NetworkFleet[], limit: number): TwinCandidate[] {
+    if (!hasPosition(pos)) return [];
     const key = lineKey(vehicle);
-    return others.features.find(f => lineKey(f.properties) === key && isSameVehicle(vehicle, pos, f, rule));
+    const found: TwinCandidate[] = [];
+    for (const { city, vehicles } of fleets) {
+        for (const { geometry, properties } of vehicles.features) {
+            if (!properties.gtfs_trip_id || lineKey(properties) !== key || !hasPosition(geometry?.coordinates)) continue;
+            found.push({ city, tripId: properties.gtfs_trip_id, vehicleId: properties.vehicle_id ?? null, distanceM: calculateDistance(pos, geometry.coordinates) });
+        }
+    }
+    return found.sort((a, b) => a.distanceM - b.distanceM).slice(0, limit);
 }
-
-/** The twin trip whose vehicle the map leaves out, as the open one stands for both; none while the open one has no position to draw. */
-export const replacedTwinTripId = (open: { geometry?: { coordinates: number[] } | null } | null, twin: TripTwin | null): string | undefined =>
-    hasPosition(open?.geometry?.coordinates) ? twin?.tripId : undefined;

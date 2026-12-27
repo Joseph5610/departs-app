@@ -8,7 +8,7 @@ import { useGeocoding, useRememberedPlace, type GeocodingResult } from '@/hooks/
 import { useCityConfig } from '@/hooks/data/useCities';
 import { useStops } from '@/hooks/data/useStops';
 import { useOverlayFleets, useOverlayStops } from '@/hooks/data/useOverlayNetworks';
-import { useNetworksInView } from '@/hooks/derived/useNetworksInView';
+import { useNetworksInView, useProminentNetworks } from '@/hooks/derived/useNetworksInView';
 import { useVehicles } from '@/hooks/data/useVehicles';
 import { useRouteMetadata, useRouteMetadataOf } from '@/hooks/data/useRouteMetadata';
 import { useHistorySelect } from '@/hooks/features/useHistorySelect';
@@ -51,6 +51,7 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
 
     const { model } = useStops();
     const neighbours = useNetworksInView();
+    const prominent = useProminentNetworks();
     const { networks: overlay, places } = useOverlayStops(neighbours);
     const { query, setQuery, results: stopResults, searchIndex } = useStopSearch(searchable(selectedCity, model, overlay, places));
     const geocodingResults = useGeocoding(query, useCityConfig().center);
@@ -62,7 +63,7 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
 
     const { byName: routesByName } = useRouteMetadata();
     const neighbourRoutes = useRouteMetadataOf(neighbours);
-    const neighbourLines = useMemo(() => [...neighbourRoutes].map(([city, { byName }]) => ({ city, lines: byName })), [neighbourRoutes]);
+    const neighbourLines = useMemo(() => [...neighbourRoutes].map(([city, { byName }]) => ({ city, lines: byName, isProminent: prominent.includes(city) })), [neighbourRoutes, prominent]);
     const queryLines = useMemo(() => findLines(query, routesByName, neighbourLines), [query, routesByName, neighbourLines]);
     const activeFilterBadges = useMemo(
         () => activeFilter && (findLines(activeFilter.join(','), routesByName, neighbourLines)?.badges ?? lineBadges(activeFilter, routesByName)),
@@ -159,7 +160,7 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
     };
 
     return {
-        query, setQuery,
+        query, setQuery, selectedCity,
         stopResults, pinnedStopList, pinnedStopIds, searchHistory,
         vehicleResults, posResults, geocodingResults, queryLines,
         activeFilter, activeFilterBadges, lineFilterLabel, selectedPlace, selectedPlaceId,

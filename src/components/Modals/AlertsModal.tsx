@@ -16,10 +16,9 @@ import { cn } from '@/lib/cn';
 import { routeTypeIcon } from '@/components/routeTypeIcons';
 import { ALERTS_LIST } from '@/config/ui';
 import { SectionHeading } from '@/components/SectionHeading';
-import { alertNetworks, alertSections, type AlertFilterMode } from '@/domain/alerts';
-import { networkLabelOf } from '@/domain/cities';
-import { useNetworksInView } from '@/hooks/derived/useNetworksInView';
-import { usePreferencesStore } from '@/state/preferencesStore';
+import { alertSections, type AlertFilterMode } from '@/domain/alerts';
+import { AlertsTitle } from '@/components/Alerts/AlertsTitle';
+import { useAlertNetworks } from '@/hooks/derived/useAlertNetworks';
 import { Card } from '@/components/ui/card';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { SearchField } from '@/components/SearchField';
@@ -70,12 +69,7 @@ export const AlertsContent = () => {
         }
     }
 
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const pickedCity = useUiStore(s => s.alertsCity);
-    const { setAlertsCity } = useUiStore(s => s.actions);
-    const alertsCity = pickedCity ?? selectedCity;
-    const neighbours = useNetworksInView();
-    const networks = useMemo(() => alertNetworks(selectedCity, neighbours, pickedCity), [selectedCity, neighbours, pickedCity]);
+    const { city: alertsCity } = useAlertNetworks();
     // A neighbour's alerts are downloaded only once it is picked here.
     const { alerts, isLoading: loadingRSS } = useAlerts(alertsCity);
 
@@ -123,22 +117,6 @@ export const AlertsContent = () => {
     return (
         <div className="flex-1 flex flex-col min-h-0">
             <div className="flex shrink-0 flex-col gap-2.5 px-(--panel-gutter) pb-1">
-                {networks.length > 1 && (
-                    <Tabs value={alertsCity} onValueChange={setAlertsCity}>
-                        <OptionsList aria-label={t('alerts.networkLabel')}>
-                            {networks.map(city => <OptionsItem key={city} value={city}>{networkLabelOf(city)}</OptionsItem>)}
-                        </OptionsList>
-                    </Tabs>
-                )}
-
-                <SearchField
-                    value={searchQuery}
-                    onValueChange={setSearchQuery}
-                    placeholder={t('alerts.searchPlaceholder')}
-                    aria-label={t('alerts.searchPlaceholder')}
-                    clearLabel={t('search.clearFilter')}
-                />
-
                 <Tabs value={filterMode} onValueChange={setFilterMode}>
                     <OptionsList aria-label={t('alerts.filterLabel')}>
                         <OptionsItem value="all">{t('alerts.all')}</OptionsItem>
@@ -147,6 +125,13 @@ export const AlertsContent = () => {
                     </OptionsList>
                 </Tabs>
 
+                <SearchField
+                    value={searchQuery}
+                    onValueChange={setSearchQuery}
+                    placeholder={t('alerts.searchPlaceholder')}
+                    aria-label={t('alerts.searchPlaceholder')}
+                    clearLabel={t('search.clearFilter')}
+                />
             </div>
 
             <div className="flex-1 min-h-0 px-(--panel-gutter)">
@@ -206,7 +191,7 @@ export const AlertsContent = () => {
 
 /** The alerts dialog on desktop; phones show {@link AlertsContent} as a card in the sheet. */
 export const AlertsModal = memo(() => {
-    const { t } = useTranslation();
+    const titleRef = useRef<HTMLHeadingElement>(null);
     const isAlertsOpen = useUiStore(s => s.isAlertsOpen);
     const { setIsAlertsOpen } = useUiStore(s => s.actions);
     const alertsCity = useUiStore(s => s.alertsCity) ?? undefined;
@@ -216,10 +201,10 @@ export const AlertsModal = memo(() => {
 
     return (
         <Dialog open={isAlertsOpen && hasAlerts && !isMobile} onOpenChange={setIsAlertsOpen}>
-            <DialogContent aria-describedby={undefined} size="lg" data-testid="alerts-modal-content">
+            <DialogContent aria-describedby={undefined} size="lg" data-testid="alerts-modal-content" initialFocus={titleRef}>
                 <DialogHeader inset>
-                    <DialogTitle>
-                        {t('alerts.title')}
+                    <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">
+                        <AlertsTitle />
                     </DialogTitle>
                 </DialogHeader>
                 <AlertsContent />

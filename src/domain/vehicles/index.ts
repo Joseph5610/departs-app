@@ -3,6 +3,7 @@ export * from './enrich';
 export * from './fleet';
 export * from './fleetIndex';
 export * from './fleetRegister';
+export * from './joinTrips';
 export * from './merge';
 export * from './monitor';
 export * from './search';

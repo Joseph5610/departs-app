@@ -64,6 +64,12 @@ describe('mapStopsOf', () => {
         expect(stations.map(s => s.id)).toEqual(['S1']);
         expect(platforms.map(p => p.id)).toEqual(['U1Z2']);
     });
+
+    it('filters by any mode, keeping stops that serve at least one of those picked', () => {
+        expect(mapStopsOf(model, ['bus']).platforms.map(p => p.id)).toEqual(['U2Z1']);
+        expect(mapStopsOf(model, ['tram', 'bus']).stations.map(s => s.id)).toEqual(['S1', 'S2']);
+        expect(mapStopsOf(model, ['ferry']).stations).toEqual([]);
+    });
 });
 
 describe('historyWithStops', () => {

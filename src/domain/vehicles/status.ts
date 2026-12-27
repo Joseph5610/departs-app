@@ -23,9 +23,9 @@ export type DelaySource = 'live' | 'estimated' | 'standard';
  * `live` from the city's push channel, `estimated` from the timetable and position (the app's own estimate,
  * or the backend's while the push channel has sent nothing), `standard` as the network's feed reports it.
  */
-export const delaySourceOf = (vehicle: { is_enriched?: boolean; is_delay_estimated?: boolean }, hasPushChannel: boolean): DelaySource => {
+export const delaySourceOf = (vehicle: { is_enriched?: boolean; is_delay_estimated?: boolean; joined?: { carriesLive: boolean } }, hasPushChannel: boolean): DelaySource => {
     if (vehicle.is_enriched) return 'live';
-    if (vehicle.is_delay_estimated || hasPushChannel) return 'estimated';
+    if (vehicle.is_delay_estimated || (hasPushChannel && !vehicle.joined?.carriesLive)) return 'estimated';
     return 'standard';
 };
 

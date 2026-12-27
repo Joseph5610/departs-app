@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { LineBadge } from '@/components/LineBadge';
 import { Badge } from '@/components/ui/badge';
 import { useOpenVehicle } from '@/hooks/features/useOpenVehicle';
-import { usePreferencesStore } from '@/state/preferencesStore';
 import { cn } from '@/lib/cn';
 import { delayMinutes, getDelayStatus } from '@/domain/delay';
 import { DELAY_FILL, DELAY_TONE } from '@/config/ui';
@@ -12,15 +11,16 @@ import { LinkRow } from '@/components/LinkRow';
 
 interface VehicleMonitorRowProps {
     item: EnrichedVehicleItem;
+    /** The network it opens in, unless the item names its own. */
+    city: string;
 }
 
-export const VehicleMonitorRow = memo(({ item }: VehicleMonitorRowProps) => {
+export const VehicleMonitorRow = memo(({ item, city }: VehicleMonitorRowProps) => {
     const { t } = useTranslation();
-    const selectedCity = usePreferencesStore(s => s.selectedCity);
     const openVehicle = useOpenVehicle();
 
     const handleClick = () => {
-        if (item.gtfsTripId) openVehicle(item.city ?? selectedCity, item.gtfsTripId, item.vehicleId);
+        if (item.gtfsTripId) openVehicle(item.city ?? city, item.gtfsTripId, item.vehicleId);
     };
 
     const delaySeconds = item.delay;

@@ -57,6 +57,9 @@
   --on-segment-selected: var(--primary-foreground);
   --selected: color-mix(in oklch, var(--primary) 22%, transparent);
   --mat: oklch(0.97 0.006 250);
+  --mat-raised: oklch(1 0 0);
+  --edge-raised: 0 0 0 0.5px rgb(0 0 0 / 0.05);
+  --shadow-raised: 0 12px 32px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.1);
   --edge-top: rgb(255 255 255 / 0.8);
   --edge-bottom: rgb(255 255 255 / 0.3);
   --shadow-float: 0 10px 34px rgb(0 0 0 / 0.16), 0 2px 6px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.06);
@@ -112,6 +115,9 @@
   --sep: rgb(255 255 255 / 0.13);
   --selected: oklch(0.42 0.105 162);
   --mat: oklch(0.23 0.014 255);
+  --mat-raised: oklch(0.305 0.024 258);
+  --edge-raised: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --shadow-raised: 0 12px 32px rgb(0 0 0 / 0.42), 0 2px 6px rgb(0 0 0 / 0.24);
   --edge-top: rgb(255 255 255 / 0.1);
   --edge-bottom: rgb(255 255 255 / 0.05);
   --shadow-float: 0 8px 28px rgb(0 0 0 / 0.38);
@@ -179,6 +185,7 @@
 
   .dark {
     --mat: oklch(0.18 0 0);
+    --mat-raised: oklch(0.26 0 0);
   }
 }
 
@@ -189,6 +196,7 @@
     --fill: rgb(255 255 255 / 0.13);
     --field: rgb(255 255 255 / 0.2);
     --sep: rgb(255 255 255 / 0.3);
+    --edge-raised: inset 0 0 0 1px rgb(255 255 255 / 0.5);
     --edge-top: rgb(255 255 255 / 0.5);
     --edge-bottom: rgb(255 255 255 / 0.32);
   }
@@ -633,9 +641,9 @@
 
 /* Content sliding under the floating toolbar fades out, with no gradient or backing behind it. */
 @utility scroll-edge-toolbar {
-  --scroll-fade-bottom: 64px;
-  --scroll-fade-end: calc(28px + var(--sheet-hidden, 0px));
-  --scroll-fade-floor: rgb(0 0 0 / 0.1);
+  --scroll-fade-bottom: 60px;
+  --scroll-fade-end: calc(44px + var(--sheet-hidden, 0px));
+  --scroll-fade-floor: rgb(0 0 0 / 0.04);
 
   @supports (animation-timeline: scroll()) {
     animation-name: scroll-fade-top;
@@ -643,6 +651,13 @@
 }
 
 /* For a surface running off the screen's sides, where a full edge would stop at nothing. */
+/* With `glassy`, for a menu, popover or a panel's floating toolbar: it lies over a panel of the same material, so it is a step lighter and higher, with an outline only for high contrast. */
+@utility glassy-raised {
+  --mat: var(--mat-raised);
+  --glass-edge: var(--edge-raised);
+  --shadow-float: var(--shadow-raised);
+}
+
 @utility glassy-edge-top {
   --glass-edge: var(--glass-edge-top);
 }

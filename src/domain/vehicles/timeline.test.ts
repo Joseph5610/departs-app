@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stopTime } from '@/test/factories';
-import { firstTransferSequence, lastReportedSequence, nextStopSequence, splitTimeline, stopDisplayTimes, vehicleMarker } from './timeline';
+import { firstTransferSequence, hasZones, lastReportedSequence, nextStopSequence, splitTimeline, stopDisplayTimes, stopZones, vehicleMarker } from './timeline';
 import { isTripEnded } from './tripEnd';
 import { liveDelayOf, vehicleNotice } from './status';
 
@@ -128,5 +128,25 @@ describe('isTripEnded with a live vehicle', () => {
 
     it('ends a trip a parked vehicle is left on long after its end', () => {
         expect(isTripEnded(stops, 0, 1, at('15:01'), TZ)).toBe(true);
+    });
+});
+
+describe('stopZones', () => {
+    const at = (zone_id?: string, twin_zone_id?: string) => stopZones(stopTime(1, '12:00:00', { zone_id, ...{ twin_zone_id } }));
+
+    it('names the zones of both networks at a stop, or the one that has any', () => {
+        expect(at('4', '791')).toEqual({ own: '4', twin: '791' });
+        expect(at('-', '791')).toEqual({ twin: '791' });
+    });
+
+    it('names none at a stop without a zone, or with PID\'s dash', () => {
+        expect(at()).toBeNull();
+        expect(at('-')).toBeNull();
+    });
+
+    it('are on a trip as soon as one of its stops names one', () => {
+        const stops = [stopTime(1, '12:00:00', { zone_id: '-' }), stopTime(2, '12:05:00')];
+        expect(hasZones(stops)).toBe(false);
+        expect(hasZones([...stops, stopTime(3, '12:10:00', { zone_id: '990' })])).toBe(true);
     });
 });

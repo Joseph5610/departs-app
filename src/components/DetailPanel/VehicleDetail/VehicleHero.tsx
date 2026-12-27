@@ -1,6 +1,6 @@
 import { Children, createElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Info, MapPin, MapPinOff, History, ArrowLeftRight, CircleQuestionMark } from 'lucide-react';
+import { Info, MapPin, MapPinOff, History, CircleQuestionMark } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { secondsSince } from '@/domain/time';
 import { Card } from '@/components/ui/card';
@@ -24,14 +24,9 @@ import { useNow } from '@/hooks/useNow';
 import { HeroFooter } from '@/components/DetailPanel/HeroFooter';
 import { HeroFooterSkeleton } from './VehicleDetailSkeleton';
 import { TapHint } from '@/components/TapHint';
-import { useVehicleTwin } from '@/hooks/derived/useVehicleTwin';
 import { useOpenedCity } from '@/hooks/useOpenedCity';
-import { useRouteParams } from '@/hooks/useRouteParams';
-import { useSelectionStore } from '@/state/selectionStore';
 import { useUiStore } from '@/state/uiStore';
 import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
-import { navigate } from '@/lib/history';
-import { paths } from '@/lib/routes';
 
 export const VehicleHero = ({
     displayVehicle,
@@ -42,8 +37,11 @@ export const VehicleHero = ({
     hasEnded,
 }: VehicleHeroProps) => {
     const { t } = useTranslation();
+    const openedCity = useOpenedCity();
 
     if (!displayVehicle) return null;
+    // A fleet number means something only in the network that gave it.
+    const describedBy = displayVehicle.joined?.describesVehicle ? displayVehicle.joined.city : openedCity;
 
     const delaySource = delaySourceOf(displayVehicle, hasEnrichment);
 
@@ -128,8 +126,6 @@ export const VehicleHero = ({
                 )}
 
                 <TripEndedNotice vehicle={displayVehicle} hasEnded={hasEnded} />
-
-                <VehicleTwinLink />
             </div>
 
             {descriptor ? (
@@ -150,8 +146,8 @@ export const VehicleHero = ({
                             <span className="line-clamp-1 type-note text-muted-foreground">{descriptor.operator}</span>
                         )}
                         <IdLine>
-                            {ids.fleetNumber && <>{modeIcon}<RegisterLink value={ids.fleetNumber} text={`#${ids.fleetNumber}`} operator={descriptor.operator} /></>}
-                            {ids.plate && <>{!ids.fleetNumber && modeIcon}<RegisterLink value={ids.plate} text={ids.plate} operator={descriptor.operator} /></>}
+                            {ids.fleetNumber && <>{modeIcon}<RegisterLink value={ids.fleetNumber} text={`#${ids.fleetNumber}`} operator={descriptor.operator} city={describedBy} /></>}
+                            {ids.plate && <>{!ids.fleetNumber && modeIcon}<RegisterLink value={ids.plate} text={ids.plate} operator={descriptor.operator} city={describedBy} /></>}
                             {ids.run && <span>{t('map.vehicleDetails.runNumber')} {ids.run}</span>}
                         </IdLine>
                     </div>
@@ -164,33 +160,6 @@ export const VehicleHero = ({
                 </HeroFooter>
             ) : isDetailLoading && <HeroFooterSkeleton />}
         </Card>
-    );
-};
-
-/** The same vehicle in the neighbouring network that also reports it, where it has its own zones and destination. */
-const VehicleTwinLink = () => {
-    const { t } = useTranslation();
-    const twin = useVehicleTwin();
-    const { tripId, vehicleId } = useRouteParams();
-    const city = useOpenedCity();
-    const setTripTwin = useSelectionStore(s => s.actions.setTripTwin);
-    const network = twin ? FRONTEND_CITIES_CONFIG[twin.city]?.networkLabel : undefined;
-    if (!twin || !network) return null;
-    const open = () => {
-        // The other network's panel links back here, whether or not its map shows this vehicle.
-        if (tripId) setTripTwin(twin.tripId, { city, tripId, vehicleId: vehicleId ?? null });
-        navigate(paths.trip(twin.city, twin.tripId, twin.vehicleId));
-    };
-    return (
-        <Button
-            variant="secondary"
-            size="sm"
-            onClick={open}
-            className="self-start gap-1.5 pl-2.5"
-        >
-            <ArrowLeftRight strokeWidth={1.75} className="size-3.75" />
-            {t('map.vehicleDetails.otherNetwork', { network })}
-        </Button>
     );
 };
 
@@ -237,9 +206,8 @@ const IdLine = ({ children }: { children: React.ReactNode }) => {
 };
 
 /** A fleet number or plate, linked to its seznam-autobusu.cz page when it pins down one vehicle. */
-const RegisterLink = ({ value, text, operator }: { value: string; text: string; operator?: string }) => {
+const RegisterLink = ({ value, text, operator, city }: { value: string; text: string; operator?: string; city: string }) => {
     const { t } = useTranslation();
-    const city = useOpenedCity();
     const url = fleetRegisterUrl(city, operator, value);
     const className = 'shrink-0 tabular-nums';
     if (!url) return <span className={className}>{text}</span>;

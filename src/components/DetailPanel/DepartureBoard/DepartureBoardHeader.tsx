@@ -16,7 +16,7 @@ import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { NavigatePill } from '@/components/DetailPanel/NavigatePill';
 import { networkLabelOf } from '@/domain/cities';
 import { Pressable } from '@/components/Pressable';
-import { FilterChip } from '@/components/FilterChip';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ChipStrip } from '@/components/ChipStrip';
 import { Toggle } from '@/components/ui/toggle';
 import { TapHint } from '@/components/TapHint';
@@ -30,7 +30,7 @@ export const DepartureBoardHeader = memo(() => {
     const { toggleRequireAirConditioned, toggleRequireWheelchairAccessible } = usePreferencesStore(s => s.actions);
 
     const selectedLine = useSelectionStore(s => s.selectedLine);
-    const { toggleLineFilter, toggleBoardNetwork } = useSelectionStore(s => s.actions);
+    const { toggleLineFilter, setBoardNetwork } = useSelectionStore(s => s.actions);
 
     const selectedStop = useSelectedStop();
     const { tripId } = useRouteParams();
@@ -82,18 +82,7 @@ export const DepartureBoardHeader = memo(() => {
             {(uniqueLines.length > 0 || hasVehicleFilters || sharedBoard) && (
                 // One scrolling strip: the vehicle filters lead, then the line chips.
                 <ChipStrip bleed>
-                        {sharedBoard && (
-                            <div role="group" aria-label={t('map.departures.networkFilters')} className="flex items-center gap-1.5">
-                                {networks.map(city => {
-                                    const label = networkLabelOf(city);
-                                    return (
-                                        <ButtonTooltip key={city} label={t('map.departures.onlyNetwork', { network: label })}>
-                                            <FilterChip size="badge" icon={Network} label={label} isActive={boardNetwork === city} onClick={() => toggleBoardNetwork(city)} testId={`filter-network-${city}`} />
-                                        </ButtonTooltip>
-                                    );
-                                })}
-                            </div>
-                        )}
+                        {sharedBoard && <NetworkFilter networks={networks} value={boardNetwork} onChange={setBoardNetwork} />}
                         {hasVehicleFilters && (
                             <div role="group" aria-label={t('map.departures.vehicleFilters')} className="flex items-center gap-1.5">
                                 {hasAirConditioningData && (
@@ -152,6 +141,31 @@ export const DepartureBoardHeader = memo(() => {
 });
 
 DepartureBoardHeader.displayName = 'DepartureBoardHeader';
+
+const ALL_NETWORKS = 'all';
+
+/** The filter of a board that networks share: an icon among the other filters, named once it shows one network only. */
+const NetworkFilter = ({ networks, value, onChange }: { networks: string[]; value: string | null; onChange: (city: string | null) => void }) => {
+    const { t } = useTranslation();
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger render={
+                <Toggle size={value ? 'badge' : 'icon'} pressed={!!value} aria-label={t('map.departures.networkFilters')} data-testid="filter-network">
+                    <Network size={14} strokeWidth={1.75} />
+                    {value && networkLabelOf(value)}
+                </Toggle>
+            } />
+            <DropdownMenuContent className="w-60">
+                <DropdownMenuRadioGroup value={value ?? ALL_NETWORKS} onValueChange={(city: string) => onChange(city === ALL_NETWORKS ? null : city)}>
+                    <DropdownMenuRadioItem value={ALL_NETWORKS} closeOnClick data-testid="filter-network-all">{t('map.departures.allNetworks')}</DropdownMenuRadioItem>
+                    {networks.map(city => (
+                        <DropdownMenuRadioItem key={city} value={city} closeOnClick data-testid={`filter-network-${city}`}>{networkLabelOf(city)}</DropdownMenuRadioItem>
+                    ))}
+                </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+};
 
 /** One vehicle-property filter, shaped like the line chips it leads; the line chips filter by line instead. */
 const PropertyToggle = ({ isActive, onToggle, label, testId, children }: {

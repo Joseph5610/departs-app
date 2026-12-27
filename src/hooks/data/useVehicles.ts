@@ -138,9 +138,11 @@ export const useVehicles = (ofCity?: string) => {
         tripIndex,
         byTripId,
         byVehicleId,
+        /** The fleet is still the previous `ofCity`'s, held while this one's loads. */
+        isPlaceholder: query.isPlaceholderData,
         isFetching: query.isFetching,
         isError: query.isError,
         error: query.error,
         dataUpdatedAt: query.dataUpdatedAt
-    }), [screenVehicles, networkVehicles, vehicleIndex, tripIndex, byTripId, byVehicleId, query.isFetching, query.isError, query.error, query.dataUpdatedAt]);
+    }), [screenVehicles, networkVehicles, vehicleIndex, tripIndex, byTripId, byVehicleId, query.isPlaceholderData, query.isFetching, query.isError, query.error, query.dataUpdatedAt]);
 };

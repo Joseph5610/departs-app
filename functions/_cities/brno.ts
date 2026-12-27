@@ -4,7 +4,7 @@ import type { City } from './types';
 
 export const config: CityConfig = {
     ...CITY_FACTS.brno,
-    networkOperator: 'IDS JMK',
+    networkOperator: CITY_FACTS.brno.networkLabel,
     feed: {
         realtimeUrl: 'https://kordis-jmk.cz/gtfs/gtfsReal.dat',
         hasTripAliases: true

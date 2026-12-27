@@ -1,4 +1,6 @@
 import type { VehicleCollection, VehicleProperties } from '@/types';
+import { routeTypeRank } from '@/domain/routes';
+import { vehicleDisplayNumber } from './search';
 
 export interface EnrichedVehicleItem {
     id: string;
@@ -12,27 +14,27 @@ export interface EnrichedVehicleItem {
     city?: string;
 }
 
-export type SearchField = 'line' | 'vehicle';
-
 type MonitorSort = 'line' | 'delay' | 'registration';
 
 export interface MonitorOptions {
     searchQuery: string;
-    searchField?: SearchField;
     modeFilter: string;
     sortBy?: MonitorSort;
 }
 
 const toItem = (p: VehicleProperties): EnrichedVehicleItem => {
     const vehicleId = p.vehicle_id || undefined;
+    const id = vehicleId && p.gtfs_trip_id ? `${vehicleId}-${p.gtfs_trip_id}` : (vehicleId || p.gtfs_trip_id || `${p.route_short_name}_${p.bearing}`);
     return {
-        id: vehicleId && p.gtfs_trip_id ? `${vehicleId}-${p.gtfs_trip_id}` : (vehicleId || p.gtfs_trip_id || `${p.route_short_name}_${p.bearing}`),
+        // Two networks can number their vehicles and trips alike.
+        id: p.city_slug ? `${p.city_slug}:${id}` : id,
         vehicleId,
         gtfsTripId: p.gtfs_trip_id || '',
         line: String(p.route_short_name || ''),
         routeType: p.route_type,
         routeColor: p.route_color || '',
         delay: typeof p.delay === 'number' ? p.delay : null,
+        city: p.city_slug,
     };
 };
 
@@ -50,10 +52,18 @@ const COMPARATORS: Record<MonitorSort, (a: EnrichedVehicleItem, b: EnrichedVehic
     registration: (a, b) => (a.vehicleId || '').localeCompare(b.vehicleId || ''),
 };
 
-/** The fleet as list rows, filtered by mode and search and sorted; `totalCount` and `modeCounts` cover the whole fleet. */
+/** How well a vehicle answers a query, best first: its line, a longer line, its number, a longer number; null when neither its line nor its number holds it. */
+const matchRank = (item: EnrichedVehicleItem, q: string): number | null => {
+    const line = item.line.toLowerCase();
+    const number = item.vehicleId ? vehicleDisplayNumber(item.vehicleId).toLowerCase() : '';
+    const rank = [line === q, line.startsWith(q), number === q, number.startsWith(q), line.includes(q) || number.includes(q)].indexOf(true);
+    return rank < 0 ? null : rank;
+};
+
+/** The vehicles as list rows, filtered by mode, searched by line and number, and sorted; `totalCount` and `modeCounts` cover them all. */
 export const monitorVehicles = (
     vehiclesCollection: VehicleCollection | null,
-    { searchQuery, searchField = 'line', modeFilter, sortBy = 'line' }: MonitorOptions,
+    { searchQuery, modeFilter, sortBy = 'line' }: MonitorOptions,
 ) => {
     const modeCounts: Record<string, number> = {};
     const items = (vehiclesCollection?.features ?? []).map(({ properties }) => {
@@ -62,9 +72,20 @@ export const monitorVehicles = (
     });
 
     const q = searchQuery.trim().toLowerCase();
-    const matches = (item: EnrichedVehicleItem) =>
-        searchField === 'vehicle' ? !!item.vehicleId?.toLowerCase().includes(q) : item.line.toLowerCase().includes(q);
-    const shown = items.filter(item => (modeFilter === 'all' || item.routeType === modeFilter) && (!q || matches(item)));
+    // A mode picked in one network may not run in the next one.
+    const activeMode = modeCounts[modeFilter] ? modeFilter : 'all';
+    const ofMode = items.filter(item => activeMode === 'all' || item.routeType === activeMode).sort(COMPARATORS[sortBy]);
+    const shown = !q ? ofMode : ofMode
+        .flatMap(item => {
+            const rank = matchRank(item, q);
+            return rank === null ? [] : [{ item, rank }];
+        })
+        .sort((a, b) => a.rank - b.rank)
+        .map(({ item }) => item);
 
-    return { items: shown.sort(COMPARATORS[sortBy]), totalCount: items.length, modeCounts };
+    return { items: shown, totalCount: items.length, modeCounts, activeMode };
 };
+
+/** The modes to filter the list by: those its vehicles run, in ROUTE_TYPE_ORDER. */
+export const vehicleModesOf = (modeCounts: Record<string, number>): string[] =>
+    Object.keys(modeCounts).sort((a, b) => routeTypeRank(a) - routeTypeRank(b));

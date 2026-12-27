@@ -23,7 +23,7 @@ test.describe('Fleet poll', () => {
         await page.mouse.move(map.x + map.width / 2 + 300, map.y + map.height / 2, { steps: 10 });
         await page.mouse.up();
         await page.waitForTimeout(1_000);
-        await page.getByRole('button', { name: 'Network Stats' }).click();
+        await page.getByRole('button', { name: 'Statistics' }).click();
         await expect(page).toHaveURL(/\/stats/);
         await page.waitForTimeout(3_000);
         // Coming back to the page, as from the developer tools or another window, mid-interval.

@@ -19,7 +19,7 @@ import { useRouteShape } from '@/hooks/derived/useRouteShape';
 import { useNetworkLayer } from '@/hooks/derived/useNetworkLayer';
 import { useMapFilters } from '@/hooks/derived/useMapFilters';
 import { useSelectedVehicle } from '@/hooks/derived/useSelectedVehicle';
-import { useVehicleTwin } from '@/hooks/derived/useVehicleTwin';
+import { useReplacedTwinTripId } from '@/hooks/derived/useVehicleTwin';
 import { useHiddenNightLines } from '@/hooks/derived/useHiddenNightLines';
 import { useVehicleAnimation } from '@/hooks/features/useVehicleAnimation';
 import { useFleetPoll } from '@/hooks/features/useFleetPoll';
@@ -53,7 +53,6 @@ import {
 import { stopHeatColor, stopLightColor, stopOfNetwork, platformSortKey, stopBadgeImage } from '@/lib/map/stopExpressions';
 import { useModeColors, useModeColorsOf } from '@/hooks/data/useNetworkCoverage';
 import { useStopBadgeColors } from '@/hooks/features/useStopBadgeColors';
-import { replacedTwinTripId } from '@/domain/vehicles';
 import { useIsViewTooWide } from '@/hooks/data/useFleetRegions';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 import { safeHexColor } from '@/lib/color';
@@ -111,7 +110,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const network = useNetworkLayer();
     const networkColors = network?.colors;
     const selectedVehicle = useSelectedVehicle();
-    const { selectedVehicleFeature, vehiclesFilter } = useMapFilters(selectedVehicle, tripId || vehicleId, replacedTwinTripId(selectedVehicle, useVehicleTwin()), delayFilter);
+    const { selectedVehicleFeature, vehiclesFilter } = useMapFilters(selectedVehicle, tripId || vehicleId, useReplacedTwinTripId(selectedVehicle), delayFilter);
 
     const stationText = showStopLabels ? stationBadges.layout?.['text-field'] : '';
 

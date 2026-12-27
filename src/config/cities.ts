@@ -30,8 +30,8 @@ export interface CityConfig extends CityFacts {
     hasInfotexts?: boolean;
     /** A fleet register on the static data CDN (`<city>/vehicles.json`) for vehicle detail; a vehicle it does not list keeps the backend's network operator. */
     hasFleetRegister?: true;
-    /** Realtime data provider shown in the system status modal. */
-    dataProvider: { nameKey: string; url: string };
+    /** The live data's provider, which the network links to in the system status modal. */
+    dataProviderUrl: string;
     /** Data sources credited on the licences page, in display order. */
     attributions: DataAttribution[];
     /** Upstream feed descriptions shown in the admin Feed Explorer. */
@@ -40,10 +40,6 @@ export interface CityConfig extends CityFacts {
     lineRules?: Partial<LineRules>;
     /** Lines the city's routes.json does not list take their mode's colour (DÚK: trains come from the live feed only). */
     colorsUnlistedLines?: true;
-    /** Short network name, as riders know it (on the stop panel's link to the same stop in this network). */
-    networkLabel: string;
-    /** The network's full name, under the city's in the city switcher. */
-    networkName: string;
 }
 
 export interface LineRules {
@@ -65,12 +61,10 @@ export const DEFAULT_LINE_RULES: LineRules = {
 export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(Object.create(null), {
     prague: {
         ...CITY_FACTS.prague,
-        networkLabel: 'PID',
-        networkName: 'Pražská integrovaná doprava',
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: true,
-        dataProvider: { nameKey: 'liveStatus.providerGolemio', url: 'https://golemio.cz' },
+        dataProviderUrl: 'https://golemio.cz',
         attributions: [
             { creator: 'ROPID', title: 'PID open data: stops, points of sale, timetables, disruptions', url: 'https://pid.cz/o-systemu/opendata/', license: 'ccBy4' },
             { creator: 'ROPID, via Operátor ICT (Golemio)', title: 'PID vehicle positions and departures (Golemio API)', url: 'https://golemio.cz', license: 'ccBy4' },
@@ -82,14 +76,12 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
     },
     brno: {
         ...CITY_FACTS.brno,
-        networkLabel: 'IDS JMK',
-        networkName: 'IDS Jihomoravského kraje',
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: false,
         estimatesDelay: true,
         hasFleetRegister: true,
-        dataProvider: { nameKey: 'liveStatus.providerKordis', url: 'https://data.brno.cz/datasets/379d2e9a7907460c8ca7fda1f3e84328' },
+        dataProviderUrl: 'https://data.brno.cz/datasets/379d2e9a7907460c8ca7fda1f3e84328',
         attributions: [
             { creator: 'Statutární město Brno, KORDIS JMK', title: 'IDS JMK timetables (GTFS, GTFS-RT)', url: 'https://data.brno.cz/datasets/379d2e9a7907460c8ca7fda1f3e84328', license: 'ccBy4' },
             { creator: 'Statutární město Brno, KORDIS JMK', title: 'Public transit vehicle positions', url: 'https://data.brno.cz/datasets/e8aa121910df41bb9a28e4ca34a263c7', license: 'ccBy4' },
@@ -129,13 +121,11 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
     },
     presov: {
         ...CITY_FACTS.presov,
-        networkLabel: 'DPMP',
-        networkName: 'MHD Prešov',
         hasTripShapes: true,
         hasNetworkLines: true,
         hasFleetRegister: true,
         hasInfotexts: false,
-        dataProvider: { nameKey: 'liveStatus.providerDpmp', url: 'https://www.arcgis.com/home/item.html?id=f1033ca6c2f4461d9aba285e1c7cb079' },
+        dataProviderUrl: 'https://www.arcgis.com/home/item.html?id=f1033ca6c2f4461d9aba285e1c7cb079',
         attributions: [
             { creator: 'Dopravný podnik mesta Prešov, a.s.', title: 'GTFS – MHD Prešov', url: 'https://www.arcgis.com/home/item.html?id=f1033ca6c2f4461d9aba285e1c7cb079', license: 'ccBy4' },
             { creator: 'Dopravný podnik mesta Prešov, a.s.', title: 'On-line poloha vozidiel MHD mesta Prešov', url: 'https://egov.presov.sk/Default.aspx', license: 'ccBy4' },
@@ -144,12 +134,10 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
     },
     duk: {
         ...CITY_FACTS.duk,
-        networkLabel: 'DÚK',
-        networkName: 'Doprava Ústeckého kraje',
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: false,
-        dataProvider: { nameKey: 'liveStatus.providerDuk', url: 'https://tabule.portabo.cz' },
+        dataProviderUrl: 'https://tabule.portabo.cz',
         attributions: [
             { creator: 'Ústecký kraj (Portabo)', title: 'DÚK stops, departure boards and vehicle positions', url: 'https://lkod.portabo.cz/datasets', license: 'czOpenData' },
             { creator: 'Ministerstvo dopravy ČR (CIS JŘ)', title: 'Jízdní řády veřejné linkové dopravy (JDF)', url: 'https://data.gov.cz/datová-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatové-sady%2F66003008%2F1463646434', license: 'czOpenData' },
@@ -161,13 +149,11 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
     },
     idzk: {
         ...CITY_FACTS.idzk,
-        networkLabel: 'IDZK',
-        networkName: 'Integrovaná doprava Zlínského kraje',
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: false,
         hasFleetRegister: true,
-        dataProvider: { nameKey: 'liveStatus.providerIdzk', url: 'https://datahub.idzk.cz/' },
+        dataProviderUrl: 'https://datahub.idzk.cz/',
         attributions: [
             { creator: 'Koordinátor veřejné dopravy Zlínského kraje, s.r.o. (KOVED)', title: 'IDZK timetables, vehicle positions and service alerts (GTFS, GTFS-RT)', url: 'https://datahub.idzk.cz/', license: 'ccBy4' },
         ],
@@ -175,13 +161,11 @@ export const FRONTEND_CITIES_CONFIG: Record<string, CityConfig> = Object.assign(
     },
     jihlava: {
         ...CITY_FACTS.jihlava,
-        networkLabel: 'DPMJ',
-        networkName: 'MHD Jihlava',
         hasTripShapes: true,
         hasNetworkLines: true,
         hasInfotexts: false,
         hasFleetRegister: true,
-        dataProvider: { nameKey: 'liveStatus.providerJihlava', url: 'https://opendata.jihlava.cz/' },
+        dataProviderUrl: 'https://opendata.jihlava.cz/',
         attributions: [
             { creator: 'Statutární město Jihlava', title: 'MHD aktuálně: zastávky a poloha vozidel MHD', url: 'https://opendata.jihlava.cz/', license: 'ccBySa4' },
             { creator: 'Ministerstvo dopravy ČR (CIS JŘ)', title: 'Jízdní řády veřejné linkové dopravy (JDF)', url: 'https://data.gov.cz/datová-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatové-sady%2F66003008%2F1463646434', license: 'czOpenData' },

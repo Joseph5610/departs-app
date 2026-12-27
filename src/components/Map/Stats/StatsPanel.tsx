@@ -3,7 +3,8 @@ import { useMemo, memo } from 'react';
 import { AlertTriangle, BarChart3, Hash, Navigation2, Activity } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useVehicles } from '@/hooks/data/useVehicles';
-import { useMapVehicles } from '@/hooks/derived/useMapVehicles';
+import { useScreenVehicles } from '@/hooks/derived/useScreenVehicles';
+import { useStatsScope } from '@/hooks/derived/useStatsScope';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -15,7 +16,6 @@ import { VehicleMonitorList } from './VehicleMonitor/VehicleMonitorList';
 import { PunctualityCard } from './cards/PunctualityCard';
 import { MostDelayedCard } from './cards/MostDelayedCard';
 import { EmptyState } from '@/components/EmptyState';
-import { Tabs, OptionsList, OptionsItem } from '@/components/ui/tabs';
 import { LineBadge } from '@/components/LineBadge';
 import type { CityStats } from '@/types';
 import { StatsCard } from '@/components/Map/Stats/cards/StatsCard';
@@ -128,21 +128,21 @@ const StatTile = ({ label, value }: { label: string; value: number }) => (
 );
 
 export const StatsPanel = memo(() => {
-    const cityConfig = useCityConfig();
+    const { isOnScreen, network } = useStatsScope();
+    const cityConfig = useCityConfig(network);
     const { t } = useTranslation();
     
     const hasCityEnrichment = hasEnrichment(cityConfig);
     
-    const tab = usePreferencesStore(s => s.statsTab);
-    const setTab = usePreferencesStore(s => s.actions.setStatsTab);
     const viewMode = usePreferencesStore(s => s.statsViewMode);
 
-    const { networkVehicles, isFetching: isNetworkFetching } = useVehicles();
-    const mapVehicles = useMapVehicles();
+    const { networkVehicles: fleet, isPlaceholder, isFetching: isNetworkFetching } = useVehicles(network);
+    const networkVehicles = isPlaceholder ? null : fleet;
+    const screenVehicles = useScreenVehicles();
     
     const screenStats = useMemo(
-        () => (mapVehicles ? aggregateCityStats(mapVehicles.features) : null),
-        [mapVehicles]
+        () => (screenVehicles ? aggregateCityStats(screenVehicles.features) : null),
+        [screenVehicles]
     );
 
     const enrichedNetworkStats = useMemo(
@@ -150,28 +150,19 @@ export const StatsPanel = memo(() => {
         [networkVehicles]
     );
 
-    if (viewMode === 'vehicles') {
-        return <VehicleMonitorList />;
-    }
-    
-    const activeStats = tab === 'screen' ? screenStats : enrichedNetworkStats;
-    const isFetching = tab === 'network' && isNetworkFetching && !activeStats;
+    const activeStats = isOnScreen ? screenStats : enrichedNetworkStats;
+    const isFetching = !isOnScreen && isNetworkFetching && !activeStats;
     const hasNetworkDelayData = !hasCityEnrichment || !!enrichedNetworkStats;
 
     return (
         <div className="flex flex-col gap-0 pt-0">
-            <div className="flex items-center justify-between pb-3">
-                <SectionHeading>{t('stats.scopeLabel')}</SectionHeading>
-
-                <Tabs value={tab} onValueChange={setTab}>
-                    <OptionsList aria-label={t('stats.scopeLabel')} size="sm">
-                        <OptionsItem value="screen">{t('stats.onScreen')}</OptionsItem>
-                        <OptionsItem value="network">{t('stats.network')}</OptionsItem>
-                    </OptionsList>
-                </Tabs>
-            </div>
-
-            {isFetching ? (
+            {viewMode === 'vehicles' ? (
+                <VehicleMonitorList
+                    vehicles={isOnScreen ? screenVehicles : networkVehicles}
+                    isFetching={isNetworkFetching}
+                    city={network}
+                />
+            ) : isFetching ? (
                 <div className="flex flex-col gap-3 py-2" aria-hidden="true">
                     <div className="grid grid-cols-2 gap-3">
                         <Skeleton className="h-21 rounded-surface" />
@@ -187,7 +178,7 @@ export const StatsPanel = memo(() => {
                         <StatTile label={t('stats.lines')} value={activeStats.total_lines} />
                     </div>
 
-                    {!hasNetworkDelayData && tab === 'network' && (
+                    {!hasNetworkDelayData && !isOnScreen && (
                         <Alert variant="warning">
                             <AlertTriangle size={16} />
                             <AlertDescription className="type-note">
@@ -196,10 +187,10 @@ export const StatsPanel = memo(() => {
                         </Alert>
                     )}
 
-                    {(tab === 'screen' || hasNetworkDelayData) && (
+                    {(isOnScreen || hasNetworkDelayData) && (
                         <>
                             <PunctualityCard stats={activeStats} />
-                            <MostDelayedCard stats={activeStats} />
+                            <MostDelayedCard stats={activeStats} city={network} />
                         </>
                     )}
 
