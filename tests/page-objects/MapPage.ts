@@ -19,6 +19,14 @@ export class MapPage extends BasePage {
         await this.page.getByTestId('map-settings-btn').click();
     }
 
+    /** On a phone the settings open from the bottom of the home sheet, which scrolls only at full height: peek, middle, then full. */
+    async openPhoneSettings() {
+        const grabber = this.page.getByTestId('home-sheet-grabber');
+        await grabber.click();
+        await grabber.click();
+        await this.page.getByTestId('home-settings-row').click();
+    }
+
     async openMapOptions() {
         await this.page.getByTestId('map-options-btn').click();
     }

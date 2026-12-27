@@ -102,7 +102,6 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
 
     const settingsButton = (
         <MapControlButton
-            placement={placement}
             onClick={() => setIsSettingsOpen(true)}
             title={t('map.controls.settings')}
             testId="map-settings-btn"
@@ -166,8 +165,6 @@ export const MapControls = memo(({ placement = 'corner', hidden = false }: MapCo
                 {compassButton && <ButtonGroup orientation="vertical" className={SHEET_PILL}>{compassButton}</ButtonGroup>}
                 <ButtonGroup orientation="vertical" className={SHEET_PILL}>
                     {mapOptionsButton}
-                    <ButtonGroupSeparator orientation="horizontal" />
-                    {settingsButton}
                     <ButtonGroupSeparator orientation="horizontal" />
                     <MapControlButton
                         placement="sheet"

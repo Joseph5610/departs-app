@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, BarChart3, LocateFixed, MapPin, MessageSquare, Star } from 'lucide-react';
+import { AlertTriangle, BarChart3, LocateFixed, MapPin, MessageSquare, Settings, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { badgeColumnStyle } from '@/lib/lineBadge';
 import { navigate } from '@/lib/history';
@@ -50,7 +50,29 @@ const HomeSection = ({ title, onOpen, children }: HomeSectionProps) => (
     </section>
 );
 
-/** The mobile home under the search button: disruptions, favourites, nearby stops and the network links. */
+/** The app's own rows; no section of the layout, as hiding it would leave a phone no way to the settings. */
+const AppSection = () => {
+    const { t } = useTranslation();
+    const { setIsSettingsOpen, setIsFeedbackOpen } = useUiStore(s => s.actions);
+    return (
+        <HomeSection title={t('home.app')}>
+            <Card size="none" className="overflow-hidden">
+                <Item render={<button type="button" onClick={() => setIsSettingsOpen(true)} data-testid="home-settings-row" />}>
+                    <ItemMedia variant="icon"><Settings size={20} strokeWidth={1.75} /></ItemMedia>
+                    <ItemContent><ItemTitle className="type-row text-foreground">{t('settings.title')}</ItemTitle></ItemContent>
+                    <ItemActions><RowChevron /></ItemActions>
+                </Item>
+                <Item render={<button type="button" onClick={() => setIsFeedbackOpen(true)} />}>
+                    <ItemMedia variant="icon"><MessageSquare size={20} strokeWidth={1.75} /></ItemMedia>
+                    <ItemContent><ItemTitle className="type-row text-foreground">{t('feedback.title')}</ItemTitle></ItemContent>
+                    <ItemActions><RowChevron /></ItemActions>
+                </Item>
+            </Card>
+        </HomeSection>
+    );
+};
+
+/** The mobile home under the search button: disruptions, favourites, nearby stops, the network links and the app's own. */
 export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
     const { t } = useTranslation();
     const selectedCity = usePreferencesStore(s => s.selectedCity);
@@ -59,7 +81,7 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
     const [isEditing, setIsEditing] = useState(false);
     // Below full height the list cannot scroll to its Done button, so lowering the sheet ends editing.
     if (isEditing && !isFull) setIsEditing(false);
-    const { setIsAlertsOpen, setIsFeedbackOpen, openAlert } = useUiStore(s => s.actions);
+    const { setIsAlertsOpen, openAlert } = useUiStore(s => s.actions);
     const onLocate = useLocate();
     const { alerts, hasAlerts } = useAlerts();
     const incidentsCount = useMemo(() => countIncidents(alerts), [alerts]);
@@ -194,11 +216,6 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
                         <ItemContent><ItemTitle className="type-row text-foreground">{t('stats.title')}</ItemTitle></ItemContent>
                         <ItemActions><RowChevron /></ItemActions>
                     </Item>
-                    <Item render={<button type="button" onClick={() => setIsFeedbackOpen(true)} />}>
-                        <ItemMedia variant="icon"><MessageSquare size={20} strokeWidth={1.75} /></ItemMedia>
-                        <ItemContent><ItemTitle className="type-row text-foreground">{t('feedback.title')}</ItemTitle></ItemContent>
-                        <ItemActions><RowChevron /></ItemActions>
-                    </Item>
                 </Card>
             </HomeSection>
         ),
@@ -213,6 +230,7 @@ export const HomeSections = ({ isFull, isPeek }: HomeSectionsProps) => {
             {isEditing
                 ? <HomeSectionsEditor />
                 : layout.map(section => !section.isHidden && <div key={section.id} className="contents" data-testid={`home-section-${section.id}`}>{sections[section.id]}</div>)}
+            {!isEditing && <AppSection />}
             <Button
                 variant={isEditing ? 'secondary' : 'ghost'}
                 size="sm"

@@ -299,12 +299,15 @@ test.describe('Mobile home sheet', () => {
 
         await page.getByTestId('home-customize').click();
         await page.getByTestId('home-section-row-nearby').getByRole('switch').click();
+        await expect(page.getByTestId('home-settings-row')).toHaveCount(0);
         await page.getByTestId('home-section-row-network').getByTestId('drag-handle').press('ArrowUp');
         await page.getByTestId('home-customize').click();
 
         await expect(page.getByTestId('home-sections-editor')).toHaveCount(0);
         await expect(page.getByTestId('home-section-nearby')).toHaveCount(0);
         expect(await order()).toEqual(['disruptions', 'favorites', 'network']);
+        // No section of the layout, so nothing can hide the phone's only way to the settings.
+        await expect(page.getByTestId('home-settings-row')).toBeVisible();
 
         await page.reload();
         await expect(page.getByTestId('home-sheet')).toBeVisible({ timeout: 30000 });

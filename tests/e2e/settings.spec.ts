@@ -32,7 +32,7 @@ test.describe('Settings tests', () => {
         await expect(settingsPage.container).toHaveCount(0);
 
         await page.setViewportSize({ width: 390, height: 844 });
-        await page.getByTestId('map-settings-btn').first().click();
+        await mapPage.openPhoneSettings();
         await expect(page.getByTestId('detail-panel').getByText(/^Settings$|^Nastavení$/)).toBeVisible();
         await expect(settingsPage.container).toHaveCount(0);
     });

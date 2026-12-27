@@ -532,6 +532,7 @@
     "useLocationShort": "Use location",
     "nearby": "Nearby",
     "network": "Network",
+    "app": "App",
     "locationNeeded": "Share your location to see the stops around you.",
     "noNearby": "No stops within walking distance.",
     "resizeSheet": "Expand or collapse the panel",

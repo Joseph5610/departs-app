@@ -20,7 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - System status lists every network the map shows and whether its data is live.
 - Alerts and statistics no longer offer a network the map shows only an edge of.
 - Searching for a line two networks run names them both, as the filter shows both.
-- What the map shows (layers, vehicle and stop filters) has its own panel beside the map, the same in every region, and stops filter by any vehicle type, and platforms and station interiors can be hidden; settings keep only what applies to the whole app.
+- What the map shows (layers, vehicle and stop filters) has its own panel beside the map, the same in every region, and stops filter by any vehicle type, and platforms and station interiors can be hidden; settings keep only what applies to the whole app and on a phone open from the bottom of the home sheet.
 
 ## [0.117.0] - 2026-12-26
 
