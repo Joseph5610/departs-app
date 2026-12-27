@@ -125,10 +125,11 @@ export const StopTimelineItem = memo(({ rowRef, stop, routeName, tripId, isPast,
                                 {stop.properties.stop_name}
                             </span>
                         )}
+                        {/* The marks draw their weight below their middle, so a pixel up sets them level with the name. */}
                         {stop.properties.is_request_stop && (
-                            <span className="relative flex"><RequestStopMark size={14} /></span>
+                            <span className="relative flex -translate-y-px"><RequestStopMark size={14} /></span>
                         )}
-                        <div className="relative flex gap-1 shrink-0 translate-y-px">
+                        <div className="relative flex gap-1 shrink-0 -translate-y-px">
                             <InterchangeBadges codes={forStop(stop.properties.stop_name, routeName)} />
                         </div>
                     </div>
