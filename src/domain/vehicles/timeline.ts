@@ -65,6 +65,9 @@ export const stopZones = ({ properties: p }: { properties: StopTimeFeature['prop
     return own || twin ? { own, twin } : null;
 };
 
+/** Whether any stop of the trip names a zone, so every row keeps a line for it and all are of one height. */
+export const hasZones = (stops: StopTimeFeature[]): boolean => stops.some(stop => stopZones(stop) !== null);
+
 /** The stops the vehicle has already left and those still ahead; all are ahead before the trip starts. */
 export const splitTimeline = (stops: StopTimeFeature[], current: number | null): { past: StopTimeFeature[]; upcoming: StopTimeFeature[] } => {
     const past: StopTimeFeature[] = [];

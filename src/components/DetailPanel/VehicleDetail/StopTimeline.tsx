@@ -17,7 +17,7 @@ import { boardingAt, exitArrival, followKey, isOnJourney, journeyMark, journeySp
 import { stopsLeft } from '@shared/rides';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { useNowEvery } from '@/hooks/useNow';
-import { firstTransferSequence as firstTransfer, hasFullTimetable, lastReportedSequence, lastStopOf, splitTimeline, vehicleMarker } from '@/domain/vehicles';
+import { firstTransferSequence as firstTransfer, hasFullTimetable, hasZones, lastReportedSequence, lastStopOf, splitTimeline, vehicleMarker } from '@/domain/vehicles';
 import { StopConnections, StopContinuation } from './StopTransfers';
 import type { TimelineStop, StopTimelineProps } from './types';
 import { paths } from '@/lib/routes';
@@ -96,6 +96,8 @@ export const StopTimeline = ({ stopTimes, joined, routeName, routeType, routeCol
     /** Every stop to draw; the ride and its exit stay among `stopTimes`, the open trip's own. */
     const shownStops = joined?.stops ?? stopTimes;
     const zoneNetworks = useMemo(() => (joined?.hasBothZones ? { own: networkLabelOf(city), twin: networkLabelOf(joined.city) } : null), [joined, city]);
+
+    const isZoned = useMemo(() => hasZones(shownStops), [shownStops]);
 
     /** An ended trip has no current or next stop: its whole run shows as past, nothing collapsed. */
     const currentSequence = hasEnded ? null : effectiveSequence;
@@ -237,6 +239,7 @@ export const StopTimeline = ({ stopTimes, joined, routeName, routeType, routeCol
                                         liveDelay={liveDelay}
                                         isFirstTransfer={false}
                                         isLastStop={false}
+                                        hasZones={isZoned}
                                         zoneNetworks={zoneNetworks}
                                         exitKind={null}
                                         onOpenStop={openStop}
@@ -266,6 +269,7 @@ export const StopTimeline = ({ stopTimes, joined, routeName, routeType, routeCol
                                     liveDelay={liveDelay}
                                     isFirstTransfer={Number(stop.properties.stop_sequence) === firstTransferSequence}
                                     isLastStop={Number(stop.properties.stop_sequence) === terminusSequence}
+                                    hasZones={isZoned}
                                     zoneNetworks={zoneNetworks}
                                     exitKind={journeyMark(Number(stop.properties.stop_sequence), journey)}
                                     isOnJourney={!hasEnded && isOnJourney(Number(stop.properties.stop_sequence), journey)}

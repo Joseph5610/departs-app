@@ -18,7 +18,7 @@ import { timelineDot } from './timelineDot';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TIMELINE_PULSE } from '@/config/ui';
 
-export const StopTimelineItem = memo(({ rowRef, stop, routeName, tripId, isPast, effectiveSequence, vehicle, delay, liveDelay, isFirstTransfer, isLastStop, zoneNetworks, exitKind, isOnJourney = false, isLastReported = false, isBehindVehicle = false, onOpenStop }: {
+export const StopTimelineItem = memo(({ rowRef, stop, routeName, tripId, isPast, effectiveSequence, vehicle, delay, liveDelay, isFirstTransfer, isLastStop, hasZones, zoneNetworks, exitKind, isOnJourney = false, isLastReported = false, isBehindVehicle = false, onOpenStop }: {
     /** Measures the row itself, without the transfers under it. */
     rowRef?: Ref<HTMLDivElement>,
     stop: TimelineStop,
@@ -34,6 +34,8 @@ export const StopTimelineItem = memo(({ rowRef, stop, routeName, tripId, isPast,
     isFirstTransfer: boolean,
     /** The line's own last stop; its transfer card is rendered outside the line's gutter instead. */
     isLastStop: boolean,
+    /** Some stop of the trip names a zone. */
+    hasZones: boolean,
     zoneNetworks: ZoneNetworks | null,
     /** A stop of the user's trip: where they get off (`own`) or board (`board`), or the exit a shared ride link marks (`shared`). */
     exitKind: JourneyMark,
@@ -71,12 +73,11 @@ export const StopTimelineItem = memo(({ rowRef, stop, routeName, tripId, isPast,
     }
 
     const nameClass = isLeft ? "text-muted-foreground font-medium" : isCurrent ? "text-foreground font-semibold" : isNext ? "text-foreground font-semibold" : isPast ? "text-label-3 font-normal" : "text-foreground font-medium";
-    const zones = stopZones(stop);
     const clock = stopClock(stopDisplayTimes(stop, isPast, isCurrent, isLastStop, delay));
 
     return (
         <>
-            <div ref={rowRef} className="group flex justify-between items-center relative py-1.5 min-h-9">
+            <div ref={rowRef} className={cn("group flex justify-between items-center relative py-1.5", hasZones ? "min-h-12" : "min-h-10")}>
                 {/* Its own presence, so the rows' `initial={false}` does not jump this loop to its end. */}
                 <AnimatePresence>
                 {isNext && (
@@ -131,14 +132,16 @@ export const StopTimelineItem = memo(({ rowRef, stop, routeName, tripId, isPast,
                             <InterchangeBadges codes={forStop(stop.properties.stop_name, routeName)} />
                         </div>
                     </div>
-                    {zones && <StopZonesLine zones={zones} networks={zoneNetworks} />}
-                    {isExit ? (
-                        <span className="block type-label text-tint-mint mt-0.5">{exitKind === 'shared' ? t('share.sharedExit') : exitKind === 'board' ? t('myTrip.boardHere') : t('ride.yourStop')}</span>
-                    ) : isLastReported ? (
-                        <span className="block type-note text-muted-foreground">{t('map.vehicleDetails.lastReportedStop')}</span>
-                    ) : null}
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                        {isExit ? (
+                            <span className="type-label text-tint-mint">{exitKind === 'shared' ? t('share.sharedExit') : exitKind === 'board' ? t('myTrip.boardHere') : t('ride.yourStop')}</span>
+                        ) : isLastReported ? (
+                            <span className="type-note text-muted-foreground">{t('map.vehicleDetails.lastReportedStop')}</span>
+                        ) : null}
+                        {hasZones && <StopZonesLine zones={stopZones(stop)} networks={zoneNetworks} />}
+                    </div>
                 </div>
-                <StopClock clock={clock} isPast={isPast} isStacked />
+                <StopClock clock={clock} isPast={isPast} />
             </div>
             {!isLastStop && stop.properties.connections && (
                 <StopConnections

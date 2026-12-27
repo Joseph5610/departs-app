@@ -143,7 +143,7 @@ test.describe('Vehicle Detail & Timeline Tests', () => {
         await expectRailAtStop();
     });
 
-    // Rows differ in height: a long name wraps, and a stop without a zone has one line.
+    // A long name wraps, so its row is taller.
     test('runs the line from the first stop\'s dot to the last one\'s, however tall their rows are', async ({ page }) => {
         await page.addInitScript(() => localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague' }, version: 0 })));
         await mockStops(page, hlavniNadrazi());
@@ -170,12 +170,40 @@ test.describe('Vehicle Detail & Timeline Tests', () => {
         await page.goto('/prague/trip/trip-1/veh-1');
 
         const rowOf = async (name: string) => (await page.getByRole('button', { name: new RegExp(name) }).first().locator('xpath=ancestor::div[contains(@class, "group")][1]').boundingBox())!;
-        await expect(page.getByTestId('stop-zones')).toHaveCount(2, { timeout: 30000 });
-        const [first, middle, last] = [await rowOf('First with'), await rowOf('Middle'), await rowOf('Last with')];
+        await expect(page.getByTestId('stop-zones')).toHaveCount(3, { timeout: 30000 });
+        const [first, last] = [await rowOf('First with'), await rowOf('Last with')];
         expect(first.height).toBeGreaterThan(60);
-        expect(middle.height).toBeLessThan(40);
         const rail = (await page.getByTestId('timeline-rail').boundingBox())!;
         expect(Math.abs(rail.y - (first.y + first.height / 2))).toBeLessThan(2);
         expect(Math.abs(rail.y + rail.height - (last.y + last.height / 2))).toBeLessThan(2);
     });
+
+    for (const [trip, zones] of [['with zones', [undefined, 'B', undefined, 'B']], ['without zones', []]] as const) {
+        test(`keeps every row of a delayed trip ${trip} the same height, passed or ahead`, async ({ page }) => {
+            await page.addInitScript(() => localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague' }, version: 0 })));
+            await mockStops(page, hlavniNadrazi());
+            const clock = (minutes: number) => new Date(Date.now() + minutes * 60_000).toLocaleTimeString('en-GB', { timeZone: 'Europe/Prague' });
+            await page.route('**/api/*/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [], status: 'ok' }) }));
+            await page.route('**/api/*/vehicle-detail*', route => route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    gtfs_trip_id: 'trip-1', vehicle_id: 'veh-1', route_short_name: '369', route_type: 'bus', trip_headsign: 'Stop 4', delay: 120, is_static_fallback: false,
+                    state_position: 'on_track', last_stop_sequence: 2, bearing: 0, geometry: { type: 'Point', coordinates: [14.44, 50.09] },
+                    stop_times: { features: [0, 1, 2, 3].map(i => ({
+                        type: 'Feature', geometry: { type: 'Point', coordinates: [14.43 + i / 100, 50.09] },
+                        properties: { stop_id: `S${i + 1}`, stop_name: `Stop ${i + 1}`, stop_sequence: i + 1, zone_id: zones[i], arrival_time: clock(i * 5 - 5), departure_time: clock(i * 5 - 5) },
+                    })) },
+                }),
+            }));
+            await page.goto('/prague/trip/trip-1/veh-1');
+            await page.getByRole('button', { name: /past stop/ }).click({ timeout: 30000 });
+
+            const names = page.getByRole('button', { name: /Stop \d$/ });
+            await expect(names).toHaveCount(4);
+            await expect(page.locator('.line-through')).not.toHaveCount(0);
+            const heights = await names.evaluateAll(all => all.map(name => (name.closest('.group') as HTMLElement).offsetHeight));
+            expect(new Set(heights).size).toBe(1);
+        });
+    }
 });

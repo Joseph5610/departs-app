@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stopTime } from '@/test/factories';
-import { firstTransferSequence, lastReportedSequence, nextStopSequence, splitTimeline, stopDisplayTimes, stopZones, vehicleMarker } from './timeline';
+import { firstTransferSequence, hasZones, lastReportedSequence, nextStopSequence, splitTimeline, stopDisplayTimes, stopZones, vehicleMarker } from './timeline';
 import { isTripEnded } from './tripEnd';
 import { liveDelayOf, vehicleNotice } from './status';
 
@@ -142,5 +142,11 @@ describe('stopZones', () => {
     it('names none at a stop without a zone, or with PID\'s dash', () => {
         expect(at()).toBeNull();
         expect(at('-')).toBeNull();
+    });
+
+    it('are on a trip as soon as one of its stops names one', () => {
+        const stops = [stopTime(1, '12:00:00', { zone_id: '-' }), stopTime(2, '12:05:00')];
+        expect(hasZones(stops)).toBe(false);
+        expect(hasZones([...stops, stopTime(3, '12:10:00', { zone_id: '990' })])).toBe(true);
     });
 });
