@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- The first launch downloads about 475 KB less: a large image only link previews use no longer installs with the app.
+- The first launch downloads about 530 KB less: images only link previews and the Android home screen use no longer install with the app.
 
 ## [0.117.3] - 2026-12-28
 

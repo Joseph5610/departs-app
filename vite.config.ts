@@ -117,7 +117,7 @@ export default defineConfig({
         importScripts: ['/push-sw.js'],
         // Generated icons aren't picked up by includeManifestIcons; #boot-splash (512) and notifications (192) need them offline.
         // The UI font and the labels' glyphs every user needs (Latin and Czech/Slovak letters) install with the app; other ranges load on use.
-        globPatterns: ['**/*.{js,css,html}', 'pwa-*.png', 'maskable-icon-*.png', 'apple-touch-icon-*.png', 'favicon.ico', 'fonts/*/0-255.pbf', 'fonts/*/256-511.pbf', 'assets/*.woff2'],
+        globPatterns: ['**/*.{js,css,html}', 'pwa-*.png', 'apple-touch-icon-*.png', 'favicon.ico', 'fonts/*/0-255.pbf', 'fonts/*/256-511.pbf', 'assets/*.woff2'],
         navigateFallback: '/',
         navigateFallbackDenylist: [/^\/admin/, /^\/mcp/, /^\/api/, /^\/cdn-cgi/, /\.well-known/, /manifest\.webmanifest$/, /\.json$/, /\.xml$/, /\.txt$/],
         manifestTransforms: [
