@@ -1,6 +1,8 @@
 import { test as base, type BrowserContext } from '@playwright/test';
 
+import { SITE } from '../../shared/site';
 import { E2E_BUILD } from './staticData';
+import { hlavniNadrazi } from './stops';
 
 export { expect } from '@playwright/test';
 export type { Browser, BrowserContext, Page } from '@playwright/test';
@@ -25,20 +27,34 @@ async function mockBasemap(context: BrowserContext): Promise<void> {
     }));
 }
 
-/** No stops shared by networks, which the app waits for before drawing a second one; `mockPlaces` sets a spec's own. */
-async function mockNoPlaces(context: BrowserContext): Promise<void> {
-    const json = (body: unknown) => ({ headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(body) });
-    await context.route(/\/places\/current\.json(\?|$)/, route => route.fulfill(json({ build: E2E_BUILD })));
-    await context.route(new RegExp(`/places/${E2E_BUILD}/places\\.json$`), route => route.fulfill(json({ version: 1, links: [] })));
+const json = (body: unknown) => ({ headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(body) });
+
+/**
+ * Every network as one small build with a single station, no stops shared by networks and no vehicles. A real
+ * network's thousands of stops and vehicles take a CI runner most of a test to draw. A spec's own `page.route` wins.
+ */
+async function mockNetworks(context: BrowserContext): Promise<void> {
+    const { stations, platforms, routes } = hlavniNadrazi();
+    const files: Record<string, unknown> = {
+        'current.json': { build: E2E_BUILD },
+        'stops.json': { version: 1, stations, platforms, entrances: [] },
+        'routes.json': routes,
+        'places.json': { version: 1, links: [] },
+    };
+    await context.route(`${SITE.STATIC_DATA_URL}/**`, route => {
+        const file = files[new URL(route.request().url()).pathname.split('/').pop() ?? ''];
+        return route.fulfill(file ? json(file) : { headers: { 'Access-Control-Allow-Origin': '*' }, status: 404 });
+    });
+    await context.route('**/api/*/vehicles*', route => route.fulfill(json({ type: 'FeatureCollection', features: [], status: 'ok' })));
 }
 
 const mockOutside = async (context: BrowserContext): Promise<void> => {
     await mockBasemap(context);
-    await mockNoPlaces(context);
+    await mockNetworks(context);
 };
 
 /**
- * The `test` every spec uses: the basemap and the networks' shared stops are served locally in every context, a
+ * The `test` every spec uses: the basemap and the networks' data are served locally in every context, a
  * spec's own ones too, so none depends on the map provider, on drawing its tiles or on the static data host.
  */
 export const test = base.extend<{ basemap: void }, { basemapInOwnContexts: void }>({

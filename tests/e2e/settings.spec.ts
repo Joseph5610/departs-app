@@ -3,7 +3,7 @@ import { MapPage } from '../page-objects/MapPage';
 import { SettingsPage } from '../page-objects/SettingsPage';
 
 test.describe('Settings tests', () => {
-    test('switches the theme from its tabs', async ({ page }) => {
+    test('switches the theme from its tabs, on cards and switches as designed', async ({ page }) => {
         const mapPage = new MapPage(page);
         const settingsPage = new SettingsPage(page);
         await mapPage.goto();
@@ -18,6 +18,16 @@ test.describe('Settings tests', () => {
         await system.click();
         await expect(system).toHaveAttribute('aria-checked', 'true');
         await expect(light).toHaveAttribute('aria-checked', 'false');
+
+        const card = settingsPage.container.locator('[data-slot=card]').first();
+        await expect(card).toHaveCSS('border-top-left-radius', '22px');
+        await expect(card).toHaveCSS('border-top-width', '0px');
+        await expect(card).toHaveCSS('box-shadow', 'none');
+
+        const toggle = settingsPage.disruptionPushRow.getByRole('switch');
+        await expect(toggle).toHaveCSS('width', '40px');
+        await expect(toggle).toHaveCSS('height', '24px');
+        await expect(toggle.locator('[data-slot=switch-thumb]')).toHaveCSS('width', '20px');
     });
 
     // A window narrowed to a phone's width shows settings once, as the sheet's card, even after the desktop dialog was open.
@@ -35,25 +45,5 @@ test.describe('Settings tests', () => {
         await mapPage.openPhoneSettings();
         await expect(page.getByTestId('detail-panel').getByText(/^Settings$|^Nastavení$/)).toBeVisible();
         await expect(settingsPage.container).toHaveCount(0);
-    });
-
-    test('uses the redesign tokens for cards and switches', async ({ page }) => {
-        const mapPage = new MapPage(page);
-        const settingsPage = new SettingsPage(page);
-
-        await mapPage.goto();
-        await expect(mapPage.mapControls).toBeVisible({ timeout: 15000 });
-        await mapPage.openSettings();
-        await expect(settingsPage.container).toBeVisible();
-
-        const card = settingsPage.container.locator('[data-slot=card]').first();
-        await expect(card).toHaveCSS('border-top-left-radius', '22px');
-        await expect(card).toHaveCSS('border-top-width', '0px');
-        await expect(card).toHaveCSS('box-shadow', 'none');
-
-        const toggle = settingsPage.disruptionPushRow.getByRole('switch');
-        await expect(toggle).toHaveCSS('width', '40px');
-        await expect(toggle).toHaveCSS('height', '24px');
-        await expect(toggle.locator('[data-slot=switch-thumb]')).toHaveCSS('width', '20px');
     });
 });

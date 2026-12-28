@@ -37,9 +37,13 @@ jobs:
         run: npm run test:unit
 
   test:
-    name: Run Playwright Tests
+    name: Playwright ${{ matrix.shard }}/3
     timeout-minutes: 15
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
 
     steps:
       - name: Checkout repository
@@ -80,13 +84,25 @@ jobs:
           GOLEMIO_API_KEY: ${{ secrets.GOLEMIO_API_KEY }}
           CLOUDFLARE_INCLUDE_PROCESS_ENV: "true"
           CI: true
-        run: npm run test
+        run: npm run test -- --shard=${{ matrix.shard }}/3
 
       - name: Upload Playwright HTML Report
         uses: actions/upload-artifact@v7
         continue-on-error: true
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 10
+
+  # The one check the branch rules require, whatever the number of shards.
+  playwright:
+    name: Run Playwright Tests
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check every shard passed
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: '[ "$RESULT" = success ]'
