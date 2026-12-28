@@ -1,3 +1,6 @@
+---
+---
+
 # Local development
 
 ## Prerequisites
@@ -45,7 +48,6 @@
 | `npm run test:unit` | Vitest unit tests |
 | `npm test` | Playwright end-to-end tests against a production build on `http://localhost:8788` |
 | `npm run vapid` | Creates the ride-push VAPID keys ([Ride push deployment](./ride-push-deployment.md#1-vapid-keys)) |
-| `npm run docs:dev` | This documentation on `http://localhost:5174` |
 
 CI runs lint, both type checks, unit tests and end-to-end tests on every push and pull request to `master`.
 

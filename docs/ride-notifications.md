@@ -1,3 +1,6 @@
+---
+---
+
 # Push notifications
 
 The app sends two kinds of Web Push, both from the `departs-ride-push` Worker:

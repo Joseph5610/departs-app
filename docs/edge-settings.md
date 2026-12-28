@@ -1,3 +1,6 @@
+---
+---
+
 # Edge settings
 
 Optional but recommended once the app runs on your own domain ([Production deployment](./deployment.md), step 5). These are **zone-level** settings: they apply to traffic through your zone's hostnames (`<domain>`, and `data.<domain>` if it serves the data). Edge caching keeps Function CPU, the free plan's tightest limit, low as traffic grows.
