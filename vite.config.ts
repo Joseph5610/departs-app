@@ -133,6 +133,20 @@ export default defineConfig({
         ],
         runtimeCaching: [
           {
+            // Station floor plans and street-level platforms, the static data not kept in IndexedDB. A build's files never
+            // change; the pattern must keep requiring the build folder, as `current.json` beside it has to stay fresh.
+            urlPattern: new RegExp(`^${SITE.STATIC_DATA_URL.replaceAll('.', '\\.')}/(indoor|platforms)/[0-9a-z]+/.+\\.json$`),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'floor-plans',
+              expiration: {
+                maxEntries: 100,
+                maxAgeSeconds: 14 * 24 * 60 * 60 // 14 Days: a new build comes weekly
+              },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
             // Our own label glyphs (`MAP_GLYPHS`): a range is fetched once, when a label first needs it. Same origin only:
             // a RegExp route matches a cross-origin URL only from its start, so CARTO's glyphs keep their rule below.
             urlPattern: /\/fonts\/[^/]+\/\d+-\d+\.pbf$/,
