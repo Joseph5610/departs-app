@@ -4,11 +4,17 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [0.117.5] - 2026-12-28
+## [0.117.7] - 2026-12-28
 
 ### Changed
 
 - Neighbouring networks' stops are downloaded only once the map shows one the selected city lacks or the search opens, about 300 KB less at a launch in Prague.
+
+## [0.117.6] - 2026-12-28
+
+### Changed
+
+- The Content-Security-Policy is enforced instead of report-only, so the browser blocks scripts and connections the app does not use.
 
 ## [0.117.4] - 2026-12-28
 

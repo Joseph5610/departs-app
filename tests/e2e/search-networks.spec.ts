@@ -95,7 +95,7 @@ test.describe('Searching beside a neighbouring network', () => {
         await new SearchPage(page).search('Kunovice');
         await asked;
         await page.waitForTimeout(1500);
-        await expect(page.getByText('No results', { exact: false })).toHaveCount(0);
+        await expect(page.getByText(/^(No results|Nic nenalezeno|Nič sa nenašlo)$/)).toHaveCount(0);
 
         release();
         await expect(page.getByTestId('search-item-res-stop-ST500')).toBeVisible({ timeout: 15000 });

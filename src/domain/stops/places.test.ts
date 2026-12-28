@@ -62,7 +62,7 @@ describe('where a network has only what another has too', () => {
     it('is told for each side of the pair, apart for stations and platforms, also before the stops load', () => {
         expect(coveredBy('prague', 'duk', 'stations', places, pid)).toEqual(new Map([['2|2', 5], ['3|3', 6]]));
         expect(coveredBy('prague', 'duk', 'platforms', places, null)).toEqual(new Map([['2|2', 5]]));
-        expect(coveredBy('duk', 'prague', 'stations', places, stopModel([{ id: 'D' }]))).toEqual(new Map([['1|1', 4]]));
+        expect(coveredBy('duk', 'prague', 'stations', places, stopModel([{ id: 'D', platforms: [{ id: 'D1' }] }]))).toEqual(new Map([['1|1', 4]]));
     });
 
     it('is not trusted once the other\'s stops lack a shared one, or nobody boards there', () => {
