@@ -75,16 +75,21 @@ describe('prominentNetworks', () => {
 
 describe('networksWithOwnStops', () => {
     const grids = new Map<string, NetworkCoverage>([['duk', { cell: 1, cells: { '14|50': 3, '13|50': 400 } }]]);
-    const ownStops = (view: string, covered?: string[]) => networksWithOwnStops(['duk'], grids, () => covered && new Set(covered), view);
+    const ownStops = (view: string, covered?: Record<string, number>) => networksWithOwnStops(['duk'], grids, () => covered && new Map(Object.entries(covered)), view);
 
     it('leaves out a neighbour whose every stop in view the selected network has too', () => {
-        expect(ownStops('50.1,14.1,50.9,14.9', ['14|50'])).toEqual([]);
-        expect(ownStops('0,-90,80,90', ['14|50', '13|50'])).toEqual([]);
+        expect(ownStops('50.1,14.1,50.9,14.9', { '14|50': 3 })).toEqual([]);
+        expect(ownStops('0,-90,80,90', { '14|50': 3, '13|50': 400 })).toEqual([]);
     });
 
     it('keeps one with a stop of its own in view, or with no word of what is shared', () => {
-        expect(ownStops('50.1,13.1,50.9,14.9', ['14|50'])).toEqual(['duk']);
+        expect(ownStops('50.1,13.1,50.9,14.9', { '14|50': 3 })).toEqual(['duk']);
         expect(ownStops('50.1,14.1,50.9,14.9')).toEqual(['duk']);
+    });
+
+    it('keeps one whose stops there have changed since they were compared', () => {
+        expect(ownStops('50.1,14.1,50.9,14.9', { '14|50': 2 })).toEqual(['duk']);
+        expect(ownStops('0,-90,80,90', { '14|50': 2, '13|50': 400 })).toEqual(['duk']);
     });
 });
 

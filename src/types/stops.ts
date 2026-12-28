@@ -168,10 +168,10 @@ export interface PlacesFile {
     }>;
 }
 
-/** Cells of a network's `coverage.json` in which all its stations, and all its platforms, are another network's too. */
+/** Cells of a network's `coverage.json` in which all its stations, and all its platforms, are another network's too, each with the count it had there. */
 export interface CoveredCells {
-    stations: string[];
-    platforms: string[];
+    stations: Record<string, number>;
+    platforms: Record<string, number>;
 }
 
 export interface StopsFileEntrance {

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '../fixtures/test';
-import { COVERAGE_CELL, mockCityStops, mockCoverage, mockPlaces } from '../fixtures/stops';
+import { COVERAGE_CELL, COVERAGE_COUNT, mockCityStops, mockCoverage, mockPlaces } from '../fixtures/stops';
 import { MapPage } from '../page-objects/MapPage';
 import { SearchPage } from '../page-objects/SearchPage';
 
@@ -11,7 +11,7 @@ const BRNO: [number, number] = [16.6128, 49.1905];
 const cellOf = ([lng, lat]: [number, number]) => `${Math.floor(lng / COVERAGE_CELL)}|${Math.floor(lat / COVERAGE_CELL)}`;
 
 /** The shared station stands `at`; `covered`, when given, are the cells where IDZK has only stops Brno has too. */
-const openBrnoAtBorder = async (page: Page, { at = HRADISTE, path = '/brno/stop/U31027', covered }: { at?: [number, number]; path?: string; covered?: string[] } = {}) => {
+const openBrnoAtBorder = async (page: Page, { at = HRADISTE, path = '/brno/stop/U31027', covered, isBrnoDown = false, idzkHeldBy }: { at?: [number, number]; path?: string; isBrnoDown?: boolean; idzkHeldBy?: Promise<void>; covered?: Record<string, number> } = {}) => {
     await page.addInitScript(() => {
         window.localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'brno' }, version: 0 }));
     });
@@ -35,11 +35,13 @@ const openBrnoAtBorder = async (page: Page, { at = HRADISTE, path = '/brno/stop/
         },
     });
     await mockPlaces(page, { networks: ['brno', 'idzk'], stations: [['U31027', 'STCZ36575']], platforms: [['U31027Z1', 'VLAK-CZ36575']],
-        ...(covered && { covered: [{ stations: [], platforms: [] }, { stations: covered, platforms: covered }] }) });
+        ...(covered && { covered: [{ stations: {}, platforms: {} }, { stations: covered, platforms: covered }] }) });
     await mockCoverage(page, 'brno', at);
     await mockCoverage(page, 'idzk', at);
     await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
     await page.route('**/api/*/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [] }) }));
+    if (isBrnoDown) await page.route(/\/brno\/[^/]+\/stops\.json$/, route => route.fulfill({ status: 500 }));
+    if (idzkHeldBy) await page.route(/\/idzk\/[^/]+\/stops\.json$/, async (route) => { await idzkHeldBy; await route.fallback(); });
     await page.goto(`${path}?beta=idzk`);
 };
 
@@ -66,7 +68,7 @@ test.describe('Searching beside a neighbouring network', () => {
         const coverage = page.waitForResponse(/\/idzk\/[^/]+\/coverage\.json$/);
         const places = page.waitForResponse(/\/places\/[^/]+\/places\.json$/);
         // Only the map: the board of a shared stop reads the neighbour's stops itself.
-        await openBrnoAtBorder(page, { at: BRNO, path: '/brno', covered: [cellOf(BRNO)] });
+        await openBrnoAtBorder(page, { at: BRNO, path: '/brno', covered: { [cellOf(BRNO)]: COVERAGE_COUNT } });
         await Promise.all([coverage, places]);
         // The map asks for a neighbour's stops only once its view has settled.
         await page.waitForTimeout(3000);
@@ -75,6 +77,28 @@ test.describe('Searching beside a neighbouring network', () => {
         await new SearchPage(page).search('Kunovice');
         await expect(page.getByTestId('search-item-res-stop-ST500')).toBeVisible({ timeout: 15000 });
         expect(downloads).toHaveLength(1);
+    });
+
+    test('draws the neighbour\'s stops where the region\'s own cannot be loaded', async ({ page }) => {
+        const neighbour = page.waitForRequest(/\/idzk\/[^/]+\/stops\.json$/, { timeout: 30000 });
+        await openBrnoAtBorder(page, { at: BRNO, path: '/brno', covered: { [cellOf(BRNO)]: COVERAGE_COUNT }, isBrnoDown: true });
+        await neighbour;
+    });
+
+    test('says nothing was found only once the neighbour\'s stops have loaded', async ({ page }) => {
+        await page.route('https://photon.komoot.io/**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [] }) }));
+        let release = () => {};
+        const held = new Promise<void>((resolve) => { release = resolve; });
+        await openBrnoAtBorder(page, { at: BRNO, path: '/brno', covered: { [cellOf(BRNO)]: COVERAGE_COUNT }, idzkHeldBy: held });
+        const asked = page.waitForRequest(/\/idzk\/[^/]+\/stops\.json$/);
+
+        await new SearchPage(page).search('Kunovice');
+        await asked;
+        await page.waitForTimeout(1500);
+        await expect(page.getByText('No results', { exact: false })).toHaveCount(0);
+
+        release();
+        await expect(page.getByTestId('search-item-res-stop-ST500')).toBeVisible({ timeout: 15000 });
     });
 
     test('lists a stop both networks have once, as the selected network\'s', async ({ page }) => {

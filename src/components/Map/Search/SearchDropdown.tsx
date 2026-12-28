@@ -23,7 +23,7 @@ export const SearchDropdown = ({ search, stops }: SearchDropdownProps) => {
     const historyLines = useHistoryLines(search.searchHistory);
     const sections = searchSections({ search, stops, hidesHistory: !!search.activeFilter, t, historyLines });
 
-    const isEmpty = hasNoResults(sections, search.query, STOP_SEARCH.MIN_QUERY_LENGTH);
+    const isEmpty = hasNoResults(sections, search, STOP_SEARCH.MIN_QUERY_LENGTH);
 
     return (
         <div className="mt-2 overflow-hidden rounded-surface glassy p-1.5">

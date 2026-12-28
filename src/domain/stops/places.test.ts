@@ -55,17 +55,28 @@ describe('a stop\'s place in another network', () => {
 });
 
 describe('where a network has only what another has too', () => {
-    const link = { networks: ['prague', 'duk'] as [string, string], stations: [], platforms: [] };
-    const places = buildPlaces({ version: 1, links: [{ ...link, covered: [{ stations: ['1|1'], platforms: [] }, { stations: ['2|2', '3|3'], platforms: ['2|2'] }] }] });
+    const link = { networks: ['prague', 'duk'] as [string, string], stations: [['P', 'D']] as Array<[string, string]>, platforms: [['P1', 'D1']] as Array<[string, string]> };
+    const places = buildPlaces({ version: 1, links: [{ ...link, covered: [{ stations: { '1|1': 4 }, platforms: {} }, { stations: { '2|2': 5, '3|3': 6 }, platforms: { '2|2': 5 } }] }] });
+    const pid = stopModel([{ id: 'P', platforms: [{ id: 'P1' }] }]);
 
-    it('is told for each side of the pair, apart for stations and platforms', () => {
-        expect(coveredBy('prague', 'duk', 'stations', places)).toEqual(new Set(['2|2', '3|3']));
-        expect(coveredBy('prague', 'duk', 'platforms', places)).toEqual(new Set(['2|2']));
-        expect(coveredBy('duk', 'prague', 'stations', places)).toEqual(new Set(['1|1']));
+    it('is told for each side of the pair, apart for stations and platforms, also before the stops load', () => {
+        expect(coveredBy('prague', 'duk', 'stations', places, pid)).toEqual(new Map([['2|2', 5], ['3|3', 6]]));
+        expect(coveredBy('prague', 'duk', 'platforms', places, null)).toEqual(new Map([['2|2', 5]]));
+        expect(coveredBy('duk', 'prague', 'stations', places, stopModel([{ id: 'D' }]))).toEqual(new Map([['1|1', 4]]));
+    });
+
+    it('is not trusted once the other\'s stops lack a shared one, or nobody boards there', () => {
+        const renumbered = stopModel([{ id: 'P', platforms: [{ id: 'P2' }] }]);
+        const closed = stopModel([{ id: 'P', platforms: [{ id: 'P1', alightOnly: true }] }]);
+
+        expect(coveredBy('prague', 'duk', 'stations', places, stopModel([]))).toBeUndefined();
+        expect(coveredBy('prague', 'duk', 'stations', places, renumbered)).toBeDefined();
+        expect(coveredBy('prague', 'duk', 'platforms', places, renumbered)).toBeUndefined();
+        expect(coveredBy('prague', 'duk', 'platforms', places, closed)).toBeUndefined();
     });
 
     it('is unknown from a file published without it', () => {
-        expect(coveredBy('prague', 'duk', 'stations', buildPlaces({ version: 1, links: [link] }))).toBeUndefined();
+        expect(coveredBy('prague', 'duk', 'stations', buildPlaces({ version: 1, links: [link] }), pid)).toBeUndefined();
     });
 });
 
