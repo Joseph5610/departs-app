@@ -25,7 +25,7 @@ export const DPMP_CONFIG = {
     MAX_LATE_S: 7200,
 
     /** Route type assumed for vehicles whose line is missing from routes.json. */
-    FALLBACK_ROUTE_TYPE: '3',
+    FALLBACK_ROUTE_TYPE: 'bus',
 
     /** Minimum movement before a new bearing is derived from consecutive positions. */
     BEARING_MIN_MOVE_M: 15,

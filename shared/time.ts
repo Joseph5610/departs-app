@@ -15,6 +15,10 @@ export const timeToSeconds = (time: string): number => {
     return (h || 0) * 3600 + (m || 0) * 60 + (s || 0);
 };
 
+/** Seconds of a service day as `HH:MM:SS`, hours past 24 kept as GTFS writes them. */
+export const formatGtfsTime = (seconds: number): string =>
+    `${pad2(Math.floor(seconds / 3600))}:${pad2(Math.floor((seconds % 3600) / 60))}:${pad2(seconds % 60)}`;
+
 /** A difference of two times of day taken the short way round midnight, within ±12 hours. */
 export const wrapDaySeconds = (diff: number): number => {
     if (diff < -HALF_DAY_S) return diff + DAY_S;

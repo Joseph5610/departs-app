@@ -1,9 +1,8 @@
-import type { AppDeparture, AppDepartureResponse, AppVehicleProperties, CityRequestContext } from "../../../_core/types";
+import type { AppDeparture, AppDepartureResponse, AppRouteType, AppVehicleProperties, CityRequestContext } from "../../../_core/types";
 import type { CityConfig } from '../../../_core/cityConfig';
 import { ApiError } from '../../../_core/errors';
 import { ERROR_MESSAGES } from '../../../_core/config';
 import { parseDeparturesQuery } from '../../../_core/schemas';
-import { normalizeRouteType } from '../../../_core/utils/routeTypes';
 import { boardVehicles, collectDepartureTuples, collectTripIds } from '../../gtfs/departures/DeparturesService';
 import type { DeparturesUseCase } from '../../useCases';
 import { indexVehiclesByTrip, type DepartureSource } from '../../gtfs/departures/departuresMapper';
@@ -118,14 +117,12 @@ export class DukDeparturesService implements DeparturesUseCase {
         headsignOverride: string | undefined,
         link: TimetableLink | undefined,
         vehicle: AppVehicleProperties | undefined,
-        lineType: string | number | undefined
+        lineType: AppRouteType | undefined
     ): AppDeparture {
-        const type = normalizeRouteType(
-            (entry.traction !== null ? DUK_CONFIG.TRACTION_ROUTE_TYPES.get(entry.traction) : undefined)
+        const type = (entry.traction !== null ? DUK_CONFIG.TRACTION_ROUTE_TYPES.get(entry.traction) : undefined)
             ?? link?.routeType
             ?? lineType
-            ?? 'bus'
-        );
+            ?? 'bus';
         const isStepFree = entry.notes.some(note => note.includes(DUK_CONFIG.STEP_FREE_NOTE));
         // Portabo carries a vehicle's current delay onto all its later trips; only the trip it is on is live.
         const isLive = !link || Boolean(vehicle);

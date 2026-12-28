@@ -2,7 +2,6 @@ import type { AppDeparture, AppDepartureFeeder, AppVehicleCollection, AppVehicle
 import type { GtfsDepartureTuple, GtfsFeederTuple } from "../../../_feeds/gtfs/types";
 import { mapContinuation } from "../../../_feeds/gtfs/continuations";
 import type { GtfsRoute } from "../../../_feeds/gtfs/gtfsData";
-import { normalizeRouteType } from "../../../_core/utils/routeTypes";
 import { GTFS_CONFIG } from "../../../_feeds/gtfs/config";
 import type { TripDelay, TripDelays } from "../../../_core/gtfsRtDecode";
 
@@ -101,7 +100,7 @@ export function mapDepartures(
             tripId: trip_id,
             vehicleId: vId,
             line: route ? String(route.name) : route_id,
-            type: normalizeRouteType(route ? route.type : 'unknown'),
+            type: route ? route.type : 'unknown',
             ...(route ? { route_id } : {}),
             directionId: '0', 
             headsign: headsign,
@@ -134,7 +133,7 @@ export function mapFeeders(
         const route = routes[routeId];
         return {
             line: route ? String(route.name) : routeId,
-            type: normalizeRouteType(route ? route.type : 'unknown'),
+            type: route ? route.type : 'unknown',
             ...(route ? { route_id: routeId } : {}),
             trip_id: feederTripId,
             base_hold_s: Math.round((arrivalMs + minTransferS * 1000 - scheduledMs) / 1000),

@@ -1,7 +1,6 @@
 import type { AppVehicleFeature, AppVehicleProperties } from '../../../_core/types';
 import type * as GtfsRt from '../../../_core/gtfsRtTypes';
 import type { GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
-import { normalizeRouteType } from '../../../_core/utils/routeTypes';
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
 
 export function mapVehicle(
@@ -40,8 +39,8 @@ export function mapVehicle(
             gtfs_trip_id: tripId,
             vehicle_id: vehicleLabel ? String(vehicleLabel) : null,
             
-            route_short_name: route.short_name || route.name || '',
-            route_type: normalizeRouteType(route.type),
+            route_short_name: route.name,
+            route_type: route.type,
             
             delay: delay ?? null,
             state_position: statePosition,

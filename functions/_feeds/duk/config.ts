@@ -1,3 +1,5 @@
+import type { AppRouteType } from '../../_core/types';
+
 /**
  * Configuration for Ústecký kraj (DÚK): static data built from the national JDF
  * export (departs-data `build-duk.mjs`) plus the Portabo realtime traffic feed.
@@ -76,5 +78,5 @@ export const DUK_CONFIG = {
     /** Health check sources whose vehicles are known, as the key the app names them by; others are ignored. */
     HEALTH_SOURCES: { 'DPMUL-API': 'usti_city', 'DUK-API': 'duk_regional' } as Record<string, string>,
     /** Portabo `Traction` codes; 0 means unknown and defers to the timetable. */
-    TRACTION_ROUTE_TYPES: new Map<number, string>([[1, 'tram'], [2, 'trolleybus'], [3, 'bus'], [5, 'train'], [6, 'ferry']]),
+    TRACTION_ROUTE_TYPES: new Map<number, AppRouteType>([[1, 'tram'], [2, 'trolleybus'], [3, 'bus'], [5, 'train'], [6, 'ferry']]),
 } as const;

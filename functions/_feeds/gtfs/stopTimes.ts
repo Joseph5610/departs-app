@@ -91,7 +91,7 @@ export class TripTimesLookup {
      * Whether this request may still read a trip from its own bucket.
      *
      * The hour files exist so a request does not make one subrequest per candidate trip. Stragglers
-     * - a trip the file does not carry, or the whole file missing before a data rollout - are still
+     * - a trip the file does not carry, or the whole file failing to load - are still
      * read from their buckets, but only from so many distinct ones, since that is what costs a
      * subrequest. A bucket already read is free.
      */

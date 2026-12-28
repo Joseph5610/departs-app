@@ -96,7 +96,7 @@ Add one **Allow** policy listing the team members' emails.
 ## Ongoing operation
 
 - **App:** every push to `master` deploys production; every other branch and pull request gets a preview deployment behind Access.
-- **Data (self-hosted):** the workflows rebuild on schedule. To refresh a network immediately, run its workflow by hand; users see the change within a minute.
+- **Data (self-hosted):** the workflows rebuild on schedule. To refresh a network immediately, run its workflow by hand; users see the change within about three minutes.
 - **Adding an API route:** if it is outside `/api/*`, extend the [Cache Rule and the rate limit](./edge-settings.md) to cover it.
 
 ## Next steps

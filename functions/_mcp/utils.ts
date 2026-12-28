@@ -6,7 +6,6 @@ import { CITY_REGISTRY, getCityConfig, getCityUseCases } from "../_cities";
 import type { CityUseCases } from "../_domain/useCases";
 import { MCP_DEFAULTS } from "../_core/config";
 import { formatTime } from "../_core/utils/time";
-import { normalizeRouteType } from "../_core/utils/routeTypes";
 import { distanceMeters } from "../../shared/geo";
 import { requestParts, stopIdParts } from "../../shared/stopIds";
 
@@ -181,11 +180,6 @@ export async function nearestStops(
         .sort((a, b) => a.distance - b.distance);
 }
 
-/** A stop's lines with the vehicle type as a word (`tram`), whatever form the city's stop data uses. */
-function toMcpStopLines(stop: SearchedStop) {
-    return stop.lines.map(line => ({ ...line, type: normalizeRouteType(line.type) }));
-}
-
 /** A stop as the stop tools answer with it. */
 export function toMcpStop(stop: SearchedStop) {
     return {
@@ -194,7 +188,7 @@ export function toMcpStop(stop: SearchedStop) {
         platform_code: stop.platformCode,
         is_station: stop.isStation,
         coordinates: stop.coordinates,
-        lines: toMcpStopLines(stop),
+        lines: stop.lines,
     };
 }
 

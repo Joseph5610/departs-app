@@ -43,10 +43,7 @@ async function resolveLineNames(resolvedCity: string): Promise<(line: string) =>
     const byName = { get: (name: string) => lineFallbacks(routes).byName.get(name) };
     const byKordisNumeric = { get: (id: string) => lineFallbacks(routes).byKordisNumeric.get(id) };
 
-    return (line) => {
-        const route = resolveLine(line, byId, byName, byKordisNumeric);
-        return route?.short_name || route?.name || line;
-    };
+    return (line) => resolveLine(line, byId, byName, byKordisNumeric)?.name || line;
 }
 
 /**

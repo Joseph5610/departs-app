@@ -33,9 +33,7 @@ export interface SearchedStop {
 }
 
 const isStopLine = (value: unknown): value is StopLine => {
-    if (!isFields(value)) return false;
-    const line = value;
-    return typeof line.name === 'string' && typeof line.route_color === 'string' && (typeof line.type === 'string' || typeof line.type === 'number');
+    return isFields(value) && typeof value.name === 'string' && typeof value.route_color === 'string' && typeof value.type === 'string';
 };
 
 export interface RankedStopIndex {
