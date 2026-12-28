@@ -174,27 +174,32 @@ describe('KordisVehicleMapping.assignAll', () => {
 });
 
 describe('KordisVehicleMapping.isInStep', () => {
-    const FAR: ScheduleTrip = [800, 860, -1, 0];
-    const trips = { run: RUNNING, soon: STARTS_SOON, ended: JUST_ENDED, far: FAR, evening: EVENING };
+    const LATER: ScheduleTrip = [700, 760, -1, 0];
+    const LONG_ENDED: ScheduleTrip = [400, 460, -1, 0];
+    const trips = { run: RUNNING, soon: STARTS_SOON, ended: JUST_ENDED, later: LATER, longEnded: LONG_ENDED };
     const inStep = (tripIds: string[], confirmed = false) =>
         new KordisVehicleMapping().isInStep(tripIds.map((tripId, i) => ({ entity: entity(`${i}`, tripId), tripId, confirmed })), mappingSchedule(trips, []));
     const fleet = (counts: Record<string, number>) => Object.entries(counts).flatMap(([tripId, n]) => Array<string>(n).fill(tripId));
 
     it('holds while most vehicles drive a trip running, about to start or just ended', () => {
-        expect(inStep(fleet({ run: 10, soon: 4, ended: 4, far: 6 }))).toBe(true);
+        expect(inStep(fleet({ run: 10, soon: 4, ended: 4, longEnded: 6 }))).toBe(true);
     });
 
     // A feed on an export the static data lacks lands its recycled ids on trips hours away.
-    it('fails when most vehicles are matched to trips far from now', () => {
-        expect(inStep(fleet({ run: 8, far: 8, evening: 8 }))).toBe(false);
+    it('fails when many vehicles are matched to trips that ended long ago', () => {
+        expect(inStep(fleet({ run: 12, later: 8, longEnded: 8 }))).toBe(false);
     });
 
-    // Before the morning peak many vehicles wait for trips further ahead than the clock vouches for.
-    it('holds for vehicles waiting for far trips their own ids agree on', () => {
-        expect(inStep(fleet({ run: 8, far: 16 }), true)).toBe(true);
+    // On holidays and before the morning peak many vehicles wait for a later trip.
+    it('holds however many vehicles wait for a later trip', () => {
+        expect(inStep(fleet({ run: 20, later: 40 }))).toBe(true);
+    });
+
+    it('holds for vehicles on long ended trips their own ids agree on', () => {
+        expect(inStep(fleet({ run: 8, longEnded: 16 }), true)).toBe(true);
     });
 
     it('does not judge a fleet too small to tell', () => {
-        expect(inStep(fleet({ far: 10 }))).toBe(true);
+        expect(inStep(fleet({ longEnded: 10 }))).toBe(true);
     });
 });

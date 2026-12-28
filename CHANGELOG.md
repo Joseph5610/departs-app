@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.117.2] - 2026-12-28
+
+### Fixed
+
+- Brno no longer shows offline when many of its vehicles wait for a later trip, as on holidays.
+
 ## [0.117.1] - 2026-12-26
 
 ### Changed

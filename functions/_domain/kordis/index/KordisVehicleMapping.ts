@@ -158,17 +158,21 @@ export class KordisVehicleMapping implements VehicleMapping {
     }
 
     /**
-     * At least `MIN_IN_STEP_SHARE` of the vehicles are confirmed by their own ids or drive a trip running now, about to
-     * start or just ended. Before the morning peak many wait for trips further ahead, so the clock alone cannot tell.
+     * At least `MIN_IN_STEP_SHARE` of the vehicles that should have started are confirmed by their own ids or drive a
+     * trip running now, about to start or just ended. Vehicles waiting for a later trip are not judged: on holidays
+     * and before the morning peak a quarter of the fleet does, on the right trips.
      */
     isInStep(assigned: readonly AssignedVehicle[], { schedule, clock }: MappingSchedule): boolean {
-        if (assigned.length < KORDIS_CONFIG.MIN_IN_STEP_VEHICLES) return true;
+        let judged = 0;
         let inStep = 0;
         for (const { tripId, confirmed } of assigned) {
             const window = schedule.trips[tripId];
-            if (confirmed || (window && (isNearWindow(window, clock.mins) || isNearWindow(window, clock.mins + DAY_MINS)))) inStep++;
+            const mins = window && isWithinMatchWindow(window, clock.mins, 0) ? clock.mins : clock.mins + DAY_MINS;
+            if (window && !confirmed && mins < window[0] - KORDIS_CONFIG.IN_STEP_START_AHEAD_MINS) continue;
+            judged++;
+            if (confirmed || (window && mins <= window[1] + KORDIS_CONFIG.IN_STEP_END_GRACE_MINS)) inStep++;
         }
-        return inStep >= assigned.length * KORDIS_CONFIG.MIN_IN_STEP_SHARE;
+        return judged < KORDIS_CONFIG.MIN_IN_STEP_VEHICLES || inStep >= judged * KORDIS_CONFIG.MIN_IN_STEP_SHARE;
     }
 
     /**
@@ -299,11 +303,6 @@ function withoutOutvoted(claims: TripClaim[]): TripClaim[] {
         const top = best.get(claim.label) ?? 0;
         return top < 2 || support.get(`${claim.label}\n${claim.tripId}`) === top;
     });
-}
-
-/** Whether `mins` falls in the trip's window, up to `IN_STEP_START_AHEAD_MINS` before it or `IN_STEP_END_GRACE_MINS` past it. */
-function isNearWindow(window: ScheduleTrip, mins: number): boolean {
-    return mins >= window[0] - KORDIS_CONFIG.IN_STEP_START_AHEAD_MINS && mins <= window[1] + KORDIS_CONFIG.IN_STEP_END_GRACE_MINS;
 }
 
 /** Whether the claim's trip is the one `reading` of the entity's raw id names. */

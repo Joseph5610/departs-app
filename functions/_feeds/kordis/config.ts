@@ -16,16 +16,16 @@ export const KORDIS_CONFIG = {
     DIVERSION_EFFECTS: new Map<string, string>([['P', '2'], ['V', '4'], ['Z', '9']]),
     /** Share of the RT feed's unambiguous entities one export numbering must exceed for the whole feed to be read in it alone. */
     DECISIVE_FEED_READING_SHARE: 1 / 2,
-    /** A vehicle whose trip starts within this many minutes is in step with the timetable. */
+    /** A vehicle whose trip starts later than this many minutes from now is waiting and says nothing about the timetable. */
     IN_STEP_START_AHEAD_MINS: 30,
     /** A vehicle whose trip ended at most this many minutes ago is in step with the timetable. */
     IN_STEP_END_GRACE_MINS: 15,
     /**
-     * Share of the matched vehicles confirmed by their own ids, or whose trip runs now, starts within
-     * `IN_STEP_START_AHEAD_MINS` or ended within `IN_STEP_END_GRACE_MINS`, below which the feed is on an export the
-     * static data lacks and the network shows offline. In step it holds above 80%, on a missed export below 75%.
+     * Share of the matched vehicles, without those waiting for a later trip, confirmed by their own ids or whose trip
+     * has not ended more than `IN_STEP_END_GRACE_MINS` ago, below which the feed is on an export the static data lacks
+     * and the network shows offline.
      */
     MIN_IN_STEP_SHARE: 0.75,
-    /** Fewest matched vehicles that share is judged on; a handful at night proves nothing. */
+    /** Fewest such vehicles that share is judged on; a handful at night proves nothing. */
     MIN_IN_STEP_VEHICLES: 20,
 } as const;
