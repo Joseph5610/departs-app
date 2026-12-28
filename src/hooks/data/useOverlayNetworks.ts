@@ -66,10 +66,11 @@ const NO_MODELS: StopModel[] = [];
 
 /**
  * The stops of the other networks with stops in the map view, each carrying its `city`, with the places they
- * share. They wait for the places, so a shared stop is never drawn twice for a moment.
+ * share. They wait for the places, so a shared stop is never drawn twice for a moment. Not `enabled`, it gives only
+ * those already loaded.
  */
-export const useOverlayStops = (cities: readonly string[]): { networks: StopModel[]; places: Places } => {
-    const stops = useQueries({ queries: cities.map(city => stopsQueryOptions(city)) });
+export const useOverlayStops = (cities: readonly string[], enabled = true): { networks: StopModel[]; places: Places } => {
+    const stops = useQueries({ queries: cities.map(city => ({ ...stopsQueryOptions(city), enabled })) });
     const { places, isPending } = usePlaces(cities.length > 0);
     const networks = presentModels(...cities.map((city, i) => pipelineOf(city).tagStops(stops[i]?.data, city)));
     return { networks: isPending ? NO_MODELS : networks, places };

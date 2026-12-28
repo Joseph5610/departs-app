@@ -11,7 +11,7 @@ import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { useMapVehicles } from '@/hooks/derived/useMapVehicles';
 import { useStops } from '@/hooks/data/useStops';
 import { useOverlayStops } from '@/hooks/data/useOverlayNetworks';
-import { useNetworksInView } from '@/hooks/derived/useNetworksInView';
+import { useNetworksToDraw } from '@/hooks/derived/useNetworksInView';
 import { favoriteMarks, leadingModeByNetwork, mapStopsWithOverlay, pinsByNetwork, toMapStops, type HiddenNightLinesOf } from '@/domain/stops';
 import { memoizeLast } from '@/lib/memoize';
 import { hasDrawnLine } from '@/domain/routes';
@@ -95,8 +95,7 @@ export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const { tripId, vehicleId } = useRouteParams();
     const { model } = useStops();
     const hiddenNightLines = useHiddenNightLines();
-    const networksInView = useNetworksInView();
-    const { networks: overlayStops, places } = useOverlayStops(networksInView);
+    const { networks: overlayStops, places } = useOverlayStops(useNetworksToDraw());
     useFleetPoll();
     const displayVehicles = useMapVehicles();
     const shown = shownStops(selectedCity, model, overlayStops, places, stopTypeFilter);

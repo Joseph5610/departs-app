@@ -163,7 +163,15 @@ export interface PlacesFile {
         platforms: Array<[string, string]>;
         /** Lines both run at a shared station, `[mode, name, name]`; absent from a copy kept on the device since before they were published. */
         lines?: Array<[RouteType, string, string]>;
+        /** Per network, in `networks` order; absent like `lines`. */
+        covered?: [CoveredCells, CoveredCells];
     }>;
+}
+
+/** Cells of a network's `coverage.json` in which all its stations, and all its platforms, are another network's too. */
+export interface CoveredCells {
+    stations: string[];
+    platforms: string[];
 }
 
 export interface StopsFileEntrance {

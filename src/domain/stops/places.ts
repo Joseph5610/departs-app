@@ -12,13 +12,18 @@ export interface Places {
     platforms: ReadonlyMap<string, readonly StopRef[]>;
     /** By `<network>|<other network>`, the first one's lines (`routeJoinKey`) with the other's names for them. */
     lines: ReadonlyMap<string, LineNames>;
+    /** By `<network>|<other network>`, the cells of the first one's coverage where it has only what the other has too. */
+    covered: ReadonlyMap<string, CoveredArea>;
 }
+
+/** Coverage cells with only shared stations, and those with only shared platforms. */
+export type CoveredArea = Readonly<Record<'stations' | 'platforms', ReadonlySet<string>>>;
 
 /** Lines of one network (`routeJoinKey`) by the name another gives them. */
 export type LineNames = ReadonlyMap<string, string>;
 
 const NO_LINES: LineNames = new Map();
-export const NO_PLACES: Places = { stations: new Map(), platforms: new Map(), lines: new Map() };
+export const NO_PLACES: Places = { stations: new Map(), platforms: new Map(), lines: new Map(), covered: new Map() };
 
 const keyOf = (city: string, id: string): string => `${city}|${id}`;
 
@@ -26,6 +31,7 @@ export function buildPlaces(file: PlacesFile): Places {
     const stations = new Map<string, StopRef[]>();
     const platforms = new Map<string, StopRef[]>();
     const lines = new Map<string, Map<string, string>>();
+    const covered = new Map<string, CoveredArea>();
     for (const { networks: [a, b], ...pairs } of file.links) {
         for (const [index, list] of [[stations, pairs.stations], [platforms, pairs.platforms]] as const) {
             for (const [idA, idB] of list) {
@@ -33,6 +39,9 @@ export function buildPlaces(file: PlacesFile): Places {
                 getOrCreate(index, keyOf(b, idB), (): StopRef[] => []).push({ city: a, id: idA });
             }
         }
+        pairs.covered?.forEach((cells, i) => {
+            covered.set(i === 0 ? keyOf(a, b) : keyOf(b, a), { stations: new Set(cells.stations), platforms: new Set(cells.platforms) });
+        });
         for (const [type, nameA, nameB] of pairs.lines ?? []) {
             for (const [from, to, name, theirs] of [[a, b, nameA, nameB], [b, a, nameB, nameA]] as const) {
                 const names = getOrCreate(lines, keyOf(from, to), () => new Map<string, string>());
@@ -41,7 +50,7 @@ export function buildPlaces(file: PlacesFile): Places {
             }
         }
     }
-    return { stations, platforms, lines };
+    return { stations, platforms, lines, covered };
 }
 
 /** One network's stops, as many of them as the map or the search takes. */
@@ -97,6 +106,10 @@ export interface StopTwin {
 const sharedStops = (board: BoardStop, ownCity: string, places: Places): readonly StopRef[] => board.kind === 'station'
     ? places.stations.get(keyOf(ownCity, board.id)) ?? []
     : board.platforms.flatMap(p => places.platforms.get(keyOf(ownCity, p.id)) ?? []);
+
+/** The cells of `city`'s coverage where `other` has every `kind` of stop it has; none known before the places are. */
+export const coveredBy = (other: string, city: string, kind: keyof CoveredArea, places: Places): ReadonlySet<string> | undefined =>
+    places.covered.get(keyOf(city, other))?.[kind];
 
 /** The first of `cities` whose network stops at `board`'s place too. */
 export function sharingCity(board: BoardStop, ownCity: string, cities: readonly string[], places: Places): string | null {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stopModel } from '@/test/factories';
 import { resolveStop } from './model';
-import { buildPlaces, NO_PLACES, sharingCity, stopSharedWith, stopTwin } from './places';
+import { buildPlaces, coveredBy, NO_PLACES, sharingCity, stopSharedWith, stopTwin } from './places';
 
 describe('a stop\'s place in another network', () => {
     // Zlonice: PID keeps the bus stop and the railway station apart, DÚK has one station of both.
@@ -51,6 +51,21 @@ describe('a stop\'s place in another network', () => {
 
     it('finds none where the network\'s stops lack the linked one', () => {
         expect(stopTwin(resolveStop(pid, 'bus')!, 'prague', 'duk', stopModel([]), places)).toBeNull();
+    });
+});
+
+describe('where a network has only what another has too', () => {
+    const link = { networks: ['prague', 'duk'] as [string, string], stations: [], platforms: [] };
+    const places = buildPlaces({ version: 1, links: [{ ...link, covered: [{ stations: ['1|1'], platforms: [] }, { stations: ['2|2', '3|3'], platforms: ['2|2'] }] }] });
+
+    it('is told for each side of the pair, apart for stations and platforms', () => {
+        expect(coveredBy('prague', 'duk', 'stations', places)).toEqual(new Set(['2|2', '3|3']));
+        expect(coveredBy('prague', 'duk', 'platforms', places)).toEqual(new Set(['2|2']));
+        expect(coveredBy('duk', 'prague', 'stations', places)).toEqual(new Set(['1|1']));
+    });
+
+    it('is unknown from a file published without it', () => {
+        expect(coveredBy('prague', 'duk', 'stations', buildPlaces({ version: 1, links: [link] }))).toBeUndefined();
     });
 });
 

@@ -56,6 +56,8 @@ export const FLEET_VIEW = {
 export const BOARDABLE_STOP_RADIUS_M = 250;
 
 export const SHARED_GROUND = {
+    /** From this zoom, one before platforms are drawn, a neighbour is loaded for a platform of its own, not only for a station. */
+    PLATFORMS_FROM_ZOOM: 15,
     /** The selected network stays selected while it has at least this share of the busiest network's stops in view. */
     KEEP_SELECTED_SHARE: 0.05,
     /** A neighbour's alerts are offered where the view holds this share of the busiest network's stops, or of the neighbour's own. */
