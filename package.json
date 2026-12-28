@@ -1,7 +1,7 @@
 {
   "name": "departs-app",
   "private": true,
-  "version": "0.117.4",
+  "version": "0.117.6",
   "engines": {
     "node": ">=24.0.0"
   },
