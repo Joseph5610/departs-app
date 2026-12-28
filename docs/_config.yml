@@ -2,6 +2,7 @@
 title: departs.app docs
 description: Running, deploying and integrating departs.app, a real-time public transport PWA.
 remote_theme: just-the-docs/just-the-docs@v0.12.0
+color_scheme: dark
 plugins:
   - jekyll-remote-theme
   - jekyll-include-cache
