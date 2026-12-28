@@ -63,7 +63,7 @@ export const MobileSearchResults = ({ search, location, isInert }: MobileSearchR
     const historyLines = useHistoryLines(search.searchHistory);
     const stops = search.query === '' ? search.pinnedStopList : search.stopResults;
     const sections = searchSections({ search, stops, t, historyLines });
-    const isEmpty = hasNoResults(sections, search.query, STOP_SEARCH.MIN_QUERY_LENGTH);
+    const isEmpty = hasNoResults(sections, search, STOP_SEARCH.MIN_QUERY_LENGTH);
 
     return (
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-edge px-(--panel-gutter) pt-1 pb-[45dvh] flex flex-col gap-5" data-testid="search-results" inert={isInert}>

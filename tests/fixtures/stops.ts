@@ -51,11 +51,13 @@ export async function mockCityStops(page: Page, city: string, { stations, platfo
     await page.route(new RegExp(`/${city}/${E2E_BUILD}/routes\\.json$`), route => route.fulfill(json(routes)));
 }
 
-const COVERAGE_CELL = 0.05;
+export const COVERAGE_CELL = 0.05;
+/** The platforms `mockCoverage` puts in each cell. */
+export const COVERAGE_COUNT = 50;
 
 /** Serves `city`'s `coverage.json` with stops in the cells holding `positions`, so the map counts the network as in view there. */
 export async function mockCoverage(page: Page, city: string, ...positions: Pos[]): Promise<void> {
-    const cells = Object.fromEntries(positions.map(([lng, lat]) => [`${Math.floor(lng / COVERAGE_CELL)}|${Math.floor(lat / COVERAGE_CELL)}`, 50]));
+    const cells = Object.fromEntries(positions.map(([lng, lat]) => [`${Math.floor(lng / COVERAGE_CELL)}|${Math.floor(lat / COVERAGE_CELL)}`, COVERAGE_COUNT]));
     await mockDataBuilds(page);
     await page.route(new RegExp(`/${city}/${E2E_BUILD}/coverage\\.json$`), route => route.fulfill(json({ cell: COVERAGE_CELL, cells })));
 }
@@ -67,7 +69,11 @@ export interface PlaceLinksFixture {
     platforms: Array<[string, string]>;
     /** Lines both run: `[mode, name, name]`. */
     lines?: Array<[string, string, string]>;
+    /** Coverage cells where a network has only shared stations, and only shared platforms, with their counts, in `networks` order. */
+    covered?: [CoveredCellsFixture, CoveredCellsFixture];
 }
+
+interface CoveredCellsFixture { stations: Record<string, number>; platforms: Record<string, number> }
 
 /** Serves `links` as `places/places.json`. */
 export async function mockPlaces(page: Page, ...links: PlaceLinksFixture[]): Promise<void> {

@@ -61,7 +61,7 @@ export const useMapEvents = () => {
 
         if (debounceRef.current) clearTimeout(debounceRef.current);
         debounceRef.current = setTimeout(() => {
-            vpActions.setViewBox(viewBoxOf(evt.target));
+            vpActions.setViewBox(viewBoxOf(evt.target), evt.target.getZoom());
             vpActions.setDebouncedBounds(currentBounds);
             vpActions.setBounds(currentBounds);
         }, MAP_DATA.BOUNDS_DEBOUNCE_MS);
@@ -77,7 +77,7 @@ export const useMapEvents = () => {
         if (debounceRef.current) clearTimeout(debounceRef.current);
         vpActions.setBounds(currentBounds);
         vpActions.setDebouncedBounds(currentBounds);
-        vpActions.setViewBox(viewBoxOf(evt.target));
+        vpActions.setViewBox(viewBoxOf(evt.target), evt.target.getZoom());
         if (isFollowing) return;
 
         const { latitude, longitude, zoom } = evt.viewState;
@@ -105,7 +105,7 @@ export const useMapEvents = () => {
         addAllIcons(map, city => modeColorsOf(queryClient.getQueryData(coverageQueryOptions(city).queryKey)?.file));
         setMapLoaded(true);
 
-        vpActions.setViewBox(viewBoxOf(map));
+        vpActions.setViewBox(viewBoxOf(map), map.getZoom());
         const initialBounds = getRoundedBounds(map);
         if (initialBounds) {
             vpActions.setBounds(initialBounds);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NetworkCoverage } from '@/types';
-import { findCityAt, findCityByLoaded, isCityVisible, stopsInBox, nearestCityCentreIn, fleetsInView, isViewTooWide, pickCity, prominentNetworks, viewCentre, type Box } from './coverage';
+import { findCityAt, findCityByLoaded, isCityVisible, stopsInBox, nearestCityCentreIn, fleetsInView, isViewTooWide, networksWithOwnStops, pickCity, prominentNetworks, viewCentre, type Box } from './coverage';
 
 const city = (slug: string, center: [number, number]) => ({ slug, center, bounds: [center[0] - 1, center[1] - 1, center[0] + 1, center[1] + 1] as [number, number, number, number] });
 
@@ -70,6 +70,26 @@ describe('prominentNetworks', () => {
 
     it('takes the large one once the view holds a fair share of the stops from it', () => {
         expect(prominentNetworks(neighbours, grids, 'brno', '49.1,14.1,50.9,17.9')).toEqual(['prague', 'idzk', 'jihlava']);
+    });
+});
+
+describe('networksWithOwnStops', () => {
+    const grids = new Map<string, NetworkCoverage>([['duk', { cell: 1, cells: { '14|50': 3, '13|50': 400 } }]]);
+    const ownStops = (view: string, covered?: Record<string, number>) => networksWithOwnStops(['duk'], grids, () => covered && new Map(Object.entries(covered)), view);
+
+    it('leaves out a neighbour whose every stop in view the selected network has too', () => {
+        expect(ownStops('50.1,14.1,50.9,14.9', { '14|50': 3 })).toEqual([]);
+        expect(ownStops('0,-90,80,90', { '14|50': 3, '13|50': 400 })).toEqual([]);
+    });
+
+    it('keeps one with a stop of its own in view, or with no word of what is shared', () => {
+        expect(ownStops('50.1,13.1,50.9,14.9', { '14|50': 3 })).toEqual(['duk']);
+        expect(ownStops('50.1,14.1,50.9,14.9')).toEqual(['duk']);
+    });
+
+    it('keeps one whose stops there have changed since they were compared', () => {
+        expect(ownStops('50.1,14.1,50.9,14.9', { '14|50': 2 })).toEqual(['duk']);
+        expect(ownStops('0,-90,80,90', { '14|50': 2, '13|50': 400 })).toEqual(['duk']);
     });
 });
 

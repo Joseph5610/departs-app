@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { LOCATION_PRIVACY } from '@/config/data';
 import { isViewTooWide, type Camera } from '@/domain/cities';
-import { FLEET_VIEW } from '@/config/map';
+import { FLEET_VIEW, SHARED_GROUND } from '@/config/map';
 import '@/lib/zodConfig';
 import { z } from 'zod/mini';
 
@@ -11,6 +11,8 @@ interface ViewportState {
     debouncedBounds: string | null;
     /** The view as `south,west,north,east` at any zoom, settled after a move: which networks are in it (`debouncedBounds` is null zoomed out). */
     viewBox: string | null;
+    /** The view is close enough that a neighbour's own platforms matter (`SHARED_GROUND.PLATFORMS_FROM_ZOOM`). */
+    isPlatformZoom: boolean;
     /** The last `viewBox` close enough to show vehicles: zoomed out further, the fleet poll keeps its networks and pauses. */
     fleetViewBox: string | null;
     routeFilter: string[] | null;
@@ -31,7 +33,7 @@ interface ViewportState {
 interface ViewportActions {
     setBounds: (bounds: string | null) => void;
     setDebouncedBounds: (bounds: string | null) => void;
-    setViewBox: (box: string | null) => void;
+    setViewBox: (box: string | null, zoom: number) => void;
     setRouteFilter: (filter: string[] | null) => void;
     setSelectedPlaceId: (id: string | null) => void;
     saveCamera: (camera: Camera, at: number) => void;
@@ -59,6 +61,7 @@ export const useViewportStore = create<ViewportStore>()(
             bounds: null,
             debouncedBounds: null,
             viewBox: null,
+            isPlatformZoom: false,
             fleetViewBox: null,
             routeFilter: null,
             selectedPlaceId: null,
@@ -72,7 +75,11 @@ export const useViewportStore = create<ViewportStore>()(
             actions: {
                 setBounds: (bounds) => set({ bounds }),
                 setDebouncedBounds: (debouncedBounds) => set({ debouncedBounds }),
-                setViewBox: (viewBox) => set(isViewTooWide(viewBox, FLEET_VIEW.MAX_SPAN_DEG) ? { viewBox } : { viewBox, fleetViewBox: viewBox }),
+                setViewBox: (viewBox, zoom) => set({
+                    viewBox,
+                    isPlatformZoom: zoom >= SHARED_GROUND.PLATFORMS_FROM_ZOOM,
+                    ...(!isViewTooWide(viewBox, FLEET_VIEW.MAX_SPAN_DEG) && { fleetViewBox: viewBox }),
+                }),
                 setRouteFilter: (routeFilter) => set({ routeFilter }),
                 setSelectedPlaceId: (selectedPlaceId) => set({ selectedPlaceId }),
                 saveCamera: ({ lat, lng, zoom }, at) => set({ savedCamera: { lat: coarsen(lat), lng: coarsen(lng), zoom: Math.round(zoom * 10) / 10 }, savedCameraAt: at }),

@@ -52,7 +52,7 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
     const { model } = useStops();
     const neighbours = useNetworksInView();
     const prominent = useProminentNetworks();
-    const { networks: overlay, places } = useOverlayStops(neighbours);
+    const { networks: overlay, places, isLoading: isLoadingStops } = useOverlayStops(neighbours, isOpen);
     const { query, setQuery, results: stopResults, searchIndex } = useStopSearch(searchable(selectedCity, model, overlay, places));
     const geocodingResults = useGeocoding(query, useCityConfig().center);
     const posResults = usePosSearch(query, isOpen);
@@ -161,7 +161,7 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
 
     return {
         query, setQuery, selectedCity,
-        stopResults, pinnedStopList, pinnedStopIds, searchHistory,
+        stopResults, isLoadingStops, pinnedStopList, pinnedStopIds, searchHistory,
         vehicleResults, posResults, geocodingResults, queryLines,
         activeFilter, activeFilterBadges, lineFilterLabel, selectedPlace, selectedPlaceId,
         selectStop, selectHistory, selectLine, selectVehicle, selectPos, selectPlace, selectTopResult,

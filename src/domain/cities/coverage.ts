@@ -40,8 +40,8 @@ const parseCoverage = (coverage: NetworkCoverage): ParsedCoverage => {
     return result;
 };
 
-/** How many stops a network has in `box`, from its coverage grid. */
-export const stopsInBox = (coverage: NetworkCoverage, [west, south, east, north]: Box): number => {
+/** How many stops a network has in `box`, from its coverage grid, leaving out the `covered` cells still holding as many as given. */
+export const stopsInBox = (coverage: NetworkCoverage, [west, south, east, north]: Box, covered?: ReadonlyMap<string, number>): number => {
     const { cell, cells } = coverage;
     const { cells: list, extent: [minX, minY, maxX, maxY] } = parseCoverage(coverage);
     // Clamped to the network's extent: a world-wide view would otherwise walk millions of empty cells.
@@ -50,11 +50,15 @@ export const stopsInBox = (coverage: NetworkCoverage, [west, south, east, north]
     if (x0 > x1 || y0 > y1) return 0;
     let total = 0;
     if ((x1 - x0 + 1) * (y1 - y0 + 1) > list.length) {
-        for (const { x, y, count } of list) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) total += count;
+        for (const { x, y, count } of list) if (x >= x0 && x <= x1 && y >= y0 && y <= y1 && covered?.get(`${x}|${y}`) !== count) total += count;
         return total;
     }
     for (let x = x0; x <= x1; x++) {
-        for (let y = y0; y <= y1; y++) total += cells[`${x}|${y}`] ?? 0;
+        for (let y = y0; y <= y1; y++) {
+            const key = `${x}|${y}`;
+            const count = cells[key] ?? 0;
+            if (covered?.get(key) !== count) total += count;
+        }
     }
     return total;
 };
@@ -98,6 +102,15 @@ export const networksInView = (cities: CityExtent[], coverages: ReadonlyMap<stri
             return city.slug !== selectedSlug && !!coverage && stopsInBox(coverage, [west, south, east, north]) > 0;
         })
         .map(city => city.slug);
+};
+
+/** Those of `networks` (`networksInView`) with stops in the view outside the cells `coveredOf` them, where the selected network has all of theirs. */
+export const networksWithOwnStops = (networks: readonly string[], coverages: ReadonlyMap<string, NetworkCoverage>, coveredOf: (slug: string) => ReadonlyMap<string, number> | undefined, bounds: string): string[] => {
+    const [south, west, north, east] = bounds.split(',').map(Number);
+    return networks.filter((slug) => {
+        const coverage = coverages.get(slug);
+        return !!coverage && stopsInBox(coverage, [west, south, east, north], coveredOf(slug)) > 0;
+    });
 };
 
 /** Those of `networks` (`networksInView`) the `south,west,north,east` view shows a fair part of, not just an edge (`SHARED_GROUND.PROMINENT`). */

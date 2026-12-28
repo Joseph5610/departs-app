@@ -139,9 +139,9 @@ export const searchSections = ({ search: s, stops, hidesHistory = false, t, hist
     return sections;
 };
 
-/** Whether a typed query found nothing at all, so the "No results" state shows. */
-export const hasNoResults = (sections: readonly SearchSection[], query: string, minLength: number): boolean =>
-    query.length >= minLength && !sections.some(section => section.id !== 'recent' && section.id !== 'favorites');
+/** Whether a typed query found nothing at all, so the "No results" state shows; not while a neighbour's stops still load. */
+export const hasNoResults = (sections: readonly SearchSection[], { query, isLoadingStops }: Pick<ReturnType<typeof useSearch>, 'query' | 'isLoadingStops'>, minLength: number): boolean =>
+    query.length >= minLength && !isLoadingStops && !sections.some(section => section.id !== 'recent' && section.id !== 'favorites');
 
 /** Whether the desktop dropdown has anything to show for the search as it stands: results, history, or a "No results" state. */
 export const hasDropdownContent = (s: ReturnType<typeof useSearch>, stops: readonly Stop[], minLength: number): boolean => {
@@ -149,5 +149,5 @@ export const hasDropdownContent = (s: ReturnType<typeof useSearch>, stops: reado
     if (query === s.selectedPlace?.name) return false;
     return stops.length > 0 || s.vehicleResults.length > 0 || s.posResults.length > 0 || s.geocodingResults.length > 0 || !!s.queryLines
         || (query === '' && !activeFilter && s.searchHistory.length > 0)
-        || (!activeFilter && query.length >= minLength);
+        || (!activeFilter && !s.isLoadingStops && query.length >= minLength);
 };
