@@ -1,0 +1,46 @@
+# docs.departs.app: GitHub Pages builds this folder with Jekyll (Settings > Pages > Deploy from a branch > master, /docs).
+title: departs.app docs
+description: Running, deploying and integrating departs.app, a real-time public transport PWA.
+remote_theme: just-the-docs/just-the-docs@v0.12.0
+color_scheme: dark
+plugins:
+  - jekyll-remote-theme
+  - jekyll-include-cache
+  - jekyll-seo-tag
+
+# Extensionless addresses, as links to the site already use.
+permalink: /:title
+
+# Draws the diagrams; the reader's browser loads it from jsDelivr.
+mermaid:
+  version: "13.0.0"
+
+aux_links:
+  departs.app: https://departs.app
+  GitHub: https://github.com/Joseph5610/departs-app
+gh_edit_link: true
+gh_edit_link_text: Edit this page on GitHub
+gh_edit_repository: https://github.com/Joseph5610/departs-app
+gh_edit_branch: master
+gh_edit_source: docs
+gh_edit_view_mode: edit
+
+# The menu's order. Kept here because GitHub shows front matter as a table above the page; titles come from the headings.
+# A page needs at least an empty front matter (two --- lines), or search indexes its raw Markdown.
+defaults:
+  - scope: { path: index.md }
+    values: { nav_order: 1 }
+  - scope: { path: local-development.md }
+    values: { nav_order: 2 }
+  - scope: { path: deployment.md }
+    values: { nav_order: 3 }
+  - scope: { path: ride-push-deployment.md }
+    values: { nav_order: 4 }
+  - scope: { path: edge-settings.md }
+    values: { nav_order: 5 }
+  - scope: { path: mcp-server.md }
+    values: { nav_order: 6 }
+  - scope: { path: ride-notifications.md }
+    values: { nav_order: 7 }
+  - scope: { path: data-sources.md }
+    values: { nav_order: 8 }

@@ -1,3 +1,6 @@
+---
+---
+
 # Ride push deployment
 
 My trips alerts and disruption notifications reach a locked phone only through Web Push, sent by the `departs-ride-push` Worker. This guide adds it to a deployment that already runs the app ([Production deployment](./deployment.md), steps 1–4). [Push notifications](./ride-notifications.md) explains how it works.

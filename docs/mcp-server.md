@@ -1,3 +1,6 @@
+---
+---
+
 # Remote MCP server
 
 departs.app runs a public [Model Context Protocol](https://modelcontextprotocol.io) server at `https://departs.app/mcp`. AI assistants such as Claude can connect to it and query live departures, vehicles and service alerts. Clients connect with the URL alone.

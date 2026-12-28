@@ -33,7 +33,7 @@ const rawButtonRule = {
 };
 
 export default defineConfig([
-  globalIgnores(['dist', 'scratch', 'ds-bundle', '.ds-sync', 'docs/.vitepress/cache', 'docs/.vitepress/dist']),
+  globalIgnores(['dist', 'scratch', 'ds-bundle', '.ds-sync']),
 
   // Frontend: browser globals, React rules.
   {
