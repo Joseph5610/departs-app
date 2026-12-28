@@ -62,7 +62,7 @@ async function readBuildId(dataset: string, nowMs: number): Promise<string | nul
     }
 }
 
-/** The build `dataset` (a city slug, `indoor`, `platforms`) is published as, read again at most once a minute. */
+/** The build `dataset` (a city slug, `indoor`, `platforms`) is published as, read again at most once per `DATA_BUILD_CHECK_MS`. */
 export async function currentBuild(dataset: string): Promise<StaticBuild> {
     const now = Date.now();
     const held = known.get(dataset);

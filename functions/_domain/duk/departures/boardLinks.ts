@@ -1,4 +1,4 @@
-import { normalizeRouteType } from '../../../_core/utils/routeTypes';
+import type { AppRouteType } from '../../../_core/types';
 import { DUK_CONFIG } from '../../../_feeds/duk/config';
 import type { DukBoardDeparture } from '../../../_feeds/duk/dukStationBoard';
 import type { GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
@@ -17,7 +17,7 @@ export interface TimetableLink {
     routeId: string;
     line: string;
     headsign: string;
-    routeType: string | number;
+    routeType: AppRouteType;
     isWheelchairAccessible: boolean | null;
     isRequestStop: boolean;
 }
@@ -27,7 +27,7 @@ export interface TimetableIndex {
     byLine: Map<string, TimetableLink[]>;
     trains: Map<string, TimetableLink[]>;
     /** The mode of each line the timetable has at a node, for board entries that link to no trip and carry no traction. */
-    lineTypes: Map<string, string | number>;
+    lineTypes: Map<string, AppRouteType>;
 }
 
 const push = (index: Map<string, TimetableLink[]>, key: string, link: TimetableLink) => {
@@ -46,12 +46,12 @@ export function indexTimetable(sources: readonly DepartureSource[], routes: Reco
         const ofLine = lineKey(node, link.line);
         if (!index.lineTypes.has(ofLine)) index.lineTypes.set(ofLine, route.type);
         push(index.byLine, linkKey(node, link.line, tuple[3]), link);
-        if (normalizeRouteType(route.type) === 'train') push(index.trains, trainKey(node, tuple[3]), link);
+        if (route.type === 'train') push(index.trains, trainKey(node, tuple[3]), link);
     }
     return index;
 }
 
-export const lineTypeAt = (index: TimetableIndex, node: string, line: string): string | number | undefined =>
+export const lineTypeAt = (index: TimetableIndex, node: string, line: string): AppRouteType | undefined =>
     index.lineTypes.get(lineKey(node, line));
 
 /** A board without repeats: Portabo lists a trip it knows from two sources twice, not always with the platform; the live copy comes first. */

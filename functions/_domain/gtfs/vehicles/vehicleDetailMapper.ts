@@ -1,10 +1,8 @@
 import type { AppVehicleDetail } from "../../../_core/types";
 import type { GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
 import type { Station } from '../../../_feeds/gtfs/types';
-import { normalizeRouteType } from '../../../_core/utils/routeTypes';
 import { isLocated } from '../../../_feeds/gtfs/tripStops';
 import { toClockTime } from '../../../_core/utils/time';
-
 
 export function mapVehicleDetail(
     tripId: string,
@@ -14,7 +12,6 @@ export function mapVehicleDetail(
     routeId?: string
 ): AppVehicleDetail {
     const lineName = route?.name || undefined;
-    const rType = normalizeRouteType(route ? route.type : '3');
 
     const stopFeatures = buildStopFeatures(stations);
     
@@ -24,7 +21,7 @@ export function mapVehicleDetail(
         vehicle_id: vehicleId,
         gtfs_trip_id: tripId,
         route_short_name: lineName || '',
-        route_type: rType,
+        route_type: route?.type ?? 'bus',
         // The app's colour join: a line name repeats across a network's towns (IDZK's `3`).
         ...(route && routeId ? { route_id: routeId } : {}),
         trip_headsign: headsign,

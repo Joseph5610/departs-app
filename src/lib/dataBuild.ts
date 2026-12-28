@@ -49,7 +49,7 @@ export interface BuildCopy<T> {
 
 const buildCopySchema = z.object({ build: z.string(), file: z.unknown() });
 
-export const copyFile = <T>(copy: BuildCopy<T>): T => copy.file;
+const copyFile = <T>(copy: BuildCopy<T>): T => copy.file;
 
 interface BuildFile<T> {
     queryKey: (dataset: string) => QueryKey;

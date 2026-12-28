@@ -4,6 +4,13 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.117.3] - 2026-12-28
+
+### Changed
+
+- The app and the server check for new timetable data at most every 3 minutes instead of every minute.
+- Departures, trips and route lines are read from a new compact data format, so opening a trip or a board downloads several times less; the old format is read until every network publishes the new one.
+
 ## [0.117.2] - 2026-12-28
 
 ### Fixed

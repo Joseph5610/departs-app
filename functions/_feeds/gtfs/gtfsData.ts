@@ -1,12 +1,12 @@
 import type { CityConfig } from '../../_core/cityConfig';
+import type { AppRouteType } from '../../_core/types';
 import { MEMORY_CACHE_TTL, getOrFetch } from '../../_core/feed/cacheManager';
 import { currentBuild, type StaticBuild } from '../../_core/staticData';
 import { TripRuns, type TripRunsFile } from './TripRuns';
 
 export interface GtfsRoute {
     name: string;
-    short_name?: string;
-    type: string | number;
+    type: AppRouteType;
 }
 
 /**
@@ -20,16 +20,13 @@ export interface GtfsRoutesData {
 
 const routesByNameCache = new WeakMap<Record<string, GtfsRoute>, Record<string, GtfsRoute>>();
 
-/** Uppercased short name and name -> route, built once per cached route table and only for feeds keyed by line number. */
+/** Uppercased name -> route, built once per cached route table and only for feeds keyed by line number. */
 export function getRoutesByName(routes: Record<string, GtfsRoute>): Record<string, GtfsRoute> {
     const cached = routesByNameCache.get(routes);
     if (cached) return cached;
     const byName: Record<string, GtfsRoute> = {};
     for (const rId in routes) {
         const r = routes[rId];
-        if (r.short_name) {
-            byName[r.short_name.toUpperCase()] = r;
-        }
         if (r.name) {
             byName[r.name.toUpperCase()] = r;
         }

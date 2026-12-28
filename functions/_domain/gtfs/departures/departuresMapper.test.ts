@@ -31,10 +31,10 @@ describe('mapDepartures with TripUpdates', () => {
     afterEach(() => vi.useRealTimers());
 
     const deps: DepartureSource[] = [
-        { stopId: 'S', platformStopId: 'P1', tuple: ['t1', 'r1', 'Zlín', NOW + 10 * 60_000] },
-        { stopId: 'S', platformStopId: 'P1', tuple: ['t2', 'r1', 'Zlín', NOW + 5 * 60_000] },
+        { stopId: 'S', platformStopId: 'P1', tuple: ['t1', 'r1', 'Zlín', NOW + 10 * 60_000, 0, 0] },
+        { stopId: 'S', platformStopId: 'P1', tuple: ['t2', 'r1', 'Zlín', NOW + 5 * 60_000, 0, 0] },
     ];
-    const routes = { r1: { name: '31', type: '3' } } as never;
+    const routes = { r1: { name: '31', type: 'bus' } } as never;
     const noVehicles: AppVehicleCollection = { type: 'FeatureCollection', features: [] };
 
     it('applies the platform delay and reorders by the live time', () => {

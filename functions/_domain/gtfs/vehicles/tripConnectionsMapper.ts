@@ -1,6 +1,6 @@
 import type { AppStopConnection, AppVehicleDetail } from '../../../_core/types';
 import type { Station } from '../../../_feeds/gtfs/types';
-import type { TripService } from '../../../_feeds/gtfs/tripStops';
+import type { TripService } from '../../../_feeds/gtfs/tripBucket';
 import { dayBit, flagsInclude, operatesOnDay } from '../../../_feeds/gtfs/schedule';
 import { DAY_MINS, toClockTime, type LocalClock } from '../../../_core/utils/time';
 import { mapContinuation } from '../../../_feeds/gtfs/continuations';
@@ -55,7 +55,7 @@ export function attachTripConnections(
 
         const rows: AppStopConnection[] = [];
         for (const [toTripId, routeId, headsign, departureTime, minTransferS, maxWaitS, dayFlags] of station.connections) {
-            if (dayFlags === undefined || !flagsInclude(dayFlags, bit)) continue;
+            if (!flagsInclude(dayFlags, bit)) continue;
 
             rows.push({
                 trip_id: toTripId,

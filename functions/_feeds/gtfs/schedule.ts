@@ -92,9 +92,9 @@ export function operatesOnDay(trip: readonly number[], bit: number): boolean {
     return flagsInclude(trip[2], bit);
 }
 
-/** Whether `dayFlags` include the day represented by `bit`; `-1` means no date restriction. */
+/** Whether `dayFlags` include the day represented by `bit`. */
 export function flagsInclude(dayFlags: number, bit: number): boolean {
-    return dayFlags === -1 || (dayFlags & bit) !== 0;
+    return (dayFlags & bit) !== 0;
 }
 
 /** A trip placed on today's clock: `offsetMins` is added to its own times, -1440 for yesterday's run past midnight. */

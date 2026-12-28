@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import type { GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
 import type { GtfsDepartureTuple } from '../../../_feeds/gtfs/types';
 import { boardConnections, boardPlatforms, boardRowOf } from './boardConnections';
 
 const AT = Date.parse('2026-12-19T19:46:00+01:00');
 const DAY = 24 * 60 * 60 * 1000;
-const routes = { L93: { name: '93', type: 'tram' }, L6: { name: '6', type: 'tram' } };
+const routes: Record<string, GtfsRoute> = { L93: { name: '93', type: 'tram' }, L6: { name: '6', type: 'tram' } };
 
 const row = (tripId: string, ts: number, extras?: NonNullable<GtfsDepartureTuple[6]>): GtfsDepartureTuple =>
     extras ? [tripId, 'L5', 'Nádraží Holešovice', ts, 0, 0, extras] : [tripId, 'L5', 'Nádraží Holešovice', ts, 0, 0];

@@ -6,7 +6,7 @@
 import { SITE } from './site';
 
 /** How long a dataset's build is used before `current.json` is read again. */
-export const DATA_BUILD_CHECK_MS = 60_000;
+export const DATA_BUILD_CHECK_MS = 3 * 60_000;
 
 /** `<dataset>/current.json`, under a URL that changes every `DATA_BUILD_CHECK_MS`, so no cache keeps it longer. */
 export const dataBuildUrl = (dataset: string, nowMs: number): string =>

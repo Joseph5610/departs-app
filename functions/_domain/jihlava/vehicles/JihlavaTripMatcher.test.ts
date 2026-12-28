@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
 import type { Schedule } from '../../../_feeds/gtfs/schedule';
 import type { TripCalls } from '../../../_feeds/gtfs/stopTimes';
 import type { LocalClock } from '../../../_core/utils/time';
@@ -17,7 +18,7 @@ const schedule: Schedule = {
         '1-765104-1': [600, 620, 1, 1],
     },
 };
-const routes = { 765101: { name: 'A', type: 'trolleybus' }, 765104: { name: 'D', type: 'trolleybus' } };
+const routes: Record<string, GtfsRoute> = { 765101: { name: 'A', type: 'trolleybus' }, 765104: { name: 'D', type: 'trolleybus' } };
 
 const timesFor = (lastStopId: string, lat: number[]): TripCalls => ({
     stopIds: ['3-1', '4-2', lastStopId],

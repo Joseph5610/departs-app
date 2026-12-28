@@ -16,8 +16,8 @@ const entry = (line: string, direction: string, traction: number | null = TRAIN,
 
 /** Links `entries` at node 30 to a timetable of `[trip, line, headsign, minutes later?]`; a line is a train's unless all digits. */
 const link = (entries: DukBoardDeparture[], timetable: Array<[string, string, string, number?]>) => {
-    const routes = Object.fromEntries(timetable.map(([, line]) => [`r-${line}`, { name: line, type: /^\d+$/.test(line) ? 'bus' : 'train' }]));
-    const index = indexTimetable(timetable.map(([trip, line, headsign, later = 0]) => ({ stopId: '30', tuple: [trip, `r-${line}`, headsign, AT + later * MIN] })), routes);
+    const routes = Object.fromEntries(timetable.map(([, line]) => [`r-${line}`, { name: line, type: /^\d+$/.test(line) ? 'bus' as const : 'train' as const }]));
+    const index = indexTimetable(timetable.map(([trip, line, headsign, later = 0]) => ({ stopId: '30', tuple: [trip, `r-${line}`, headsign, AT + later * MIN, 0, 0] })), routes);
     const links = linkBoard(entries, '30', index);
     return entries.map(e => links.get(e)?.tripId);
 };

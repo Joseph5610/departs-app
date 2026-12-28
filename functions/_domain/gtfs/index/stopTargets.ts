@@ -12,7 +12,6 @@ export interface StopTargets {
     parentOf: Map<string, string>;
 }
 
-
 const tooManyStops = () => new ApiError(
     `Too many stops requested; this expands to more than ${GTFS_CONFIG.MAX_DEPARTURE_TARGET_STOPS} platforms.`,
     400

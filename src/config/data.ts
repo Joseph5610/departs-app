@@ -73,6 +73,12 @@ export const TRIP_SHAPES_CONFIG = {
     SHAPE_BUCKET_COUNT: 1024,
 };
 
+/** How `shape_buckets/` encodes a line; must match `COORD_DECIMALS` and `SHAPE_DIST_DECIMALS` in departs-data `scripts/lib/contract.ts`. */
+export const SHAPE_FORMAT = {
+    COORD_DECIMALS: 6,
+    DIST_DECIMALS: 3,
+};
+
 /** Live vehicle polling: a failed poll waits for the next one, and the last good positions stay on the map. */
 export const LIVE_VEHICLES_CONFIG = {
     /** Matches the backend's FEED_AGE_S.OFFLINE: positions older than this are dropped, not kept through an outage. */

@@ -8,15 +8,10 @@ import { createTimetablePersister } from '@/lib/deviceCache';
 import { QUERY_TIMING_MS, TRIP_SHAPES_CONFIG } from '@/config/data';
 import { fetchBuildFile } from '@/lib/dataBuild';
 import { useDataBuild } from './useDataBuild';
-import type { TripShape } from '@/domain/routes';
+import { readTripShape, type TripShape } from '@/domain/routes';
 import { queryKeys } from '@/lib/queryKeys';
 
-/** A trip's route line, with each point's distance along it where the network publishes one (Prague). */
-
 const tripShapeBucketSchema = z.record(z.string(), z.string());
-const shapePointSchema = z.union([z.tuple([z.number(), z.number()]), z.tuple([z.number(), z.number(), z.number()])]);
-const shapeSegmentsSchema = z.array(z.array(shapePointSchema));
-/** Each shape is validated when selected, so a bucket is checked only for its shape. */
 const shapeBucketSchema = z.record(z.string(), z.unknown());
 
 const tripShapeIdsPersister = createTimetablePersister((data) => tripShapeBucketSchema.parse(data));
@@ -31,8 +26,7 @@ export interface TripShapeResult {
 
 /**
  * The precise route geometry of a trip of `city`, read straight from the static data CDN for cities with
- * `hasTripShapes`: its shape id from `trip_shape_buckets/`, then its segments from `shape_buckets/`,
- * flattened into one line.
+ * `hasTripShapes`: its shape id from `trip_shape_buckets/`, then its line from `shape_buckets/`.
  * Both buckets are kept on the device for a few hours.
  */
 export function useTripShape(city: string, tripId: string | null | undefined): TripShapeResult {
@@ -54,16 +48,7 @@ export function useTripShape(city: string, tripId: string | null | undefined): T
     });
 
     const shapeBucket = shapeId ? bucketOf(shapeId, TRIP_SHAPES_CONFIG.SHAPE_BUCKET_COUNT) : undefined;
-    const selectShape = useCallback((bucket: Record<string, unknown>): TripShape | null => {
-        const segments = shapeId ? shapeSegmentsSchema.safeParse(bucket[shapeId]) : null;
-        if (!segments?.success) return null;
-        const points = segments.data.flat();
-        if (points.length < 2) return null;
-        return {
-            coordinates: points.map(p => [p[0], p[1]]),
-            distances: points.every((p): p is [number, number, number] => p.length === 3) ? points.map(p => p[2]) : null,
-        };
-    }, [shapeId]);
+    const selectShape = useCallback((bucket: Record<string, unknown>) => (shapeId ? readTripShape(bucket[shapeId]) : null), [shapeId]);
 
     const { data: shape, isLoading: isLoadingShape } = useQuery({
         queryKey: queryKeys.tripShapeGeometry(city, build, shapeBucket),

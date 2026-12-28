@@ -14,7 +14,7 @@ const HALFWAY_AB: [number, number] = [16.61, 49.20];
 const file: StopTimesFile = {
     stops: ['A', 'B', 'C'],
     coords: [A, B, [16.64, 49.20]],
-    trips: { 'trip-1': [0, 830, 0, 1, 4, 1, 2, 5, 0] },
+    trips: { 'trip-1': '[0,830,0,1,4,1,2,5,0]' },
 };
 const index = indexStopTimes(file);
 
@@ -73,7 +73,7 @@ describe('estimateDelay', () => {
 
     // GTFS writes a trip running past midnight as 24:02; the vehicle's clock already reads 00:03.
     it('compares across midnight', () => {
-        const night = indexStopTimes({ ...file, trips: { 'trip-1': [0, 1438, 0, 1, 4, 0, 2, 5, 0] } });
+        const night = indexStopTimes({ ...file, trips: { 'trip-1': '[0,1438,0,1,4,0,2,5,0]' } });
         const vehicleAt = vehicle('trip-1', { delay: null, last_stop_id: 'B', state_position: 'on_track', origin_timestamp: at((10 * 60 + 3) * MIN) }, HALFWAY_AB);
 
         expect(estimateDelay(vehicleAt, night, TZ)).toBe(180);
@@ -84,7 +84,7 @@ describe('estimateDelay', () => {
     });
 
     it('has no delay for a trip the hour lists without calls', () => {
-        const empty = indexStopTimes({ ...file, trips: { 'trip-1': [] } });
+        const empty = indexStopTimes({ ...file, trips: { 'trip-1': '[]' } });
         expect(estimateDelay(vehicle('trip-1', { state_position: 'before_track', origin_timestamp: at(0) }), empty, TZ)).toBeNull();
         expect(estimateDelay(vehicle('constructor', { state_position: 'before_track', origin_timestamp: at(0) }), index, TZ)).toBeNull();
     });

@@ -10,7 +10,7 @@ const station = (sequence: number, time: string): Station => ({
 describe('mapVehicleDetail', () => {
     // IDZK: Valašské Meziříčí's and Kroměříž's line 3 differ only by route id.
     it('sends the trip\'s route id, which the app joins line colours by', () => {
-        const detail = mapVehicleDetail('t1', null, [], { name: '3', type: '3' }, 'mhd_valmez_3');
+        const detail = mapVehicleDetail('t1', null, [], { name: '3', type: 'bus' }, 'mhd_valmez_3');
         expect(detail.route_id).toBe('mhd_valmez_3');
     });
 
