@@ -1,7 +1,7 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NOW } from '@/test/factories';
-import { buildFileQuery, dataBuildQueryOptions, refreshReplacedBuilds } from './dataBuild';
+import { buildFileQuery, dataBuildQueryOptions, fetchBuildFile, refreshReplacedBuilds } from './dataBuild';
 
 /** Two files joined by id, as `stops.json` and `routes.json` are. */
 const pairQuery = buildFileQuery({
@@ -65,6 +65,27 @@ describe('buildFileQuery', () => {
         await client.fetchQuery(pairQuery('presov'));
         expect(downloads()).toHaveLength(2);
         expect(held()).toBe(before);
+    });
+});
+
+describe('fetchBuildFile', () => {
+    // The browser and the edge keep each current.json URL, so the same one would name the deleted build again.
+    it('has current.json read past its cached copy when a file is gone', async () => {
+        const urls: string[] = [];
+        const cached = new Map<string, string>();
+        vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+            const url = input instanceof Request ? input.url : String(input);
+            if (!url.includes('/current.json')) return Response.json({}, { status: 404 });
+            urls.push(url);
+            const build = cached.get(url) ?? published;
+            cached.set(url, build);
+            return Response.json({ build });
+        });
+        await client.fetchQuery(dataBuildQueryOptions('presov'));
+        published = 'b2';
+        await expect(fetchBuildFile(client, 'presov', 'a1', 'stops.json')).rejects.toMatchObject({ status: 404 });
+        expect((await client.fetchQuery(dataBuildQueryOptions('presov'))).build).toBe('b2');
+        expect(urls).toHaveLength(2);
     });
 });
 

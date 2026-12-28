@@ -6,16 +6,19 @@ import { DATA_BUILD_CHECK_MS } from '../../shared/staticData';
 const BASE = 'https://data.departs.app';
 const NOW = Date.UTC(2026, 11, 4, 20, 0, 0);
 
-/** Serves `pointers` as each dataset's current.json (null: none), `missing.json` as a 404 and every other file as `{}`; records what was asked. */
+/** Serves `pointers` as each dataset's current.json (null: none), cached by URL as the edge does, `missing.json` as a 404 and every other file as `{}`; records what was asked. */
 function serve(pointers: Record<string, string | null>) {
     const requested: string[] = [];
+    const edge = new Map<string, string>();
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
         requested.push(url);
         const pointer = /\/([^/]+)\/current\.json\?t=\d+$/.exec(url);
         if (url.endsWith('/missing.json')) return new Response('Not found', { status: 404 });
         if (!pointer) return new Response('{}', { status: 200 });
-        const build = pointers[pointer[1]];
-        return build === null ? new Response('Not found', { status: 404 }) : new Response(JSON.stringify({ build }), { status: 200 });
+        const build = edge.get(url) ?? pointers[pointer[1]];
+        if (build === null) return new Response('Not found', { status: 404 });
+        edge.set(url, build);
+        return new Response(JSON.stringify({ build }), { status: 200 });
     }));
     return requested;
 }

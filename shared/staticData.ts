@@ -8,9 +8,12 @@ import { SITE } from './site';
 /** How long a dataset's build is used before `current.json` is read again. */
 export const DATA_BUILD_CHECK_MS = 3 * 60_000;
 
-/** `<dataset>/current.json`, under a URL that changes every `DATA_BUILD_CHECK_MS`, so no cache keeps it longer. */
-export const dataBuildUrl = (dataset: string, nowMs: number): string =>
-    `${SITE.STATIC_DATA_URL}/${dataset}/current.json?t=${Math.floor(nowMs / DATA_BUILD_CHECK_MS)}`;
+/** A file missing from a build has `current.json` read again, but not sooner than this after the last read. */
+export const DATA_BUILD_RECHECK_MS = 10_000;
+
+/** `<dataset>/current.json`, under a URL that changes every `maxAgeMs`, so no cache keeps it longer; `DATA_BUILD_RECHECK_MS` after a missing file, or a cached copy would name the replaced build again. */
+export const dataBuildUrl = (dataset: string, nowMs: number, maxAgeMs = DATA_BUILD_CHECK_MS): string =>
+    `${SITE.STATIC_DATA_URL}/${dataset}/current.json?t=${Math.floor(nowMs / maxAgeMs)}`;
 
 /** The build a `current.json` names; null when it names none. */
 export function readDataBuild(file: unknown): string | null {

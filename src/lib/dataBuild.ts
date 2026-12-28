@@ -1,7 +1,7 @@
 import './zodConfig';
 import { z } from 'zod/mini';
 import { queryOptions, type QueryClient, type QueryKey } from '@tanstack/react-query';
-import { DATA_BUILD_CHECK_MS, dataBuildUrl, readDataBuild, readDataBuildFailure, staticDataUrl, type DataBuildFailure } from '@shared/staticData';
+import { DATA_BUILD_CHECK_MS, DATA_BUILD_RECHECK_MS, dataBuildUrl, readDataBuild, readDataBuildFailure, staticDataUrl, type DataBuildFailure } from '@shared/staticData';
 import { isAppError, type AppError } from '@/types';
 import { apiFetch } from './apiClient';
 import { createDevicePersister, deviceCacheStaleTime } from './deviceCache';
@@ -16,8 +16,10 @@ interface DataBuild {
 /** The build a static dataset (a city slug, `indoor`, `platforms`) is published as. */
 export const dataBuildQueryOptions = (dataset: string) => queryOptions({
     queryKey: queryKeys.dataBuild(dataset),
-    queryFn: async ({ signal }): Promise<DataBuild> => {
-        const file = await apiFetch<unknown>(dataBuildUrl(dataset, Date.now()), { signal });
+    queryFn: async ({ client, queryKey, signal }): Promise<DataBuild> => {
+        // Invalidated by `fetchBuildFile` when a file of the known build is gone.
+        const maxAgeMs = client.getQueryState(queryKey)?.isInvalidated ? DATA_BUILD_RECHECK_MS : DATA_BUILD_CHECK_MS;
+        const file = await apiFetch<unknown>(dataBuildUrl(dataset, Date.now(), maxAgeMs), { signal });
         const build = readDataBuild(file);
         if (build === null) throw new Error(`${dataset}/current.json names no build`);
         return { build, failure: readDataBuildFailure(file) };

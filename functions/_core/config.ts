@@ -11,8 +11,6 @@ import { SITE } from '../../shared/site';
 export const STATIC_DATA_CONFIG = {
     /** A build's files never change under its path, so edge copies are kept this long. */
     BUILD_FILE_TTL_S: 30 * 86400,
-    /** A file missing from a build has `current.json` read again, but not sooner than this after the last read. */
-    BUILD_RECHECK_MS: 10_000,
 };
 
 /**
