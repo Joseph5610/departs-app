@@ -3,7 +3,7 @@ import { MEMORY_CACHE_TTL } from '../../_core/feed/cacheManager';
 import { LruCache } from '../../_core/feed/LruCache';
 import { currentBuild, type StaticBuild } from '../../_core/staticData';
 import { departuresBucketId, GTFS_CONFIG } from './config';
-import { openDepartureBucket, type DepartureBucket, type DepartureBucketFile, type OldDepartureBucketFile } from './departureBucket';
+import { openDepartureBucket, type DepartureBucket, type DepartureBucketFile } from './departureBucket';
 import type { GtfsDepartureTuple } from './types';
 import { parseStopRequest } from '../../../shared/stopIds';
 
@@ -50,8 +50,8 @@ async function fetchBucket(build: StaticBuild, bucketId: string): Promise<Depart
     try {
         const res = await build.fetch(`departure_buckets/${bucketId}.json`);
         if (!res.ok) return null;
-        const bucket = openDepartureBucket(JSON.parse(await res.text()) as DepartureBucketFile | OldDepartureBucketFile);
-        for (const [station, platforms] of Object.entries(bucket.stations ?? {})) stationPlatforms.set(`${build.key}:${station}`, platforms);
+        const bucket = openDepartureBucket(JSON.parse(await res.text()) as DepartureBucketFile);
+        for (const [station, platforms] of Object.entries(bucket.stations)) stationPlatforms.set(`${build.key}:${station}`, platforms);
         return bucket;
     } catch (e) {
         console.error(`Failed to load departures bucket ${bucketId} of ${build.key}:`, e);
@@ -72,8 +72,8 @@ export async function getStationPlatforms(city: CityConfig, ids: string[]): Prom
     const bucketIds = new Set(missing.map(id => departuresBucketId(id, NO_PARENTS)));
     await Promise.all(Array.from(bucketIds, async (bucketId) => {
         const bucket = await loadBucket(build, bucketId);
-        // A bucket with a station list names every station hashed into it, so an id it lacks is no station.
-        if (!bucket?.stations) return;
+        if (!bucket) return;
+        // A bucket names every station hashed into it, so an id it lacks is no station.
         for (const id of missing) {
             if (departuresBucketId(id, NO_PARENTS) !== bucketId) continue;
             const platforms = bucket.stations[id];
@@ -148,6 +148,6 @@ export async function getDepartureRows(city: CityConfig, stopIds: string[], pare
  * it does not file at all (a platform asked without its station, read from the wrong bucket), never to be held.
  */
 export function rowsInBucket(bucket: DepartureBucket, ids: string[]): Map<string, GtfsDepartureTuple[] | undefined> {
-    const filed = bucket.stations ? new Set(Object.values(bucket.stations).flat()) : undefined;
-    return new Map(ids.map(id => [id, bucket.rowsOf(id) ?? (!filed || filed.has(id) ? [] : undefined)]));
+    const filed = new Set(Object.values(bucket.stations).flat());
+    return new Map(ids.map(id => [id, bucket.rowsOf(id) ?? (filed.has(id) ? [] : undefined)]));
 }

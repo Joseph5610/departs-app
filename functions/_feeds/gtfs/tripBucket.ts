@@ -1,7 +1,5 @@
-import { isFields } from '../../_core/utils/fields';
 import { formatGtfsTime } from '../../../shared/time';
-import type { GtfsContinuation } from './continuations';
-import type { GtfsTripConnection, Station } from './types';
+import type { Station } from './types';
 
 /** When and on which days a trip runs, and its route: what a detail needs beyond the stops. */
 export interface TripService {
@@ -39,7 +37,8 @@ type CallExtras = Pick<Station, 'connections' | 'continues_as'>;
 
 const toSeconds = (minutes: number): number => Math.round(minutes * 60);
 
-function unpackTrip({ days, stops, trips }: TripBucketFile, tripId: string): Trip {
+/** A trip of a bucket, unpacked on its own; empty when the bucket does not list it. */
+export function tripInBucket({ days, stops, trips }: TripBucketFile, tripId: string): Trip {
     if (!Object.hasOwn(trips, tripId)) return NO_TRIP;
     const [startMin, endMin, dayFlags, routeId, calls, requestStops, extrasAt] = JSON.parse(trips[tripId]) as TripCalls;
     const requested = new Set(requestStops);
@@ -65,52 +64,4 @@ function unpackTrip({ days, stops, trips }: TripBucketFile, tripId: string): Tri
         });
     }
     return { stations, service: { days, window: [startMin, endMin, dayFlags], routeId: routeId || undefined } };
-}
-
-/** The format before `TripBucketFile`: stops by trip id, `$days` and `$trips` beside them. Read until every network is published in the new one. */
-export type OldTripBucketFile = Record<string, unknown>;
-
-interface OldTripStop {
-    stop_id: string;
-    name?: string;
-    arrival_time: string;
-    departure_time: string;
-    lon?: number;
-    lat?: number;
-    zone_id?: string | null;
-    is_request_stop?: boolean;
-    connections?: GtfsTripConnection[];
-    continues_as?: GtfsContinuation;
-}
-
-const oldStation = (s: OldTripStop, idx: number): Station => ({
-    id: s.stop_id,
-    name: s.name || 'Unknown',
-    sequence: idx + 1,
-    arrival_time: s.arrival_time,
-    departure_time: s.departure_time,
-    coordinates: [Number(s.lon) || 0, Number(s.lat) || 0],
-    is_wheelchair_accessible: null,
-    zone_id: s.zone_id ?? null,
-    is_request_stop: s.is_request_stop,
-    connections: s.connections,
-    continues_as: s.continues_as,
-});
-
-const isNumber = (v: unknown): v is number => typeof v === 'number';
-
-function oldService({ $days: days, $trips: trips }: OldTripBucketFile, tripId: string): TripService | null {
-    if (!Array.isArray(days) || !isFields(trips)) return null;
-    const raw = trips[tripId];
-    if (!Array.isArray(raw) || !isNumber(raw[0]) || !isNumber(raw[1]) || !isNumber(raw[2])) return null;
-    return { days: days.filter((d): d is string => typeof d === 'string'), window: [raw[0], raw[1], raw[2]], routeId: typeof raw[3] === 'string' && raw[3] ? raw[3] : undefined };
-}
-
-const isPacked = (file: TripBucketFile | OldTripBucketFile): file is TripBucketFile => 'days' in file;
-
-/** A trip of a bucket, unpacked on its own; empty when the bucket does not list it. */
-export function tripInBucket(file: TripBucketFile | OldTripBucketFile, tripId: string): Trip {
-    if (isPacked(file)) return unpackTrip(file, tripId);
-    const raw = file[tripId];
-    return { stations: Array.isArray(raw) ? raw.map(oldStation) : [], service: oldService(file, tripId) };
 }

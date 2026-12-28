@@ -3,7 +3,7 @@ import { MEMORY_CACHE_TTL } from '../../_core/feed/cacheManager';
 import { LruCache } from '../../_core/feed/LruCache';
 import { currentBuild, type StaticBuild } from '../../_core/staticData';
 import { GTFS_CONFIG, tripBucketId } from './config';
-import { NO_TRIP, tripInBucket, type OldTripBucketFile, type Trip, type TripBucketFile } from './tripBucket';
+import { NO_TRIP, tripInBucket, type Trip, type TripBucketFile } from './tripBucket';
 import type { Station } from './types';
 
 /**
@@ -20,20 +20,20 @@ const tripStopsCache = new LruCache<Trip>({
  * The last few buckets as parsed, keyed by `${build.key}:${bucketId}`, so a vehicle build asking for many
  * trips of one bucket in a row parses it once. Holds parsed buckets only, never a read under way.
  */
-const rawBucketCache = new LruCache<TripBucketFile | OldTripBucketFile>({
+const rawBucketCache = new LruCache<TripBucketFile>({
     maxEntries: GTFS_CONFIG.TRIP_BUCKETS_CACHE_MAX_ENTRIES,
     ttlMs: MEMORY_CACHE_TTL.TWO_HOURS_MS
 });
 
 /** A bucket's parsed JSON; null when the file cannot be read. */
-async function getTripBucket(build: StaticBuild, bucketId: string): Promise<TripBucketFile | OldTripBucketFile | null> {
+async function getTripBucket(build: StaticBuild, bucketId: string): Promise<TripBucketFile | null> {
     const key = `${build.key}:${bucketId}`;
     const held = rawBucketCache.get(key);
     if (held) return held;
 
     const res = await build.fetch(`trip_buckets/${bucketId}.json`);
     if (!res.ok) return null;
-    const bucket = JSON.parse(await res.text()) as TripBucketFile | OldTripBucketFile;
+    const bucket = JSON.parse(await res.text()) as TripBucketFile;
     rawBucketCache.set(key, bucket);
     return bucket;
 }

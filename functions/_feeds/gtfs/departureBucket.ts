@@ -25,13 +25,10 @@ interface PackedExtras {
     continues?: GtfsContinuation;
 }
 
-/** The format before `DepartureBucketFile`: rows by stop id, `$stations` beside them. Read until every network is published in the new one. */
-export type OldDepartureBucketFile = Record<string, GtfsDepartureTuple[]> & { $stations?: Record<string, string[]> };
-
 /** A departure bucket whose stops are unpacked one by one as they are asked for. */
 export interface DepartureBucket {
-    /** Absent from an old bucket without a station list. */
-    stations?: Record<string, string[]>;
+    /** The platforms of every station hashed into the bucket. */
+    stations: Record<string, string[]>;
     /** A stop's departures on every service day, soonest first; undefined when the bucket has none for it. */
     rowsOf(stopId: string): GtfsDepartureTuple[] | undefined;
 }
@@ -66,10 +63,7 @@ function unpackRows({ days, routes, headsigns }: DepartureBucketFile, packed: st
     return rows.sort((a, b) => a[3] - b[3]);
 }
 
-const isPacked = (file: DepartureBucketFile | OldDepartureBucketFile): file is DepartureBucketFile => 'days' in file;
-
-export function openDepartureBucket(file: DepartureBucketFile | OldDepartureBucketFile): DepartureBucket {
-    if (!isPacked(file)) return { stations: file.$stations, rowsOf: stopId => file[stopId] };
+export function openDepartureBucket(file: DepartureBucketFile): DepartureBucket {
     return {
         stations: file.stations,
         rowsOf: stopId => (Object.hasOwn(file.stops, stopId) ? unpackRows(file, file.stops[stopId]) : undefined),
