@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures/test';
+import { hlavniNadrazi, mockStops } from '../fixtures/stops';
 import { MapPage } from '../page-objects/MapPage';
 import { SearchPage } from '../page-objects/SearchPage';
 
@@ -7,6 +8,7 @@ test.describe('Search tests', () => {
         const mapPage = new MapPage(page);
         const searchPage = new SearchPage(page);
 
+        await mockStops(page, hlavniNadrazi({ 1: { name: '1', type: 'tram', route_color: 'C0115E' } }));
         await mapPage.goto();
         await expect(mapPage.mapControls).toBeVisible({ timeout: 15000 });
 
