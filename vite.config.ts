@@ -96,7 +96,7 @@ export default defineConfig({
     }),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['favicon.png', 'icon.png'],
+      includeAssets: ['favicon.png'],
       // Icons, favicon and iOS launch screens come from pwa-assets.config.ts; their <link> tags are injected into index.html.
       pwaAssets: {
         config: true,
@@ -115,7 +115,7 @@ export default defineConfig({
         // Admin pages load on demand; precaching them would ship them to every installed PWA.
         globIgnores: ['**/AdminRoutes-*'],
         importScripts: ['/push-sw.js'],
-        // Generated icons aren't picked up by includeManifestIcons; #boot-splash needs pwa-192x192.png offline.
+        // Generated icons aren't picked up by includeManifestIcons; #boot-splash (512) and notifications (192) need them offline.
         // The UI font and the labels' glyphs every user needs (Latin and Czech/Slovak letters) install with the app; other ranges load on use.
         globPatterns: ['**/*.{js,css,html}', 'pwa-*.png', 'maskable-icon-*.png', 'apple-touch-icon-*.png', 'favicon.ico', 'fonts/*/0-255.pbf', 'fonts/*/256-511.pbf', 'assets/*.woff2'],
         navigateFallback: '/',

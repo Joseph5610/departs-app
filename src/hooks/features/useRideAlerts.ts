@@ -21,7 +21,7 @@ export const alertRider = async (title: string, body: string, tag: string, pushe
     try {
         // Android Chrome only shows notifications through the service worker.
         const registration = await navigator.serviceWorker?.getRegistration();
-        if (registration) await registration.showNotification(title, { body, tag, icon: '/icon.png' });
+        if (registration) await registration.showNotification(title, { body, tag, icon: '/pwa-192x192.png' });
         else new Notification(title, { body, tag });
     } catch {
         toast(title, { description: body });

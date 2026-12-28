@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.117.4] - 2026-12-28
+
+### Changed
+
+- The first launch downloads about 475 KB less: a large image only link previews use no longer installs with the app.
+
 ## [0.117.3] - 2026-12-28
 
 ### Changed
