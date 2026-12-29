@@ -5,21 +5,20 @@ import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
 interface VehicleFilterNoticeProps {
-    hiddenCount: number;
+    byAirConditioning: boolean;
+    byAccessibility: boolean;
 }
 
-/** Names the persisted vehicle filters while they hide departures, with a way to show them all again. */
-export const VehicleFilterNotice = ({ hiddenCount }: VehicleFilterNoticeProps) => {
+/** Names the persisted vehicle filters that apply to the board, even when every departure passes them, with a way to lift them. */
+export const VehicleFilterNotice = ({ byAirConditioning, byAccessibility }: VehicleFilterNoticeProps) => {
     const { t } = useTranslation();
-    const requireAirConditioned = usePreferencesStore(s => s.requireAirConditioned);
-    const requireWheelchairAccessible = usePreferencesStore(s => s.requireWheelchairAccessible);
     const { clearVehicleFilters } = usePreferencesStore(s => s.actions);
 
-    if (hiddenCount === 0) return null;
+    if (!byAirConditioning && !byAccessibility) return null;
 
     const filters = [
-        ...(requireAirConditioned ? [t('map.departures.vehicleFilterAc')] : []),
-        ...(requireWheelchairAccessible ? [t('map.departures.vehicleFilterAccessible')] : []),
+        ...(byAirConditioning ? [t('map.departures.vehicleFilterAc')] : []),
+        ...(byAccessibility ? [t('map.departures.vehicleFilterAccessible')] : []),
     ].join(', ');
 
     return (

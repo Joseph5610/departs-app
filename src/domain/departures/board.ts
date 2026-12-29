@@ -5,7 +5,7 @@ import { DEPARTURES_CONFIG } from '@/config/transit';
 import { boardingPlace } from './status';
 import { lineCityOf, lineFilterKey } from './lines';
 
-/** The board's departures after the line and vehicle filters; `hiddenByVehicleFilters` counts what the vehicle filters alone removed. */
+/** The board's departures after the line and vehicle filters; `byAirConditioning` and `byAccessibility` say which vehicle filters apply here. */
 export const filterDepartures = (departures: Departure[], selectedLine: string | null, requireAirConditioned: boolean, requireWheelchairAccessible: boolean) => {
     const hasAirConditioningData = departures.some(dep => dep.is_air_conditioned === true);
     const hasAccessibilityData = departures.some(dep => dep.is_wheelchair_accessible === true);
@@ -16,15 +16,16 @@ export const filterDepartures = (departures: Departure[], selectedLine: string |
         const wanted = selectedLine.toUpperCase();
         filtered = filtered.filter(dep => lineFilterKey(String(dep.line), lineCityOf(dep)).toUpperCase() === wanted);
     }
-    const lineFiltered = filtered.length;
-    // Ignore the persistent AC preference at stops without AC data, so the board never goes empty unexpectedly.
-    if (requireAirConditioned && hasAirConditioningData) {
+    // Ignore a persistent vehicle filter at stops without its data, so the board never goes empty unexpectedly.
+    const byAirConditioning = requireAirConditioned && hasAirConditioningData;
+    const byAccessibility = requireWheelchairAccessible && hasAccessibilityData;
+    if (byAirConditioning) {
         filtered = filtered.filter(dep => dep.is_air_conditioned === true);
     }
-    if (requireWheelchairAccessible && hasAccessibilityData) {
+    if (byAccessibility) {
         filtered = filtered.filter(dep => dep.is_wheelchair_accessible === true);
     }
-    return { filtered, hiddenByVehicleFilters: lineFiltered - filtered.length, hasAirConditioningData, hasAccessibilityData, hasRequestStop };
+    return { filtered, byAirConditioning, byAccessibility, hasAirConditioningData, hasAccessibilityData, hasRequestStop };
 };
 
 /** Whether an empty board at a metro station is explained by the metro's closed hours `[from, to)`, in the city's zone. */

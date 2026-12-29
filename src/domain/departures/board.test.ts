@@ -77,14 +77,15 @@ describe('filterDepartures', () => {
         expect(filterDepartures(deps, 'duk:4', false, false).filtered.map(d => d.tripId)).toEqual(['duk']);
     });
 
-    it('counts only what the vehicle filters hide, not the line filter', () => {
-        const deps = [
-            departure({ tripId: 'a', line: '9', is_air_conditioned: true }),
-            departure({ tripId: 'b', line: '9', is_air_conditioned: false }),
-            departure({ tripId: 'c', line: '22', is_air_conditioned: false }),
-        ];
-        expect(filterDepartures(deps, '9', true, false).hiddenByVehicleFilters).toBe(1);
-        expect(filterDepartures(deps, null, false, false).hiddenByVehicleFilters).toBe(0);
+    it('reports a vehicle filter as applied even when every departure passes it', () => {
+        const deps = [departure({ tripId: 'a', is_wheelchair_accessible: true }), departure({ tripId: 'b', is_wheelchair_accessible: true })];
+        expect(filterDepartures(deps, null, false, true)).toMatchObject({ filtered: deps, byAirConditioning: false, byAccessibility: true });
+        expect(filterDepartures(deps, null, false, false)).toMatchObject({ byAirConditioning: false, byAccessibility: false });
+    });
+
+    it('does not report a vehicle filter as applied where the stop has no data for it', () => {
+        const deps = [departure({ tripId: 'a', is_wheelchair_accessible: true })];
+        expect(filterDepartures(deps, null, true, true)).toMatchObject({ filtered: deps, byAirConditioning: false, byAccessibility: true });
     });
 
     // A persisted "AC only" preference must not empty the board at a stop whose feed has no AC data.
