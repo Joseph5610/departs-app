@@ -1,13 +1,34 @@
 import { readEdgeCache, writeEdgeCache } from '../ApiClient';
-import type { AppVehicleCollection } from '../types';
+import type { AppVehicleCollection, AppVehicleFeature } from '../types';
 import { FLEET_CACHE } from '../config';
 
 const utf8 = new TextEncoder();
 const fromUtf8 = new TextDecoder();
 
+/** Six decimals, about 10 cm: feeds send up to 15. */
+const roundCoordinate = (degrees: number) => Math.round(degrees * 1e6) / 1e6;
+
+/** A vehicle as `/vehicles` sends it, the same fields in every city: every client polls the whole fleet, so the rest is left to the detail. */
+const listedVehicle = ({ geometry, properties: p }: AppVehicleFeature): AppVehicleFeature => ({
+    type: 'Feature',
+    geometry: geometry && { type: 'Point', coordinates: [roundCoordinate(geometry.coordinates[0]), roundCoordinate(geometry.coordinates[1])] },
+    properties: {
+        vehicle_id: p.vehicle_id,
+        gtfs_trip_id: p.gtfs_trip_id,
+        route_id: p.route_id,
+        route_short_name: p.route_short_name,
+        route_type: p.route_type,
+        bearing: p.bearing,
+        delay: p.delay,
+        state_position: p.state_position,
+        origin_timestamp: p.origin_timestamp,
+        last_stop_id: p.last_stop_id,
+    },
+});
+
 /**
  * A network's built fleet (every vehicle mapped and, for GTFS-RT networks, assigned to a trip), kept
- * serialized so the map's unfiltered request is answered without parsing it. `_domain` builds it; this
+ * serialized for the edge copy. `_domain` builds it; this
  * is the one place - in `_core/feed`, per the layering rule `_domain` never touches `ApiClient` directly
  * - that reads or writes it. Shared by every network that caches its whole mapped collection at the
  * edge: GTFS-RT cities key it by `citySlug`, Golemio's single Prague feed by its own fixed key.
@@ -49,18 +70,12 @@ export class CachedFleet {
     }
 
     /**
-     * The map's answer: the stored JSON with `last_updated` and `status` appended as bytes, so the fleet
-     * is encoded once per build rather than once per answer. Never mutate the returned bytes.
+     * The map's answer, its vehicles as `listedVehicle` sends them, encoded once per build rather than once
+     * per answer. Never mutate the returned bytes.
      */
     answerBytes(status: string): Uint8Array {
         if (this.answer?.status === status) return this.answer.bytes;
-        const lastUpdated = this.lastUpdated === undefined ? '' : `,"last_updated":${JSON.stringify(this.lastUpdated)}`;
-        const tail = utf8.encode(`${lastUpdated},"status":"${status}"}`);
-        // The stored JSON is an object, so its last byte is the closing brace the tail replaces.
-        const head = this.bytes.subarray(0, this.bytes.length - 1);
-        const bytes = new Uint8Array(head.length + tail.length);
-        bytes.set(head);
-        bytes.set(tail, head.length);
+        const bytes = utf8.encode(JSON.stringify({ ...this.collection, features: this.collection.features.map(listedVehicle), status }));
         this.answer = { status, bytes };
         return bytes;
     }

@@ -26,7 +26,7 @@ export function vehiclesBody(collection: AppVehicleCollection, readAt?: number):
     return vehiclesBodyFromJson(json, readAt ?? (collection.last_updated ? Date.parse(collection.last_updated) : NaN), collection.last_updated);
 }
 
-/** `vehiclesBody` for a stored fleet, from its UTF-8 bytes: no parse, re-serialize or re-encode. */
+/** `vehiclesBody` for a stored fleet, serialized once per build. */
 export function fleetBody(fleet: CachedFleet): VehiclesBody {
     const status = feedStatusAt(fleet.lastUpdated ? Date.parse(fleet.lastUpdated) : NaN);
     if (status === 'upstream_offline') return offlineBody(fleet.lastUpdated);

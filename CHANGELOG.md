@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Service alerts and stop notices are downloaded again only when they change, about 24 KB less per refresh in Prague.
 
+## [0.117.9] - 2026-12-29
+
+### Changed
+
+- Live positions download less on every refresh, about a fifth less in Brno.
+
 ## [0.117.8] - 2026-12-29
 
 ### Changed
