@@ -1,5 +1,5 @@
 import { VehicleStopStatus, type IVehiclePosition } from '../../../_core/gtfsRtTypes';
-import type { AppVehicleCollection, AppVehicleFeature } from '../../../_core/types';
+import type { LiveVehicleCollection, LiveVehicleFeature } from '../../../_core/types';
 import type { CityConfig } from '../../../_core/cityConfig';
 import { deriveAsync, type Snapshot } from '../../../_core/feed/source';
 import type { FleetBuild, NetworkVehicles } from '../../vehicles/vehicleSource';
@@ -19,7 +19,7 @@ import { DpmpTripMatcher } from './DpmpTripMatcher';
 
 
 /** The mapped fleet per CSV snapshot: built once per feed read, however many requests read it. */
-const collections = new WeakMap<object, AppVehicleCollection>();
+const collections = new WeakMap<object, LiveVehicleCollection>();
 
 interface Position {
     latitude: number;
@@ -80,7 +80,7 @@ export class DpmpVehicleSource implements NetworkVehicles {
         return { collection: await deriveAsync(snapshot, collections, () => this.build(snapshot)) };
     }
 
-    private async build(snapshot: Snapshot<DpmpVehicleRow[]>): Promise<AppVehicleCollection> {
+    private async build(snapshot: Snapshot<DpmpVehicleRow[]>): Promise<LiveVehicleCollection> {
         const rows = snapshot.data;
         const nowMs = Date.now();
         const ctx = getLocalClock(this.city.timezone, nowMs);
@@ -107,7 +107,7 @@ export class DpmpVehicleSource implements NetworkVehicles {
                 this.mapRow(row, timestampMs, matcher, ctx, routesByName)
             )
         );
-        const features: AppVehicleFeature[] = [];
+        const features: LiveVehicleFeature[] = [];
         for (const feature of mapped) {
             if (feature) features.push(feature);
         }
@@ -121,7 +121,7 @@ export class DpmpVehicleSource implements NetworkVehicles {
         matcher: DpmpTripMatcher | null,
         ctx: LocalClock,
         routesByName: Record<string, GtfsRoute>
-    ): Promise<AppVehicleFeature | null> {
+    ): Promise<LiveVehicleFeature | null> {
         const match = matcher ? await matcher.match(row, ctx) : null;
 
         // Without a GPS fix the row still carries delay and stop progress, which only a trip can place.

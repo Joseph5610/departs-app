@@ -592,7 +592,6 @@
     "vehicles": "vozidel",
     "vehicleMix": "Složení dopravy",
     "lowFloor": "Nízkopodlažní",
-    "airConditioned": "Klimatizované",
     "totalDelay": "Kumulované zpoždění sítě",
     "biggestDelays": "Největší zpoždění",
     "showMore": "Zobrazit více (+{{count}})",

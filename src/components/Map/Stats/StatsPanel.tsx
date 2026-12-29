@@ -11,7 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useTranslation } from 'react-i18next';
 import { useCityConfig } from '@/hooks/data/useCities';
 import { hasEnrichment } from '@/domain/cities';
-import { aggregateCityStats, fleetAmenityRows, vehicleTypesByCount } from '@/domain/vehicles';
+import { aggregateCityStats, reportsLowFloor, vehicleTypesByCount } from '@/domain/vehicles';
 import { VehicleMonitorList } from './VehicleMonitor/VehicleMonitorList';
 import { PunctualityCard } from './cards/PunctualityCard';
 import { MostDelayedCard } from './cards/MostDelayedCard';
@@ -93,12 +93,12 @@ interface VehicleMixCardProps {
     networkStats?: CityStats | null;
 }
 
-/** How many vehicles of each type run, then how many of them are low-floor or air-conditioned. */
+/** How many vehicles of each type run, then how many of them are low-floor. */
 const VehicleMixCard = ({ stats, networkStats }: VehicleMixCardProps) => {
     const { t, i18n } = useTranslation();
     const types = vehicleTypesByCount(stats.vehicle_types ?? {});
-    const amenities = fleetAmenityRows(stats, networkStats);
-    if (types.length === 0 && !amenities.lowFloor && !amenities.airConditioned) return null;
+    const showsLowFloor = reportsLowFloor(stats, networkStats);
+    if (types.length === 0 && !showsLowFloor) return null;
 
     const share = (count: number) => {
         if (stats.total_vehicles === 0) return '-';
@@ -110,8 +110,7 @@ const VehicleMixCard = ({ stats, networkStats }: VehicleMixCardProps) => {
         <StatsCard icon={Activity} title={t('stats.vehicleMix')} iconClassName="text-tint-mint" flush>
             <div className="flex flex-col">
                 {types.map(([type, count]) => <FactRow key={type} label={t(getRouteTypeI18nKey(type))} value={count} />)}
-                {amenities.lowFloor && <FactRow label={t('stats.lowFloor')} value={share(stats.low_floor_count)} />}
-                {amenities.airConditioned && <FactRow label={t('stats.airConditioned')} value={share(stats.air_conditioned_count)} />}
+                {showsLowFloor && <FactRow label={t('stats.lowFloor')} value={share(stats.low_floor_count)} />}
             </div>
         </StatsCard>
     );

@@ -577,7 +577,6 @@
     "vehicles": "vehicles",
     "vehicleMix": "Vehicle Mix",
     "lowFloor": "Low Floor",
-    "airConditioned": "Air Conditioned",
     "totalDelay": "Total Accumulated Delay",
     "biggestDelays": "Biggest Delays",
     "showMore": "Show More (+{{count}})",

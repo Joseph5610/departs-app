@@ -1,4 +1,4 @@
-import type { AppDeparture, AppDepartureFeeder, AppVehicleCollection, AppVehicleProperties } from "../../../_core/types";
+import type { AppDeparture, AppDepartureFeeder, LiveVehicleCollection, LiveVehicleProperties } from "../../../_core/types";
 import type { GtfsDepartureTuple, GtfsFeederTuple } from "../../../_feeds/gtfs/types";
 import { mapContinuation } from "../../../_feeds/gtfs/continuations";
 import type { GtfsRoute } from "../../../_feeds/gtfs/gtfsData";
@@ -6,8 +6,8 @@ import { GTFS_CONFIG } from "../../../_feeds/gtfs/config";
 import type { TripDelay, TripDelays } from "../../../_core/gtfsRtDecode";
 
 /** Live vehicles by the trip they serve, for joining them to departures. */
-export function indexVehiclesByTrip(rtVehicles: AppVehicleCollection | null): Map<string, AppVehicleProperties> {
-    const byTrip = new Map<string, AppVehicleProperties>();
+export function indexVehiclesByTrip(rtVehicles: LiveVehicleCollection | null): Map<string, LiveVehicleProperties> {
+    const byTrip = new Map<string, LiveVehicleProperties>();
     for (const f of rtVehicles?.features ?? []) {
         const props = f.properties;
         if (props.gtfs_trip_id && props.vehicle_id) byTrip.set(props.gtfs_trip_id, props);
@@ -19,7 +19,7 @@ export function indexVehiclesByTrip(rtVehicles: AppVehicleCollection | null): Ma
  * A departure's live delay: the TripUpdate's at that platform, else the live vehicle's, else the
  * TripUpdate's for the whole trip (a trip not yet out, whose vehicle is not on the map).
  */
-export function departureDelay(platformStopId: string, vehicle: AppVehicleProperties | undefined, tripDelay: TripDelay | undefined): number | null {
+export function departureDelay(platformStopId: string, vehicle: LiveVehicleProperties | undefined, tripDelay: TripDelay | undefined): number | null {
     const atStop = tripDelay?.stops?.get(platformStopId);
     if (atStop !== undefined) return atStop;
     if (typeof vehicle?.delay === 'number') return vehicle.delay;
@@ -41,7 +41,7 @@ export interface DepartureSource {
 export function mapDepartures(
     deps: DepartureSource[], 
     routes: Record<string, GtfsRoute>, 
-    rtVehicles: AppVehicleCollection | null,
+    rtVehicles: LiveVehicleCollection | null,
     /** Live delays from the network's TripUpdates, where it publishes them. */
     tripDelays?: TripDelays
 ): AppDeparture[] {

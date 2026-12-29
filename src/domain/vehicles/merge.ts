@@ -37,7 +37,7 @@ export const mergeSelectedVehicle = (
         gtfs_trip_id: tripId,
         route_short_name: vehicleDetail?.route_short_name || liveMatch?.properties.route_short_name || '',
         route_type: vehicleDetail?.route_type ?? liveMatch?.properties.route_type ?? 'unknown',
-        trip_headsign: vehicleDetail?.trip_headsign || liveMatch?.properties.trip_headsign || '',
+        trip_headsign: vehicleDetail?.trip_headsign || '',
         route_color: vehicleDetail?.route_color || liveMatch?.properties.route_color || '',
         bearing: vehicleDetail?.bearing ?? liveMatch?.properties.bearing ?? null,
         delay: vehicleDetail?.delay ?? liveMatch?.properties.delay ?? null,
@@ -47,9 +47,6 @@ export const mergeSelectedVehicle = (
         merged.delay = liveMatch.properties.delay;
         merged.bearing = liveMatch.properties.bearing;
         merged.state_position = liveMatch.properties.state_position;
-        if (liveMatch.properties.last_stop_sequence !== undefined) {
-            merged.last_stop_sequence = liveMatch.properties.last_stop_sequence;
-        }
     }
 
     // The map draws the fleet from the stream; a detail read from another snapshot would pull the selected vehicle back.

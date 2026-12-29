@@ -1,4 +1,4 @@
-import type { AppDepartureResponse, AppVehicleCollection, CityRequestContext } from "../../../_core/types";
+import type { AppDepartureResponse, LiveVehicleCollection, CityRequestContext } from "../../../_core/types";
 import type { CityConfig } from '../../../_core/cityConfig';
 import { getGtfsRoutes } from '../../../_feeds/gtfs/gtfsData';
 import { mapDepartures } from './departuresMapper';
@@ -47,7 +47,7 @@ export async function boardVehicles(
     vehiclesService: VehiclesService | undefined,
     tripIds?: Set<string>,
     waitUntil?: (promise: Promise<unknown>) => void
-): Promise<AppVehicleCollection | null> {
+): Promise<LiveVehicleCollection | null> {
     try {
         if (vehiclesService) {
             return tripIds

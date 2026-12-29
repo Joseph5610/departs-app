@@ -1,4 +1,5 @@
 import type { DurableObjectNamespace, Fetcher, KVNamespace } from "@cloudflare/workers-types";
+import type { AppVehicleCollection, AppVehicleDetail, AppVehicleFeature, AppVehicleProperties } from "../../shared/api";
 
 export interface Env {
     ASSETS: Fetcher;
@@ -28,6 +29,20 @@ export interface CityRequestContext {
     waitUntil: (promise: Promise<unknown>) => void;
 }
 
+/** What the server knows of a vehicle beyond the fleet list, for details, boards and MCP. */
+export type LiveVehicleExtras = Pick<AppVehicleDetail, 'origin_timestamp' | 'last_stop_id' | 'trip_headsign' | 'last_stop_sequence' | 'run_number' | 'vehicle_descriptor'>;
+
+/** A vehicle as the server holds it; `/vehicles` lists only its `AppVehicleProperties`. */
+export type LiveVehicleProperties = AppVehicleProperties & LiveVehicleExtras;
+
+export interface LiveVehicleFeature extends AppVehicleFeature {
+    properties: LiveVehicleProperties;
+}
+
+export interface LiveVehicleCollection extends AppVehicleCollection {
+    features: LiveVehicleFeature[];
+}
+
 export type {
     AppVehicleDescriptor,
     AppRouteType,
@@ -40,6 +55,7 @@ export type {
     AppVehicleProperties,
     AppVehicleFeature,
     AppVehicleDetail,
+    AppFleetField,
     AppDeparture,
     AppDepartureResponse,
     AppAlert,

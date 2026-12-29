@@ -1,6 +1,6 @@
 import type * as GtfsRt from '../../../_core/gtfsRtTypes';
 import type { GtfsRtFeed, TripDelays } from '../../../_core/gtfsRtDecode';
-import type { AppVehicleCollection, AppVehicleFeature } from '../../../_core/types';
+import type { LiveVehicleCollection, LiveVehicleFeature } from '../../../_core/types';
 import { deriveAsync, type Snapshot } from '../../../_core/feed/source';
 import { mapVehicle } from '../vehicles/vehiclesMapper';
 import type { GtfsRoutesData } from '../../../_feeds/gtfs/gtfsData';
@@ -52,12 +52,12 @@ export interface VehicleMapping {
     isInStep?(assigned: readonly AssignedVehicle[], schedule: MappingSchedule): boolean;
 }
 
-const collections = new WeakMap<object, AppVehicleCollection>();
+const collections = new WeakMap<object, LiveVehicleCollection>();
 /** The same per TripUpdates read, for networks whose delays come from one: a new read rebuilds the fleet. */
-const collectionsByDelays = new WeakMap<TripDelays, WeakMap<object, AppVehicleCollection>>();
+const collectionsByDelays = new WeakMap<TripDelays, WeakMap<object, LiveVehicleCollection>>();
 
 /** Each build's licence plates by `vehicle_id`, where the plate differs from it: shown only on a detail, never in the fleet answer. */
-const platesByBuild = new WeakMap<AppVehicleCollection, Record<string, string>>();
+const platesByBuild = new WeakMap<LiveVehicleCollection, Record<string, string>>();
 
 /** Reads the whole fleet out of one feed snapshot, built at most once per snapshot. */
 export class VehicleIndex {
@@ -85,14 +85,14 @@ export class VehicleIndex {
     }
 
     /** Every vehicle in the network with its licence plates, built once per decoded feed and shared. */
-    async allWithPlates(): Promise<{ collection: AppVehicleCollection; plates: Record<string, string> }> {
+    async allWithPlates(): Promise<{ collection: LiveVehicleCollection; plates: Record<string, string> }> {
         // Keyed by the decoded feed, which is reused while upstream bytes are unchanged: an unchanged feed is not rebuilt.
         const built = await deriveAsync(this.snapshot.data, this.collectionCache(), async () => this.buildAll());
         // Stamped with this read, not the build: a reused fleet would otherwise age past the stale threshold.
         return { collection: { ...built, last_updated: new Date(this.snapshot.fetchedAt).toISOString() }, plates: platesByBuild.get(built) ?? {} };
     }
 
-    private collectionCache(): WeakMap<object, AppVehicleCollection> {
+    private collectionCache(): WeakMap<object, LiveVehicleCollection> {
         if (!this.delays) return collections;
         let cache = collectionsByDelays.get(this.delays);
         if (!cache) {
@@ -102,14 +102,14 @@ export class VehicleIndex {
         return cache;
     }
 
-    private buildAll(): AppVehicleCollection {
+    private buildAll(): LiveVehicleCollection {
         const relevant = this.entities.filter(entity => entity.vehicle && this.mapping.isRelevant(entity));
         const assigned = this.mapping.assignAll(relevant, this.schedule);
         if (this.mapping.isInStep && !this.mapping.isInStep(assigned, this.schedule)) {
             return { ...OFFLINE_VEHICLES, last_updated: new Date(this.snapshot.fetchedAt).toISOString() };
         }
 
-        const features: AppVehicleFeature[] = [];
+        const features: LiveVehicleFeature[] = [];
         const plates: Record<string, string> = {};
         for (const { entity, tripId } of assigned) {
             const mapped = this.map(entity, tripId);
@@ -118,13 +118,13 @@ export class VehicleIndex {
             const plate = entity.vehicle?.vehicle?.licensePlate;
             if (plate && mapped.properties.vehicle_id && plate !== mapped.properties.vehicle_id) plates[mapped.properties.vehicle_id] = plate;
         }
-        const collection: AppVehicleCollection = { type: 'FeatureCollection', features, last_updated: new Date(this.snapshot.fetchedAt).toISOString() };
+        const collection: LiveVehicleCollection = { type: 'FeatureCollection', features, last_updated: new Date(this.snapshot.fetchedAt).toISOString() };
         platesByBuild.set(collection, plates);
         return collection;
     }
 
     /** One entity as a vehicle feature; null when it is stale or its route is unknown. */
-    private map(entity: GtfsRt.IFeedEntity, tripId: string): AppVehicleFeature | null {
+    private map(entity: GtfsRt.IFeedEntity, tripId: string): LiveVehicleFeature | null {
         const vp = entity.vehicle;
         if (!vp) return null;
 

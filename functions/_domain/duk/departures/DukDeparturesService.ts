@@ -1,4 +1,4 @@
-import type { AppDeparture, AppDepartureResponse, AppRouteType, AppVehicleProperties, CityRequestContext } from "../../../_core/types";
+import type { AppDeparture, AppDepartureResponse, AppRouteType, LiveVehicleProperties, CityRequestContext } from "../../../_core/types";
 import type { CityConfig } from '../../../_core/cityConfig';
 import { ApiError } from '../../../_core/errors';
 import { ERROR_MESSAGES } from '../../../_core/config';
@@ -116,7 +116,7 @@ export class DukDeparturesService implements DeparturesUseCase {
         platform: string | null,
         headsignOverride: string | undefined,
         link: TimetableLink | undefined,
-        vehicle: AppVehicleProperties | undefined,
+        vehicle: LiveVehicleProperties | undefined,
         lineType: AppRouteType | undefined
     ): AppDeparture {
         const type = (entry.traction !== null ? DUK_CONFIG.TRACTION_ROUTE_TYPES.get(entry.traction) : undefined)

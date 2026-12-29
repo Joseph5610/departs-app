@@ -29,7 +29,7 @@ export interface GtfsOverrides {
 
 /** The use-cases of a city on the GTFS stack. */
 export function gtfsUseCases(config: CityConfig, overrides: GtfsOverrides = {}): CityUseCases {
-    const vehicles = new VehiclesService(config, new EdgeFleetSource(config.slug, overrides.vehicleSource ?? new GtfsRtVehicleSource(config)));
+    const vehicles = new VehiclesService(config, new EdgeFleetSource(config.slug, overrides.vehicleSource ?? new GtfsRtVehicleSource(config), config.fleetFields));
     const timetableDetail = new VehicleDetailService(config, new GtfsRtVehicleDetailEnricher(vehicles));
 
     return {

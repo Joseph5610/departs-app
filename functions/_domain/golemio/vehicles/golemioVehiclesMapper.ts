@@ -1,4 +1,4 @@
-import { AppVehicleFeature, AppVehicleCollection, AppVehicleDescriptor } from "../../../_core/types";
+import { LiveVehicleFeature, LiveVehicleCollection, AppVehicleDescriptor } from "../../../_core/types";
 import type { GolemioVehiclePositionsPayload } from "../../../_feeds/golemio/schemas/vehicles";
 import { normalizeRouteType } from "../../../_core/utils/routeTypes";
 import { isFields, str, num, bool, strOrNum, readPoint, vehicleState } from "../../../_core/utils/fields";
@@ -7,9 +7,9 @@ import { isFields, str, num, bool, strOrNum, readPoint, vehicleState } from "../
  * The Golemio fleet as app features; fields are read type-checked, as the feed is only shape-checked upstream.
  * `generatedAt` stands in for `last_updated` when the feed carries no per-vehicle timestamps.
  */
-export function mapGolemioVehicles(data: GolemioVehiclePositionsPayload, generatedAt?: string): AppVehicleCollection {
+export function mapGolemioVehicles(data: GolemioVehiclePositionsPayload, generatedAt?: string): LiveVehicleCollection {
     let maxTimeUpdatedStr = '';
-    const features: AppVehicleFeature[] = [];
+    const features: LiveVehicleFeature[] = [];
 
     const rawFeatures = data.features;
     if (!rawFeatures) return { type: 'FeatureCollection', features };
@@ -69,7 +69,7 @@ export function mapGolemioVehicles(data: GolemioVehiclePositionsPayload, generat
         });
     }
 
-    // No `status` here: `withFeedAge` and `vehiclesBody` stamp it from when the snapshot was read.
+    // No `status` here: `withFeedAge` and `fleetBody` stamp it from when the snapshot was read.
     const maxTimeUpdated = maxTimeUpdatedStr ? new Date(maxTimeUpdatedStr).getTime() : 0;
 
     return {

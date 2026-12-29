@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.117.9] - 2026-12-29
+
+### Changed
+
+- Live positions download less on every refresh, about a quarter less in Brno: every network's vehicle list has the same few fields, and the rest comes with a trip's detail. The fleet statistics no longer count air-conditioned vehicles, nor low-floor ones in the Ústí region.
+
 ## [0.117.8] - 2026-12-29
 
 ### Changed

@@ -42,22 +42,22 @@ describe('mergeSelectedVehicle', () => {
 
     it('prefers the detail API over the live stream for trip metadata and delay', () => {
         const result = merge({
-            vehicles: [vehicle('trip-1', { delay: 30, route_color: '000000', trip_headsign: 'stale' })],
-            detail: vehicleDetail({ delay: 90, route_color: '7A0603', trip_headsign: 'Bílá Hora' }),
+            vehicles: [vehicle('trip-1', { delay: 30, route_color: '000000' })],
+            detail: vehicleDetail({ delay: 90, route_color: '7A0603' }),
         });
 
-        expect(result).toMatchObject({ delay: 90, route_color: '7A0603', trip_headsign: 'Bílá Hora', vehicle_id: 'veh-trip-1' });
+        expect(result).toMatchObject({ delay: 90, route_color: '7A0603', vehicle_id: 'veh-trip-1' });
     });
 
     // A static-fallback detail is only the timetable, so the live stream stays the authority on where and how late.
-    it('keeps live position, delay and progress when the detail is a static fallback', () => {
-        const live = vehicle('trip-1', { delay: 240, bearing: 90, state_position: 'at_stop', last_stop_sequence: 7 }, [14.40, 50.07]);
+    it('keeps live position and delay when the detail is a static fallback', () => {
+        const live = vehicle('trip-1', { delay: 240, bearing: 90, state_position: 'at_stop' }, [14.40, 50.07]);
         const result = merge({
             vehicles: [live],
-            detail: vehicleDetail({ is_static_fallback: true, delay: 0, bearing: 0, state_position: 'on_track', last_stop_sequence: 1 }),
+            detail: vehicleDetail({ is_static_fallback: true, delay: 0, bearing: 0, state_position: 'on_track' }),
         });
 
-        expect(result).toMatchObject({ delay: 240, bearing: 90, state_position: 'at_stop', last_stop_sequence: 7 });
+        expect(result).toMatchObject({ delay: 240, bearing: 90, state_position: 'at_stop' });
         expect(result?.geometry?.coordinates).toEqual([14.40, 50.07]);
     });
 

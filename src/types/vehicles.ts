@@ -1,4 +1,4 @@
-import type { AppContinuation, AppRouteType, AppStopConnection, AppStopTimeProperties, AppVehicleCollection, AppVehicleDetail, AppVehicleFeature, AppVehicleProperties } from '@shared/api';
+import type { AppContinuation, AppRouteType, AppStopConnection, AppStopTimeProperties, AppVehicleCollection, AppVehicleDescriptor, AppVehicleDetail, AppVehicleFeature, AppVehicleProperties } from '@shared/api';
 import type { TripTwin } from './departures';
 
 export type RouteType = AppRouteType;
@@ -26,6 +26,8 @@ interface BaseVehicleProperties extends AppVehicleProperties {
 
 export interface VehicleProperties extends BaseVehicleProperties {
     last_updated?: string;
+    /** Only what the push channel adds; the fleet itself lists none. */
+    vehicle_descriptor?: Pick<AppVehicleDescriptor, 'is_wheelchair_accessible' | 'is_air_conditioned'>;
 }
 
 /** A fleet vehicle with a position: the app drops the ones the feed sends without (`withPositions`). */
@@ -38,7 +40,7 @@ export interface VehicleCollection extends AppVehicleCollection {
     features: VehicleFeature[];
 }
 
-export interface VehicleDetail extends BaseVehicleProperties {
+export interface VehicleDetail extends BaseVehicleProperties, Omit<AppVehicleDetail, 'geometry' | 'stop_times'> {
     geometry?: {
         type: "Point";
         coordinates: [number, number];
@@ -54,7 +56,6 @@ export interface VehicleDetail extends BaseVehicleProperties {
             properties: StopTimeProperties;
         }>;
     };
-    has_trip_update?: AppVehicleDetail['has_trip_update'];
     /** What another network that lists the same trip added to it (`joinTrips`). */
     joined?: JoinedTrip;
 }

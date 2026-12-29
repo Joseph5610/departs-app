@@ -1,4 +1,4 @@
-import type { AppVehicleCollection } from '../types';
+import type { LiveVehicleCollection } from '../types';
 
 /**
  * How old a vehicle collection may be before riders are told. Sources keep the last good answer when
@@ -13,7 +13,7 @@ const FEED_AGE_S = {
 } as const;
 
 /** The answer for a network with nothing to read at all. Shared by every source: never mutate it. */
-export const OFFLINE_VEHICLES: AppVehicleCollection = { type: 'FeatureCollection', features: [], status: 'upstream_offline' };
+export const OFFLINE_VEHICLES: LiveVehicleCollection = { type: 'FeatureCollection', features: [], status: 'upstream_offline' };
 
 /**
  * Stamps a collection with the status the app reacts to. The one place that decides it.
@@ -21,7 +21,7 @@ export const OFFLINE_VEHICLES: AppVehicleCollection = { type: 'FeatureCollection
  * Services report facts only: the positions they hold and the `last_updated` they carry, or
  * `upstream_offline` when there was nothing to read at all.
  */
-export function withFeedAge(collection: AppVehicleCollection, readAt?: number, nowMs: number = Date.now()): AppVehicleCollection {
+export function withFeedAge(collection: LiveVehicleCollection, readAt?: number, nowMs: number = Date.now()): LiveVehicleCollection {
     if (collection.status === 'upstream_offline') return collection;
 
     // Age is measured from when we read the source, not from what it claims: a source that stops
@@ -36,7 +36,7 @@ export function withFeedAge(collection: AppVehicleCollection, readAt?: number, n
 }
 
 /** The status a collection last updated at `updatedMs` (NaN: unknown, treated as new) has earned by `nowMs`. */
-export function feedStatusAt(updatedMs: number, nowMs: number = Date.now()): NonNullable<AppVehicleCollection['status']> {
+export function feedStatusAt(updatedMs: number, nowMs: number = Date.now()): NonNullable<LiveVehicleCollection['status']> {
     const ageS = Number.isNaN(updatedMs) ? 0 : (nowMs - updatedMs) / 1000;
     if (ageS > FEED_AGE_S.OFFLINE) return 'upstream_offline';
     return ageS > FEED_AGE_S.STALE ? 'stale' : 'ok';

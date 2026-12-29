@@ -1,4 +1,4 @@
-import type { AppVehicleCollection, Env } from '../../../_core/types';
+import type { LiveVehicleCollection, Env } from '../../../_core/types';
 import { ERROR_MESSAGES } from '../../../_core/config';
 import { ApiError } from '../../../_core/errors';
 import { derive, type Snapshot } from '../../../_core/feed/source';
@@ -7,7 +7,7 @@ import type { FleetBuild, NetworkVehicles } from '../../vehicles/vehicleSource';
 import { mapGolemioVehicles } from './golemioVehiclesMapper';
 
 /** The mapped fleet per vehicle positions snapshot, so the map, stats and every pan read one mapping. */
-const collections = new WeakMap<object, AppVehicleCollection>();
+const collections = new WeakMap<object, LiveVehicleCollection>();
 
 /**
  * Prague's vehicles: Golemio's positions already carry each vehicle's trip, so the fleet is only reshaped.
@@ -31,6 +31,6 @@ export class GolemioVehicles implements NetworkVehicles {
     }
 }
 
-function mappedFleet(snapshot: Snapshot<GolemioVehiclePositions>): AppVehicleCollection {
+function mappedFleet(snapshot: Snapshot<GolemioVehiclePositions>): LiveVehicleCollection {
     return derive(snapshot, collections, () => mapGolemioVehicles(snapshot.data.data, snapshot.data.generatedAt));
 }
