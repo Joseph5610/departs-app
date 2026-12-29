@@ -4,5 +4,6 @@ import { CACHE_TTL } from "../../_core/config";
 
 export const onRequest: PagesFunction<Env> = withCityRoute(
     (city, context) => city.infotexts.getInfotexts(context),
-    CACHE_TTL.INFOTEXTS
+    CACHE_TTL.INFOTEXTS,
+    { isRevalidated: true }
 );

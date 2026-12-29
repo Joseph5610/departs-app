@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.117.10] - 2026-12-29
+
+### Changed
+
+- Service alerts and stop notices are downloaded again only when they change, about 24 KB less per refresh in Prague.
+
 ## [0.117.8] - 2026-12-29
 
 ### Changed
