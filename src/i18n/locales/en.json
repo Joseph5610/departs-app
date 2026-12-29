@@ -576,7 +576,6 @@
     "unknownState": "Unknown",
     "vehicles": "vehicles",
     "vehicleMix": "Vehicle Mix",
-    "lowFloor": "Low Floor",
     "totalDelay": "Total Accumulated Delay",
     "biggestDelays": "Biggest Delays",
     "showMore": "Show More (+{{count}})",
