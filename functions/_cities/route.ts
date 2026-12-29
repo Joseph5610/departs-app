@@ -1,21 +1,26 @@
 import type { EventContext } from "@cloudflare/workers-types";
 import type { CityRequestContext, Env } from "../_core/types";
-import { createErrorResponse, createSuccessResponse, handleError, toCityRequestContext } from "../_core/apiUtils";
+import { createErrorResponse, createRevalidatedResponse, createSuccessResponse, handleError, toCityRequestContext } from "../_core/apiUtils";
 import type { CityUseCases } from "../_domain/useCases";
 import type { City } from "./types";
 import { getCity, useCasesOf } from "./index";
 
 /**
  * Wraps an API route: resolves the city from the path, hands its use-cases to `handler`, and turns
- * the result or a thrown error into a standardized response. `cacheTtl` may depend on the result.
+ * the result or a thrown error into a standardized response. `cacheTtl` may depend on the result; `isRevalidated`
+ * spares a client the download of an answer it already holds.
  */
 export function withCityRoute<T>(
     handler: (city: CityUseCases, context: CityRequestContext) => Promise<T>,
-    cacheTtl: number | ((result: T) => number)
+    cacheTtl: number | ((result: T) => number),
+    { isRevalidated = false }: { isRevalidated?: boolean } = {}
 ): (context: EventContext<Env, string, unknown>) => Promise<Response> {
     return withCity(async (city, context) => {
         const result = await handler(await useCasesOf(city, context.env), toCityRequestContext(context));
-        return createSuccessResponse(result, typeof cacheTtl === 'function' ? cacheTtl(result) : cacheTtl);
+        const maxAge = typeof cacheTtl === 'function' ? cacheTtl(result) : cacheTtl;
+        return isRevalidated
+            ? createRevalidatedResponse(result, maxAge, context.request.headers.get('If-None-Match'))
+            : createSuccessResponse(result, maxAge);
     });
 }
 

@@ -81,7 +81,7 @@ export function createSuccessResponse(data: unknown, maxAge: number = 10): Respo
  * @param maxAge Cache max-age in seconds (default: 10)
  * @returns Response object
  */
-export function createJsonBodyResponse(body: BodyInit, maxAge: number = 10): Response {
+export function createJsonBodyResponse(body: BodyInit | null, maxAge: number = 10, status: number = 200): Response {
     // Without `stale-while-revalidate` (capped at 60s), a TTL equal to the poll interval expires as each poll arrives.
     const staleWhileRevalidate = Math.min(maxAge, 60);
     // An uncacheable answer (max-age 0, e.g. an offline feed) must not be revived on error either.
@@ -89,11 +89,28 @@ export function createJsonBodyResponse(body: BodyInit, maxAge: number = 10): Res
     const cacheControl = `public, max-age=${maxAge}, s-maxage=${maxAge}, stale-while-revalidate=${staleWhileRevalidate}${staleIfError}`;
 
     return new Response(body, {
+        status,
         headers: {
             "Content-Type": "application/json",
             "Cache-Control": cacheControl,
         }
     });
+}
+
+/**
+ * `createSuccessResponse` for data that mostly stays the same between two reads: it carries an `ETag` of its
+ * content, and a client that already holds that content (`ifNoneMatch`, its `If-None-Match`) gets an empty 304.
+ */
+export async function createRevalidatedResponse(data: unknown, maxAge: number, ifNoneMatch: string | null): Promise<Response> {
+    const body = JSON.stringify(data);
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(body)));
+    const tag = `"${Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')}"`;
+    const isHeld = ifNoneMatch?.split(',').some(held => held.trim().replace(/^W\//, '') === tag) ?? false;
+
+    const response = createJsonBodyResponse(isHeld ? null : body, maxAge, isHeld ? 304 : 200);
+    // Weak: Cloudflare compresses the answer on the way, which drops or weakens a strong one.
+    response.headers.set('ETag', `W/${tag}`);
+    return response;
 }
 
 const LOCAL_ORIGIN_PATTERNS = [
