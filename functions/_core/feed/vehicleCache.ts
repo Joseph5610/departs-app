@@ -1,6 +1,6 @@
 import { readEdgeCache, writeEdgeCache } from '../ApiClient';
-import type { AppFleetField, LiveVehicleCollection, LiveVehicleExtras } from '../types';
-import { listedVehicle, unlistedExtras } from './fleetList';
+import type { AppFleetField, LiveVehicleCollection, LiveVehicleProperties } from '../types';
+import { splitVehicle } from './fleetList';
 import { FLEET_CACHE } from '../config';
 
 const utf8 = new TextEncoder();
@@ -8,8 +8,8 @@ const fromUtf8 = new TextDecoder();
 
 /** What is stored behind the listed fleet: read by details, boards and MCP, never sent with the map's answer. */
 interface FleetExtras {
-    /** By position in `features`; absent when no vehicle has any. */
-    vehicles?: (LiveVehicleExtras | null)[];
+    /** What the list leaves out of each vehicle, by position in `features`. */
+    vehicles: Partial<LiveVehicleProperties>[];
     /** Licence plates by `vehicle_id`, where the network has them apart from it. */
     plates?: Record<string, string>;
 }
@@ -59,9 +59,9 @@ export class CachedFleet {
 
     static of({ collection, feedEtag, plates, fleetFields }: FleetToStore, builtAt: number): CachedFleet {
         const base = { ...collection, last_updated: undefined, status: undefined };
-        const vehicles = collection.features.map(f => unlistedExtras(f, fleetFields));
-        const extras: FleetExtras = { vehicles: vehicles.some(v => v !== null) ? vehicles : undefined, plates };
-        const listed = utf8.encode(JSON.stringify({ ...base, features: collection.features.map(f => listedVehicle(f, fleetFields)) }));
+        const vehicles = collection.features.map(f => splitVehicle(f, fleetFields));
+        const extras: FleetExtras = { vehicles: vehicles.map(v => v.rest), plates };
+        const listed = utf8.encode(JSON.stringify({ ...base, features: vehicles.map(v => v.listed) }));
         return new CachedFleet(builtAt, concat(listed, utf8.encode(JSON.stringify(extras))), listed.length, collection.last_updated, feedEtag, base);
     }
 
@@ -96,7 +96,7 @@ export class CachedFleet {
 
     private parse(): LiveVehicleCollection {
         const listed = JSON.parse(fromUtf8.decode(this.stored.subarray(0, this.listedLength))) as LiveVehicleCollection;
-        this.extras.vehicles?.forEach((extras, i) => Object.assign(listed.features[i].properties, extras));
+        this.extras.vehicles.forEach((rest, i) => Object.assign(listed.features[i].properties, rest));
         return listed;
     }
 
