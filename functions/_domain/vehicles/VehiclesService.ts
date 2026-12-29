@@ -1,6 +1,7 @@
-import type { LiveVehicleCollection, CityRequestContext } from "../../_core/types";
+import type { AppVehicleCollection, CityRequestContext } from "../../_core/types";
 import type { CityConfig } from '../../_core/cityConfig';
-import { fleetBody, offlineBody, type VehiclesBody } from '../../_core/feed/vehiclesBody';
+import { OFFLINE_VEHICLES } from '../../_core/feed/freshness';
+import { fleetBody, vehiclesBody, type VehiclesBody } from '../../_core/feed/vehiclesBody';
 import type { SingleLiveVehicle } from './vehicleSource';
 import type { EdgeFleetSource } from './EdgeFleetSource';
 import type { VehiclesUseCase } from '../useCases';
@@ -23,12 +24,12 @@ export class VehiclesService implements VehiclesUseCase {
      * `waitUntil`, when the caller has one, lets the fleet cache refresh in the background
      * instead of this call paying for it.
      */
-    async getCachedMappedVehicles(waitUntil?: (promise: Promise<unknown>) => void): Promise<LiveVehicleCollection> {
+    async getCachedMappedVehicles(waitUntil?: (promise: Promise<unknown>) => void): Promise<AppVehicleCollection> {
         return this.source.aged(waitUntil);
     }
 
     /** Live vehicles for a known set of trips, for departure boards. */
-    async getLiveVehiclesForTrips(tripIds: Set<string>, waitUntil?: (promise: Promise<unknown>) => void): Promise<LiveVehicleCollection | null> {
+    async getLiveVehiclesForTrips(tripIds: Set<string>, waitUntil?: (promise: Promise<unknown>) => void): Promise<AppVehicleCollection | null> {
         return this.source.forTrips(tripIds, waitUntil);
     }
 
@@ -37,13 +38,13 @@ export class VehiclesService implements VehiclesUseCase {
         return this.source.find(vehicleId, gtfsTripId);
     }
 
-    async getVehicles(ctx: CityRequestContext): Promise<LiveVehicleCollection> {
+    async getVehicles(ctx: CityRequestContext): Promise<AppVehicleCollection> {
         return this.getCachedMappedVehicles(ctx.waitUntil);
     }
 
-    /** The map's fleet request, answered from the stored fleet JSON without re-serializing it. */
+    /** The map's fleet request. */
     async getVehiclesBody(ctx: CityRequestContext): Promise<VehiclesBody> {
         const fleet = await this.source.stored(ctx.waitUntil);
-        return fleet ? fleetBody(fleet) : offlineBody();
+        return fleet ? fleetBody(fleet) : vehiclesBody(OFFLINE_VEHICLES);
     }
 }

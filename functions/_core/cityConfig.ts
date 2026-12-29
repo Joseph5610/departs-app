@@ -1,4 +1,3 @@
-import type { AppFleetField } from '../../shared/api';
 import type { CityFacts } from '../../shared/cities';
 
 interface FeedConfig {
@@ -16,6 +15,4 @@ export interface CityConfig extends CityFacts {
     feed?: FeedConfig;
     /** Operator shown on a vehicle detail whose own operator is unknown (a timetable-only detail, a feed naming none). */
     networkOperator?: string;
-    /** What `/vehicles` lists beyond the fields every network's fleet has. */
-    fleetFields?: readonly AppFleetField[];
 }

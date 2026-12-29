@@ -121,12 +121,6 @@ export const FLEET_CACHE = {
     STALE_MS: 60_000,
 } as const;
 
-/** The fleet `/vehicles` lists. */
-export const FLEET_LIST = {
-    /** Six decimals, about 10 cm: feeds send up to 15, which mean nothing and compress badly. */
-    COORDINATE_SCALE: 1e6,
-} as const;
-
 /** In-memory feed caching (`CacheManager`). */
 export const CACHE_CONFIG = {
     /** While another request refreshes a key for up to this long, callers holding a stale value serve it instead of fetching too. */

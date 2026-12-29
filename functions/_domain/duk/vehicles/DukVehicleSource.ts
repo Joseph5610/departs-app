@@ -1,5 +1,5 @@
 import { VehicleStopStatus, type IVehiclePosition } from '../../../_core/gtfsRtTypes';
-import type { LiveVehicleCollection, LiveVehicleFeature } from '../../../_core/types';
+import type { AppVehicleCollection, AppVehicleFeature } from '../../../_core/types';
 import type { CityConfig } from '../../../_core/cityConfig';
 import { deriveAsync, type Snapshot } from '../../../_core/feed/source';
 import type { FleetBuild, NetworkVehicles, SingleLiveVehicle } from '../../vehicles/vehicleSource';
@@ -20,7 +20,7 @@ import { DUK_CONFIG } from '../../../_feeds/duk/config';
 import type { KnownStop, KnownStopsOf } from '../../gtfs/vehicles/liveOnlyDetail';
 
 /** The mapped fleet per traffic snapshot: built once per feed read, however many requests read it. */
-const collections = new WeakMap<object, LiveVehicleCollection>();
+const collections = new WeakMap<object, AppVehicleCollection>();
 
 /** Whether a trip stop id, a node (`952`) or one of its posts (`952-92`), is at the feed's `node`. */
 const isAtNode = (stopId: string, node: number): boolean => {
@@ -65,7 +65,7 @@ export class DukVehicleSource implements NetworkVehicles {
         return { collection: await deriveAsync(snapshot, collections, () => this.build(snapshot)) };
     }
 
-    private async build(snapshot: Snapshot<DukVehicleReport[]>): Promise<LiveVehicleCollection> {
+    private async build(snapshot: Snapshot<DukVehicleReport[]>): Promise<AppVehicleCollection> {
         const reports = snapshot.data;
         const ctx = getLocalClock(this.city.timezone);
         const [routes, schedule, stationNames, missingSources] = await Promise.all([
@@ -95,7 +95,7 @@ export class DukVehicleSource implements NetworkVehicles {
             const route = routeId ? routes.routes[routeId] : undefined;
             return this.mapReport(report, reportedMs, tripId, route, stationNames);
         }));
-        const features = mapped.filter((f): f is LiveVehicleFeature => f !== null);
+        const features = mapped.filter((f): f is AppVehicleFeature => f !== null);
 
         return {
             type: 'FeatureCollection',
@@ -139,7 +139,7 @@ export class DukVehicleSource implements NetworkVehicles {
         matchedTripId: string | null,
         timetableRoute: GtfsRoute | undefined,
         stationNames: DukStationNames
-    ): LiveVehicleFeature {
+    ): AppVehicleFeature {
         const state = report.state !== null ? DUK_STATE_MAPPING[report.state] : undefined;
         const vp: IVehiclePosition = {
             position: { latitude: report.latitude, longitude: report.longitude, bearing: report.bearing ?? undefined },

@@ -95,25 +95,26 @@ export interface AppVehicleCollection {
     missing_sources?: string[];
 }
 
-/** A vehicle as `/vehicles` lists it. Every client polls the whole fleet, so a field only a detail shows belongs to `AppVehicleDetail`. */
 export interface AppVehicleProperties {
     vehicle_id?: string | null;
     gtfs_trip_id: string;
+    /** The GTFS route, where line names repeat across a network's towns (IDZK) and only the id tells its colour. */
+    route_id?: string;
     route_short_name: string;
     route_type: AppRouteType;
+    trip_headsign?: string;
     bearing: number | null;
     delay: number | null;
     state_position?: AppVehicleState;
-    /** Listed only where line names repeat across a network's towns (IDZK) and only the id tells a line's colour. */
-    route_id?: string;
-    /** When the position was reported; listed only where the app estimates delays itself (Brno). */
-    origin_timestamp?: string;
-    /** The feed's stop id where it reports no stop sequence; listed only where the app estimates delays itself (Brno). */
+    last_stop_sequence?: number | null;
+    /** The feed's stop id where it reports no stop sequence (Brno), for a detail to place the vehicle on its trip. */
     last_stop_id?: string;
+    origin_timestamp?: string;
+    run_number?: string | number;
+    vehicle_descriptor?: AppVehicleDescriptor;
+    is_static_fallback?: boolean;
+    shape_dist_traveled?: number;
 }
-
-/** The fields a network's fleet lists only when its config asks for them (`fleetFields`). */
-export type AppFleetField = 'route_id' | 'origin_timestamp' | 'last_stop_id';
 
 export interface AppVehicleFeature {
     type: 'Feature';
@@ -125,12 +126,6 @@ export interface AppVehicleFeature {
 }
 
 export interface AppVehicleDetail extends AppVehicleProperties {
-    trip_headsign?: string;
-    last_stop_sequence?: number | null;
-    run_number?: string | number;
-    vehicle_descriptor?: AppVehicleDescriptor;
-    is_static_fallback?: boolean;
-    shape_dist_traveled?: number;
     geometry?: {
         type: 'Point';
         coordinates: [number, number];

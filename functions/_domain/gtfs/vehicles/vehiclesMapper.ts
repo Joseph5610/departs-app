@@ -1,4 +1,4 @@
-import type { LiveVehicleFeature, LiveVehicleProperties } from '../../../_core/types';
+import type { AppVehicleFeature, AppVehicleProperties } from '../../../_core/types';
 import type * as GtfsRt from '../../../_core/gtfsRtTypes';
 import type { GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
@@ -12,10 +12,10 @@ export function mapVehicle(
     isBeforeTrack: boolean = false,
     /** Replaces the descriptor's own id, for networks that publish their vehicles under another one. */
     vehicleIdOverride?: string
-): LiveVehicleFeature {
+): AppVehicleFeature {
     const vp = vehicleObj;
     
-    let statePosition: LiveVehicleProperties['state_position'] = 'on_track';
+    let statePosition: AppVehicleProperties['state_position'] = 'on_track';
     
     if (isBeforeTrack) {
         const delaySecs = delay ?? 0;
@@ -29,7 +29,7 @@ export function mapVehicle(
     const vehicleId = vehicleIdOverride || vp.vehicle?.id || '';
     const vehicleLabel = vp.vehicle?.label || vehicleId;
     
-    const feature: LiveVehicleFeature = {
+    const feature: AppVehicleFeature = {
         type: 'Feature',
         geometry: {
             type: 'Point',

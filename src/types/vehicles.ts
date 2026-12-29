@@ -38,7 +38,7 @@ export interface VehicleCollection extends AppVehicleCollection {
     features: VehicleFeature[];
 }
 
-export interface VehicleDetail extends BaseVehicleProperties, Omit<AppVehicleDetail, 'geometry' | 'stop_times'> {
+export interface VehicleDetail extends BaseVehicleProperties {
     geometry?: {
         type: "Point";
         coordinates: [number, number];
@@ -54,6 +54,7 @@ export interface VehicleDetail extends BaseVehicleProperties, Omit<AppVehicleDet
             properties: StopTimeProperties;
         }>;
     };
+    has_trip_update?: AppVehicleDetail['has_trip_update'];
     /** What another network that lists the same trip added to it (`joinTrips`). */
     joined?: JoinedTrip;
 }

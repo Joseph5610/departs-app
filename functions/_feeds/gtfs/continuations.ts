@@ -1,4 +1,4 @@
-import type { AppContinuation, LiveVehicleFeature } from '../../_core/types';
+import type { AppContinuation, AppVehicleFeature } from '../../_core/types';
 
 /** `[trip_id | null, route_id | null, line, headsign, departure_time | null]` */
 export type GtfsContinuation = [string | null, string | null, string, string, string | null];
@@ -10,7 +10,7 @@ export type GtfsContinuation = [string | null, string | null, string, string, st
  */
 export function mapContinuation(
     [tripId, routeId, line, headsign, departureTime]: GtfsContinuation,
-    liveByTrip?: Map<string, NonNullable<LiveVehicleFeature['properties']>>
+    liveByTrip?: Map<string, NonNullable<AppVehicleFeature['properties']>>
 ): AppContinuation {
     return {
         trip_id: tripId ?? undefined,

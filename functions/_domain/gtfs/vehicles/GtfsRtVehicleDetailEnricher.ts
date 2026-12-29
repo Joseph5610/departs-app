@@ -1,4 +1,4 @@
-import type { AppVehicleDetail, LiveVehicleFeature, CityRequestContext } from "../../../_core/types";
+import type { AppVehicleDetail, AppVehicleFeature, CityRequestContext } from "../../../_core/types";
 import type { VehicleDetailEnricher } from "./VehicleDetailEnricher";
 import type { VehiclesService } from "../../vehicles/VehiclesService";
 
@@ -52,7 +52,7 @@ export class GtfsRtVehicleDetailEnricher implements VehicleDetailEnricher {
         return tripDelay ? applyTripDelay(detail, tripDelay) : detail;
     }
 
-    protected enrichVehicleDetail(detail: AppVehicleDetail, liveMatch: LiveVehicleFeature, lastStopId?: string) {
+    protected enrichVehicleDetail(detail: AppVehicleDetail, liveMatch: AppVehicleFeature, lastStopId?: string) {
         detail.vehicle_id = liveMatch.properties.vehicle_id || detail.vehicle_id;
         detail.delay = liveMatch.properties.delay;
         detail.state_position = liveMatch.properties.state_position;

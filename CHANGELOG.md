@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- Live positions download less on every refresh, about a quarter less in Brno: every network's vehicle list has the same few fields, and the rest comes with a trip's detail. The fleet statistics no longer count low-floor and air-conditioned vehicles, which only some networks reported.
+- Live positions download less on every refresh, about a fifth less in Brno.
 
 ## [0.117.8] - 2026-12-29
 

@@ -3,14 +3,14 @@ import type {
     AppAlertsResponse,
     AppDepartureResponse,
     AppInfotext,
-    LiveVehicleCollection,
+    AppVehicleCollection,
     AppVehicleDetail,
     CityRequestContext,
 } from '../_core/types';
 
 /** What every city answers; `/api/[city]/*` routes and MCP tools call these directly. */
 export interface VehiclesUseCase {
-    getVehicles(ctx: CityRequestContext): Promise<LiveVehicleCollection>;
+    getVehicles(ctx: CityRequestContext): Promise<AppVehicleCollection>;
     /** `getVehicles` as a ready JSON body, served without re-serializing. */
     getVehiclesBody(ctx: CityRequestContext): Promise<VehiclesBody>;
 }

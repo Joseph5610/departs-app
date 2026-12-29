@@ -5,7 +5,6 @@ import type { City } from './types';
 export const config: CityConfig = {
     ...CITY_FACTS.brno,
     networkOperator: CITY_FACTS.brno.networkLabel,
-    fleetFields: ['origin_timestamp', 'last_stop_id'],
     feed: {
         realtimeUrl: 'https://kordis-jmk.cz/gtfs/gtfsReal.dat',
         hasTripAliases: true

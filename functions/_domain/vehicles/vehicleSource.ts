@@ -1,8 +1,8 @@
-import type { LiveVehicleCollection, LiveVehicleFeature } from '../../_core/types';
+import type { AppVehicleCollection, AppVehicleFeature } from '../../_core/types';
 
 /** A live-vehicle result, as `VehiclesService.getSingleLiveVehicle` returns it. */
 export interface SingleLiveVehicle {
-    liveMatch?: LiveVehicleFeature;
+    liveMatch?: AppVehicleFeature;
     lastStopId?: string;
     /** The licence plate, where the network has one apart from `vehicle_id`; shown only on a detail. */
     registrationNumber?: string;
@@ -10,7 +10,7 @@ export interface SingleLiveVehicle {
 
 /** A network's whole fleet as built from its feed, and what the fleet cache keeps with it. */
 export interface FleetBuild {
-    collection: LiveVehicleCollection;
+    collection: AppVehicleCollection;
     /** The feed publication's ETag, so the next build can ask whether it changed. */
     feedEtag?: string;
     /** Licence plates by `vehicle_id`, where the network has them apart from it; read only by a detail. */

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LiveVehicleCollection, LiveVehicleProperties } from '../../../_core/types';
+import type { AppVehicleCollection, AppVehicleProperties } from '../../../_core/types';
 import type { TripDelays } from '../../../_core/gtfsRtDecode';
 import { departureDelay, mapDepartures, type DepartureSource } from './departuresMapper';
 
 const NOW = Date.UTC(2026, 11, 4, 11, 0);
-const vehicle = (delay: number | null) => ({ gtfs_trip_id: 't1', vehicle_id: '97036', delay }) as LiveVehicleProperties;
+const vehicle = (delay: number | null) => ({ gtfs_trip_id: 't1', vehicle_id: '97036', delay }) as AppVehicleProperties;
 
 describe('departureDelay', () => {
     const tripDelay = { delay: 120, stops: new Map([['P1', 300]]) };
@@ -35,7 +35,7 @@ describe('mapDepartures with TripUpdates', () => {
         { stopId: 'S', platformStopId: 'P1', tuple: ['t2', 'r1', 'Zlín', NOW + 5 * 60_000, 0, 0] },
     ];
     const routes = { r1: { name: '31', type: 'bus' } } as never;
-    const noVehicles: LiveVehicleCollection = { type: 'FeatureCollection', features: [] };
+    const noVehicles: AppVehicleCollection = { type: 'FeatureCollection', features: [] };
 
     it('applies the platform delay and reorders by the live time', () => {
         const delays: TripDelays = new Map([['t2', { delay: 600, stops: new Map([['P1', 600]]) }]]);

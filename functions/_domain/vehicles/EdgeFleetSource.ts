@@ -1,5 +1,5 @@
-import type { AppFleetField, LiveVehicleCollection, LiveVehicleFeature } from '../../_core/types';
-import { currentFleet, restampCachedFleet, writeCachedFleet, type CachedFleet } from '../../_core/feed/vehicleCache';
+import type { AppVehicleCollection, AppVehicleFeature } from '../../_core/types';
+import { currentFleet, readFleetPlates, restampCachedFleet, writeCachedFleet, type CachedFleet } from '../../_core/feed/vehicleCache';
 import { feedStatusAt, OFFLINE_VEHICLES, withFeedAge } from '../../_core/feed/freshness';
 import type { NetworkVehicles, SingleLiveVehicle } from './vehicleSource';
 
@@ -7,8 +7,8 @@ import type { NetworkVehicles, SingleLiveVehicle } from './vehicleSource';
 const isOffline = (fleet: CachedFleet): boolean => feedStatusAt(fleet.lastUpdated ? Date.parse(fleet.lastUpdated) : NaN) === 'upstream_offline';
 
 /** The feature of `vehicleId`, else the first serving `tripId`. */
-function vehicleIn(collection: LiveVehicleCollection, vehicleId: string, tripId?: string): LiveVehicleFeature | undefined {
-    let byTrip: LiveVehicleFeature | undefined;
+function vehicleIn(collection: AppVehicleCollection, vehicleId: string, tripId?: string): AppVehicleFeature | undefined {
+    let byTrip: AppVehicleFeature | undefined;
     for (const feature of collection.features) {
         const props = feature.properties;
         if (vehicleId && props.vehicle_id === vehicleId) return feature;
@@ -24,9 +24,7 @@ function vehicleIn(collection: LiveVehicleCollection, vehicleId: string, tripId?
 export class EdgeFleetSource {
     constructor(
         private readonly key: string,
-        private readonly network: NetworkVehicles,
-        /** What the network's list has beyond every network's fields. */
-        private readonly fleetFields: readonly AppFleetField[] = []
+        private readonly network: NetworkVehicles
     ) {}
 
     /**
@@ -38,12 +36,12 @@ export class EdgeFleetSource {
             const build = await this.network.buildFleet(stored?.feedEtag);
             if (build === 'unchanged') return stored ? restampCachedFleet(this.key, stored, new Date().toISOString(), waitUntil) : null;
             if (!build || build.collection.status === 'upstream_offline') return null;
-            return writeCachedFleet(this.key, { ...build, fleetFields: this.fleetFields }, waitUntil);
+            return writeCachedFleet(this.key, build.collection, build.feedEtag, build.plates, waitUntil);
         });
     }
 
     /** Every vehicle with the status its age earns it (`withFeedAge`). */
-    async aged(waitUntil?: (promise: Promise<unknown>) => void): Promise<LiveVehicleCollection> {
+    async aged(waitUntil?: (promise: Promise<unknown>) => void): Promise<AppVehicleCollection> {
         const fleet = await this.fleet(waitUntil);
         return withFeedAge(fleet?.collection ?? OFFLINE_VEHICLES, this.network.agedFromBuild ? fleet?.builtAt : undefined);
     }
@@ -66,12 +64,13 @@ export class EdgeFleetSource {
         if (isOffline(fleet)) return {};
         const feature = vehicleIn(fleet.collection, vehicleId, gtfsTripId);
         if (!feature) return { liveMatch: undefined };
+        const plates = await readFleetPlates(this.key, fleet);
         const id = feature.properties.vehicle_id;
-        return { liveMatch: feature, lastStopId: feature.properties.last_stop_id, registrationNumber: id ? fleet.plates[id] : undefined };
+        return { liveMatch: feature, lastStopId: feature.properties.last_stop_id, registrationNumber: id ? plates[id] : undefined };
     }
 
     /** The vehicles serving the given trips, for departure boards; null once the fleet is too old to show positions. */
-    async forTrips(tripIds: Set<string>, waitUntil?: (promise: Promise<unknown>) => void): Promise<LiveVehicleCollection | null> {
+    async forTrips(tripIds: Set<string>, waitUntil?: (promise: Promise<unknown>) => void): Promise<AppVehicleCollection | null> {
         const fleet = await this.fleet(waitUntil);
         if (!fleet) return OFFLINE_VEHICLES;
         if (isOffline(fleet)) return null;
