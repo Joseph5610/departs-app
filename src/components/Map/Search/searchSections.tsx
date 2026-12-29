@@ -105,7 +105,6 @@ export const searchSections = ({ search: s, stops, hidesHistory = false, t, hist
                 key: city ? `${city}:${vehicleId}` : vehicleId,
                 icon: <BusFront size={20} strokeWidth={1.5} />,
                 title: t('search.vehicleNumber', { number: vehicleDisplayNumber(vehicleId) }),
-                subtitle: vehicle.properties.trip_headsign,
                 networks: city ? [networkLabelOf(city)] : undefined,
                 lines: vehicleResultLines(vehicle),
                 testId: `search-item-vehicle-${vehicleId}`,

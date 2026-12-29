@@ -4,8 +4,6 @@ export interface CityStats {
     total_vehicles: number;
     total_lines: number;
     average_delay: number | null;
-    low_floor_count: number;
-    air_conditioned_count: number;
     delayed_over_5_min_count: number;
     delay_distribution: {
         on_time: number;

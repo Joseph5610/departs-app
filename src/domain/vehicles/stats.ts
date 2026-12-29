@@ -10,8 +10,6 @@ const AT_STOP_STATES = new Set(['at_stop', 'before_track', 'before_track_delayed
 export function aggregateCityStats(features: VehicleFeature[]): CityStats {
     let delaySum = 0;
     let delayCount = 0;
-    let lowFloorCount = 0;
-    let airConditionedCount = 0;
     let delayedOver5MinCount = 0;
 
     const delayDistribution = { on_time: 0, delayed_1_to_5: 0, delayed_5_plus: 0 };
@@ -33,9 +31,6 @@ export function aggregateCityStats(features: VehicleFeature[]): CityStats {
         }
 
         const delay = typeof p.delay === 'number' ? p.delay : null;
-
-        if (p.vehicle_descriptor?.is_wheelchair_accessible) lowFloorCount++;
-        if (p.vehicle_descriptor?.is_air_conditioned) airConditionedCount++;
 
         const typeName = String(p.route_type || 'unknown').toLowerCase();
         const rType = isRouteType(typeName) ? typeName : 'unknown';
@@ -88,8 +83,6 @@ export function aggregateCityStats(features: VehicleFeature[]): CityStats {
         total_lines: Object.keys(lineCounts).length,
         average_delay: delayCount > 0 ? delaySum / delayCount : null,
         total_delay_seconds: delaySum,
-        low_floor_count: lowFloorCount,
-        air_conditioned_count: airConditionedCount,
         delayed_over_5_min_count: delayedOver5MinCount,
         delay_distribution: delayDistribution,
         state_distribution: stateDistribution,
@@ -103,9 +96,3 @@ export function aggregateCityStats(features: VehicleFeature[]): CityStats {
 /** The vehicle types of the stats, most vehicles first. */
 export const vehicleTypesByCount = (types: CityStats['vehicle_types']): [string, number][] =>
     Object.entries(types).sort((a, b) => b[1] - a[1]);
-
-/** Whether the fleet's low-floor or air-conditioning counts are worth a row: some vehicle on screen or in the network reports one. */
-export const fleetAmenityRows = (active: CityStats, network: CityStats | null | undefined) => ({
-    lowFloor: (network?.low_floor_count ?? 0) > 0 || active.low_floor_count > 0,
-    airConditioned: (network?.air_conditioned_count ?? 0) > 0 || active.air_conditioned_count > 0,
-});

@@ -42,7 +42,7 @@ export class VehiclesService implements VehiclesUseCase {
         return this.getCachedMappedVehicles(ctx.waitUntil);
     }
 
-    /** The map's fleet request, answered from the stored fleet JSON without re-serializing it. */
+    /** The map's fleet request. */
     async getVehiclesBody(ctx: CityRequestContext): Promise<VehiclesBody> {
         const fleet = await this.source.stored(ctx.waitUntil);
         return fleet ? fleetBody(fleet) : vehiclesBody(OFFLINE_VEHICLES);
