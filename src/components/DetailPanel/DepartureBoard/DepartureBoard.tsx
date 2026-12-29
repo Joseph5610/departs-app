@@ -45,7 +45,7 @@ interface DepartureBoardProps {
  */
 export const DepartureBoard = ({ selectedStop, onDepartureClick, onLeave }: DepartureBoardProps) => {
     const { t } = useTranslation();
-    const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, hiddenByVehicleFilters } = useStopDepartures();
+    const { isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, isFiltered, selectedLine, byAirConditioning, byAccessibility } = useStopDepartures();
     const city = useOpenedCity();
     const lineRules = useLineRules(city);
     const { timezone } = useCityConfig(city);
@@ -118,7 +118,7 @@ export const DepartureBoard = ({ selectedStop, onDepartureClick, onLeave }: Depa
 
     return (
         <div className="flex flex-col gap-5 pt-1.5">
-            <VehicleFilterNotice hiddenCount={hiddenByVehicleFilters} />
+            <VehicleFilterNotice byAirConditioning={byAirConditioning} byAccessibility={byAccessibility} />
             <InfoTexts selectedStop={selectedStop} />
             
             {groupedDepartures.length === 0 ? (

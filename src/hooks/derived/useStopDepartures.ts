@@ -58,7 +58,7 @@ export const useStopDepartures = () => {
     const networks = networksOf(allDepartures, city);
     const boardNetwork = pickedNetwork && networks.includes(pickedNetwork) ? pickedNetwork : null;
     const liveDepartures = ofNetwork(allDepartures, boardNetwork);
-    const { filtered, hiddenByVehicleFilters, hasAirConditioningData, hasAccessibilityData, hasRequestStop } = filterDepartures(liveDepartures, selectedLine, requireAirConditioned, requireWheelchairAccessible);
+    const { filtered, byAirConditioning, byAccessibility, hasAirConditioningData, hasAccessibilityData, hasRequestStop } = filterDepartures(liveDepartures, selectedLine, requireAirConditioned, requireWheelchairAccessible);
     const favoriteLines = usePreferencesStore(s => s.favoriteLines);
     const favoriteKeys = useMemo(() => {
         const boardId = stopId && canonicalStopId(model, stopId);
@@ -67,7 +67,7 @@ export const useStopDepartures = () => {
     }, [favoriteLines, city, stopId, model]);
     const groupedDepartures = favoritesFirst(groupDepartures(filtered, departureSort), favoriteKeys);
     const delayStats = computeDelayStats(filtered, dataUpdatedAt);
-    const isFiltered = !!selectedLine || (requireAirConditioned && hasAirConditioningData) || (requireWheelchairAccessible && hasAccessibilityData);
+    const isFiltered = !!selectedLine || byAirConditioning || byAccessibility;
 
     const { data, isError, error, refetch } = query;
     // The board waits for its neighbour's departures too, rather than reflowing when they arrive.
@@ -90,6 +90,7 @@ export const useStopDepartures = () => {
         hasAirConditioningData,
         hasAccessibilityData,
         hasRequestStop,
-        hiddenByVehicleFilters,
-    }), [data, liveDepartures, networks, boardNetwork, isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, delayStats, isFiltered, selectedLine, hasAirConditioningData, hasAccessibilityData, hasRequestStop, hiddenByVehicleFilters]);
+        byAirConditioning,
+        byAccessibility,
+    }), [data, liveDepartures, networks, boardNetwork, isLoading, isError, error, refetch, groupedDepartures, favoriteKeys, delayStats, isFiltered, selectedLine, hasAirConditioningData, hasAccessibilityData, hasRequestStop, byAirConditioning, byAccessibility]);
 };
