@@ -1,5 +1,6 @@
 import { RIDE_PROTOCOL, tripNotificationTag } from '../../../shared/rides';
 import { RIDE_PUSH } from '../../_core/config';
+import { admit, type PushPort, type QuotaPort, type WatchStorage } from '../../_core/push/watch';
 import { declarativePush, type PushTarget } from '../../_core/push/webPush';
 import type { AppVehicleDetail } from '../../_core/types';
 import { minutesUntilDeparture } from './departureAlert';
@@ -26,26 +27,23 @@ export interface Rider {
     phase: RiderPhase;
     /** When this registration was stored, so an alarm can tell the rider was replaced while it ran. */
     registeredAt: number;
+    /** When the device first registered on the trip; registering again keeps it. Absent on riders stored before it was kept. */
+    joinedAt?: number;
+    /** The hash the rider's address was counted under (`QuotaAnswer`). */
+    address?: string;
     /** Times the alert now due was refused by the push service for a while. */
     pushRetries?: number;
     expiresAt: number;
 }
 
-/** `add` adds or replaces a device's rider, starting afresh; `remove` drops it. Both come from `/api/[city]/ride`, which validated them. */
+/**
+ * `add` adds or replaces a device's rider, starting afresh, `ip` (the caller's address, never stored here; absent from a
+ * Pages deployment older than the quota) counting a new one against the daily quota; `remove` drops it. Both come from
+ * `/api/[city]/ride`, which validated them.
+ */
 export type RideWatchRequest =
-    | { action: 'add'; trip: RideTrip; rider: Omit<Rider, 'phase' | 'registeredAt' | 'expiresAt'> }
+    | { action: 'add'; trip: RideTrip; ip?: string | null; rider: Omit<Rider, 'phase' | 'registeredAt' | 'joinedAt' | 'address' | 'expiresAt'> }
     | { action: 'remove'; endpoint: string };
-
-/** The part of a Durable Object's storage a trip watch uses. */
-export interface WatchStorage {
-    get<T>(key: string): Promise<T | undefined>;
-    put<T>(key: string, value: T): Promise<void>;
-    delete(key: string): Promise<boolean>;
-    list<T>(options: { prefix: string }): Promise<Map<string, T>>;
-    deleteAll(): Promise<void>;
-    getAlarm(): Promise<number | null>;
-    setAlarm(scheduledTime: number): Promise<void>;
-}
 
 /** How the trip's detail reads went, kept as one key so an alarm writes it once. */
 interface ReadHistory {
@@ -62,11 +60,11 @@ interface ReadHistory {
 
 /**
  * The watch's outside world: the trip's detail (null when the read failed, `missing` when the API knows no such trip)
- * and a push, answering the push service's status (0: it threw).
+ * and a push.
  */
 export interface WatchPorts {
     readDetail: (trip: RideTrip) => Promise<AppVehicleDetail | null | 'missing'>;
-    push: (subscription: PushTarget, payload: string) => Promise<number>;
+    push: PushPort;
 }
 
 /** An alert's push, tagged per trip, so one trip's alerts replace each other only. */
@@ -81,21 +79,54 @@ const ridePayload = (rider: Rider, alert: TripAlert, tripId: string, minutes: nu
 const RIDER_PREFIX = 'rider:';
 const riderKey = (endpoint: string) => `${RIDER_PREFIX}${endpoint}`;
 
-/** A rider is dropped `MAX_AGE_MS` after their departure, or after registering when already aboard. */
-const expiryOf = (rider: Pick<Rider, 'board'>, now: number): number => Math.max(now, rider.board?.scheduledMs ?? 0) + RIDE_PUSH.MAX_AGE_MS;
+const joinedAtOf = (rider: Rider): number => rider.joinedAt ?? rider.registeredAt;
 
-/** Handles a validated request; answers the HTTP status (429: the trip has its fill of riders). */
-export const handleRequest = async (storage: WatchStorage, command: RideWatchRequest, now: number): Promise<number> => {
+/** A rider is dropped `MAX_AGE_MS` after their departure, or after joining when already aboard: registering again must not extend it. */
+const expiryOf = (rider: Pick<Rider, 'board'>, joinedAt: number): number => Math.max(joinedAt, rider.board?.scheduledMs ?? 0) + RIDE_PUSH.MAX_AGE_MS;
+
+/**
+ * Who makes room for a newcomer from `address` on a full trip: the last to join from the address holding the most
+ * places, if it holds more than the newcomer's would. Undefined when places are shared evenly: then the trip is full.
+ */
+const riderToDrop = (riders: ReadonlyMap<string, Rider>, address: string | undefined): string | undefined => {
+    const byAddress = new Map<string, [string, Rider][]>();
+    for (const entry of riders) {
+        const held = entry[1].address;
+        if (held === undefined) continue;
+        const places = byAddress.get(held);
+        if (places) places.push(entry);
+        else byAddress.set(held, [entry]);
+    }
+    const own = (address === undefined ? undefined : byAddress.get(address))?.length ?? 0;
+    const most = [...byAddress.values()].reduce<[string, Rider][]>((a, b) => (b.length > a.length ? b : a), []);
+    if (most.length <= own + 1) return undefined;
+    return most.reduce((last, entry) => (joinedAtOf(entry[1]) >= joinedAtOf(last[1]) ? entry : last))[0];
+};
+
+/** Handles a validated request; answers the HTTP status (429: this address added its fill of new trips today, 409: the trip is full). */
+export const handleRequest = async (storage: WatchStorage, command: RideWatchRequest, now: number, takeQuota: QuotaPort): Promise<number> => {
     if (command.action === 'remove') {
         await storage.delete(riderKey(command.endpoint));
         return 204;
     }
     const key = riderKey(command.rider.subscription.endpoint);
-    const riders = await storage.list({ prefix: RIDER_PREFIX });
-    if (riders.size >= RIDE_PUSH.MAX_RIDERS && !riders.has(key)) return 429;
+    const known = await storage.get<Rider>(key);
+    // A registration that would outlive the one it replaces counts as new, or renewing would keep a watch alive for free.
+    const isRenewal = known !== undefined && known.expiresAt >= now && expiryOf(command.rider, joinedAtOf(known)) <= known.expiresAt;
+    const { isAllowed, address } = await admit(isRenewal, command.ip, takeQuota);
+    if (!isAllowed) return 429;
+    const riders = await storage.list<Rider>({ prefix: RIDER_PREFIX });
+    const stored = riders.get(key);
+    const previous = stored && stored.expiresAt >= now ? stored : undefined;
+    if (!stored && riders.size >= RIDE_PUSH.MAX_RIDERS) {
+        const dropped = riderToDrop(riders, address);
+        if (!dropped) return 409;
+        await storage.delete(dropped);
+    }
     if (!(await storage.get<RideTrip>('trip'))) await storage.put<RideTrip>('trip', command.trip);
     const phase = initialPhase(command.rider);
-    await storage.put<Rider>(key, { ...command.rider, phase, registeredAt: now, expiresAt: expiryOf(command.rider, now) });
+    const joinedAt = previous ? joinedAtOf(previous) : now;
+    await storage.put<Rider>(key, { ...command.rider, phase, registeredAt: now, joinedAt, address: address ?? previous?.address, expiresAt: expiryOf(command.rider, joinedAt) });
     // However often riders are added, the trip is read at most once per near interval.
     const lastRun = (await storage.get<number>('ranAt')) ?? 0;
     const due = Math.max(firstCheckAt({ ...command.rider, phase }, now), lastRun + RIDE_PUSH.NEAR_INTERVAL_S * 1000);

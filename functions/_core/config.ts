@@ -108,6 +108,8 @@ export const API_LIMITS = {
     DEPARTURE_PER_LINE_MAX: 10,
     /** Feedback and crash reports expire from KV after this; the privacy policy states the same period. */
     FEEDBACK_RETENTION_S: 365 * 24 * 60 * 60,
+    /** The largest feedback body read; above a crash report at every `FEEDBACK_LIMITS` ceiling, in any script. */
+    FEEDBACK_BODY_BYTES: 128 * 1024,
 };
 
 /**
@@ -141,9 +143,23 @@ export const STOP_SEARCH_CONFIG = {
     RADIUS_MARGIN: 1.01,
 };
 
+/** What My trip and disruption pushes share: their endpoints (`_cities/pushRoute.ts`), watches (`_workers/PushWatch.ts`) and the sender (`_core/push/webPush.ts`). */
+export const PUSH = {
+    /** VAPID `sub` claim; Apple rejects pushes without one. */
+    VAPID_SUBJECT: `mailto:${SITE.CONTACT_EMAIL}`,
+    /** How long a VAPID token stays valid; push services refuse more than 24 h. */
+    VAPID_EXP_S: 12 * 3600,
+    /** `aes128gcm` record size; one record holds any of our notifications. */
+    RECORD_SIZE: 4096,
+    /** Largest request body; one with every pinned line stays below it. */
+    MAX_BODY_BYTES: 16_384,
+    /** New registrations one address may add per day: trips over all cities, disruption subscriptions per city; many riders can share a carrier's address. */
+    NEW_PER_IP_PER_DAY: { ride: 60, disruptions: 20 },
+} as const;
+
 /**
  * My trip Web Push: the `RideWatch` Durable Object (one per trip, every device's alerts on it: before the trip leaves
- * the rider's stop and before their exit) and its push sender (`_core/push/webPush.ts`).
+ * the rider's stop and before their exit).
  */
 export const RIDE_PUSH = {
     /** Checks start this long before a boarding alert is due (and before the departure, for the exit watch), so the delay is known in time. */
@@ -152,14 +168,8 @@ export const RIDE_PUSH = {
     MIN_CHECK_INTERVAL_MS: 30_000,
     /** A boarding alert due within this is sent now rather than after one more check. */
     SEND_WINDOW_MS: 30_000,
-    /** VAPID `sub` claim; Apple rejects pushes without one. */
-    VAPID_SUBJECT: `mailto:${SITE.CONTACT_EMAIL}`,
-    /** How long a VAPID token stays valid; push services refuse more than 24 h. */
-    VAPID_EXP_S: 12 * 3600,
-    /** `aes128gcm` record size; one record holds any ride notification. */
-    RECORD_SIZE: 4096,
-    /** How long a push service keeps an undelivered ride alert; later it is no longer true. */
-    TTL_S: 120,
+    /** An undelivered ride alert is soon no longer true, so the push service keeps it only this long. */
+    DELIVERY: { ttlS: 120, urgency: 'high' },
     /** Alarm interval while any rider is within `NEAR_STOPS` of their exit. */
     NEAR_INTERVAL_S: 15,
     /** Alarm interval while every rider is further away or the trip has not started. */
@@ -176,8 +186,6 @@ export const RIDE_PUSH = {
     MAX_MISSING_UNSEEN: 2,
     /** A push the service refused for a while (429, 5xx, no answer) is sent again this many times, then that alert is given up. */
     MAX_PUSH_RETRIES: 5,
-    /** Largest `/api/[city]/ride` body; a real one is under 1 KB. */
-    MAX_BODY_BYTES: 8192,
     /**
      * Notification options per alert, honoured by Android/desktop Chrome and ignored by iOS: `next` stays until
      * dismissed and buzzes hard; `arrived` replaces it (same tag) and still alerts (`renotify`).
@@ -188,7 +196,7 @@ export const RIDE_PUSH = {
         soon: { renotify: true, vibrate: [300, 150, 300] },
         cancelled: { renotify: true, vibrate: [150] },
     },
-    /** Riders one trip's Durable Object accepts; more is abuse, not a crowded tram. */
+    /** Riders one trip's Durable Object holds; more is abuse, not a crowded tram. */
     MAX_RIDERS: 50,
     /** A trip whose vehicle has had no live position this long (it finished or left the feed) is given up. */
     LOST_MS: 10 * 60_000,
@@ -199,12 +207,9 @@ export const RIDE_PUSH = {
 export const DISRUPTION_PUSH = {
     /** How often a city's alerts are read while anyone is subscribed: the alerts API's cache, so no read is wasted on a cached answer. */
     POLL_INTERVAL_S: CACHE_TTL.RSS_INCIDENTS,
-    /** How long a push service keeps an undelivered disruption push. */
-    TTL_S: 3600,
+    DELIVERY: { ttlS: 3600, urgency: 'normal' },
     /** Subscriptions one city accepts. */
     MAX_SUBSCRIBERS: 5000,
-    /** New subscriptions one address may add to a city per day; generous for carrier NAT, a wall for a flood. */
-    NEW_PER_IP_PER_DAY: 20,
     /** A subscription the app hasn't renewed this long (it renews at every launch) is dropped. */
     SUBSCRIBER_MAX_AGE_MS: 60 * 24 * 3600_000,
     /** How often lapsed subscriptions are swept; listing every subscriber on each poll would spend the free plan's row reads. */
@@ -224,8 +229,6 @@ export const DISRUPTION_PUSH = {
     /** Keys one storage `delete` takes (the Durable Object limit is 128). */
     DELETE_BATCH: 128,
     QUEUE_INTERVAL_S: 1,
-    /** Largest `/api/[city]/disruptions` body accepted. */
-    MAX_BODY_BYTES: 16_384,
 } as const;
 
 /** Push services a ride subscription may point at; the ride-push Worker POSTs to nothing else. */

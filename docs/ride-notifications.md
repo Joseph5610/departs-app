@@ -16,9 +16,24 @@ While the app is open, a trip alerts by itself too. With the screen locked the a
 | ----- | ----- | ---- |
 | Subscription | `src/lib/push.ts` | One push subscription per device for both kinds. `preparePush` (from `usePWALifecycle`) finds the push manager early, so the tap subscribes before any `await`: Safari asks for permission only from the tap itself |
 | Push sender | `functions/_core/push/webPush.ts` | VAPID signing (RFC 8292), payload encryption (RFC 8291) and the Declarative Web Push message (`declarativePush`) with WebCrypto only; `isDeviceKey` refuses a subscription whose key isn't a P-256 point |
-| Request checks | `functions/_core/rideSchemas.ts`, `functions/_core/apiUtils.ts` (`readJsonBody`, `forwardToWatch`) | Body size limit, push endpoint on a known push service, key format; hands the validated command to the Durable Object |
-| Worker | `functions/_workers/ridePush.ts` | Hosts `RideWatch` and `DisruptionWatch`; no public address, reached only through Pages bindings |
+| Request checks | `functions/_cities/pushRoute.ts`, `functions/_core/push/pushSchemas.ts` | The one handler behind both endpoints: body size limit, push endpoint on a known push service, key format; hands the validated command to the Durable Object |
+| Watch base | `functions/_workers/PushWatch.ts`, `functions/_core/push/watch.ts` | What both Durable Objects share: taking requests, sending pushes, reading our `/api`, asking the quota |
+| Daily quota | `functions/_workers/PushQuota.ts`, `functions/_core/push/quota.ts` | Counts new registrations per IP address ([below](#shared-safeguards)) |
+| Worker | `functions/_workers/ridePush.ts` | Hosts `RideWatch`, `DisruptionWatch` and `PushQuota`; no public address, the two watches are reached only through Pages bindings |
 | Service worker | `public/push-sw.js`, imported into the app's service worker | Shows the notification in browsers without Declarative Web Push, sets the icon badge, opens `navigate` on a tap |
+
+### Shared safeguards
+
+Tunables live in `PUSH` in `functions/_core/config.ts`.
+
+| Safeguard | Value |
+| --------- | ----- |
+| Push endpoint must be `https` on a known push service | `PUSH_SERVICE_HOSTS` |
+| Subscription key must be a P-256 point, auth a 16-byte secret | `pushSchemas.ts`, `isDeviceKey` |
+| Request body | 16 KB |
+| New registrations per address | 60 trips a day over all cities, 20 disruption subscriptions a day per city (429 beyond that), counting IPv6 by its /64; renewals don't count, except one for a later departure. The address is never stored, only a hash under a salt drawn per counter, deleted a day after the counter's first registration; a rider keeps the hash until they are dropped |
+
+Anyone can call the endpoints, but a subscription only reaches the device that owns it: its endpoint is unguessable and the push is encrypted for its keys. Removing a registration needs its endpoint. The daily quota applies on top of the zone's rate limit ([Edge settings](./edge-settings.md#rate-limiting)).
 
 ## My trips
 
@@ -94,12 +109,9 @@ All tunables live in `RIDE_PUSH` in `functions/_core/config.ts`.
 
 | Safeguard | Value |
 | --------- | ----- |
-| Push endpoint must be `https` on a known push service | `PUSH_SERVICE_HOSTS` |
-| Subscription key must be a P-256 point, auth a 16-byte secret | `rideSchemas.ts`, `isDeviceKey` |
-| Request body | 8 KB |
 | Boarding departure | not in the past by more than 4 h, nor beyond what the timetable comparison covers |
-| Riders per trip | 50 |
-| Rider lifetime | 4 h from the departure (or from registering, when already aboard) |
+| Riders per trip | 50; a full trip makes room by dropping the last to join from the address holding the most places. When every address holds its share, the newcomer gets a 409 and the app alerts by itself |
+| Rider lifetime | 4 h from the departure (or from first registering, when already aboard); registering again doesn't extend it |
 | Trip id that never answered (made up) | given up after 2 reads |
 | Detail reads failing | retried with backoff from 30 s up to 5 min, the trip given up after 1 h |
 | Vehicle without a live position after it had one | given up after 10 min |
@@ -123,7 +135,7 @@ The same Worker pushes new disruptions on the lines a device pinned, once the us
 | Line keys | `src/domain/alerts/pushKeys.ts` | Each pinned line with the route ids, name and KORDIS numeric id its alerts may name it by, so the Worker needs no routes table |
 | Sync plan | `src/domain/alerts/pushSync.ts` | Works out which cities need an add or a removal |
 | Sync and badge | `src/hooks/features/useDisruptionPush.ts` | Carries the plan out one step at a time and sets the app icon badge; runs in `DisruptionPushSync`, which reads nothing while the feature is off |
-| Endpoint | `functions/api/[city]/disruptions.ts` | Validates (`functions/_core/disruptionSchemas.ts`) and forwards to the city's Durable Object |
+| Endpoint | `functions/api/[city]/disruptions.ts` | Validates and forwards to the city's Durable Object |
 | `DisruptionWatch` Durable Object | `functions/_workers/DisruptionWatch.ts`, logic in `functions/_domain/disruptions/watchRun.ts` | Polls the city's alerts as often as `/alerts` caches them (5 min), pushes each newly current incident to the subscribers whose lines it names; what doesn't fit one alarm's 40 subrequests (the free plan allows 50) goes out from the next alarm a second later, which picks up after the last subscriber reached |
 
 1. **Turn on.** The Settings switch, or the same switch in the alerts view while it is off, subscribes from the tap and registers the city's pinned lines. Settings offer it in every region, since it covers the pinned lines of all; only regions with an alerts feed (`hasAlerts` in `shared/cities.ts`) are registered.
@@ -156,17 +168,13 @@ All tunables live in `DISRUPTION_PUSH` in `functions/_core/config.ts` and `DISRU
 
 | Safeguard | Value |
 | --------- | ----- |
-| Endpoint, keys and body checks | as for My trips, body up to 16 KB |
 | Pinned lines per subscription | 80, each with up to 8 keys |
 | Notification page | a city path only (`/prague`), resolved on the origin that registered |
-| New subscriptions per address | 20 per city per day (429 beyond that), counting IPv6 by its /64; renewals don't count. The address is never stored, only a hash under a salt drawn per day, swept the next day |
 | Subscribers per city | 5,000, counted in storage; a full city drops its newest subscription, so a flood only churns itself and devices that renew stay |
 | Pushes per subscriber | 3 per alerts read; more incidents at once only show in the badge |
 | Subscription lifetime | 60 days without renewal; lapsed ones are skipped at once and swept daily |
 | Subscription the push service no longer knows (404, 410) | dropped |
 | VAPID keys missing | the watch runs on without sending: subscribers survive a bad deploy and lapsed ones are still swept, but incidents that start meanwhile are not pushed later |
-
-Anyone can call the endpoint, as with My trips, but a subscription only reaches the device that owns it: its endpoint is unguessable and the push is encrypted for its keys. Removing a subscription needs its endpoint. The daily quota is what stops one address filling a city; the zone's rate limit on `/api/*` is too generous for that ([Edge settings](./edge-settings.md#rate-limiting)). A flood from many addresses can still spend the free plan's daily requests, like one against any other endpoint.
 
 ### Costs on the free plan
 
@@ -174,7 +182,7 @@ Each city with subscribers costs 288 alarms and 288 `/api/<city>/alerts` reads a
 
 ## Privacy
 
-For My trips the server stores, per rider, the push endpoint and its keys, the trip, the boarding and exit stops and the alert texts, for at most 4 h after the departure. For disruptions it stores the endpoint and keys, the pinned line names with their keys, and the notification title, until the user turns it off or 60 days without renewal, plus for at most 2 days a salted hash counting new subscriptions per IP address. Logs carry the trip id and the push status, never the endpoint. Pushes are encrypted for the device, so the push service only delivers them. The privacy policy (`legal.privacy` in the locale files) describes this; update it if what is stored changes.
+For My trips the server stores, per rider, the push endpoint and its keys, the trip, the boarding and exit stops and the alert texts, for at most 4 h after the departure. For disruptions it stores the endpoint and keys, the pinned line names with their keys, and the notification title, until the user turns it off or 60 days without renewal. For both it keeps, for at most 2 days, a salted hash counting new registrations per IP address, which each rider also carries while stored. Logs carry the trip id and the push status, never the endpoint. Pushes are encrypted for the device, so the push service only delivers them. The privacy policy (`legal.privacy` in the locale files) describes this; update it if what is stored changes.
 
 ## Debugging
 

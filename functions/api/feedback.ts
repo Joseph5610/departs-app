@@ -1,4 +1,4 @@
-import { createErrorResponse } from "../_core/apiUtils";
+import { createErrorResponse, readJsonBody } from "../_core/apiUtils";
 import { API_LIMITS, ERROR_MESSAGES } from "../_core/config";
 import type { Env } from "../_core/types";
 
@@ -47,8 +47,9 @@ async function verifyTurnstile(token: string, secret: string, ip: string) {
  */
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   try {
-    const rawBody = await context.request.json();
-    
+    const rawBody = await readJsonBody(context.request, API_LIMITS.FEEDBACK_BODY_BYTES);
+    if (rawBody instanceof Response) return rawBody;
+
     const { feedbackPayloadSchema } = await import("../../shared/feedback");
     const parsed = feedbackPayloadSchema.safeParse(rawBody);
     if (!parsed.success) {

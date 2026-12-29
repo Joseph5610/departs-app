@@ -2,6 +2,7 @@ import { Component, useState, type ErrorInfo, type ReactNode } from 'react';
 import { AlertCircle, RefreshCcw, Send, CheckCircle2, Loader2 } from 'lucide-react';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { useTranslation } from 'react-i18next';
+import { crashTexts } from '@shared/feedbackLimits';
 import { apiFetch } from '@/lib/apiClient';
 import { PrivacyNote } from './FeedbackModal/PrivacyNote';
 import { getDiagnosticSnapshot } from '@/hooks/features/useDiagnosticData';
@@ -63,19 +64,13 @@ function ErrorFallback({ error, errorInfo }: { error: Error; errorInfo?: ErrorIn
         setIsSubmitting(true);
         setSubmitError(null);
         try {
-            const diagnostics = getDiagnosticSnapshot();
-            diagnostics.crashInfo = {
-                errorName: error.name,
-                errorMessage: error.message,
-                errorStack: error.stack,
-                componentStack: errorInfo?.componentStack || undefined,
-            };
+            const { message, crashInfo } = crashTexts(error, errorInfo?.componentStack);
 
             const payload = {
                 type: 'crash',
-                message: `${error.name}: ${error.message}`,
+                message,
                 includeDiagnostics: true,
-                diagnostics,
+                diagnostics: { ...getDiagnosticSnapshot(), crashInfo },
                 turnstileToken,
             };
 

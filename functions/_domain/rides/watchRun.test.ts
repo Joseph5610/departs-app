@@ -2,22 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RIDE_PUSH } from '../../_core/config';
 import { MIN, NOW, read, scheduledAt, type World } from './testTrip';
 import type { WatchBoard } from './tripWatch';
-import { handleRequest, runAlarm, type Rider, type WatchPorts, type WatchStorage } from './watchRun';
-
-/** A Durable Object's storage in memory; values are copied in and out, as the real one serializes them. */
-class MemoryStorage implements WatchStorage {
-    data = new Map<string, unknown>();
-    alarm: number | null = null;
-    async get<T>(key: string) { return structuredClone(this.data.get(key)) as T | undefined; }
-    async put<T>(key: string, value: T) { this.data.set(key, structuredClone(value)); }
-    async delete(key: string) { return this.data.delete(key); }
-    async list<T>({ prefix }: { prefix: string }) {
-        return new Map([...this.data].filter(([key]) => key.startsWith(prefix)).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => [key, structuredClone(value) as T]));
-    }
-    async deleteAll() { this.data.clear(); this.alarm = null; }
-    async getAlarm() { return this.alarm; }
-    async setAlarm(at: number) { this.alarm = at; }
-}
+import { MemoryStorage } from '../../_core/push/memoryStorage';
+import type { QuotaPort, WatchStorage } from '../../_core/push/watch';
+import { handleRequest, runAlarm, type Rider, type WatchPorts } from './watchRun';
 
 interface Pushed {
     device: string;
@@ -35,10 +22,13 @@ const deviceOf = (url: string) => url.slice(url.lastIndexOf('/') + 1);
 const BOARD: WatchBoard = { sequence: 3, scheduledMs: scheduledAt(3), leadMin: 5 };
 const TEXTS = Object.fromEntries((['soon', 'cancelled', 'next', 'arrived'] as const).map(alert => [alert, { title: alert, body: `{min} min` }]));
 
-const add = (storage: WatchStorage, device: string, at: number, rider: { board?: WatchBoard | null; exitSequence?: number | null } = {}) =>
+const unlimited: QuotaPort = async () => ({ isAllowed: true });
+
+const add = (storage: WatchStorage, device: string, at: number, rider: { board?: WatchBoard | null; exitSequence?: number | null } = {}, takeQuota = unlimited) =>
     handleRequest(storage, {
         action: 'add',
         trip: { city: 'prague', tripId: 'trip-1' },
+        ip: '203.0.113.7',
         rider: {
             subscription: { endpoint: endpoint(device), keys: { p256dh: 'p', auth: 'a' } },
             exitSequence: rider.exitSequence === undefined ? 6 : rider.exitSequence,
@@ -46,7 +36,7 @@ const add = (storage: WatchStorage, device: string, at: number, rider: { board?:
             texts: TEXTS,
             navigate: 'https://departs.app/prague/trip/trip-1',
         },
-    }, at);
+    }, at, takeQuota);
 
 /** Fires the watch's alarms in time order, as the runtime does, until none is left or `untilMin` passes. */
 const run = async (storage: MemoryStorage, world: World, { untilMin = 300, status = () => 201, onPush, onRead, missing = false }: {
@@ -149,7 +139,7 @@ describe('trip watch alarms', () => {
     // I4: the user ending the trip while the alarm waits on its read must stop the alert it was about to send.
     it('sends nothing to a rider removed while the alarm read the trip', async () => {
         await add(storage, 'a', NOW + 8 * MIN);
-        const { pushed } = await run(storage, {}, { onRead: async () => { await handleRequest(storage, { action: 'remove', endpoint: endpoint('a') }, NOW + 8 * MIN); } });
+        const { pushed } = await run(storage, {}, { onRead: async () => { await handleRequest(storage, { action: 'remove', endpoint: endpoint('a') }, NOW + 8 * MIN, unlimited); } });
         expect(pushed).toEqual([]);
         expect(storage.data.size).toBe(0);
     });
@@ -251,15 +241,68 @@ describe('trip watch alarms', () => {
         expect(storage.data.size).toBe(0);
     });
 
-    it('turns away riders past the limit, but not a device re-registering', async () => {
-        for (let i = 0; i < RIDE_PUSH.MAX_RIDERS; i++) await add(storage, `d${i}`, NOW);
-        expect(await add(storage, 'extra', NOW)).toBe(429);
-        expect(await add(storage, 'd0', NOW)).toBe(204);
+    describe('on a full trip', () => {
+        const from = (address: string): QuotaPort => async () => ({ isAllowed: true, address });
+        const devices = async () => [...(await storage.list({ prefix: 'rider:' })).keys()].map(deviceOf);
+        const fill = async (addressOf: (i: number) => string) => {
+            for (let i = 0; i < RIDE_PUSH.MAX_RIDERS; i++) await add(storage, `d${i}`, NOW + i, {}, from(addressOf(i)));
+        };
+
+        it('makes room from the address holding the most places, for each new rider', async () => {
+            await fill(i => (i === 0 ? 'early' : 'shared'));
+            for (const rider of ['a', 'b', 'c']) expect(await add(storage, rider, NOW + MIN, {}, from(rider))).toBe(204);
+            const left = await devices();
+            expect(left).toHaveLength(RIDE_PUSH.MAX_RIDERS);
+            expect(left).toEqual(expect.arrayContaining(['a', 'b', 'c', 'd0', 'd1']));
+            expect(left).not.toEqual(expect.arrayContaining([`d${RIDE_PUSH.MAX_RIDERS - 1}`]));
+            expect(await add(storage, 'more', NOW + MIN, {}, from('shared'))).toBe(409);
+        });
+
+        // Told so, the app alerts by itself; a rider dropped later would never know.
+        it('turns a newcomer away when no address holds more than its share', async () => {
+            await fill(i => `ip${i}`);
+            expect(await add(storage, 'extra', NOW + MIN, {}, from('other'))).toBe(409);
+            expect(await devices()).not.toContain('extra');
+        });
+
+        it('does not count a rider who registers again as the last to join', async () => {
+            await fill(() => 'shared');
+            expect(await add(storage, 'd0', NOW + MIN, { exitSequence: 5 })).toBe(204);
+            await add(storage, 'a', NOW + 2 * MIN, {}, from('other'));
+            const left = await devices();
+            expect(left).toContain('d0');
+            expect(left).not.toContain(`d${RIDE_PUSH.MAX_RIDERS - 1}`);
+        });
+    });
+
+    // Free renewals must not keep a trip read for longer than the registration that was counted.
+    it('ends a rider\'s watch on time however often they register again', async () => {
+        await add(storage, 'a', NOW, { board: null });
+        await add(storage, 'a', NOW + 3 * 60 * MIN, { board: null, exitSequence: 5 });
+        const { reads } = await run(storage, { timetableOnly: true }, { untilMin: 24 * 60 });
+        expect(Math.max(...reads)).toBeLessThanOrEqual(NOW + RIDE_PUSH.MAX_AGE_MS);
+        expect(storage.data.size).toBe(0);
+    });
+
+    it('counts registering again for a later departure as new', async () => {
+        const spent: QuotaPort = async () => ({ isAllowed: false });
+        await add(storage, 'a', NOW);
+        expect(await add(storage, 'a', NOW, { board: { ...BOARD, scheduledMs: scheduledAt(2) } }, spent)).toBe(204);
+        expect(await add(storage, 'a', NOW, { board: { ...BOARD, scheduledMs: scheduledAt(5) } }, spent)).toBe(429);
+    });
+
+    it('refuses a new rider past the address\'s quota, storing nothing, but lets one on the trip register again', async () => {
+        const spent: QuotaPort = async () => ({ isAllowed: false });
+        expect(await add(storage, 'a', NOW, {}, spent)).toBe(429);
+        expect(storage.data.size).toBe(0);
+        expect(storage.alarm).toBeNull();
+        await add(storage, 'a', NOW);
+        expect(await add(storage, 'a', NOW, {}, spent)).toBe(204);
     });
 
     it('forgets the trip once its last rider is removed', async () => {
         await add(storage, 'a', NOW);
-        await handleRequest(storage, { action: 'remove', endpoint: endpoint('a') }, NOW);
+        await handleRequest(storage, { action: 'remove', endpoint: endpoint('a') }, NOW, unlimited);
         const { pushed } = await run(storage, {});
         expect(pushed).toEqual([]);
         expect(storage.data.size).toBe(0);

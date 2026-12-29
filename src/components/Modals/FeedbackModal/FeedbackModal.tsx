@@ -26,7 +26,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 
 import { useUiStore } from '@/state/uiStore';
-import { FEEDBACK_LIMITS, feedbackPayloadObject, type FeedbackPayload } from '@shared/feedback';
+import { feedbackPayloadObject, type FeedbackPayload } from '@shared/feedback';
+import { FEEDBACK_LIMITS } from '@shared/feedbackLimits';
 import { getDiagnosticSnapshot } from '@/hooks/features/useDiagnosticData';
 import { TURNSTILE_SITE_KEY } from '@/config/data';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -56,7 +57,7 @@ export const FeedbackModal = memo(() => {
             z.minLength(FEEDBACK_LIMITS.MESSAGE_MIN_CHARS, t('feedback.validation.messageTooShort', { count: FEEDBACK_LIMITS.MESSAGE_MIN_CHARS })),
             z.maxLength(FEEDBACK_LIMITS.MESSAGE_MAX_CHARS, t('feedback.validation.messageTooLong', { count: FEEDBACK_LIMITS.MESSAGE_MAX_CHARS })),
         ),
-        email: z.optional(z.union([z.email(t('feedback.validation.invalidEmail')), z.literal('')])),
+        email: z.optional(z.union([z.email(t('feedback.validation.invalidEmail')).check(z.maxLength(FEEDBACK_LIMITS.EMAIL_MAX_CHARS, t('feedback.validation.invalidEmail'))), z.literal('')])),
     }), [t]);
 
     const form = useForm<FormValues>({

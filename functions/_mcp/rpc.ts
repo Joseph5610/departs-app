@@ -3,7 +3,8 @@ import type { Env } from "../_core/types";
 import { jsonRpcRequestSchema, toolCallParamsSchema } from "./types";
 import { cityNames } from "../../shared/cities";
 import { MCP_TOOLS } from "./tools";
-import { MCP_HEADERS, MAX_MCP_BODY_BYTES, readBoundedText } from "./utils";
+import { readBoundedText } from "../_core/apiUtils";
+import { MCP_HEADERS, MAX_MCP_BODY_BYTES } from "./utils";
 import { handleToolCall } from "./handlers";
 
 /**

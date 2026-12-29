@@ -1,4 +1,4 @@
-import { RIDE_PUSH } from '../config';
+import { PUSH } from '../config';
 
 /** A browser's push subscription, as `PushSubscription.toJSON()` gives it. */
 export interface PushTarget {
@@ -109,7 +109,7 @@ export const encryptPayload = async (
 
     const header = new Uint8Array(21);
     header.set(salt);
-    new DataView(header.buffer).setUint32(16, RIDE_PUSH.RECORD_SIZE);
+    new DataView(header.buffer).setUint32(16, PUSH.RECORD_SIZE);
     header[20] = asPublic.length;
     return concat(header, asPublic, ciphertext);
 };
@@ -117,7 +117,7 @@ export const encryptPayload = async (
 /** The `Authorization` header for a push service (RFC 8292): an ES256 JWT for the endpoint's origin, plus our public key. */
 export const vapidAuthorization = async (endpoint: string, vapid: VapidKeys, nowS: number): Promise<string> => {
     const encode = (value: object) => toBase64Url(text(JSON.stringify(value)));
-    const unsigned = `${encode({ typ: 'JWT', alg: 'ES256' })}.${encode({ aud: new URL(endpoint).origin, exp: nowS + RIDE_PUSH.VAPID_EXP_S, sub: vapid.subject })}`;
+    const unsigned = `${encode({ typ: 'JWT', alg: 'ES256' })}.${encode({ aud: new URL(endpoint).origin, exp: nowS + PUSH.VAPID_EXP_S, sub: vapid.subject })}`;
     const key = await crypto.subtle.importKey('jwk', p256Jwk(fromBase64Url(vapid.publicKey), fromBase64Url(vapid.privateKey)), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
     const signature = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, text(unsigned)));
     return `vapid t=${unsigned}.${toBase64Url(signature)}, k=${vapid.publicKey}`;
@@ -143,10 +143,8 @@ export interface PushDelivery {
     urgency: 'normal' | 'high';
 }
 
-const RIDE_DELIVERY: PushDelivery = { ttlS: RIDE_PUSH.TTL_S, urgency: 'high' };
-
 /** Sends one push; returns the push service's status (404/410: the subscription is gone and must be dropped). */
-export const sendPush = async (target: PushTarget, payload: string, authorize: VapidAuthorizer, delivery = RIDE_DELIVERY): Promise<number> => {
+export const sendPush = async (target: PushTarget, payload: string, authorize: VapidAuthorizer, delivery: PushDelivery): Promise<number> => {
     const body = await encryptPayload(text(payload), fromBase64Url(target.keys.p256dh), fromBase64Url(target.keys.auth));
     const response = await fetch(target.endpoint, {
         method: 'POST',
