@@ -26,41 +26,6 @@ export const MCP_HEADERS: Record<string, string> = {
 export const MAX_MCP_BODY_BYTES = 64 * 1024;
 
 /**
- * Reads the request body, aborting once it exceeds `maxBytes`. Returns null if it does.
- *
- * Checking the length after `request.text()` would be too late — the buffering has already happened —
- * so the stream is consumed in chunks and cancelled as soon as the budget is blown.
- */
-export async function readBoundedText(request: Request, maxBytes: number): Promise<string | null> {
-    const declared = Number(request.headers.get("content-length"));
-    if (Number.isFinite(declared) && declared > maxBytes) return null;
-
-    const reader = request.body?.getReader();
-    if (!reader) return "";
-
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        total += value.byteLength;
-        if (total > maxBytes) {
-            await reader.cancel();
-            return null;
-        }
-        chunks.push(value);
-    }
-
-    const body = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-        body.set(chunk, offset);
-        offset += chunk.byteLength;
-    }
-    return new TextDecoder().decode(body);
-}
-
-/**
  * Builds the `CityRequestContext` a use-case needs, straight from the MCP call's own env and
  * `waitUntil` — no `Request` to fake, since nothing downstream reads anything but the query.
  */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRevalidatedResponse } from './apiUtils';
+import { createRevalidatedResponse, readJsonBody } from './apiUtils';
 
 const ALERTS = { alerts: [{ title: 'Výluka linky 12' }] };
 const etagOf = async (data: unknown) => (await createRevalidatedResponse(data, 300, null)).headers.get('ETag') ?? '';
@@ -31,5 +31,33 @@ describe('an answer a client may already hold', () => {
     it('knows its tag in a list and without the weak mark', async () => {
         const strong = (await etagOf(ALERTS)).replace('W/', '');
         expect((await createRevalidatedResponse(ALERTS, 300, `"other", ${strong}`)).status).toBe(304);
+    });
+});
+
+describe('readJsonBody', () => {
+    const post = (body: string, headers?: Record<string, string>) => new Request('https://departs.app/', { method: 'POST', body, headers });
+
+    it('reads a body within the limit, and one that is not JSON as null', async () => {
+        expect(await readJsonBody(post('{"a":1}'), 7)).toEqual({ a: 1 });
+        expect(await readJsonBody(post('{"a"'), 7)).toBeNull();
+    });
+
+    it('answers 413 to a body over the limit, declared or not', async () => {
+        for (const request of [post('{"a":12}'), post('{}', { 'Content-Length': '8' })]) {
+            expect(await readJsonBody(request, 7)).toMatchObject({ status: 413 });
+        }
+    });
+
+    it('stops reading an undeclared body once it is over the limit', async () => {
+        let sent = 0;
+        const body = new ReadableStream<Uint8Array>({
+            pull: controller => {
+                if (++sent > 100) controller.close();
+                else controller.enqueue(new Uint8Array(10));
+            },
+        });
+        const request = new Request('https://departs.app/', { method: 'POST', body, duplex: 'half' } as RequestInit);
+        expect(await readJsonBody(request, 25)).toMatchObject({ status: 413 });
+        expect(sent).toBeLessThan(10);
     });
 });

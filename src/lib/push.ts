@@ -22,10 +22,12 @@ const applicationServerKey = (): Uint8Array<ArrayBuffer> => {
 const pushManager = async (): Promise<PushManager | null> =>
     (await navigator.serviceWorker?.getRegistration())?.pushManager ?? null;
 
-/** `unsupported`: no Web Push here (e.g. iOS outside the installed app); `tooMany`: the server's daily quota for this network (disruptions only); any other reason is a failure worth showing. */
+/** `unsupported`: no Web Push here (e.g. iOS outside the installed app); `tooMany`: the server's daily quota for this network; any other reason is a failure worth showing. */
 export type RidePushResult = { ok: true } | { ok: false; reason: string };
 
-const postPush = (city: string, endpoint: 'ride' | 'disruptions', body: object) =>
+type PushKind = 'ride' | 'disruptions';
+
+const postPush = (city: string, endpoint: PushKind, body: object) =>
     apiFetch(`/${city}/${endpoint}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 const queues = new Map<string, Promise<unknown>>();
@@ -41,8 +43,10 @@ const inOrder = <T>(key: string, task: () => Promise<T>): Promise<T> => {
 
 const disruptionQueue = (city: string) => `disruptions:${city}`;
 
-const failure = (error: unknown): RidePushResult =>
-    ({ ok: false, reason: error instanceof Error ? `${error.name}: ${error.message}` : String(error) });
+const failure = (error: unknown): RidePushResult => {
+    if (isAppError(error) && error.status === 429) return { ok: false, reason: 'tooMany' };
+    return { ok: false, reason: error instanceof Error ? `${error.name}: ${error.message}` : String(error) };
+};
 
 const subscribeOptions = (): PushSubscriptionOptionsInit => ({ userVisibleOnly: true, applicationServerKey: applicationServerKey() });
 
@@ -65,6 +69,26 @@ const subscribeFromTap = (): Promise<PushSubscription | null> => {
 
 /** This device's existing push subscription, without asking for anything. */
 const currentSubscription = async (): Promise<PushSubscription | null> => (await (await pushManager())?.getSubscription()) ?? null;
+
+/** Registers the device for one watch's pushes in that watch's queue; the caller starts `subscribing` in the tap itself and so takes its place in the queue at once. */
+const register = (city: string, kind: PushKind, queue: string, subscribing: Promise<PushSubscription | null>, request: object): Promise<RidePushResult> =>
+    inOrder(queue, async (): Promise<RidePushResult> => {
+        const subscription = await subscribing;
+        if (!subscription) return { ok: false, reason: 'No push subscription' };
+        await postPush(city, kind, { action: 'add', subscription: subscription.toJSON(), ...request });
+        return { ok: true };
+    }).catch(failure);
+
+/** Withdraws the device from one watch; false when the removal didn't reach the server, so it can be sent again. */
+const withdraw = (city: string, kind: PushKind, queue: string, request: object = {}): Promise<boolean> => inOrder(queue, async () => {
+    try {
+        const subscription = await currentSubscription();
+        if (subscription) await postPush(city, kind, { action: 'remove', endpoint: subscription.endpoint, ...request });
+        return true;
+    } catch {
+        return false;
+    }
+});
 
 /** The endpoint of this device's push subscription; null without one or without Web Push. */
 export const pushEndpoint = async (): Promise<string | null> => {
@@ -111,19 +135,10 @@ export const subscribePush = async (): Promise<RidePushResult> => {
  */
 export const startTripPush = (trip: MyTrip, texts: TripPushTexts, path: string): Promise<RidePushResult> => {
     if (typeof PushManager === 'undefined') return Promise.resolve({ ok: false, reason: 'unsupported' });
-    // Subscribing starts from the tap, and the trip's queue place is taken now, so an end right after waits for this save.
-    const subscribing = subscribeFromTap();
-    return inOrder(trip.tripId, async (): Promise<RidePushResult> => {
-        const subscription = await subscribing;
-        if (!subscription) return { ok: false, reason: 'No service worker is registered' };
-        await postPush(trip.city, 'ride', {
-            action: 'add', tripId: trip.tripId, exitSequence: trip.toEnd ? null : trip.exitSequence,
-            board: watchFrom(trip), subscription: subscription.toJSON(), texts, path,
-        });
-        return { ok: true };
-    }).catch(failure);
+    return register(trip.city, 'ride', trip.tripId, subscribeFromTap(), {
+        tripId: trip.tripId, exitSequence: trip.toEnd ? null : trip.exitSequence, board: watchFrom(trip), texts, path,
+    });
 };
-
 
 /** Closes a ride's notifications still in the notification centre, e.g. a "next stop" kept until dismissed. */
 export const closeRideNotifications = async (tag: string): Promise<void> => {
@@ -136,43 +151,21 @@ export const closeRideNotifications = async (tag: string): Promise<void> => {
 };
 
 /** Stops the server pushing a trip's alerts; false when the removal didn't reach it, so it can be sent again. */
-export const stopTripPush = (trip: Pick<MyTrip, 'city' | 'tripId'>): Promise<boolean> => inOrder(trip.tripId, async () => {
-    try {
-        const subscription = await currentSubscription();
-        if (subscription) await postPush(trip.city, 'ride', { action: 'remove', tripId: trip.tripId, endpoint: subscription.endpoint });
-        return true;
-    } catch {
-        return false;
-    }
-});
+export const stopTripPush = (trip: Pick<MyTrip, 'city' | 'tripId'>): Promise<boolean> =>
+    withdraw(trip.city, 'ride', trip.tripId, { tripId: trip.tripId });
 
 /**
  * Asks the server to push new disruptions on these pinned lines of `city`, replacing the device's earlier lines there.
  * With `prompt` it subscribes and may ask for notification permission (it must then run from a tap); without, it
  * only renews an existing subscription and fails when there is none.
  */
-export const startDisruptionPush = async (city: string, lines: WatchedLine[], title: string, path: string, prompt: boolean): Promise<RidePushResult> => {
-    if (typeof PushManager === 'undefined') return { ok: false, reason: 'unsupported' };
-    // Subscribing starts from the tap; the city's queue then keeps this add and a removal in the order they were asked.
-    const subscribing = prompt ? subscribeFromTap() : currentSubscription();
-    return inOrder(disruptionQueue(city), async (): Promise<RidePushResult> => {
-        const subscription = await subscribing;
-        if (!subscription) return { ok: false, reason: 'No push subscription' };
-        await postPush(city, 'disruptions', { action: 'add', subscription: subscription.toJSON(), lines, title, path });
-        return { ok: true };
-    }).catch((error: unknown) => (isAppError(error) && error.status === 429 ? { ok: false, reason: 'tooMany' } : failure(error)));
+export const startDisruptionPush = (city: string, lines: WatchedLine[], title: string, path: string, prompt: boolean): Promise<RidePushResult> => {
+    if (typeof PushManager === 'undefined') return Promise.resolve({ ok: false, reason: 'unsupported' });
+    return register(city, 'disruptions', disruptionQueue(city), prompt ? subscribeFromTap() : currentSubscription(), { lines, title, path });
 };
 
 /** Stops the server pushing disruptions of `city` to this device; false when the removal didn't reach it. */
-export const stopDisruptionPush = (city: string): Promise<boolean> => inOrder(disruptionQueue(city), async () => {
-    try {
-        const subscription = await currentSubscription();
-        if (subscription) await postPush(city, 'disruptions', { action: 'remove', endpoint: subscription.endpoint });
-        return true;
-    } catch {
-        return false;
-    }
-});
+export const stopDisruptionPush = (city: string): Promise<boolean> => withdraw(city, 'disruptions', disruptionQueue(city));
 
 /** Sets the number on the installed app's icon; 0 clears it. Silently nothing where the Badging API is missing. */
 export const setAppBadge = async (count: number): Promise<void> => {

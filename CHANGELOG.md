@@ -4,6 +4,14 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.117.11] - 2026-12-29
+
+### Changed
+
+- Feedback and crash reports have a size limit; long crash details are shortened.
+- My trip notifications have a daily limit of new trips per network, as disruption notifications do.
+- My trip and disruption pushes share one endpoint handler, one Durable Object base and one daily quota (`PushQuota`, migration `v3` of the ride-push Worker).
+
 ## [0.117.10] - 2026-12-29
 
 ### Changed

@@ -14,7 +14,7 @@ Each trip, and each city's disruption subscriptions, is watched by a Durable Obj
 | Part | Lives in | Deployed by |
 | ---- | -------- | ----------- |
 | `/api/<city>/ride` and `/api/<city>/disruptions` endpoints, app, service worker | Pages project | Pages Git integration |
-| `RideWatch` and `DisruptionWatch` Durable Objects | `departs-ride-push` Worker | Workers Builds (step 4) |
+| `RideWatch`, `DisruptionWatch` and `PushQuota` Durable Objects | `departs-ride-push` Worker | Workers Builds (step 4) |
 
 ## 1. VAPID keys
 
@@ -38,7 +38,7 @@ Deploy the Worker with the private key from step 1:
 npx wrangler deploy -c workers/ride-push/wrangler.toml --secrets-file workers/ride-push/.dev.vars
 ```
 
-This creates the Worker and its `RideWatch` and `DisruptionWatch` Durable Object namespaces (migrations `v1` and `v2`), with SQLite storage, which the free plan includes.
+This creates the Worker and its `RideWatch`, `DisruptionWatch` and `PushQuota` Durable Object namespaces (migrations `v1` to `v3`), with SQLite storage, which the free plan includes.
 
 **Check:** `npx wrangler secret list -c workers/ride-push/wrangler.toml` lists `VAPID_PRIVATE_KEY`.
 
@@ -60,7 +60,7 @@ Add a second binding the same way for disruption notifications:
 | Durable Object namespace | `departs-ride-push_DisruptionWatch` |
 | Environments | Production and Preview |
 
-The bindings apply from the next Pages deployment.
+`PushQuota` needs no binding: only the two watches call it. The bindings apply from the next Pages deployment.
 
 ## 4. Deploy automatically
 

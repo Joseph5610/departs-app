@@ -44,23 +44,50 @@ export function handleError(error: unknown): Response {
     return createErrorResponse(ERROR_MESSAGES.GENERIC_INTERNAL, 500);
 }
 
+/**
+ * Reads the request body, aborting once it exceeds `maxBytes`. Returns null if it does.
+ *
+ * Checking the length after `request.text()` would be too late — the buffering has already happened —
+ * so the stream is consumed in chunks and cancelled as soon as the budget is blown.
+ */
+export async function readBoundedText(request: Request, maxBytes: number): Promise<string | null> {
+    const declared = Number(request.headers.get("content-length"));
+    if (Number.isFinite(declared) && declared > maxBytes) return null;
+
+    const reader = request.body?.getReader();
+    if (!reader) return "";
+
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+            await reader.cancel();
+            return null;
+        }
+        chunks.push(value);
+    }
+
+    const body = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+        body.set(chunk, offset);
+        offset += chunk.byteLength;
+    }
+    return new TextDecoder().decode(body);
+}
+
 /** A request's JSON body (null when it isn't JSON), or a 413 response when it is larger than `maxBytes`. */
 export async function readJsonBody(request: Request, maxBytes: number): Promise<unknown> {
-    if (Number(request.headers.get('Content-Length') ?? 0) > maxBytes) return createErrorResponse('Payload too large.', 413);
-    const bytes = await request.arrayBuffer();
-    if (bytes.byteLength > maxBytes) return createErrorResponse('Payload too large.', 413);
+    const text = await readBoundedText(request, maxBytes);
+    if (text === null) return createErrorResponse('Payload too large.', 413);
     try {
-        return JSON.parse(new TextDecoder().decode(bytes));
+        return JSON.parse(text);
     } catch {
         return null;
     }
-}
-
-/** Hands a validated command to a watch Durable Object and answers the client; `refused` is the message for the watch's 429. */
-export async function forwardToWatch(namespace: DurableObjectNamespace, name: string, command: unknown, { refused, failed }: { refused: string; failed: string }): Promise<Response> {
-    const response = await namespace.get(namespace.idFromName(name)).fetch('https://watch.internal/', { method: 'POST', body: JSON.stringify(command) });
-    if (response.status === 429) return createErrorResponse(refused, 429);
-    return response.ok ? createSuccessResponse({ ok: true }, 0) : createErrorResponse(failed, 502);
 }
 
 /**

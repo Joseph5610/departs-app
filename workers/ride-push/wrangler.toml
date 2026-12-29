@@ -28,3 +28,12 @@ class_name = "DisruptionWatch"
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["DisruptionWatch"]
+
+# Used by the two watches only, so Pages needs no binding to it.
+[[durable_objects.bindings]]
+name = "PUSH_QUOTA"
+class_name = "PushQuota"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["PushQuota"]

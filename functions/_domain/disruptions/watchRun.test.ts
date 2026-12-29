@@ -1,37 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ALERT_RULES, type WatchedLine } from '../../../shared/alerts';
 import { DISRUPTION_PUSH } from '../../_core/config';
+import { MemoryStorage } from '../../_core/push/memoryStorage';
+import type { QuotaPort } from '../../_core/push/watch';
 import type { AppAlert } from '../../_core/types';
-import { alertLines, badgeCount, handleRequest, matchedLines, quotaBucket, runAlarm, type DisruptionPorts, type DisruptionStorage } from './watchRun';
+import { alertLines, badgeCount, handleRequest, matchedLines, runAlarm, type DisruptionPorts } from './watchRun';
 
 const NOW = Date.parse('2026-10-30T12:00:00Z');
 const POLL_MS = DISRUPTION_PUSH.POLL_INTERVAL_S * 1000;
-
-/** A Durable Object's storage in memory; values are copied in and out, as the real one serializes them. */
-class MemoryStorage implements DisruptionStorage {
-    data = new Map<string, unknown>();
-    alarm: number | null = null;
-    writes = 0;
-    async get<T>(key: string) { return structuredClone(this.data.get(key)) as T | undefined; }
-    async put<T>(key: string, value: T) { this.writes++; this.data.set(key, structuredClone(value)); }
-    delete(key: string): Promise<boolean>;
-    delete(keys: string[]): Promise<number>;
-    async delete(keys: string | string[]) {
-        if (typeof keys === 'string') return this.data.delete(keys);
-        return keys.filter(key => this.data.delete(key)).length;
-    }
-    lists = 0;
-    largestList = 0;
-    async list<T>({ prefix, startAfter, limit = Infinity }: { prefix: string; startAfter?: string; limit?: number }) {
-        this.lists++;
-        const entries = [...this.data].filter(([key]) => key.startsWith(prefix) && (startAfter === undefined || key > startAfter)).sort(([a], [b]) => (a < b ? -1 : 1)).slice(0, limit);
-        this.largestList = Math.max(this.largestList, entries.length);
-        return new Map(entries.map(([key, value]) => [key, structuredClone(value) as T]));
-    }
-    async deleteAll() { this.data.clear(); this.alarm = null; }
-    async getAlarm() { return this.alarm; }
-    async setAlarm(at: number) { this.alarm = at; }
-}
 
 const incident = (guid: string, lines: string[], overrides: Partial<AppAlert> = {}): AppAlert => ({
     type: 'incident', title: `Alert ${guid}`, description: null, link: '', valid_from: null, valid_to: null, guid, lines, ...overrides,
@@ -41,12 +17,14 @@ const endpoint = (device: string) => `https://fcm.googleapis.com/fcm/send/${devi
 const LINE_9: WatchedLine = { name: '9', keys: ['L9', '9'] };
 const LINE_22: WatchedLine = { name: '22', keys: ['L22', '22'] };
 
-const subscribe = (storage: MemoryStorage, device: string, lines: WatchedLine[], at = NOW, ip: string | null = null) => handleRequest(storage, {
+const unlimited: QuotaPort = async () => ({ isAllowed: true });
+
+const subscribe = (storage: MemoryStorage, device: string, lines: WatchedLine[], at = NOW, takeQuota = unlimited) => handleRequest(storage, {
     action: 'add',
     city: 'prague',
-    ip,
+    ip: '203.0.113.7',
     subscriber: { subscription: { endpoint: endpoint(device), keys: { p256dh: 'p', auth: 'a' } }, lines, title: 'Disruption: {lines}', navigate: 'https://departs.app/prague' },
-}, at);
+}, at, takeQuota);
 
 interface Pushed { device: string; title: string; body: string; badge: number; navigate: string }
 
@@ -74,20 +52,6 @@ describe('matchedLines', () => {
     it('counts the incidents touching any pinned line for the badge', () => {
         const incidents = [incident('a', ['L9']), incident('b', ['9', 'L22']), incident('c', ['L5'])].map(alert => new Set(alertLines(alert)));
         expect(badgeCount([LINE_9], incidents)).toBe(2);
-    });
-});
-
-describe('quotaBucket', () => {
-    // One network holds a whole IPv6 /64, so counting full addresses would count nothing.
-    it('counts IPv6 by its /64, however the address is written', () => {
-        expect(quotaBucket('2001:db8:1:2:aaaa::1')).toBe('2001:db8:1:2');
-        expect(quotaBucket('2001:0DB8:0001:0002:bbbb:cccc:dddd:eeee')).toBe('2001:db8:1:2');
-        expect(quotaBucket('2001:db8::1')).toBe('2001:db8:0:0');
-    });
-
-    it('counts IPv4 by its address', () => {
-        expect(quotaBucket('203.0.113.7')).toBe('203.0.113.7');
-        expect(quotaBucket('::ffff:203.0.113.7')).toBe('::ffff:203.0.113.7');
     });
 });
 
@@ -252,36 +216,30 @@ describe('disruption watch', () => {
         expect(subscribers.has(`sub:${endpoint('d0000')}`)).toBe(true);
     });
 
-    it('refuses an address its new subscriptions past the daily quota, but still lets it renew', async () => {
+    it('refuses a new subscription past the address\'s quota, storing nothing, but still lets a device renew', async () => {
         const storage = new MemoryStorage();
-        for (let i = 0; i < DISRUPTION_PUSH.NEW_PER_IP_PER_DAY; i++) expect(await subscribe(storage, `d${i}`, [LINE_9], NOW, '203.0.113.7')).toBe(204);
-        expect(await subscribe(storage, 'one-more', [LINE_9], NOW, '203.0.113.7')).toBe(429);
-        expect(await subscribe(storage, 'd0', [LINE_22], NOW, '203.0.113.7')).toBe(204);
-        expect(await subscribe(storage, 'elsewhere', [LINE_9], NOW, '198.51.100.1')).toBe(204);
-        expect(await subscribe(storage, 'one-more', [LINE_9], NOW + 24 * 3600_000, '203.0.113.7')).toBe(204);
-    });
-
-    it('counts a whole IPv6 network against one quota', async () => {
-        const storage = new MemoryStorage();
-        for (let i = 0; i < DISRUPTION_PUSH.NEW_PER_IP_PER_DAY; i++) expect(await subscribe(storage, `d${i}`, [LINE_9], NOW, `2001:db8:1:2::${i + 1}`)).toBe(204);
-        expect(await subscribe(storage, 'rotated', [LINE_9], NOW, '2001:db8:1:2:ffff::1')).toBe(429);
+        const spent: QuotaPort = async () => ({ isAllowed: false });
+        expect(await subscribe(storage, 'd1', [LINE_9], NOW, spent)).toBe(429);
+        expect(storage.data.size).toBe(0);
+        await subscribe(storage, 'd1', [LINE_9]);
+        expect(await subscribe(storage, 'd1', [LINE_22], NOW, spent)).toBe(204);
     });
 
     it('does not keep the address of a withdrawn newest subscription', async () => {
         const storage = new MemoryStorage();
         await subscribe(storage, 'd1', [LINE_9]);
-        await handleRequest(storage, { action: 'remove', endpoint: endpoint('d1') }, NOW);
+        await handleRequest(storage, { action: 'remove', endpoint: endpoint('d1') }, NOW, unlimited);
         expect(JSON.stringify([...storage.data])).not.toContain(endpoint('d1'));
     });
 
-    it('keeps no address, and sweeps the quota of earlier days', async () => {
+    it('keeps no address, and sweeps the quota hashes it kept itself before', async () => {
         const storage = new MemoryStorage();
-        await subscribe(storage, 'd1', [LINE_9], NOW, '203.0.113.7');
+        await subscribe(storage, 'd1', [LINE_9]);
         expect(JSON.stringify([...storage.data])).not.toContain('203.0.113.7');
-        const quota = () => [...storage.data.keys()].filter(key => key.startsWith('ip'));
-        expect(quota()).toHaveLength(2);
-        await runAlarm(storage, world({ current: [] }).ports, NOW + 24 * 3600_000);
-        expect(quota()).toEqual([]);
+        await storage.put('ipSalt:20000', 'salt');
+        await storage.put('ip:20000:hash', 3);
+        await runAlarm(storage, world({ current: [] }).ports, NOW);
+        expect([...storage.data.keys()].filter(key => key.startsWith('ip'))).toEqual([]);
     });
 
     it('keeps the subscriber count in step through renewals, removals and sweeps', async () => {
@@ -291,8 +249,8 @@ describe('disruption watch', () => {
         await subscribe(storage, 'd2', [LINE_9]);
         await subscribe(storage, 'd3', [LINE_9], NOW - DISRUPTION_PUSH.SUBSCRIBER_MAX_AGE_MS);
         expect(storage.data.get('count')).toBe(3);
-        await handleRequest(storage, { action: 'remove', endpoint: endpoint('d2') }, NOW);
-        await handleRequest(storage, { action: 'remove', endpoint: endpoint('d2') }, NOW);
+        await handleRequest(storage, { action: 'remove', endpoint: endpoint('d2') }, NOW, unlimited);
+        await handleRequest(storage, { action: 'remove', endpoint: endpoint('d2') }, NOW, unlimited);
         await runAlarm(storage, world({ current: [] }).ports, NOW + 1);
         expect(storage.data.get('count')).toBe(1);
     });
@@ -375,7 +333,7 @@ describe('disruption watch', () => {
         alerts.current = [incident('new', ['L9'])];
         await runAlarm(storage, ports, NOW + POLL_MS);
         const waiting = DISRUPTION_PUSH.PUSHES_PER_RUN;
-        await handleRequest(storage, { action: 'remove', endpoint: endpoint(`d${waiting}`) }, NOW + POLL_MS);
+        await handleRequest(storage, { action: 'remove', endpoint: endpoint(`d${waiting}`) }, NOW + POLL_MS, unlimited);
 
         await runAlarm(storage, ports, storage.alarm!);
         expect(pushed.map(p => p.device)).not.toContain(`d${waiting}`);

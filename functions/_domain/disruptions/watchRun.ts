@@ -1,5 +1,6 @@
 import { DISRUPTION_PROTOCOL, alertPhase, type WatchedLine } from '../../../shared/alerts';
 import { DISRUPTION_PUSH } from '../../_core/config';
+import { admit, type PushPort, type QuotaPort, type WatchStorage } from '../../_core/push/watch';
 import { declarativePush, type PushTarget } from '../../_core/push/webPush';
 import type { AppAlert, AppAlertsResponse } from '../../_core/types';
 
@@ -15,29 +16,17 @@ export interface Subscriber {
 }
 
 /**
- * `add` adds or replaces a device's subscription, `ip` (the caller's address, never stored) counting it against the
+ * `add` adds or replaces a device's subscription, `ip` (the caller's address, never stored here) counting it against the
  * daily quota when it is new; `remove` drops it. Both come from `/api/[city]/disruptions`, which validated them.
  */
 export type DisruptionWatchRequest =
     | { action: 'add'; city: string; ip: string | null; subscriber: Omit<Subscriber, 'registeredAt' | 'expiresAt'> }
     | { action: 'remove'; endpoint: string };
 
-/** The part of a Durable Object's storage a disruption watch uses. */
-export interface DisruptionStorage {
-    get<T>(key: string): Promise<T | undefined>;
-    put<T>(key: string, value: T): Promise<void>;
-    delete(key: string): Promise<boolean>;
-    delete(keys: string[]): Promise<number>;
-    list<T>(options: { prefix: string; startAfter?: string; limit?: number }): Promise<Map<string, T>>;
-    deleteAll(): Promise<void>;
-    getAlarm(): Promise<number | null>;
-    setAlarm(scheduledTime: number): Promise<void>;
-}
-
-/** The city's alerts (null when the read failed) and a push, answering the push service's status (0: it threw). */
+/** The city's alerts (null when the read failed) and a push. */
 export interface DisruptionPorts {
     readAlerts: (city: string) => Promise<AppAlertsResponse | null>;
-    push: (subscription: PushTarget, payload: string) => Promise<number>;
+    push: PushPort;
 }
 
 /** A newly current incident, as much of it as its pushes need. */
@@ -63,44 +52,23 @@ interface Push {
 }
 
 const SUB_PREFIX = 'sub:';
-const QUOTA_PREFIX = 'ip';
+/** Quota hashes this watch kept before `PushQuota` did. */
+const OLD_QUOTA_PREFIX = 'ip';
 const COUNT_KEY = 'count';
 const NEWEST_KEY = 'newest';
 const FANOUT_KEY = 'fanout';
 const subKey = (endpoint: string) => `${SUB_PREFIX}${endpoint}`;
-const dayOf = (now: number) => Math.floor(now / 86_400_000);
 
-const subscriberCount = async (storage: DisruptionStorage) => (await storage.get<number>(COUNT_KEY)) ?? 0;
+const subscriberCount = async (storage: WatchStorage) => (await storage.get<number>(COUNT_KEY)) ?? 0;
 
 /** Deletes subscribers, keeping the stored count in step so the cap never needs the whole list. */
-const dropSubscribers = async (storage: DisruptionStorage, keys: string[]) => {
+const dropSubscribers = async (storage: WatchStorage, keys: string[]) => {
     if (keys.length === 0) return;
     const dropped = await storage.delete(keys);
     if (dropped === 0) return;
     await storage.put(COUNT_KEY, Math.max(0, (await subscriberCount(storage)) - dropped));
     const newest = await storage.get<string>(NEWEST_KEY);
     if (newest && keys.includes(newest)) await storage.delete(NEWEST_KEY);
-};
-
-/** What the daily quota counts by: an IPv4 address, or an IPv6 address's /64, since one network holds a whole /64 to rotate through. */
-export const quotaBucket = (ip: string): string => {
-    if (!ip.includes(':') || ip.includes('.')) return ip;
-    const [head] = ip.toLowerCase().split('::');
-    const groups = head.split(':').filter(Boolean).map(group => group.replace(/^0+(?=.)/, ''));
-    return [...groups, '0', '0', '0', '0'].slice(0, 4).join(':');
-};
-
-/** Today's quota key for a bucket: a hash under a salt drawn per day, so once the day's keys are swept it names no address. */
-const quotaKey = async (storage: DisruptionStorage, bucket: string, now: number): Promise<string> => {
-    const day = dayOf(now);
-    const saltKey = `${QUOTA_PREFIX}Salt:${day}`;
-    let salt = await storage.get<string>(saltKey);
-    if (!salt) {
-        salt = [...crypto.getRandomValues(new Uint8Array(16))].map(byte => byte.toString(16).padStart(2, '0')).join('');
-        await storage.put(saltKey, salt);
-    }
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}${bucket}`)));
-    return `${QUOTA_PREFIX}:${day}:${[...digest.slice(0, 16)].map(byte => byte.toString(16).padStart(2, '0')).join('')}`;
 };
 
 /** An alert's identity across reads; RSS items without a guid by title and start. */
@@ -130,19 +98,15 @@ const disruptionPayload = (subscriber: Subscriber, incident: FreshIncident, line
 }, badge);
 
 /** Handles a validated request; answers the HTTP status (429: this address added its fill of new subscriptions today). */
-export const handleRequest = async (storage: DisruptionStorage, command: DisruptionWatchRequest, now: number): Promise<number> => {
+export const handleRequest = async (storage: WatchStorage, command: DisruptionWatchRequest, now: number, takeQuota: QuotaPort): Promise<number> => {
     if (command.action === 'remove') {
         await dropSubscribers(storage, [subKey(command.endpoint)]);
         return 204;
     }
     const key = subKey(command.subscriber.subscription.endpoint);
+    const isRenewal = (await storage.get<Subscriber>(key)) !== undefined;
+    if (!(await admit(isRenewal, command.ip, takeQuota)).isAllowed) return 429;
     if (!(await storage.get<Subscriber>(key))) {
-        if (command.ip) {
-            const quota = await quotaKey(storage, quotaBucket(command.ip), now);
-            const added = (await storage.get<number>(quota)) ?? 0;
-            if (added >= DISRUPTION_PUSH.NEW_PER_IP_PER_DAY) return 429;
-            await storage.put(quota, added + 1);
-        }
         // A full city drops its newest subscription: a flood then only churns itself, and devices renewing weekly stay.
         if ((await subscriberCount(storage)) >= DISRUPTION_PUSH.MAX_SUBSCRIBERS) {
             const newest = await storage.get<string>(NEWEST_KEY);
@@ -158,8 +122,8 @@ export const handleRequest = async (storage: DisruptionStorage, command: Disrupt
     return 204;
 };
 
-/** Once a day: drops lapsed subscriptions and the quota keys (and salts) of earlier days. */
-const sweep = async (storage: DisruptionStorage, now: number) => {
+/** Once a day: drops lapsed subscriptions. */
+const sweep = async (storage: WatchStorage, now: number) => {
     // Read a page at a time: a full city's subscriptions together outgrow the object's memory.
     const lapsed: string[] = [];
     let after: string | undefined;
@@ -170,8 +134,7 @@ const sweep = async (storage: DisruptionStorage, now: number) => {
         after = [...page.keys()].pop();
     }
     for (let i = 0; i < lapsed.length; i += DISRUPTION_PUSH.DELETE_BATCH) await dropSubscribers(storage, lapsed.slice(i, i + DISRUPTION_PUSH.DELETE_BATCH));
-    const today = String(dayOf(now));
-    const stale = [...(await storage.list({ prefix: QUOTA_PREFIX })).keys()].filter(key => key.split(':')[1] !== today);
+    const stale = [...(await storage.list({ prefix: OLD_QUOTA_PREFIX })).keys()];
     for (let i = 0; i < stale.length; i += DISRUPTION_PUSH.DELETE_BATCH) await storage.delete(stale.slice(i, i + DISRUPTION_PUSH.DELETE_BATCH));
     await storage.put('sweptAt', now);
 };
@@ -181,7 +144,7 @@ const sweep = async (storage: DisruptionStorage, now: number) => {
  * and starts one for the newly current incidents, sending what fits this run. The first read only marks what runs as
  * seen. Lapsed subscriptions are swept once a day; with no subscriber left it forgets the city.
  */
-export const runAlarm = async (storage: DisruptionStorage, ports: DisruptionPorts, now: number): Promise<void> => {
+export const runAlarm = async (storage: WatchStorage, ports: DisruptionPorts, now: number): Promise<void> => {
     const city = await storage.get<string>('city');
     if (now - ((await storage.get<number>('sweptAt')) ?? 0) >= DISRUPTION_PUSH.SWEEP_INTERVAL_MS) await sweep(storage, now);
     if (!city || (await storage.list({ prefix: SUB_PREFIX, limit: 1 })).size === 0) return storage.deleteAll();
@@ -206,7 +169,7 @@ export const runAlarm = async (storage: DisruptionStorage, ports: DisruptionPort
 };
 
 /** The fan-out the newly current incidents start, recording what runs as seen; writes only when that changed. */
-const freshFanout = async (storage: DisruptionStorage, { alerts, is_partial }: AppAlertsResponse, now: number): Promise<Fanout | null> => {
+const freshFanout = async (storage: WatchStorage, { alerts, is_partial }: AppAlertsResponse, now: number): Promise<Fanout | null> => {
     const incidents = currentIncidents(alerts, now);
     const stored = await storage.get<Record<string, number>>('seen');
     // Learning from a partial answer would push what it left out, already running, as new.
@@ -236,7 +199,7 @@ const freshFanout = async (storage: DisruptionStorage, { alerts, is_partial }: A
  * The next subscribers' pushes, at most `budget` of them and `MAX_PUSHES_PER_SUBSCRIBER` each, read live so a
  * subscription removed or replaced meanwhile gets nothing stale. `after` is where the next batch starts; null when done.
  */
-const nextBatch = async (storage: DisruptionStorage, fanout: Fanout, budget: number, now: number): Promise<{ pushes: Push[]; after: string | null }> => {
+const nextBatch = async (storage: WatchStorage, fanout: Fanout, budget: number, now: number): Promise<{ pushes: Push[]; after: string | null }> => {
     const fresh = fanout.fresh.map(incident => ({ incident, named: new Set(incident.lines) }));
     const current = fanout.current.map(lines => new Set(lines));
     const page = await storage.list<Subscriber>({ prefix: SUB_PREFIX, startAfter: fanout.after ?? undefined, limit: DISRUPTION_PUSH.FANOUT_PAGE });
@@ -262,7 +225,7 @@ const nextBatch = async (storage: DisruptionStorage, fanout: Fanout, budget: num
 };
 
 /** Sends the pushes a few at a time (a Worker keeps 6 connections open); a subscription the push service calls gone is dropped. */
-const sendAll = async (storage: DisruptionStorage, ports: DisruptionPorts, pushes: Push[]): Promise<void> => {
+const sendAll = async (storage: WatchStorage, ports: DisruptionPorts, pushes: Push[]): Promise<void> => {
     const gone: string[] = [];
     for (let i = 0; i < pushes.length; i += DISRUPTION_PUSH.PUSH_CONCURRENCY) {
         await Promise.all(pushes.slice(i, i + DISRUPTION_PUSH.PUSH_CONCURRENCY).map(async (push) => {

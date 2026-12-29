@@ -126,13 +126,12 @@ describe('disruption push requests', () => {
         expect(sent).toEqual(['remove', 'add']);
     });
 
-    // A full trip's 429 is not this quota: only the disruption path turns it into `tooMany`.
     it('reports the server refusing a network past its daily quota', async () => {
         const { manager, answer } = fakePushManager();
         answer();
         usePushManager(manager);
         await manager.subscribe();
-        vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":true,"message":"Too many subscriptions."}', { status: 429 })));
+        vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":true,"message":"Too many registrations."}', { status: 429 })));
         expect(await startDisruptionPush('prague', [{ name: '9', keys: ['L9'] }], 'x', '/prague', false)).toEqual({ ok: false, reason: 'tooMany' });
     });
 });
@@ -142,9 +141,17 @@ describe('a trip push the server refuses', () => {
         const { manager, answer } = fakePushManager();
         answer();
         usePushManager(manager);
-        vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":true,"message":"Too many riders on this trip."}', { status: 429 })));
+        vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":true,"message":"Push is not available."}', { status: 503 })));
         const result = await startTripPush(trip('t1'), {}, '/prague/trip/t1');
-        expect(result).toMatchObject({ ok: false, reason: expect.stringContaining('Too many riders') });
+        expect(result).toMatchObject({ ok: false, reason: expect.stringContaining('Push is not available') });
+    });
+
+    it('says when the network is past its daily quota', async () => {
+        const { manager, answer } = fakePushManager();
+        answer();
+        usePushManager(manager);
+        vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":true,"message":"Too many registrations."}', { status: 429 })));
+        expect(await startTripPush(trip('t1'), {}, '/prague/trip/t1')).toEqual({ ok: false, reason: 'tooMany' });
     });
 });
 

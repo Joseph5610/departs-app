@@ -43,7 +43,7 @@ export const useMyTripActions = () => {
                 return;
             }
             if (previous && tripPushKey(previous) !== null) void stopTripPush(previous);
-            if (result.reason !== 'unsupported' && !result.reason.startsWith('NotAllowedError')) toast(t('myTrip.inAppOnly'), { description: result.reason });
+            if (result.reason !== 'unsupported' && !result.reason.startsWith('NotAllowedError')) toast(t('myTrip.inAppOnly'), { description: result.reason === 'tooMany' ? t('disruptionPush.tooMany') : result.reason });
             void requestNotificationPermission();
         });
         return true;
