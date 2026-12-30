@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { formatDuration } from '@/hooks/derived/useMinutesCountdown';
 import { useNow } from '@/hooks/useNow';
 import { boardCountdown } from '@/domain/time';
 
@@ -22,8 +23,7 @@ export const Countdown = ({ timestamp }: CountdownProps) => {
         return <span className="animate-pulse text-tint-mint [animation-iteration-count:3] motion-reduce:animate-none">{t('map.departures.now')}</span>;
     }
     if (countdown.kind === 'hours') {
-        const { hours, minutes } = countdown;
-        return <span>{minutes === 0 ? t('map.departures.hours', { hours }) : t('map.departures.hoursMinutes', { hours, minutes })}</span>;
+        return <span>{formatDuration(countdown, t)}</span>;
     }
     return <span>{countdown.text}</span>;
 };

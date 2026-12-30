@@ -1,4 +1,4 @@
-import { isWithinLocalHours } from '@/domain/time';
+import { isWithinLocalHours, minutesUntil } from '@/domain/time';
 import type { Departure } from '@/types';
 import { BOARD_CONFIG } from '@/config/ui';
 import { DEPARTURES_CONFIG } from '@/config/transit';
@@ -55,7 +55,7 @@ export const offeredWalkMins = (minutes: number): number =>
 
 /** Whole minutes left to set out for `dep` after a walk of `walkMins`, 0 or less once it is time; null without a walk or when cancelled. */
 export const leaveInMinutes = (dep: Pick<Departure, 'timestamp' | 'isCanceled'>, now: number, walkMins: number): number | null =>
-    walkMins === 0 || dep.isCanceled ? null : Math.floor((Math.floor((Date.parse(dep.timestamp) - now) / 1000) - walkMins * 60) / 60);
+    walkMins === 0 || dep.isCanceled ? null : minutesUntil(dep.timestamp, now) - walkMins;
 
 /** A departure's platform worth naming on a stop's board: not a metro track (shown as a circle) nor the board's own platform. */
 export const otherPlatform = (dep: Pick<Departure, 'type' | 'platform'>, boardPlatform?: string): string | null =>

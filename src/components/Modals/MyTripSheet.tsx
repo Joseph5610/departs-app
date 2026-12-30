@@ -15,7 +15,7 @@ import { MetroExitHint } from '@/components/MetroExitHint';
 import { MY_TRIP_CONFIG } from '@/config/transit';
 import { expectedDepartureMs, sheetSelection, tripFromSheet, type TripDraft } from '@/domain/rides';
 import { useMyTripSheet } from '@/hooks/derived/useMyTripSheet';
-import { useMinutesCountdown } from '@/hooks/derived/useMinutesCountdown';
+import { formatMinutes, useMinutesCountdown } from '@/hooks/derived/useMinutesCountdown';
 import { useMetroExitAdvice } from '@/hooks/derived/useMetroExitAdvice';
 import { useMyTripActions } from '@/hooks/features/useMyTripActions';
 import { navigate } from '@/lib/history';
@@ -162,7 +162,7 @@ const MyTripSheetBody = ({ target, onClose, inCard = false }: { target: MyTripTa
                                             {MY_TRIP_CONFIG.LEAD_MINUTES.filter(m => m !== boarding.walkLead && (boarding.leads.includes(m) || lead === m)).map(minutes => (
                                                 <FilterChip
                                                     key={minutes}
-                                                    label={t('myTrip.leadOption', { count: minutes })}
+                                                    label={formatMinutes(minutes, t)}
                                                     isActive={lead === minutes}
                                                     onClick={() => pickLead(minutes)}
                                                 />

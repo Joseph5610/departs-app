@@ -112,6 +112,9 @@ export const formatStartDate = (iso: string, locale: string | undefined, timeZon
 /** Whole minutes from `nowMs` until `iso`, rounded down; zero or less once it is due. */
 export const minutesUntil = (iso: string, nowMs: number): number => Math.floor((Date.parse(iso) - nowMs) / 60_000);
 
+/** Whole minutes as the hours and minutes a duration reads in ("1 h 49 min"). */
+export const splitMinutes = (total: number): { hours: number; minutes: number } => ({ hours: Math.floor(total / 60), minutes: total % 60 });
+
 /** How a glanceable countdown reads: due now, in whole minutes, or (from `minutesLimit` away) as its clock time. */
 export type MinutesCountdown = { kind: 'now' } | { kind: 'minutes'; minutes: number } | { kind: 'clock' };
 
@@ -131,7 +134,7 @@ export const boardCountdown = (iso: string, nowMs: number): BoardCountdown => {
     const secondsLeft = Math.trunc((Date.parse(iso) - nowMs) / 1000);
     if (secondsLeft <= 0) return { kind: 'now' };
     if (secondsLeft >= 3600) {
-        return { kind: 'hours', hours: Math.floor(secondsLeft / 3600), minutes: Math.floor((secondsLeft % 3600) / 60) };
+        return { kind: 'hours', ...splitMinutes(Math.floor(secondsLeft / 60)) };
     }
     return { kind: 'seconds', text: `${Math.floor(secondsLeft / 60)}:${pad2(secondsLeft % 60)}` };
 };

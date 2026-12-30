@@ -13,6 +13,7 @@ import { useMyTripStatus } from '@/hooks/derived/useRide';
 import { useBoardingAlert } from '@/hooks/features/useBoardingAlert';
 import type { BoardingStatus, MyTrip, MyTripStatus, Ride, RideKind, RideStatus } from '@/types';
 import { isTripExpired, rideBarState, tripBars } from '@/domain/rides';
+import { splitMinutes } from '@/domain/time';
 import { useRideAlerts } from '@/hooks/features/useRideAlerts';
 import { useRidePush } from '@/hooks/features/useRidePush';
 import { useRideStore } from '@/state/rideStore';
@@ -157,21 +158,30 @@ const BarText = ({ kicker, title, isAccent, children }: { kicker: string; title:
     </span>
 );
 
-/** Minutes to go on a bar's right, or "now", over the clock time if given. */
+/** The time to go on a bar's right ("49 min", "1 h 49 min"), or "now", over the clock time if given. */
 const BarMinutes = ({ minutes, subtle, children }: { minutes: number | null; subtle: string; children?: React.ReactNode }) => {
     const { t } = useTranslation();
+    const time = splitMinutes(minutes ?? 0);
     return (
         <span className="flex min-w-11 shrink-0 flex-col items-end leading-none">
             {minutes === 0 ? <span className="type-row">{t('map.departures.now')}</span> : minutes !== null && (
                 <span className="flex items-baseline gap-1">
-                    <span className="type-section voice-countdown">{minutes}</span>
-                    <span className={cn("type-control", subtle)}>min</span>
+                    {time.hours > 0 && <BarAmount value={time.hours} unit="h" subtle={subtle} />}
+                    {(time.minutes > 0 || time.hours === 0) && <BarAmount value={time.minutes} unit="min" subtle={subtle} />}
                 </span>
             )}
             {children}
         </span>
     );
 };
+
+/** A number of a bar's time to go with its smaller unit. */
+const BarAmount = ({ value, unit, subtle }: { value: number; unit: string; subtle: string }) => (
+    <>
+        <span className="type-section voice-countdown">{value}</span>
+        <span className={cn("type-control", subtle)}>{unit}</span>
+    </>
+);
 
 /** One of a bar's small buttons on its right. */
 const BarAction = ({ onClick, label, testId, children }: { onClick: () => void; label: string; testId?: string; children: React.ReactNode }) => (

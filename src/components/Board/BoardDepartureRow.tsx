@@ -5,6 +5,7 @@ import { StruckTime } from '@/components/StruckTime';
 import { PlatformCircle } from '@/components/PlatformCircle';
 import { AmenityIcons } from '@/components/AmenityIcons';
 import { Countdown } from '@/components/Countdown';
+import { formatMinutes } from '@/hooks/derived/useMinutesCountdown';
 import { LiveSignal } from '@/components/LiveSignal';
 import { boardingPlace, departureClock, leaveInMinutes, liveStatus, otherPlatform } from '@/domain/departures';
 import type { Departure } from '@/types';
@@ -42,7 +43,7 @@ export const BoardDepartureRow = ({ departure: dep, timeZone, now, walkMins, boa
                     {platform && <span>{t('map.departures.platformCode', { code: platform })}</span>}
                     {leaveMins !== null && (
                         <span className={cn("font-semibold", leaveMins <= 0 ? "text-tint-mint" : "text-foreground")}>
-                            {leaveMins <= 0 ? t('board.leaveNow') : t('board.leaveIn', { count: leaveMins })}
+                            {leaveMins <= 0 ? t('board.leaveNow') : t('board.leaveIn', { time: formatMinutes(leaveMins, t) })}
                         </span>
                     )}
                 </div>

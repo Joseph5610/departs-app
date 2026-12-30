@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.117.14] - 2026-12-30
+
+### Fixed
+
+- Times over an hour read "1 h 49 min" on the trip bar, in shared stop texts and in the board's leave hint, as on the departure board.
+
 ## [0.117.13] - 2026-12-30
 
 ### Fixed

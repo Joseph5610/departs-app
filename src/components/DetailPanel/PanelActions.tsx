@@ -15,6 +15,7 @@ import { BOARD_CONFIG, PREFERENCES_LIMITS } from '@/config/ui';
 import { DEPARTURES_CONFIG } from '@/config/transit';
 import { cn } from '@/lib/cn';
 import { minutesUntil } from '@/domain/time';
+import { formatMinutes } from '@/hooks/derived/useMinutesCountdown';
 import { ButtonTooltip } from '@/components/ButtonTooltip';
 import { Button } from '@/components/ui/button';
 import {
@@ -132,7 +133,7 @@ export const PanelActions = memo(({ collapsed = false }: PanelActionsProps) => {
             const next = upcomingDepartures(departures, now, DEPARTURES_CONFIG.SHARE_SUMMARY_COUNT)
                 .map(dep => {
                     const mins = minutesUntil(dep.timestamp, now);
-                    return mins < 1 ? t('share.stopNow', { line: dep.line }) : t('share.stopIn', { line: dep.line, count: mins });
+                    return mins < 1 ? t('share.stopNow', { line: dep.line }) : t('share.stopIn', { line: dep.line, time: formatMinutes(mins, t) });
                 });
             share({
                 title: t('map.departures.shareTitle', { name: stopName }),

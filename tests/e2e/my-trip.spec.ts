@@ -111,6 +111,14 @@ test.describe('My trip', () => {
         await expect(page.getByTestId('boarding-bar')).toHaveCount(0);
     });
 
+    test('counts down to a departure over an hour away in hours and minutes', async ({ page }) => {
+        await mockTrip(page);
+        const trip = savedTrip('trip-1');
+        await seedTrips(page, [{ ...trip, board: { ...trip.board, scheduledMs: Date.now() + 109 * MIN } }]);
+        await page.goto('/prague');
+        await expect(page.getByTestId('boarding-bar')).toContainText(/1\s*h\s*4[89]\s*min/);
+    });
+
     // The menu and the long press belong to the departure pressed, not to the direction's next one.
     for (const input of ['right click', 'long press'] as const) {
         test(`takes the later departure under a ${input}, as a chip and in the open list`, async ({ browser }) => {
