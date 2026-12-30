@@ -1,5 +1,4 @@
 import { TRIP_RULES } from '@shared/rides';
-import { RIDE_PROTOCOL } from '@shared/rides';
 import { MY_TRIP_CONFIG, WALKING } from '@/config/transit';
 import type { StopDistanceInfo } from '@/domain/stops';
 import { calculateTimeDifferenceSecs, formatClock, secondsOfDayIn, utcOffsetSeconds } from '@/domain/time';
@@ -24,9 +23,9 @@ export const isLeadPossible = (scheduledMs: number, delaySecs: number | null | u
 export const fittingLeads = (scheduledMs: number, delaySecs: number | null | undefined, now: number): number[] =>
     MY_TRIP_CONFIG.LEAD_MINUTES.filter(leadMin => isLeadPossible(scheduledMs, delaySecs, leadMin, now));
 
-/** A lead that leaves time to walk to the stop and catch the vehicle; null at the stop or without a location. */
+/** A lead that leaves time to walk to the stop and catch the vehicle; null at the stop, too far to walk or without a location. */
 export const walkLeadMinutes = (distance: StopDistanceInfo | null): number | null =>
-    !distance || distance.isAtStop ? null : Math.min(RIDE_PROTOCOL.MAX_LEAD_MIN, distance.time + Math.ceil(WALKING.CATCH_BUFFER_S / 60));
+    !distance || distance.isAtStop || !distance.isReasonableWalkingDistance ? null : distance.time + Math.ceil(WALKING.CATCH_BUFFER_S / 60);
 
 /** The lead preselected at a stop: the user's walk there, else the default, else the longest that still fits. */
 export const defaultLead = (leads: readonly number[], walkLead: number | null): number | null =>

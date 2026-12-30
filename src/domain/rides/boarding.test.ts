@@ -52,8 +52,8 @@ describe('walkLeadMinutes', () => {
         expect(walkLeadMinutes(null)).toBeNull();
     });
 
-    it('caps a long walk at the longest lead the server accepts', () => {
-        expect(walkLeadMinutes({ distance: 6000, time: 100, isAtStop: false, isReasonableWalkingDistance: false })).toBe(60);
+    it('offers nothing when the stop is too far to walk to', () => {
+        expect(walkLeadMinutes({ distance: 347_000, time: 5784, isAtStop: false, isReasonableWalkingDistance: false })).toBeNull();
     });
 });
 

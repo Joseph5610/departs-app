@@ -55,7 +55,7 @@ export const WALKING = {
     AT_STOP_M: 40,
     /** A coarse location fix widens the at-stop radius to its accuracy, but never past this. */
     AT_STOP_MAX_M: 60,
-    /** Beyond this (about 12 minutes), the distance is shown without a walking time. */
+    /** Beyond this (about 12 minutes), the distance is shown without a walking time and My trip offers no walk reminder. */
     MAX_REASONABLE_M: 750,
     /** Extra seconds for finding the platform and validating a ticket. */
     CATCH_BUFFER_S: 120,

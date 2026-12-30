@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.117.13] - 2026-12-30
+
+### Fixed
+
+- My trip no longer offers a walk reminder for a stop too far to walk to.
+
 ## [0.117.12] - 2026-12-29
 
 ### Fixed
