@@ -2,7 +2,8 @@ import type { AppStopConnection, AppVehicleDetail } from '../../../_core/types';
 import type { Station } from '../../../_feeds/gtfs/types';
 import type { TripService } from '../../../_feeds/gtfs/tripBucket';
 import { dayBit, flagsInclude, operatesOnDay } from '../../../_feeds/gtfs/schedule';
-import { DAY_MINS, toClockTime, type LocalClock } from '../../../_core/utils/time';
+import { DAY_MINS, type LocalClock } from '../../../_core/utils/time';
+import { toClockTime } from '../../../../shared/time';
 import { mapContinuation } from '../../../_feeds/gtfs/continuations';
 
 /**

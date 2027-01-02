@@ -1,6 +1,7 @@
 import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
 import type { VehicleDetail, StopTimeFeature } from '@/types';
 import { locateStops, measureLine, resolveProgress, splitLineAt, type MeasuredLine } from './progress';
+import { isBeforeTrip } from '@shared/rides';
 
 /** A trip's drawn shape and, where the network publishes them, each point's shape distance. */
 export interface TripShape {
@@ -65,7 +66,7 @@ export interface VehicleOnRoute {
  */
 export function splitRouteAtVehicle(layer: FeatureCollection, lineFeature: Feature<LineString> | undefined, measured: MeasuredRoute | null, vehicle: VehicleOnRoute): FeatureCollection {
     if (!lineFeature || !measured) return layer;
-    if (vehicle.statePosition === 'before_track' || vehicle.statePosition === 'before_track_delayed') return layer;
+    if (isBeforeTrip(vehicle.statePosition)) return layer;
 
     const { lastStopSequence } = vehicle;
     const progress = resolveProgress(measured.line, measured.stopAlong, {

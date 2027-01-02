@@ -1,16 +1,10 @@
-import { DAY_MS, zoneOffsetMs } from '../../../shared/time';
+import { pad2, secondsOfDayIn, zoneOffsetMs } from '../../../shared/time';
 
 export const DAY_MINS = 1440;
 
-/** Formats an instant as `HH:mm` in the given IANA timezone. */
-export function formatTime(date: Date, timezone: string): string {
-    const local = new Date(date.getTime() + zoneOffsetMs(timezone, date.getTime()));
-    return `${String(local.getUTCHours()).padStart(2, '0')}:${String(local.getUTCMinutes()).padStart(2, '0')}`;
-}
-
 /** Formats the UTC calendar fields of `date` as YYYYMMDD. */
 const formatYmd = (date: Date): string =>
-    `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, '0')}${String(date.getUTCDate()).padStart(2, '0')}`;
+    `${date.getUTCFullYear()}${pad2(date.getUTCMonth() + 1)}${pad2(date.getUTCDate())}`;
 
 /** A city's local calendar day and time of day at one instant. */
 export interface LocalClock {
@@ -30,19 +24,9 @@ export interface LocalClock {
  */
 export function getLocalClock(timezone: string, atMs: number = Date.now()): LocalClock {
     // Shifting by the offset makes the UTC calendar fields read as the zone's local ones.
-    const local = atMs + zoneOffsetMs(timezone, atMs);
-    const date = formatYmd(new Date(local));
-    const secs = Math.floor((((local % DAY_MS) + DAY_MS) % DAY_MS) / 1000);
+    const date = formatYmd(new Date(atMs + zoneOffsetMs(timezone, atMs)));
+    const secs = secondsOfDayIn(timezone, atMs);
     return { date, previousDate: getPreviousDateString(date), secs, mins: secs / 60 };
-}
-
-/** Wraps a GTFS time past midnight (`25:10:00`) onto the clock (`01:10:00`). */
-export function toClockTime(timeStr: string | undefined | null): string {
-    if (!timeStr) return '';
-    const parts = String(timeStr).split(':');
-    if (parts.length < 2) return String(timeStr);
-    parts[0] = String(parseInt(parts[0], 10) % 24).padStart(2, '0');
-    return parts.join(':');
 }
 
 /** YYYYMMDD of the day before `dayStr` (YYYYMMDD). */
@@ -61,3 +45,6 @@ export const zonedLocalToEpochMs = (local: string, timezone: string): number | n
     // Resolving the offset at the shifted instant keeps this correct on either side of a DST change.
     return asUtc - zoneOffsetMs(timezone, asUtc - zoneOffsetMs(timezone, asUtc));
 };
+
+/** An instant as the ISO time the API sends; null stays null. */
+export const isoOrNull = (ms: number | null): string | null => (ms === null ? null : new Date(ms).toISOString());

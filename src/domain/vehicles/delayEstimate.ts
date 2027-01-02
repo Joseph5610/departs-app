@@ -1,11 +1,11 @@
 import type { StoredEnrichmentPatch, VehicleCollection, VehicleFeature } from '@/types';
 import { DELAY_ESTIMATE_CONFIG } from '@/config/transit';
 import { ENRICHMENT_CONFIG } from '@/config/data';
-import { secondsOfDayIn } from '@/domain/time';
 import type { PatchIndex } from '@/domain/realtime';
 import { calculateDistance as distance, hasPosition } from '@/lib/geo';
 import { tripTimesOf, type StopTimesIndex, type TripTimes } from '@shared/stopTimes';
-import { wrapDaySeconds } from '@shared/time';
+import { wrapDaySeconds, secondsOfDayIn } from '@shared/time';
+import { isBeforeTrip } from '@shared/rides';
 
 /** Index of the reported stop on the trip; for a stop served twice, the call nearest in time to `t`. */
 function callIndex(trip: TripTimes, stopId: string, t: number): number {
@@ -47,7 +47,7 @@ function legByPosition({ coords }: TripTimes, p: [number, number]): number {
  */
 export function estimateDelay(vehicle: VehicleFeature, index: StopTimesIndex, timeZone: string): number | null {
     const p = vehicle.properties;
-    const isWaiting = p.state_position === 'before_track' || p.state_position === 'before_track_delayed';
+    const isWaiting = isBeforeTrip(p.state_position);
     if (!isWaiting && p.state_position !== 'on_track' && p.state_position !== 'at_stop') return null;
     const trip = tripTimesOf(index, p.gtfs_trip_id);
     const atMs = p.origin_timestamp ? Date.parse(p.origin_timestamp) : NaN;

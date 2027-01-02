@@ -1,7 +1,7 @@
 import type { EnrichmentPatch, StoredEnrichmentPatch, VehicleCollection, VehicleDetail, VehicleFeature, VehicleProperties } from '@/types';
 import { ENRICHMENT_CONFIG } from '@/config/data';
 import { mapStable } from '@/lib/memoize';
-import { addSecondsToTime } from '@shared/time';
+import { delayedTimes } from '@shared/rides';
 
 export type PatchIndex = Map<string, StoredEnrichmentPatch>;
 
@@ -43,15 +43,14 @@ export function freshPatchFor(
     return patch;
 }
 
-/** Realtime times of the stops from `fromSequence` on, moved to the timetable plus `delay`, as the backend derives them. */
+/** Realtime times of the stops from `fromSequence` on, moved to the timetable plus `delay`. */
 function shiftUpcomingStops(stopTimes: NonNullable<VehicleDetail['stop_times']>, fromSequence: number, delay: number): NonNullable<VehicleDetail['stop_times']> {
     const features = mapStable(stopTimes.features, (f) => {
         const p = f.properties;
         if (p.stop_sequence < fromSequence) return f;
-        const realtime_arrival_time = p.arrival_time ? addSecondsToTime(p.arrival_time, delay) : p.realtime_arrival_time;
-        const realtime_departure_time = p.departure_time ? addSecondsToTime(p.departure_time, delay) : p.realtime_departure_time;
-        if (realtime_arrival_time === p.realtime_arrival_time && realtime_departure_time === p.realtime_departure_time) return f;
-        return { ...f, properties: { ...p, realtime_arrival_time, realtime_departure_time } };
+        const times = delayedTimes(p, delay);
+        if (times.realtime_arrival_time === p.realtime_arrival_time && times.realtime_departure_time === p.realtime_departure_time) return f;
+        return { ...f, properties: { ...p, ...times } };
     });
     return features === stopTimes.features ? stopTimes : { ...stopTimes, features };
 }

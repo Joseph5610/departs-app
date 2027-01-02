@@ -48,3 +48,6 @@ export function alertTextFromHtml(text: string | null | undefined): string | nul
     const result = resultLines.join('\n').trim();
     return result || null;
 }
+
+/** An alert's text reduced to its letters and digits, for telling whether two notices say the same. */
+export const alertTextKey = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');

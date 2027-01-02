@@ -1,3 +1,5 @@
+import { hasLiveDelay } from '@shared/rides';
+
 /** Why the vehicle panel warns about a trip; each names its `map.vehicleDetails.*` texts. */
 export type VehicleNotice = 'canceled' | 'staticFallback' | 'staticFallbackDelayed' | 'beforeTrackDelayed' | 'previousTrip' | 'offTrack';
 
@@ -30,5 +32,5 @@ export const delaySourceOf = (vehicle: { is_enriched?: boolean; is_delay_estimat
 };
 
 /** The delay live data reports, or null for a timetable-only trip (a static fallback without the feed's TripUpdate). */
-export const liveDelayOf = (vehicle: { is_static_fallback?: boolean; has_trip_update?: boolean; delay?: number | null }): number | null =>
-    (vehicle.is_static_fallback && !vehicle.has_trip_update) || typeof vehicle.delay !== 'number' ? null : vehicle.delay;
+export const liveDelayOf = (vehicle: { is_static_fallback?: boolean; has_trip_update?: true; delay?: number | null }): number | null =>
+    hasLiveDelay(vehicle) && typeof vehicle.delay === 'number' ? vehicle.delay : null;

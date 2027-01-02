@@ -7,18 +7,19 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useEnrichmentStore } from '@/state/enrichmentStore';
 import { enrichVehicleCollection, type PatchIndex } from '@/domain/realtime';
 import { enrichVehicleRouteMetadata, withPositions, indexVehicles, filterVehiclesToView, estimateFleetDelays, withEstimatedPatches } from '@/domain/vehicles';
+import { FEED_OFFLINE_AFTER_MS } from '@shared/feedAge';
 import { indexStopTimes } from '@shared/stopTimes';
 import { getOrCreate, memoizeLast } from '@/lib/memoize';
 import { useRouteMetadata } from './useRouteMetadata';
 import { useCityConfig } from './useCities';
 import { useStopTimes } from './useStopTimes';
-import { LIVE_FETCH_OPTIONS, QUERY_TIMING_MS, LIVE_VEHICLES_CONFIG } from '@/config/data';
+import { LIVE_FETCH_OPTIONS, QUERY_TIMING_MS } from '@/config/data';
 import { apiFetch } from '@/lib/apiClient';
 import { queryKeys } from '@/lib/queryKeys';
 
 /**
  * One network's whole fleet. An `upstream_offline` answer is thrown while recent positions are held, so it
- * is retried and one failed backend refresh does not blank the map; past MAX_KEPT_AGE_MS it is shown.
+ * is retried and one failed backend refresh does not blank the map; past FEED_OFFLINE_AFTER_MS it is shown.
  */
 const fetchNetworkVehicles = async (city: string, client: QueryClient, queryKey: QueryKey): Promise<VehicleCollection | null> => {
     const collection = withPositions(await apiFetch<AppVehicleCollection>(`/${city}/vehicles`, LIVE_FETCH_OPTIONS));
@@ -26,7 +27,7 @@ const fetchNetworkVehicles = async (city: string, client: QueryClient, queryKey:
 
     const previous = client.getQueryData<VehicleCollection | null>(queryKey);
     const previousMs = previous?.last_updated ? Date.parse(previous.last_updated) : NaN;
-    const isHoldingRecent = !!previous?.features.length && Date.now() - previousMs < LIVE_VEHICLES_CONFIG.MAX_KEPT_AGE_MS;
+    const isHoldingRecent = !!previous?.features.length && Date.now() - previousMs < FEED_OFFLINE_AFTER_MS;
     if (!isHoldingRecent) return collection;
 
     throw createAppError('Vehicle source offline', { code: AppErrorCode.UPSTREAM_ERROR, isUpstream: true });

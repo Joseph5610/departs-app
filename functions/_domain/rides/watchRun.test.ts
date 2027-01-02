@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { TRIP_RULES } from '../../../shared/rides';
 import { RIDE_PUSH } from '../../_core/config';
 import { MIN, NOW, read, scheduledAt, type World } from './testTrip';
 import type { WatchBoard } from './tripWatch';
@@ -280,7 +281,7 @@ describe('trip watch alarms', () => {
         await add(storage, 'a', NOW, { board: null });
         await add(storage, 'a', NOW + 3 * 60 * MIN, { board: null, exitSequence: 5 });
         const { reads } = await run(storage, { timetableOnly: true }, { untilMin: 24 * 60 });
-        expect(Math.max(...reads)).toBeLessThanOrEqual(NOW + RIDE_PUSH.MAX_AGE_MS);
+        expect(Math.max(...reads)).toBeLessThanOrEqual(NOW + TRIP_RULES.MAX_AGE_MS);
         expect(storage.data.size).toBe(0);
     });
 

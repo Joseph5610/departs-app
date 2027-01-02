@@ -1,17 +1,11 @@
 import { SHARED_GROUND } from '@/config/map';
+import { boxesOverlap, type Box } from '@/lib/geo';
 import type { NetworkCoverage } from '@/types';
 
 interface CityExtent {
     slug: string;
     bounds: [number, number, number, number];
 }
-
-/** `[west, south, east, north]` */
-export type Box = [number, number, number, number];
-
-/** Whether `box` overlaps a city's `bounds`, which frame the city itself rather than its whole network. */
-export const overlapsBounds = ({ bounds: [minLng, minLat, maxLng, maxLat] }: CityExtent, [west, south, east, north]: Box): boolean =>
-    west <= maxLng && east >= minLng && south <= maxLat && north >= minLat;
 
 interface ParsedCoverage {
     cells: { x: number; y: number; count: number }[];
@@ -137,8 +131,6 @@ const coverageReach = (coverage: NetworkCoverage): Box => {
     return [minX * cell, minY * cell, (maxX + 1) * cell, (maxY + 1) * cell];
 };
 
-const overlaps = ([w1, s1, e1, n1]: Box, [w2, s2, e2, n2]: Box): boolean => w1 <= e2 && e1 >= w2 && s1 <= n2 && n1 >= s2;
-
 /** The middle `[lng, lat]` of a `south,west,north,east` view; null with no view yet. */
 export const viewCentre = (view: string | null): [number, number] | null => {
     if (!view) return null;
@@ -165,7 +157,7 @@ export const fleetsInView = (cities: CityExtent[], coverages: ReadonlyMap<string
     const view: Box = [west, south, east, north];
     const others = cities.filter(city => {
         const coverage = coverages.get(city.slug);
-        return !always.has(city.slug) && !!coverage && overlaps(coverageReach(coverage), view);
+        return !always.has(city.slug) && !!coverage && boxesOverlap(coverageReach(coverage), view);
     });
     return [...always, ...others.map(city => city.slug)].sort();
 };
@@ -198,6 +190,6 @@ export const nearestCityCentreIn = <T extends { center?: [number, number] }>(cit
 export const findCityByLoaded = <T extends CityExtent>(cities: T[], coverages: ReadonlyMap<string, NetworkCoverage>, location: [number, number], selectedSlug: string): T | undefined => {
     const [lng, lat] = location;
     const selected = cities.find(city => city.slug === selectedSlug);
-    const keepsSelected = coverages.has(selectedSlug) || (selected !== undefined && overlapsBounds(selected, [lng, lat, lng, lat]));
+    const keepsSelected = coverages.has(selectedSlug) || (selected !== undefined && boxesOverlap(selected.bounds, [lng, lat, lng, lat]));
     return findCityAt(cities, coverages, location, keepsSelected ? selectedSlug : undefined);
 };

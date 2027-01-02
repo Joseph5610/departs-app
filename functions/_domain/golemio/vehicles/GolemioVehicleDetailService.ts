@@ -11,7 +11,7 @@ import { attachTripConnections } from "../connections/connections";
 import { getLiveConnections } from "../../../_feeds/golemio/connections";
 import { getTripStopIds } from "../../../_feeds/golemio/tripStopIds";
 import { getLocalClock } from "../../../_core/utils/time";
-import { GOLEMIO_CONFIG } from "../../../_feeds/golemio/config";
+import { CITY_FACTS } from "../../../../shared/cities";
 
 /** Prague trip details: the live vehicle on the trip, else its GTFS timetable. */
 export class GolemioVehicleDetailService implements VehicleDetailUseCase {
@@ -41,7 +41,7 @@ export class GolemioVehicleDetailService implements VehicleDetailUseCase {
         attachTripConnections(
             detail,
             await connectionsPromise,
-            getLocalClock(GOLEMIO_CONFIG.TIMEZONE)
+            getLocalClock(CITY_FACTS.prague.timezone)
         );
         return detail;
     }

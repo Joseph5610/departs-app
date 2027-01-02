@@ -1,3 +1,5 @@
+import { boxesOverlap } from '@/lib/geo';
+
 /** A map camera: its centre and zoom. */
 export interface Camera {
     lat: number;
@@ -26,9 +28,6 @@ export interface LaunchViewInput {
 
 export type LaunchSource = 'location' | 'saved' | 'city';
 
-const isInside = ([west, south, east, north]: [number, number, number, number], lng: number, lat: number) =>
-    lng >= west && lng <= east && lat >= south && lat <= north;
-
 /**
  * The camera the map opens at, before any fresh position: the user's recent position,
  * else where they last left the map, else the city overview. Saved ones count only while recent and inside
@@ -36,7 +35,7 @@ const isInside = ([west, south, east, north]: [number, number, number, number], 
  */
 export const launchCamera = ({ lastLocation, savedCamera, city, now, maxAgeMs, zoom }: LaunchViewInput): { camera: Camera; source: LaunchSource } => {
     const usable = <T extends { lat: number; lng: number }>(saved: Saved<T> | null): saved is Saved<T> =>
-        !!saved && now - saved.at <= maxAgeMs && isInside(city.bounds, saved.value.lng, saved.value.lat);
+        !!saved && now - saved.at <= maxAgeMs && boxesOverlap(city.bounds, [saved.value.lng, saved.value.lat, saved.value.lng, saved.value.lat]);
     if (usable(lastLocation)) return { camera: { ...lastLocation.value, zoom: zoom.location }, source: 'location' };
     if (usable(savedCamera)) return { camera: savedCamera.value, source: 'saved' };
     return { camera: { lat: city.center[1], lng: city.center[0], zoom: zoom.city }, source: 'city' };

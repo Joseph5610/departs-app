@@ -1,8 +1,9 @@
 import { getDelayStatus, type DelayStatus } from '@/domain/delay';
-import { formatTimetableClock, type MinutesCountdown } from '@/domain/time';
+import type { MinutesCountdown } from '@/domain/time';
 import { WALKING } from '@/config/transit';
 import type { Departure, DepartureFeeder } from '@/types';
 import { distinctLines, summarizeFeeders } from './lines';
+import { clockTimeIn } from '@shared/time';
 
 /** What a departure's live data says: cancelled, timetable only (no realtime), or how its delay reads. */
 export type LiveStatus = DelayStatus | 'timetable' | 'canceled';
@@ -41,10 +42,10 @@ export const departureClock = (
     dep: Pick<Departure, 'scheduled' | 'timestamp' | 'isCanceled' | 'delay'>,
     timeZone: string,
 ): { scheduled: string; expected: string | null } => {
-    const scheduled = formatTimetableClock(dep.scheduled, timeZone);
+    const scheduled = clockTimeIn(timeZone, Date.parse(dep.scheduled));
     if (dep.isCanceled || dep.delay === null || dep.delay === undefined) return { scheduled, expected: null };
     // Rounded to the nearest minute, like the trip timeline, so a delay past the badge tolerance moves the minute.
-    const expected = formatTimetableClock(new Date(Date.parse(dep.timestamp) + 30_000).toISOString(), timeZone);
+    const expected = clockTimeIn(timeZone, Date.parse(dep.timestamp) + 30_000);
     return { scheduled, expected: expected === scheduled ? null : expected };
 };
 

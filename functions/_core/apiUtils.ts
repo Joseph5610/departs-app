@@ -2,6 +2,7 @@ import { ApiError } from "./errors";
 import { CACHE_TTL, ERROR_MESSAGES } from "./config";
 import type { EventContext } from "@cloudflare/workers-types";
 import type { CityRequestContext, Env } from "./types";
+import { toHex } from "./utils/hex";
 
 /** The city use-case's actual inputs, read off the real Cloudflare request context. */
 export function toCityRequestContext(context: EventContext<Env, string, unknown>): CityRequestContext {
@@ -111,7 +112,7 @@ export function createJsonBodyResponse(body: BodyInit | null, maxAge: number = 1
 export async function createRevalidatedResponse(data: unknown, maxAge: number, ifNoneMatch: string | null): Promise<Response> {
     const body = JSON.stringify(data);
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(body)));
-    const tag = `"${Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')}"`;
+    const tag = `"${toHex(digest)}"`;
     const isHeld = ifNoneMatch?.split(',').some(held => held.trim().replace(/^W\//, '') === tag) ?? false;
 
     const response = createJsonBodyResponse(isHeld ? null : body, maxAge, isHeld ? 304 : 200);

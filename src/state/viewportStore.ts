@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { LOCATION_PRIVACY } from '@/config/data';
+import { coarsenDegrees } from '@/lib/geo';
 import { isViewTooWide, type Camera } from '@/domain/cities';
 import { FLEET_VIEW, SHARED_GROUND } from '@/config/map';
 import '@/lib/zodConfig';
@@ -46,9 +46,6 @@ export interface ViewportStore extends ViewportState {
     actions: ViewportActions;
 }
 
-const CAMERA_FACTOR = 10 ** LOCATION_PRIVACY.SAVED_LOCATION_DECIMALS;
-const coarsen = (value: number) => Math.round(value * CAMERA_FACTOR) / CAMERA_FACTOR;
-
 /** A saved map view; `z.number()` refuses NaN and infinities, so the map never opens at one. */
 const savedViewSchema = z.looseObject({
     savedCamera: z.object({ lat: z.number(), lng: z.number(), zoom: z.number() }),
@@ -82,7 +79,7 @@ export const useViewportStore = create<ViewportStore>()(
                 }),
                 setRouteFilter: (routeFilter) => set({ routeFilter }),
                 setSelectedPlaceId: (selectedPlaceId) => set({ selectedPlaceId }),
-                saveCamera: ({ lat, lng, zoom }, at) => set({ savedCamera: { lat: coarsen(lat), lng: coarsen(lng), zoom: Math.round(zoom * 10) / 10 }, savedCameraAt: at }),
+                saveCamera: ({ lat, lng, zoom }, at) => set({ savedCamera: { lat: coarsenDegrees(lat), lng: coarsenDegrees(lng), zoom: Math.round(zoom * 10) / 10 }, savedCameraAt: at }),
                 markUserMoved: (userMovedAt) => set({ userMovedAt }),
                 setIndoorView: (isIndoorZoom, indoorStation) => set({ isIndoorZoom, indoorStation }),
                 setIndoorFloor: (station, level) => set(({ indoorFloors }) => ({ indoorFloors: { ...indoorFloors, [station]: level } })),

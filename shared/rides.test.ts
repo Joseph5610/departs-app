@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { delayAtStop, exitMoment, hasLeftStop, isBoardingOver, liveStopSequence, stopsLeft, TRIP_RULES } from './rides';
+import { boardDepartureMs, delayAtStop, delayedTimes, exitMoment, hasLeftStop, isBoardingOver, liveStopSequence, stopsLeft, TRIP_RULES } from './rides';
 
 const NOW = Date.UTC(2026, 9, 20, 10, 0, 0);
 const call = (stop_sequence: number, departure_time = '12:00:00', realtime_departure_time?: string) =>
@@ -45,6 +45,25 @@ describe('delayAtStop', () => {
         expect(delayAtStop([call(3, '23:58:00', '00:02:00')], 3, null)).toBe(240);
         expect(delayAtStop([call(3)], 3, 60)).toBe(60);
         expect(delayAtStop([call(3)], 3, null)).toBeNull();
+    });
+});
+
+// The app's boarding countdown and the server's reminder push must name the same moment.
+describe('boardDepartureMs', () => {
+    const stop_times = { features: [call(3)] };
+    it('adds only a live delay to the timetable', () => {
+        expect(boardDepartureMs({ delay: 120, stop_times }, 3, NOW)).toBe(NOW + 120_000);
+        expect(boardDepartureMs({ delay: 120, stop_times, is_static_fallback: true }, 3, NOW)).toBe(NOW);
+        expect(boardDepartureMs({ delay: 120, stop_times, is_static_fallback: true, has_trip_update: true }, 3, NOW)).toBe(NOW + 120_000);
+        expect(boardDepartureMs({ delay: null, stop_times }, 3, NOW)).toBe(NOW);
+        expect(boardDepartureMs(null, 3, NOW)).toBe(NOW);
+    });
+});
+
+describe('delayedTimes', () => {
+    it('moves the timetable, not the earlier realtime times, and keeps what the timetable lacks', () => {
+        expect(delayedTimes({ arrival_time: '23:59:00', departure_time: '', realtime_arrival_time: '23:59:30', realtime_departure_time: '00:05:00' }, 120))
+            .toEqual({ realtime_arrival_time: '00:01:00', realtime_departure_time: '00:05:00' });
     });
 });
 

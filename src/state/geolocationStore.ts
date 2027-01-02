@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { LOCATION_PRIVACY } from '@/config/data';
+import { coarsenDegrees } from '@/lib/geo';
 
 /**
  * Why the map should move to the next fresh fix: a locate tap (anywhere), the app opening or coming back
@@ -34,14 +34,12 @@ export interface GeolocationStore extends GeolocationState {
 
 type SavedLocation = GeolocationState['lastLocation'];
 
-const LOCATION_FACTOR = 10 ** LOCATION_PRIVACY.SAVED_LOCATION_DECIMALS;
-
 /** Coarsens a position before it is stored on the device; it only serves to reopen the map nearby. */
 const coarsenLocation = (location: SavedLocation): SavedLocation => {
     if (!location || typeof location.lat !== 'number' || typeof location.lng !== 'number') return null;
     return {
-        lat: Math.round(location.lat * LOCATION_FACTOR) / LOCATION_FACTOR,
-        lng: Math.round(location.lng * LOCATION_FACTOR) / LOCATION_FACTOR,
+        lat: coarsenDegrees(location.lat),
+        lng: coarsenDegrees(location.lng),
     };
 };
 

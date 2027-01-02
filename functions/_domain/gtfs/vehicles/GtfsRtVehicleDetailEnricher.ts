@@ -2,13 +2,13 @@ import type { AppVehicleDetail, AppVehicleFeature, CityRequestContext } from "..
 import type { VehicleDetailEnricher } from "./VehicleDetailEnricher";
 import type { VehiclesService } from "../../vehicles/VehiclesService";
 
-import { getLocalClock } from '../../../_core/utils/time';
-import { addSecondsToTime, timeToSeconds, wrapDaySeconds } from '../../../../shared/time';
-import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
+import { delayedTimes } from '../../../../shared/rides';
+import { secondsOfDayIn, timeToSeconds, wrapDaySeconds } from '../../../../shared/time';
 import { isWaitingToStart } from '../../../_feeds/gtfs/schedule';
 import { distanceToSegmentMeters } from '../../../../shared/geo';
 import { getGtfsRtTripDelays } from '../../../_feeds/gtfs/gtfsRtTripUpdates';
 import { applyTripDelay } from './tripDelayTimes';
+import { waitingState } from './vehiclesMapper';
 
 const isPoint = (c: number[] | number[][] | undefined): c is number[] => !!c && typeof c[0] === 'number' && typeof c[1] === 'number';
 
@@ -103,8 +103,7 @@ export class GtfsRtVehicleDetailEnricher implements VehicleDetailEnricher {
         if (typeof delay === 'number' && detail.stop_times?.features) {
             detail.stop_times.features.forEach(f => {
                 if (f.properties.stop_sequence >= (detail.last_stop_sequence || 0)) {
-                    f.properties.realtime_arrival_time = addSecondsToTime(f.properties.arrival_time, delay) || f.properties.arrival_time;
-                    f.properties.realtime_departure_time = addSecondsToTime(f.properties.departure_time, delay) || f.properties.departure_time;
+                    Object.assign(f.properties, delayedTimes(f.properties, delay));
                 }
             });
         }
@@ -123,10 +122,9 @@ export class GtfsRtVehicleDetailEnricher implements VehicleDetailEnricher {
         const depTimeStr = firstStop.properties.departure_time;
         if (!depTimeStr) return;
 
-        const minsToStart = wrapDaySeconds(timeToSeconds(depTimeStr) - getLocalClock(this.vehiclesService.city.timezone).secs) / 60;
+        const minsToStart = wrapDaySeconds(timeToSeconds(depTimeStr) - secondsOfDayIn(this.vehiclesService.city.timezone, Date.now())) / 60;
         if (isWaitingToStart(minsToStart, detail.last_stop_sequence)) {
-            const delaySecs = detail.delay ?? 0;
-            detail.state_position = delaySecs > GTFS_CONFIG.BEFORE_TRACK_DELAY_THRESHOLD_SECS ? 'before_track_delayed' : 'before_track';
+            detail.state_position = waitingState(detail.delay);
         }
     }
 
@@ -181,7 +179,7 @@ export class GtfsRtVehicleDetailEnricher implements VehicleDetailEnricher {
 
         const realMs = Date.parse(detail.origin_timestamp);
         if (Number.isNaN(realMs)) return null;
-        const realSecs = getLocalClock(this.vehiclesService.city.timezone, realMs).secs;
+        const realSecs = secondsOfDayIn(this.vehiclesService.city.timezone, realMs);
 
         if (detail.state_position === 'at_stop') {
             const targetTimeStr = targetStop.properties.arrival_time;

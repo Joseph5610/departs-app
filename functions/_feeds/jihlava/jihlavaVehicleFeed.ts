@@ -6,6 +6,7 @@ import { ApiError } from '../../_core/errors';
 import { currentBuild } from '../../_core/staticData';
 import { isFields, num, str } from '../../_core/utils/fields';
 import { JIHLAVA_CONFIG } from './config';
+import { layerFeatures } from './arcgis';
 
 /** One vehicle of the city's live ArcGIS layer. */
 export interface JihlavaVehicleReport {
@@ -32,9 +33,6 @@ export interface JihlavaVehicleReport {
     /** From the layer of vehicles waiting for their next trip: `delaySecs` is then minus the time until it leaves. */
     isWaiting: boolean;
 }
-
-/** An ArcGIS layer's features, read field by field; null when the answer has none (a failed query). */
-const layerFeatures = (body: unknown): unknown[] | null => (isFields(body) && Array.isArray(body.features) ? body.features : null);
 
 /** One feature's attributes; null without an id, a line or a position. */
 export function toReport(raw: unknown, isWaiting = false): JihlavaVehicleReport | null {

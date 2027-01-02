@@ -1,5 +1,5 @@
 import type { AppVehicleCollection } from '../types';
-import { feedStatusAt } from './freshness';
+import { feedStatusAt, updatedMsOf } from './freshness';
 import type { CachedFleet } from './vehicleCache';
 
 /** The unfiltered vehicles answer as JSON, and whether it is the offline one (which the edge must not hold). */
@@ -23,12 +23,12 @@ export function vehiclesBody(collection: AppVehicleCollection, readAt?: number):
         json = JSON.stringify({ ...collection, status: undefined });
         serialized.set(collection, json);
     }
-    return vehiclesBodyFromJson(json, readAt ?? (collection.last_updated ? Date.parse(collection.last_updated) : NaN), collection.last_updated);
+    return vehiclesBodyFromJson(json, readAt ?? updatedMsOf(collection.last_updated), collection.last_updated);
 }
 
 /** `vehiclesBody` for a stored fleet, serialized once per build. */
 export function fleetBody(fleet: CachedFleet): VehiclesBody {
-    const status = feedStatusAt(fleet.lastUpdated ? Date.parse(fleet.lastUpdated) : NaN);
+    const status = feedStatusAt(updatedMsOf(fleet.lastUpdated));
     if (status === 'upstream_offline') return offlineBody(fleet.lastUpdated);
     return { body: fleet.answerBytes(status), offline: false };
 }

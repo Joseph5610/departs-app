@@ -1,8 +1,7 @@
 import { TRIP_CONFIG } from '@/config/transit';
-import { secondsOfDayIn } from '@/domain/time';
 import type { StopTimeFeature } from '@/types';
 import { stopsLeft } from '@shared/rides';
-import { timeToSeconds, wrapDaySeconds } from '@shared/time';
+import { timeToSeconds, wrapDaySeconds, secondsOfDayIn } from '@shared/time';
 
 /** The trip's last stop by sequence. */
 export const lastStopOf = (stops: StopTimeFeature[]): StopTimeFeature | null => {

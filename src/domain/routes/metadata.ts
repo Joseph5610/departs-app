@@ -1,5 +1,5 @@
 import type { RouteInfo, RouteType } from '@/types';
-import { kordisNumericId } from '@shared/lines';
+import { indexLines } from '@shared/lines';
 import { ROUTE_JOIN_SEPARATOR, isRouteType, routeJoinKey } from './routeType';
 
 export interface RouteMetadata {
@@ -48,17 +48,12 @@ export const EMPTY_ROUTE_METADATA: RouteMetadata = { byId: new Map(), byShortNam
 export const indexRouteMetadata = (data: Record<string, RouteInfo>, typeColors: RouteTypeColors): RouteMetadata => {
     const byId = new Map(Object.entries(data));
     const byShortName = new Map<string, RouteInfo>();
-    const byName = new Map<string, RouteInfo>();
-    const byKordisNumeric = new Map<string, RouteInfo>();
     const ambiguous = new Set<string>();
-    for (const [id, route] of byId) {
+    for (const route of byId.values()) {
         const key = routeJoinKey(route.type, route.name);
         const listed = byShortName.get(key);
         if (listed && listed.route_color !== route.route_color) ambiguous.add(key);
         byShortName.set(key, route);
-        byName.set(route.name.toUpperCase(), route);
-        const numeric = kordisNumericId(id);
-        if (numeric) byKordisNumeric.set(numeric, route);
     }
-    return { byId, byShortName: byShortNameWithTypeColors(byShortName, ambiguous, typeColors), byName, byKordisNumeric };
+    return { byId, byShortName: byShortNameWithTypeColors(byShortName, ambiguous, typeColors), ...indexLines(data) };
 };

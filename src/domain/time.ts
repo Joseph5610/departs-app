@@ -1,15 +1,7 @@
-import { DAY_MS, DAY_S, addSecondsToTime, timeToSeconds, wrapDaySeconds, zoneOffsetMs } from '@shared/time';
+import { DAY_S, addSecondsToTime, pad2, secondsOfDayIn, toClockTime, zoneOffsetMs } from '@shared/time';
 
-
-const pad2 = (n: number) => String(n).padStart(2, '0');
-
-/** An `HH:MM[:SS]` time for display, with GTFS's 24+ hours wrapped to the clock. */
-export const formatClock = (time: string | null | undefined, withSeconds = false): string => {
-    if (!time) return '';
-    const value = time.slice(0, withSeconds ? 8 : 5);
-    const hours = Number(value.slice(0, 2));
-    return hours >= 24 ? `${pad2(hours - 24)}${value.slice(2)}` : value;
-};
+/** `HH:MM` of a timetable time for display, with GTFS's 24+ hours wrapped to the clock. */
+export const formatClock = (time: string | null | undefined): string => toClockTime(time).slice(0, 5);
 
 /** `HH:MM` of a live time rounded to the nearest minute, so a delay past the half-minute badge tolerance moves the shown minute. */
 export const formatExpectedClock = (time: string | null | undefined): string =>
@@ -21,20 +13,8 @@ export const isWithinLocalHours = (ms: number, timeZone: string, [from, to]: rea
     return from <= to ? hour >= from && hour < to : hour >= from || hour < to;
 };
 
-/** `ms` shifted by the zone's offset, so its UTC fields read as the zone's wall clock. */
-const zonedDate = (timeZone: string, ms: number): Date => new Date(ms + zoneOffsetMs(timeZone, ms));
-
-/** Seconds since midnight of `ms` in `timeZone`, the zone timetables are written in. */
-export const secondsOfDayIn = (timeZone: string, ms: number): number => {
-    const local = ms + zoneOffsetMs(timeZone, ms);
-    return Math.floor((((local % DAY_MS) + DAY_MS) % DAY_MS) / 1000);
-};
-
-/** The zone's offset from UTC at `ms`, in seconds (e.g. 7200 in Prague's summer). */
-export const utcOffsetSeconds = (timeZone: string, ms: number): number => zoneOffsetMs(timeZone, ms) / 1000;
-
 /** Day of the week of `ms` in `timeZone`, 0 = Monday … 6 = Sunday. */
-export const weekdayIn = (timeZone: string, ms: number): number => (zonedDate(timeZone, ms).getUTCDay() + 6) % 7;
+export const weekdayIn = (timeZone: string, ms: number): number => (new Date(ms + zoneOffsetMs(timeZone, ms)).getUTCDay() + 6) % 7;
 
 /** 1 January 2024 was a Monday, so adding 0–6 days yields Monday–Sunday. */
 const REFERENCE_MONDAY_MS = Date.UTC(2024, 0, 1);
@@ -51,16 +31,6 @@ export const weekdayShortNames = (locale: string | undefined): string[] => {
 /** Whole seconds elapsed from `thenMs` (epoch ms or an ISO time) to `nowMs`, never negative. */
 export const secondsSince = (then: number | string, nowMs: number): number =>
     Math.max(0, Math.floor((nowMs - (typeof then === 'string' ? Date.parse(then) : then)) / 1000));
-
-/** How late `realtimeTime` is against `scheduledTime`, in seconds. */
-export const calculateTimeDifferenceSecs = (realtimeTime: string, scheduledTime: string): number =>
-    wrapDaySeconds(timeToSeconds(realtimeTime) - timeToSeconds(scheduledTime));
-
-/** `HH:MM` of an instant in the city's own zone, so the board agrees with the timetable times of its trips. */
-export const formatTimetableClock = (iso: string, timeZone: string): string => {
-    const local = zonedDate(timeZone, Date.parse(iso));
-    return `${pad2(local.getUTCHours())}:${pad2(local.getUTCMinutes())}`;
-};
 
 /** A calendar date (`2026-10-08`) in the locale's long form, e.g. (cs) "8. října 2026". */
 export const formatDate = (isoDate: string, locale: string | undefined): string =>

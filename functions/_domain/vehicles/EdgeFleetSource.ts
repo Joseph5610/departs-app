@@ -1,10 +1,10 @@
 import type { AppVehicleCollection, AppVehicleFeature } from '../../_core/types';
 import { currentFleet, readFleetPlates, restampCachedFleet, writeCachedFleet, type CachedFleet } from '../../_core/feed/vehicleCache';
-import { feedStatusAt, OFFLINE_VEHICLES, withFeedAge } from '../../_core/feed/freshness';
+import { feedStatusAt, OFFLINE_VEHICLES, updatedMsOf, withFeedAge } from '../../_core/feed/freshness';
 import type { NetworkVehicles, SingleLiveVehicle } from './vehicleSource';
 
 /** Past `FEED_AGE_S.OFFLINE` the map has dropped the fleet, so no detail or board may still show its vehicles. */
-const isOffline = (fleet: CachedFleet): boolean => feedStatusAt(fleet.lastUpdated ? Date.parse(fleet.lastUpdated) : NaN) === 'upstream_offline';
+const isOffline = (fleet: CachedFleet): boolean => feedStatusAt(updatedMsOf(fleet.lastUpdated)) === 'upstream_offline';
 
 /** The feature of `vehicleId`, else the first serving `tripId`. */
 function vehicleIn(collection: AppVehicleCollection, vehicleId: string, tripId?: string): AppVehicleFeature | undefined {

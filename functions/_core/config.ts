@@ -166,8 +166,6 @@ export const RIDE_PUSH = {
     /** Alarm interval while every rider is further away or the trip has not started. */
     FAR_INTERVAL_S: 90,
     NEAR_STOPS: 2,
-    /** A rider older than this, counted from their departure when boarding later, is dropped (the app's `RIDE_CONFIG.MAX_AGE_MS`). */
-    MAX_AGE_MS: 4 * 3600_000,
     /** Alarm interval after a failed detail read, doubling with each failure in a row up to `MAX_RETRY_INTERVAL_S`. */
     RETRY_INTERVAL_S: 30,
     MAX_RETRY_INTERVAL_S: 300,

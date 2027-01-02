@@ -1,21 +1,17 @@
 import type { AppContinuation, AppStopConnection, AppVehicleDetail } from "../../../_core/types";
 import type { ContinuationRow, LiveConnections, TripConnections } from "../../../_feeds/golemio/connections";
-import { getPreviousDateString, toClockTime, type LocalClock } from "../../../_core/utils/time";
-import { DAY_S, timeToSeconds } from "../../../../shared/time";
+import { getPreviousDateString, type LocalClock } from "../../../_core/utils/time";
+import { DAY_S, timeToSeconds, toClockTime } from "../../../../shared/time";
 import { normalizeRouteType } from "../../../_core/utils/routeTypes";
-
-const bitOf = (file: LiveConnections, dayStr: string): number => {
-    const idx = file.days.indexOf(dayStr);
-    return idx < 0 ? 0 : 1 << idx;
-};
+import { dayBit } from "../../../_feeds/gtfs/schedule";
 
 /**
  * The service day a trip occurrence belongs to. PID runs overnight trips on the previous day's
  * service with times past 24:00, so a stop time like `24:40:00` places it on the day before.
  */
 function serviceDayBit(file: LiveConnections, trip: TripConnections, localDate: string, isPastMidnightTime: boolean): number {
-    const today = bitOf(file, localDate);
-    const yesterday = bitOf(file, getPreviousDateString(localDate));
+    const today = dayBit(file, localDate);
+    const yesterday = dayBit(file, getPreviousDateString(localDate));
     if (isPastMidnightTime && (trip.d & yesterday)) return yesterday;
     if (trip.d & today) return today;
     return trip.d & yesterday ? yesterday : 0;

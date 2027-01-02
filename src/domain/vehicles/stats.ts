@@ -1,8 +1,7 @@
 import type { CityStats, VehicleFeature } from '@/types';
 import { isRouteType } from '@/domain/routes';
 import { STATS_AGGREGATION } from '@/config/transit';
-
-const AT_STOP_STATES = new Set(['at_stop', 'before_track', 'before_track_delayed']);
+import { isBeforeTrip } from '@shared/rides';
 
 /**
  * Aggregates delay, movement, fleet and line statistics from a collection of vehicle features.
@@ -37,7 +36,7 @@ export function aggregateCityStats(features: VehicleFeature[]): CityStats {
         vehicleTypes[typeName] = (vehicleTypes[typeName] || 0) + 1;
 
         const state = String(p.state_position || 'unknown').toLowerCase();
-        if (AT_STOP_STATES.has(state)) {
+        if (state === 'at_stop' || isBeforeTrip(state)) {
             stateDistribution.at_stop++;
         } else if (state === 'off_track') {
             stateDistribution.off_track++;

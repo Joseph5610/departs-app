@@ -4,7 +4,8 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { matchRoutePath } from '@/lib/routes';
 import { cityOverviewCamera } from '@/lib/map/view';
-import { nearestCityCentreIn, overlapsBounds, pickCity, stopsInBox, type Box } from '@/domain/cities';
+import { nearestCityCentreIn, pickCity, stopsInBox } from '@/domain/cities';
+import { boxesOverlap, type Box } from '@/lib/geo';
 import { useNetworkCoverage } from '@/hooks/data/useNetworkCoverage';
 import { switchRegion } from './switchRegion';
 
@@ -78,7 +79,7 @@ export const useAutoCitySwitch = () => {
         const map = mapRef.current.getMap();
         const city = cityRef.current;
         const coverage = coveragesRef.current.get(citySlug);
-        const hasStopsInView = coverage ? stopsInBox(coverage, viewBox(map)) > 0 : overlapsBounds(city, viewBox(map));
+        const hasStopsInView = coverage ? stopsInBox(coverage, viewBox(map)) > 0 : boxesOverlap(city.bounds, viewBox(map));
         // Already showing the city, or its centre: the user got there themselves.
         if (!hasStopsInView && !map.getBounds().contains(city.center)) {
             map.flyTo(cityOverviewCamera(city.center));

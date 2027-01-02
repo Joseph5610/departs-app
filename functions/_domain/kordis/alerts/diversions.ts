@@ -1,8 +1,9 @@
 import type { AppAlert } from '../../../_core/types';
-import { zonedLocalToEpochMs } from '../../../_core/utils/time';
+import { isoOrNull, zonedLocalToEpochMs } from '../../../_core/utils/time';
 import type { KordisDiversion } from '../../../_feeds/kordis/diversions';
 import { KORDIS_CONFIG } from '../../../_feeds/kordis/config';
 import { cleanLineNames } from './lineNames';
+import { alertTextKey } from '../../../_core/utils/alertTextFormatter';
 
 /** One diversion, read once per snapshot: how it is matched, its validity window and the alert it becomes while upcoming. */
 export interface IndexedDiversion {
@@ -17,10 +18,8 @@ export interface IndexedDiversion {
     alert: AppAlert;
 }
 
-const titleKey = (title: string): string => title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-
 /** Enough of a text's start to tell two notices about one closure apart. */
-const textKeyOf = (text: string | null | undefined): string => titleKey(text ?? '').slice(0, 60);
+const textKeyOf = (text: string | null | undefined): string => alertTextKey(text ?? '').slice(0, 60);
 
 const asText = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
@@ -36,8 +35,6 @@ function locationOf(d: KordisDiversion): AppAlert['location'] {
     const lon = Number(d.longitude);
     return lat && lon && Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : undefined;
 }
-
-const toIso = (ms: number | null): string | null => (ms === null ? null : new Date(ms).toISOString());
 
 const cleanText = (text: string | null): string | null => {
     const lines = text?.split('\n').map(line => line.trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -62,7 +59,7 @@ export function indexDiversions(diversions: readonly KordisDiversion[], timezone
         const location = locationOf(d);
         indexed.push({
             id: Number(d.diversionid) || 0,
-            key: titleKey(title),
+            key: alertTextKey(title),
             textKey: textKeyOf(publicText),
             closure: KORDIS_CONFIG.DIVERSION_NUMBER_PATTERN.test(number) ? number : null,
             from,
@@ -72,8 +69,8 @@ export function indexDiversions(diversions: readonly KordisDiversion[], timezone
                 title,
                 description: publicText,
                 link,
-                valid_from: toIso(from),
-                valid_to: toIso(to),
+                valid_from: isoOrNull(from),
+                valid_to: isoOrNull(to),
                 guid: `diversion_${d.diversionid}`,
                 priority: 'normal',
                 lines: cleanLineNames((asText(d.affectedlines) ?? '').split(',')),
@@ -115,7 +112,7 @@ export function enrichWithDiversions(alerts: AppAlert[], diversions: readonly In
 
     const rtKeys = new Set<string>();
     const matches = alerts.map(alert => {
-        const key = titleKey(alert.title);
+        const key = alertTextKey(alert.title);
         rtKeys.add(key);
         return alert.type === 'exclusion' ? matchOf(alert, current.get(key)) : undefined;
     });

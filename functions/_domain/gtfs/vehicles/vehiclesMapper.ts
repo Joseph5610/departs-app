@@ -3,6 +3,10 @@ import type * as GtfsRt from '../../../_core/gtfsRtTypes';
 import type { GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
 
+/** The state of a vehicle waiting for its trip to start, by whether it will start late. */
+export const waitingState = (delaySecs: number | null | undefined): 'before_track' | 'before_track_delayed' =>
+    (delaySecs ?? 0) > GTFS_CONFIG.BEFORE_TRACK_DELAY_THRESHOLD_SECS ? 'before_track_delayed' : 'before_track';
+
 export function mapVehicle(
     vehicleObj: GtfsRt.IVehiclePosition,
     tripId: string,
@@ -18,8 +22,7 @@ export function mapVehicle(
     let statePosition: AppVehicleProperties['state_position'] = 'on_track';
     
     if (isBeforeTrack) {
-        const delaySecs = delay ?? 0;
-        statePosition = delaySecs > GTFS_CONFIG.BEFORE_TRACK_DELAY_THRESHOLD_SECS ? 'before_track_delayed' : 'before_track';
+        statePosition = waitingState(delay);
     } else if (vp.currentStatus === 1) { // 1 = STOPPED_AT
         statePosition = 'at_stop';
     }

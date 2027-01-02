@@ -5,9 +5,9 @@ import type { McpContext } from "./types";
 import { CITY_REGISTRY, getCityConfig, getCityUseCases } from "../_cities";
 import type { CityUseCases } from "../_domain/useCases";
 import { MCP_DEFAULTS } from "../_core/config";
-import { formatTime } from "../_core/utils/time";
 import { distanceMeters } from "../../shared/geo";
-import { requestParts, stopIdParts } from "../../shared/stopIds";
+import { clockTimeIn } from "../../shared/time";
+import { requestParts, stopIdParts, stopRequestId } from "../../shared/stopIds";
 
 /**
  * Headers on every /mcp response: CORS for client compatibility (Claude Code, Cursor, browsers), plus
@@ -115,7 +115,7 @@ export async function departureValuesOf(citySlug: string, stopId: string): Promi
         const index = found[k];
         const row = index === null ? undefined : stops.get(index)?.station;
         const station = row === undefined ? undefined : stations.get(row);
-        return station ? `${station.id}:${id}` : id;
+        return station ? stopRequestId(station.id, [id]) : id;
     });
 }
 
@@ -139,7 +139,7 @@ export async function nearestStops(
             if (!stop) return [];
             const [stopLon, stopLat] = stop.coordinates;
             const station = stop.station === undefined ? undefined : stations.get(stop.station);
-            return [{ stop, distance: distanceMeters(lat, lon, stopLat, stopLon), departuresId: station ? `${station.id}:${stop.id}` : stop.id }];
+            return [{ stop, distance: distanceMeters(lat, lon, stopLat, stopLon), departuresId: station ? stopRequestId(station.id, [stop.id]) : stop.id }];
         })
         .filter(stop => stop.distance <= radiusM)
         .sort((a, b) => a.distance - b.distance);
@@ -178,23 +178,26 @@ function matchesRouteType(departureType: string | number, routeTypeQuery: string
  */
 export function getMcpTimeContext(citySlug: string, nowMs: number) {
     const timezone = getCityConfig(citySlug)?.timezone ?? 'UTC';
-    return { timezone, current_local_time: formatTime(new Date(nowMs), timezone) };
+    return { timezone, current_local_time: clockTimeIn(timezone, nowMs) };
 }
+
+/** A delay in minutes to one decimal, as MCP clients read it. */
+export const delayMinutesOf = (delaySecs: number | null | undefined): number | null => (delaySecs != null ? Math.round(delaySecs / 60 * 10) / 10 : null);
 
 /** Departure as exposed to MCP clients, with city-local `HH:mm` times and minutes until departure. */
 export function toMcpDeparture(d: AppDeparture, timezone: string, nowMs: number) {
-    const departure = new Date(d.timestamp);
+    const departureMs = Date.parse(d.timestamp);
     return {
         line: d.line,
         type: d.type,
         headsign: d.headsign,
         timestamp: d.timestamp,
         scheduled: d.scheduled,
-        local_time: formatTime(departure, timezone),
-        scheduled_local_time: formatTime(new Date(d.scheduled), timezone),
-        minutes_until: Math.round((departure.getTime() - nowMs) / 60000),
+        local_time: clockTimeIn(timezone, departureMs),
+        scheduled_local_time: clockTimeIn(timezone, Date.parse(d.scheduled)),
+        minutes_until: Math.round((departureMs - nowMs) / 60000),
         delay_seconds: d.delay ?? null,
-        delay_minutes: d.delay != null ? Math.round((d.delay) / 60 * 10) / 10 : null,
+        delay_minutes: delayMinutesOf(d.delay),
         is_wheelchair_accessible: d.is_wheelchair_accessible ?? null,
         platform: d.platform ?? null,
         trip_id: d.tripId,

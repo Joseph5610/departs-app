@@ -1,4 +1,4 @@
-import { RIDE_PROTOCOL, tripNotificationTag } from '../../../shared/rides';
+import { RIDE_PROTOCOL, TRIP_RULES, tripNotificationTag } from '../../../shared/rides';
 import { RIDE_PUSH } from '../../_core/config';
 import { admit, type PushPort, type QuotaPort, type WatchStorage } from '../../_core/push/watch';
 import { declarativePush, type PushTarget } from '../../_core/push/webPush';
@@ -82,7 +82,7 @@ const riderKey = (endpoint: string) => `${RIDER_PREFIX}${endpoint}`;
 const joinedAtOf = (rider: Rider): number => rider.joinedAt ?? rider.registeredAt;
 
 /** A rider is dropped `MAX_AGE_MS` after their departure, or after joining when already aboard: registering again must not extend it. */
-const expiryOf = (rider: Pick<Rider, 'board'>, joinedAt: number): number => Math.max(joinedAt, rider.board?.scheduledMs ?? 0) + RIDE_PUSH.MAX_AGE_MS;
+const expiryOf = (rider: Pick<Rider, 'board'>, joinedAt: number): number => Math.max(joinedAt, rider.board?.scheduledMs ?? 0) + TRIP_RULES.MAX_AGE_MS;
 
 /**
  * Who makes room for a newcomer from `address` on a full trip: the last to join from the address holding the most

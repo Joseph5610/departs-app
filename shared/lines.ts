@@ -18,3 +18,16 @@ export const resolveLine = <R>(line: string, byId: LineLookup<R>, byName: LineLo
     const upper = line.toUpperCase();
     return byId.get(line) ?? byName.get(upper) ?? byKordisNumeric.get(upper);
 };
+
+/** Routes by upper-cased name and by KORDIS numeric id, for `resolveLine`; of routes sharing a key the last one listed stands. */
+export const indexLines = <R extends { name: string }>(routes: Readonly<Record<string, R>>): { byName: Map<string, R>; byKordisNumeric: Map<string, R> } => {
+    const byName = new Map<string, R>();
+    const byKordisNumeric = new Map<string, R>();
+    for (const id in routes) {
+        const route = routes[id];
+        if (route.name) byName.set(route.name.toUpperCase(), route);
+        const numeric = kordisNumericId(id);
+        if (numeric) byKordisNumeric.set(numeric, route);
+    }
+    return { byName, byKordisNumeric };
+};
