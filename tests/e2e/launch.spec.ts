@@ -17,7 +17,7 @@ const coverageOf = (city: string) => {
     return { cell: CELL, cells: {} };
 };
 
-const open = async (browser: Browser, path: string, { located = true, hangingCoverage }: { located?: boolean; hangingCoverage?: string } = {}): Promise<Page> => {
+const open = async (browser: Browser, path: string, { located = true, hangingCoverage, mapStyleAfterMs }: { located?: boolean; hangingCoverage?: string; mapStyleAfterMs?: number } = {}): Promise<Page> => {
     const context = await browser.newContext({
         viewport: { width: 1280, height: 800 },
         ...(located ? { geolocation: BRNO, permissions: ['geolocation'] } : {}),
@@ -41,6 +41,12 @@ const open = async (browser: Browser, path: string, { located = true, hangingCov
             body: JSON.stringify(coverageOf(city)),
         });
     });
+    if (mapStyleAfterMs) {
+        await page.route('**/style.json', async route => {
+            await new Promise(resolve => setTimeout(resolve, mapStyleAfterMs));
+            await route.fallback();
+        });
+    }
     await page.route('**/api/*/departures*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
     await page.goto(path);
     return page;
@@ -56,6 +62,17 @@ test.describe('Launch', () => {
     test('switches to the city the user is in though another city\'s coverage hangs', async ({ browser }) => {
         const page = await open(browser, '/', { hangingCoverage: 'duk' });
         await expect(page).toHaveURL(/\/brno$/, { timeout: 30000 });
+    });
+
+    // The position is known before the map has loaded, so the switch happens as the map's other hooks start.
+    test('leaves the map on the user when the map loads after their position', async ({ browser }) => {
+        const page = await open(browser, '/', { mapStyleAfterMs: 4000 });
+        await expect(page).toHaveURL(/\/brno$/, { timeout: 30000 });
+        // Longer than a flight to another city's overview takes.
+        await page.waitForTimeout(4000);
+        const camera = await page.evaluate(() => JSON.parse(localStorage.getItem('departs-last-view')!).state.savedCamera);
+        expect(camera.lat).toBeCloseTo(BRNO.latitude, 1);
+        expect(camera.lng).toBeCloseTo(BRNO.longitude, 1);
     });
 
     test('keeps a linked stop in its own city', async ({ browser }) => {
@@ -74,5 +91,21 @@ test.describe('Launch', () => {
         await page.mouse.up();
         await page.waitForTimeout(800);
         expect(page.url()).not.toMatch(/[?&](lat|lng|z)=/);
+    });
+
+    // The favourites were opened from Brno's map; going back to it must not bring Brno back.
+    test('keeps a picked city when going back to a page of the previous one', async ({ browser }) => {
+        const page = await open(browser, '/brno', { located: false });
+        await page.getByTestId('map-favorites-btn').click({ timeout: 30000 });
+        await expect(page).toHaveURL(/\/brno\/favorites$/);
+        await page.getByTestId('map-city-switcher-btn').click();
+        await page.getByRole('dialog').getByRole('button', { name: /Zl[ií]n/ }).click();
+        await expect(page).toHaveURL(/\/idzk$/);
+
+        await page.goBack();
+        await expect(page).toHaveURL(/\/idzk$/);
+        await page.waitForTimeout(3000);
+        const camera = await page.evaluate(() => JSON.parse(localStorage.getItem('departs-last-view')!).state.savedCamera);
+        expect(camera.lng).toBeCloseTo(17.67, 1);
     });
 });

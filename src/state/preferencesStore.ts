@@ -214,6 +214,8 @@ export const mergePersisted = (persisted: unknown, current: PreferencesStore): P
             if (typeof value === 'number') merged[key] = storedSidebarWidth(value);
         } else if (key === 'refreshIntervalS') {
             if (REFRESH_INTERVAL_OPTIONS_S.some(option => option === value)) merged[key] = value;
+        } else if (key === 'selectedCity') {
+            if (typeof value === 'string' && FRONTEND_CITIES_CONFIG[value]) merged[key] = value;
         } else if (key === 'searchHistory') {
             const history = validEntries(value, searchHistoryItemSchema);
             if (history) merged[key] = firstUnique(history, searchHistoryKey, Infinity);

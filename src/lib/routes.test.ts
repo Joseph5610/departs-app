@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detailCityOf, matchRoutePath, withCitySegment } from './routes';
+import { detailCityOf, matchRoutePath, regionPath, withCitySegment } from './routes';
 
 describe('withCitySegment', () => {
     // Panning into another network re-homes the open URL without losing what it points at.
@@ -22,5 +22,30 @@ describe('detailCityOf', () => {
 describe('matchRoutePath', () => {
     it('decodes ids that carry reserved characters', () => {
         expect(matchRoutePath('/prague/stop/a%2Fb')).toMatchObject({ city: 'prague', stopId: 'a/b' });
+    });
+});
+
+// The URL follows the region; Back to a page of the region left behind must not bring that region back.
+describe('regionPath', () => {
+    it('moves a page of another region to the selected one', () => {
+        expect(regionPath('/brno', 'duk')).toBe('/duk');
+        expect(regionPath('/brno/favorites', 'prague')).toBe('/prague/favorites');
+        expect(regionPath('/brno/pos/1', 'duk')).toBe('/duk');
+    });
+
+    it('leaves another network\'s stop or trip open, and the region\'s own pages', () => {
+        for (const path of ['/idzk/trip/T1', '/idzk/stop/S1', '/brno', '/brno/stats', '/brno/pos/1']) expect(regionPath(path, 'brno')).toBe(path);
+    });
+
+    it('shortens the default region\'s map to the root, which names no region', () => {
+        expect(regionPath('/prague', 'prague')).toBe('/');
+        expect(regionPath('/prague/', 'prague')).toBe('/');
+        expect(regionPath('/brno', 'prague')).toBe('/');
+        expect(regionPath('/', 'brno')).toBe('/');
+    });
+
+    it('leads from a city the app does not cover to the region', () => {
+        expect(regionPath('/nowhere', 'brno')).toBe('/brno');
+        expect(regionPath('/nowhere/stop/S1', 'prague')).toBe('/');
     });
 });

@@ -1,15 +1,14 @@
-import { FRONTEND_CITIES_CONFIG, FALLBACK_CITY_CONFIG } from '@/config/cities';
+import { FRONTEND_CITIES_CONFIG } from '@/config/cities';
 import { useGeolocationStore } from '@/state/geolocationStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { LAUNCH_VIEW, MAP_CAMERA } from '@/config/map';
 import { useViewportStore } from '@/state/viewportStore';
 import { launchCamera } from '@/domain/cities';
-import { matchRoutePath } from '@/lib/routes';
+import { detailCityOf } from '@/lib/routes';
 
-/** The camera the map opens at: see `launchCamera`, for the city in the URL or else the selected one. */
+/** The camera the map opens at: see `launchCamera`, for the network of the stop or trip the URL opens, else the selected region. */
 export const getInitialViewState = () => {
-    const urlCity = typeof window !== 'undefined' ? matchRoutePath(window.location.pathname).city : null;
-    const city = (urlCity && FRONTEND_CITIES_CONFIG[urlCity]) || FRONTEND_CITIES_CONFIG[usePreferencesStore.getState().selectedCity] || FALLBACK_CITY_CONFIG;
+    const city = FRONTEND_CITIES_CONFIG[detailCityOf(window.location.pathname) ?? ''] ?? FRONTEND_CITIES_CONFIG[usePreferencesStore.getState().selectedCity];
     const { lastLocation, lastLocationAt } = useGeolocationStore.getState();
     const { savedCamera, savedCameraAt } = useViewportStore.getState();
 

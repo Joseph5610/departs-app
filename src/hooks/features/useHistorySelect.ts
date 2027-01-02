@@ -13,7 +13,7 @@ import type { ShownHistoryItem } from '@/types';
  */
 export const useHistorySelect = () => {
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const { addToHistory } = usePreferencesStore(s => s.actions);
+    const { addToHistory, setSelectedCity } = usePreferencesStore(s => s.actions);
     const { setRouteFilter, setSelectedPlaceId } = useViewportStore(s => s.actions);
     const flyToPoint = useMapMetadataStore(s => s.actions.flyToPoint);
 
@@ -34,11 +34,13 @@ export const useHistorySelect = () => {
             if (item.stop) flyToPoint(item.stop.pos);
             navigate(paths.stop(targetCity, item.stop?.id ?? item.stop_id));
         } else {
+            // A point of sale is a page of its own region, which the URL follows.
+            setSelectedCity(targetCity);
             flyToPoint(item.coordinates);
             navigate(paths.pos(targetCity, item.pos_id));
         }
         const { stop: _shown, ...stored } = item;
         addToHistory(stored);
         return '';
-    }, [selectedCity, addToHistory, setRouteFilter, setSelectedPlaceId, flyToPoint]);
+    }, [selectedCity, addToHistory, setSelectedCity, setRouteFilter, setSelectedPlaceId, flyToPoint]);
 };
