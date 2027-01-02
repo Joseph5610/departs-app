@@ -23,12 +23,7 @@ interface State {
     errorInfo?: ErrorInfo;
 }
 
-/**
- * ErrorBoundary
- *
- * Re-architected with semantic layout components.
- * Enhanced to show error details in all builds for debugging.
- */
+/** Shows the crash screen, with the error's details in every build. */
 export class ErrorBoundary extends Component<Props, State> {
     public state: State = {
         hasError: false

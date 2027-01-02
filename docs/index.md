@@ -14,15 +14,16 @@ departs.app is a real-time public transport app for Czech and Slovak cities. It 
 | PID | Prague and Central Bohemia | `prague` | Live |
 | IDS JMK | Brno and South Moravia | `brno` | Beta |
 | DPMP | Prešov city transport | `presov` | Beta |
-| DPMJ | Jihlava city transport | `jihlava` | Beta |
 | DÚK | Ústí nad Labem region | `duk` | Beta |
 | IDZK | Zlín region | `idzk` | Beta |
+| DPMJ | Jihlava city transport | `jihlava` | Hidden: open by its URL only |
 
 ## Features
 
 - **Departure boards** with live delays, platforms, connections and a full-screen board mode.
 - **Live map** of every vehicle, with its delay, route shape and stop timeline.
-- **Ride mode**: pick the stop where you get off and get a notification one stop before it, even with the screen locked.
+- **My trips**: take a trip and get a notification before it leaves your stop and one stop before your exit, even with the screen locked.
+- **Disruption notifications** for the lines you pinned.
 - **Favourites, search and nearby stops**, with walking distance to each stop.
 - **Installable PWA** on iOS, Android and desktop, in Czech, Slovak and English.
 - **Remote MCP server**, so AI assistants can query departures, vehicles and service alerts.
@@ -35,14 +36,14 @@ flowchart LR
     browser["Browser<br/>React PWA"] --> pages["Cloudflare Pages"]
     browser --> cdn
     pages --> api["Pages Functions<br/>/api/*"]
-    api --> feeds["Realtime feeds<br/>Golemio, KORDIS,<br/>DPMP, Portabo"]
+    api --> feeds["Each network's<br/>realtime feeds"]
     api --> push["departs-ride-push Worker<br/>Durable Objects"]
     push -->|Web Push| browser
 ```
 
 - **Static data** (stops, routes, shapes, timetables) is built daily by the [departs-data](https://github.com/Joseph5610/departs-data) repository and served from `data.departs.app`.
-- **The app** is a Vite + React 19 PWA on Cloudflare Pages. Its **Pages Functions** fetch, normalise and cache each network's realtime feed.
-- **Push notifications** (My trips and disruptions on pinned lines) come from a separate Worker with Durable Objects; see [Push notifications](./ride-notifications.md).
+- **The app** is a Vite + React 19 PWA on Cloudflare Pages. Its **Pages Functions** fetch, normalise and cache each network's [realtime feeds](./data-sources.md#live-feeds-by-network).
+- **[Push notifications](./ride-notifications.md)** come from a separate Worker with Durable Objects.
 
 Everything runs on free plans: Cloudflare for the app, GitHub Pages for the data.
 
@@ -59,8 +60,8 @@ Everything runs on free plans: Cloudflare for the app, GitHub Pages for the data
 
 - [Local development](./local-development.md): run the app on your machine.
 - [Production deployment](./deployment.md): set up the app on Cloudflare, step by step.
-- [Ride push deployment](./ride-push-deployment.md): add Web Push for ride mode.
+- [Push deployment](./ride-push-deployment.md): add Web Push for My trips and disruptions.
 - [Edge settings](./edge-settings.md): caching, rate limiting and redirects on your zone.
-- [Push notifications](./ride-notifications.md): how My trips and disruption pushes work inside.
 - [Remote MCP server](./mcp-server.md): connect AI assistants to live transit data.
+- [Push notifications](./ride-notifications.md): how My trips and disruption pushes work inside.
 - [Data sources and licences](./data-sources.md): where the data comes from and on what terms.

@@ -1,4 +1,4 @@
-/* Ride-mode and disruption Web Push, imported into the generated service worker (vite.config.ts `workbox.importScripts`). */
+/* My trip and disruption Web Push, imported into the generated service worker (vite.config.ts `workbox.importScripts`). */
 self.addEventListener('push', (event) => {
     let data = {};
     try {

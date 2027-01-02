@@ -4,16 +4,7 @@ import { MCP_DEFAULTS } from "../../_core/config";
 import { buildRequestContext } from "../utils";
 import { isInView, vehicleView } from "../../../shared/vehicleView";
 
-/**
- * Handles the 'get_realtime_vehicles' MCP tool invocation.
- * Retrieves live vehicle positions, current delays, line names, and headsigns.
- * 
- * @param args - Tool arguments containing optional `line`, `min_delay`, `limit`, and `city`.
- * @param ctx - Cloudflare Pages Function event context.
- * @param city - The target city's use-cases.
- * @param resolvedCity - Normalized city slug (a `CITY_REGISTRY` key).
- * @returns Real-time vehicle positions with delay status in minutes and seconds.
- */
+/** `get_realtime_vehicles`: live vehicles with their delays. */
 export async function handleGetRealtimeVehicles(
     args: Record<string, unknown>,
     ctx: McpContext,

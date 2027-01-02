@@ -5,13 +5,7 @@ import type { GtfsRoute } from "../../../_feeds/gtfs/gtfsData";
 import type { GtfsDepartureTuple } from "../../../_feeds/gtfs/types";
 import { boardConnections, boardRowOf } from "./boardConnections";
 
-/**
- * Maps the raw array-of-arrays response from Golemio into a unified flat list of departures.
- * 
- * @param data Raw nested departure arrays
- * @param stopIds Array of requested stop IDs for reference
- * @returns Normalized departure response
- */
+/** Golemio's boards, one list per requested stop group, as one list of departures, soonest first. */
 export function mapGolemioDepartures(
     data: GolemioDepartureItem[][],
     stopIds: string[],

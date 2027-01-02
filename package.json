@@ -1,11 +1,11 @@
 {
   "name": "departs-app",
   "private": true,
-  "version": "0.117.15",
+  "version": "0.117.16",
   "engines": {
     "node": ">=26.0.0"
   },
-  "description": "Lightweight real-time public transport departures app for Prague and Brno",
+  "description": "Real-time public transport departures and live map for Czech and Slovak cities",
   "author": "departs.app",
   "license": "MIT",
   "homepage": "https://departs.app",

@@ -26,10 +26,8 @@ const loggableArgs = (args: Record<string, unknown>): string =>
     JSON.stringify(Object.fromEntries(Object.entries(args).filter(([key]) => !UNLOGGED_ARGS.has(key) && key !== "city")));
 
 /**
- * Dispatcher for MCP tool calls. Identical calls within the tool's TTL are answered from memory first,
- * then from the edge Cache API (`readEdgeCache`/`writeEdgeCache`, the same one `ApiClient` uses for
- * upstream fetches) - the in-memory cache alone is per isolate and does not survive eviction, which is
- * what let a `/mcp` isolate cold-start into the full CPU cost of every tool on every eviction.
+ * Runs an MCP tool. An identical call within the tool's TTL is answered from this isolate's memory, then from
+ * the edge cache, which outlives the isolate.
  */
 export async function handleToolCall(
     name: string,

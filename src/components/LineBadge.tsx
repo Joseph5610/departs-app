@@ -11,11 +11,6 @@ interface LineBadgeProps {
     className?: string;
 }
 
-/**
- * LineBadge
- *
- * Coloured pill showing a transit line name (Metro, Tram, Bus, etc).
- */
 export const LineBadge = ({ name, routeColor: rawColor, size = 'row', className }: LineBadgeProps) => {
     const routeColor = safeHexColor(rawColor) ?? FALLBACK_ROUTE_COLOR;
     const config = LINE_BADGE_SIZES[size];

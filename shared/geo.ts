@@ -1,4 +1,4 @@
-/** Distances and bearings on the globe, as both the app and the server measure them. Plain TypeScript without imports. */
+/** Distances and bearings on the globe, as both the app and the server measure them. */
 
 export const EARTH_RADIUS_M = 6_371_000;
 

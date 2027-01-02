@@ -17,7 +17,7 @@ import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 import { SITE } from '@shared/site';
 import { CodeBlock, CodeBlockContent } from '@/components/ui/code-block';
 
-const CLAUDE_CODE_COMMAND = `claude mcp add --transport sse departs ${SITE.MCP_URL}`;
+const CLAUDE_CODE_COMMAND = `claude mcp add --transport http departs ${SITE.MCP_URL}`;
 const CURSOR_CONFIG = JSON.stringify({ mcpServers: { departs: { command: "npx", args: ["-y", "mcp-remote", SITE.MCP_URL] } } }, null, 2);
 
 const McpRow = ({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children?: React.ReactNode }) => (

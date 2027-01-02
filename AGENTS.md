@@ -15,9 +15,9 @@ Real-time public transport PWA for Czech and Slovak cities (`shared/cities.ts`).
 | Store              | File                  | Holds                                                                 |
 | ------------------ | --------------------- | --------------------------------------------------------------------- |
 | `SelectionStore`   | `selectionStore.ts`   | Following, line filter and highlighted trip (URL owns the IDs)        |
-| `ViewportStore`    | `viewportStore.ts`    | Map bounds, line route filter, selected geocoded place, shown station plan and the floor picked at each |
+| `ViewportStore`    | `viewportStore.ts`    | Map bounds, line route filter, selected place, shown station plan and floors, last camera (persisted) |
 | `PreferencesStore` | `preferencesStore.ts` | User settings, favorites, search history (persisted)                  |
-| `GeolocationStore` | `geolocationStore.ts` | User location, focus requests, last coarse location                   |
+| `GeolocationStore` | `geolocationStore.ts` | User location, focus requests, last coarse location (persisted)       |
 | `MapMetadataStore` | `mapMetadataStore.ts` | Map loaded state, label layer ID, MapRef and camera actions           |
 | `PWAStore`         | `pwaStore.ts`         | PWA installation and update status                                    |
 | `UiStore`          | `uiStore.ts`          | Which app-level modals are open                                       |
@@ -39,7 +39,7 @@ Transforms are pure. Non-trivial ones are plain functions in `src/domain/`; hook
 - **`shared/`**: facts and rules both the app and `functions/` apply, so screen and server agree (`site.ts`: hosts, contact and VAPID public key, the one file a fork edits; `cities.ts`: each city's location, zone, timezone and features; `rides.ts`: when a vehicle left a stop, boarding grace). Imports only its own files and `zod/mini` (ESLint); the app reads it as `@shared/…`, `functions/` by relative path.
 - **`src/lib/`**: infrastructure only (API client, memoization, URLs, device cache, geometry, search helpers, map icons). No transit rules. There is no `utils/` folder.
 - **`src/config/`**: tunables and tables (`ROUTE_TYPE_ORDER`, `DELAY_TIERS`, thresholds), never the functions that apply them. Backend values go to `functions/_core/config.ts` (cross-network) or `_feeds/<network>/config.ts`. Never a loose `const` for a tunable.
-- **`functions/`**: `api/` endpoints → `_cities/<city>.ts` (city config and wiring) → `_domain/<network>/` services → `_feeds/<network>/` upstream clients → `_core/` shared infra (cache, time, decoding). Handlers go Validate → Fetch → Normalize → Cache.
+- **`functions/`**: `api/` endpoints → `_cities/` (`<city>.ts` config, `<city>Wiring.ts` its services) → `_domain/<network>/` services → `_feeds/<network>/` upstream clients → `_core/` shared infra (cache, time, decoding). Handlers go Validate → Fetch → Normalize → Cache.
 - **Imports** (ESLint): `@/` across folders, `./` within one, never `../`. App types from `@/types`, `shared/` types from `@shared/…` (`@/types` does not re-export them).
 - **File names**: components PascalCase, a file built around one class PascalCase after it, everything else camelCase. Kebab-case only for generated shadcn files in `components/ui/` and routes under `functions/api/`.
 
@@ -61,10 +61,10 @@ The map runs at 60 fps; React renders are too slow for high-frequency updates.
 - **Components**: plain functions with typed props, never `React.FC`; React APIs as named imports, types through the `React` namespace. No IIFEs in JSX: a branchy fragment becomes a small component.
 - **DetailPanel** manages the mobile drawer and the desktop sheet; keep its responsive switch intact.
 - **Primitives**: views `Tabs` with a `TabsList`, a setting's or filter's options `Tabs` with an `OptionsList` (`components/ui/tabs`), filters a `FilterChip` (a `Toggle`), a panel's network a picker under its title (`TitleMenu`), a filter with many options a `DropdownMenu` on an icon, grouped rows `Item variant="row"`, titles `SectionTitle`, small-caps headings `SectionHeading`, read-only facts a row or `Badge variant="info"`, a tapped badge, row or card a `Pressable`, a styled control a `Button`, a text action beside a panel's close button a `PanelAction`, an empty state shadcn `Empty`.
-- **Styling** (partly ESLint): `cn` from `@/lib/cn`; corners `rounded-full|surface|nested|badge|badge-fluid|sheet`; glass from `glassy*` (what floats over a panel, such as a menu or the toolbar, adds `glassy-raised`); font sizes from Tailwind steps or the `index.css` scale (`text-body-sm`, `text-title`…), never pixels; design tokens (`bg-card`, `text-muted-foreground`), never hard-coded colours; a style several components share becomes a variant, never a copied class string. Layouts respect `env(safe-area-inset-*)`. No decorative emoji or icon filler, and no `·` between facts: a time goes to the row's end, a state to an icon, a label to `Badge variant="tag"`.
+- **Styling** (partly ESLint): `cn` from `@/lib/cn`; corners `rounded-full|surface|nested|badge|badge-fluid|sheet`; glass from `glassy*` (what floats over a panel, such as a menu or the toolbar, adds `glassy-raised`); text from the `type-*` styles in `index.css` (`type-row`, `type-note`, `type-headsign`…), never `text-*` sizes or pixels; design tokens (`bg-card`, `text-muted-foreground`), never hard-coded colours; a style several components share becomes a variant, never a copied class string. Layouts respect `env(safe-area-inset-*)`. No decorative emoji or icon filler, and no `·` between facts: a time goes to the row's end, a state to an icon, a label to `Badge variant="tag"`.
 - **Vehicle types** are `AppRouteType` (`shared/api.ts`); `departs-data` translates GTFS codes, the app never uses them.
 - **Metro departures** are grouped by line + direction.
-- **Line colours** come from each city's `routes.json`, falling back to `routeTypeColors` in `src/config/cities.ts`; map icons from `src/lib/map/icons.ts`.
+- **Line colours** come from each city's `routes.json`, and for lines it does not list, with `colorsUnlistedLines` in `src/config/cities.ts`, from their mode's colour; map icons from `src/lib/map/icons.ts`.
 - **Time zones**: times are shown and compared in the city's `timezone` (`shared/cities.ts`), never the device's or a hard-coded zone.
 - **i18n**: every key goes into `cs`, `sk` and `en` (`src/i18n/locales/`).
 - **Stops**: the app reads `stops.json` as a `StopModel` (`src/domain/stops/model.ts`), every id and alias resolving through `resolveStop`. A stop has one id (station or platform) in URLs, favourites and query keys; only `departuresRequestId` expands it for networks whose departures API knows no stations. The map gets a slim GeoJSON projection (`toMapStops`); nothing else uses GeoJSON stops.
@@ -92,13 +92,13 @@ The map runs at 60 fps; React renders are too slow for high-frequency updates.
 - **Readable**: names state the behaviour; explicit `toEqual` / `toMatchObject` over snapshots; at most a one-line comment naming the rule a test guards. Break the logic once to confirm a new test can fail.
 - **E2E** (Playwright, `npm test`): specs in `tests/e2e/`, page objects in `tests/page-objects/`, against `wrangler pages dev dist` on 8788, API mocked with `page.route`. Specs import `test` from `tests/fixtures/test.ts` (local basemap, every network one small station without vehicles unless the spec mocks its own) and must pass with every outside service down; a spec that reads a live feed goes through `liveBody`. Every new user-facing flow gets a spec.
 - **E2E in a cloud session**: the image's preinstalled Chromium is older than the build this Playwright pins, and has no matching ffmpeg, so run `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium npm test -- --trace off`; never `npx playwright install`.
-- **CI** (`.github/workflows/build.yml`) runs lint, `tsc`, unit and E2E tests on every push and PR to `master`.
+- **CI** (`.github/workflows/build.yml`) runs lint, `tsc -b`, unit and E2E tests on every push and PR to `master`.
 
 ## 6. Workflow
 
 - **The user is the authority on endpoints and logic.** Never alter, "fix" or restructure existing API endpoints, URL paths or remote calls; an odd one (`;gtfsTripId=`) is correct. Refactors preserve behaviour: prove it with the existing tests or by comparing old and new on varied inputs.
 - **Dev server** is `http://localhost:8788` (`npm run dev`), never `5173`.
-- **Before concluding**, run `npm run build`, `npx tsc -p functions`, `npm run lint` and `npm run test:unit`; all must pass.
+- **Before concluding**, run `npm run build` (type-checks the app and `functions/`), `npm run lint` and `npm run test:unit`; all must pass.
 - **Version**: bump `package.json` once per session or logical commit, and keep one matching block in `CHANGELOG.md`. Log only new features, important fixes and important architectural changes, one short sentence each; never refactors, lint fixes, renames, dev scripts or bugs made and fixed in the same session.
 - **Scratch files** go to `/scratch` (git-ignored).
 - **Replies** stay under 6 sentences and lead with the result. No step-by-step recap, restating the question, tables or headings unless asked, lists of what was not done, previews or long apologies. State caveats in one clause, show command output rather than prose, and offer detail instead of dumping it.

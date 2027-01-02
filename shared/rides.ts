@@ -1,6 +1,5 @@
 /**
  * Trip rules the app and the server's ride watch both apply, so the countdown on screen and the pushed alerts agree.
- * Plain TypeScript importing only its own files: both builds compile it.
  */
 import { timeToSeconds, wrapDaySeconds } from './time';
 

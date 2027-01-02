@@ -26,7 +26,7 @@ const tokenRules = ['Literal[value', 'TemplateElement[value.raw'].flatMap(node =
   { selector: `${node}=/(^|\\s)(text-(xs|sm|base|lg|xl|2xl|3xl|title|heading|body-sm|caption|label|badge|micro|nano)|micro-label\\S*)(\\s|$)/]`, message: 'Text uses the type-* styles.' },
 ]);
 // The primitives that own a <button>; everything else is a Button, a Pressable or an element passed to `render`.
-const buttonRuleExempt = ['src/components/Pressable.tsx', 'src/components/FilterChip.tsx', 'src/components/SegmentedControl.tsx'];
+const buttonRuleExempt = ['src/components/Pressable.tsx', 'src/components/FilterChip.tsx'];
 const rawButtonRule = {
   selector: "JSXOpeningElement[name.name='button']:not(JSXAttribute[name.name='render'] > JSXExpressionContainer > JSXElement > JSXOpeningElement)",
   message: 'A styled control is a Button; a badge, row or card that is tapped is a Pressable.',

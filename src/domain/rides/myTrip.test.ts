@@ -113,7 +113,7 @@ describe('withPushState', () => {
 
 describe('registrationChange', () => {
     const pushed = trip({ pushed: true });
-    // I4: an ended trip, or one left with nothing to push, is withdrawn from the server.
+    // An ended trip, or one left with nothing to push, is withdrawn from the server.
     it('withdraws a trip that ended or has nothing left to push', () => {
         expect(registrationChange(pushed, undefined)).toBe('withdraw');
         expect(registrationChange(pushed, trip({ board: null, toEnd: true }))).toBe('withdraw');

@@ -2,7 +2,7 @@ import type { AppRouteType } from '../../_core/types';
 
 /**
  * Configuration for Ústecký kraj (DÚK): static data built from the national JDF
- * export (departs-data `build-duk.mjs`) plus the Portabo realtime traffic feed.
+ * export (departs-data `build-duk.ts`) plus the Portabo realtime traffic feed.
  */
 export const DUK_CONFIG = {
     /** Width of a CIS JŘ line number; the feed reports it as an unpadded integer. */

@@ -14,7 +14,7 @@ describe('timetableInstantMs', () => {
         expect(timetableInstantMs('12:20:00', NOW, TZ)).toBe(NOW + 20 * MIN);
     });
 
-    // I5: a boarding stop can be far ahead (tomorrow's first bus), but hardly hours behind.
+    // A boarding stop can be far ahead (tomorrow's first bus), but hardly hours behind.
     it('reads a time up to three hours behind as today, and one further behind as tomorrow', () => {
         expect(timetableInstantMs('09:30:00', NOW, TZ)).toBe(NOW - 150 * MIN);
         expect(timetableInstantMs('08:30:00', NOW, TZ)).toBe(NOW + (20 * 60 + 30) * MIN);

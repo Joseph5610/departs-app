@@ -3,24 +3,15 @@ import { kordisNumericId } from '@shared/lines';
 import { ROUTE_JOIN_SEPARATOR, isRouteType, routeJoinKey } from './routeType';
 
 export interface RouteMetadata {
-    /** routeId -> route, as published in routes.json - alerts carry a real GTFS route id, unlike vehicles/departures. */
+    /** By route id, which alerts carry. */
     byId: Map<string, RouteInfo>;
-    /**
-     * `routeJoinKey(type, name)` -> route. A short name alone can collide across modes (e.g. a
-     * trolleybus and a bus both numbered "70"), so the join key includes the normalized type - the
-     * same composite every vehicle/departure/alert entry can already build from its own fields.
-     */
+    /** By `routeJoinKey`, built from the type and name vehicles and departures carry. */
     byShortName: RouteLookup;
-    /**
-     * Uppercased plain name -> route (no type in the key, unlike `byShortName`) - for resolving an
-     * alert route id we don't know the type of yet. Mirrors the backend's old `routesByName`.
-     */
+    /** By upper-cased name alone, for an alert line whose type is not known yet. */
     byName: Map<string, RouteInfo>;
     /**
-     * KORDIS's alert feed gives a bare numeric route id ("120") where routes.json's own key is the
-     * full GTFS one ("L120D99") - this is the fallback for that, keyed by the numeric segment. Only
-     * a fallback: some routes' *display name* already carries a prefix the id doesn't (night line
-     * "L99D99" displays as "N99", so `byName` must be tried before this).
+     * By the numeric segment KORDIS alerts give (`120` for `L120D99`). Tried after `byName`: night line `L99D99`
+     * displays as `N99`.
      */
     byKordisNumeric: Map<string, RouteInfo>;
 }

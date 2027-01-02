@@ -4,17 +4,7 @@ import type { McpContext } from "../types";
 import { MCP_DEFAULTS } from "../../_core/config";
 import { resolveStationByName, nearestStops, departureValuesOf, loadStopDepartures, withPlatformCodes, loadInfotexts, toMcpStopInfotexts, getMcpTimeContext, toMcpDeparture } from "../utils";
 
-/**
- * Handles the 'get_next_departures' MCP tool invocation.
- * Fetches real-time departures from a stop ID, stop name search, or coordinates.
- * Includes inline stop notice banners (infotexts).
- *
- * @param args - Tool arguments containing `stop_id`, `stop_name`, `latitude`/`longitude`, `line`, `route_type`, `limit`, `city`.
- * @param ctx - Cloudflare Pages Function event context.
- * @param city - The target city's use-cases.
- * @param resolvedCity - Normalized city slug (a `CITY_REGISTRY` key).
- * @returns Departure board response with delay metadata and active infotexts.
- */
+/** `get_next_departures`: a stop's departures and infotexts, the stop given by id, name or coordinates. */
 export async function handleGetNextDepartures(
     args: Record<string, unknown>,
     ctx: McpContext,

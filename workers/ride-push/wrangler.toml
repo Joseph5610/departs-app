@@ -3,7 +3,7 @@ name = "departs-ride-push"
 main = "../../functions/_workers/ridePush.ts"
 compatibility_date = "2026-03-17"
 # Hosts, contact and the VAPID public key come from shared/site.ts; API_ORIGIN (a --var) overrides SITE.URL in local dev.
-# Reached only through the Pages `RIDE_WATCH` binding; no public URL.
+# Reached only through the Pages `RIDE_WATCH` and `DISRUPTION_WATCH` bindings; no public URL.
 workers_dev = false
 preview_urls = false
 

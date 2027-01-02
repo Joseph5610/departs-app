@@ -1,11 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { LAYOUT } from '@/config/ui';
 
-/**
- * Standardized hook for mobile breakpoint detection using useSyncExternalStore.
- * This pattern ensures consistent state between the browser's matchMedia and React,
- * avoiding hydration mismatches and unnecessary effect-based updates.
- */
+/** Whether the viewport is below the mobile breakpoint. */
 export const useIsMobile = () => {
     const query = `(max-width: ${LAYOUT.MOBILE_BREAKPOINT_PX - 1}px)`;
 

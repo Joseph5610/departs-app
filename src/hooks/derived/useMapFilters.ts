@@ -5,10 +5,8 @@ import { getDelayFilterExpression } from '@/config/mapLayers';
 import { EMPTY_FEATURE_COLLECTION } from '@/lib/geojson';
 
 /**
- * Provides memoized GeoJSON and filter expressions for map layers.
- *
- * useMapFilters separates the rendering of the "selected vehicle" from
- * the main vehicle stream to allow for different styling and animations.
+ * The map's vehicle filters, and the selected vehicle as its own source, since it is styled and animated apart
+ * from the others.
  */
 export const useMapFilters = (
     selectedVehicle: VehicleDetail | null,

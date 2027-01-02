@@ -72,7 +72,7 @@
     "sections": {
       "data": "Live data",
       "language": "Language",
-      "ai": "AI Integrations",
+      "ai": "AI integrations",
       "notifications": "Notifications"
     },
     "theme": {
@@ -91,7 +91,6 @@
       "funicular": "Funicular"
     },
     "language": {
-      "title": "Language",
       "en": "English",
       "cs": "Čeština",
       "sk": "Slovenčina"
@@ -154,7 +153,7 @@
       "beforeTrackDelayed": "Expected delay at departure",
       "beforeTrackDelayedDescription": "Trip has not started yet, but a departure delay is expected based on the vehicle's previous run.",
       "canceled": "Trip is canceled",
-      "canceledDescription": "This trip was canceled and will not operate.",
+      "canceledDescription": "This trip was canceled and will not run.",
       "offTrack": "Vehicle is off-route",
       "offTrackDescription": "The vehicle is not on its regular track, check alerts for incidents.",
       "staticFallback": "Live position not available",
@@ -185,7 +184,6 @@
       "liveDataAge": "{{seconds}}s ago",
       "pastStops_one": "{{count}} past stop",
       "pastStops_other": "{{count}} past stops",
-      "scheduledTime": "sched.",
       "shareTitle": "Line {{line}}",
       "requestStop": "Request Stop",
       "track": "Follow vehicle",
@@ -270,7 +268,7 @@
   },
   "update": {
     "newVersion": "New version available!",
-    "updateNow": "Update now to get latest features.",
+    "updateNow": "Update now to get the latest features.",
     "updateButton": "Update"
   },
   "install": {
@@ -300,7 +298,7 @@
     "boardTitle": "Get on",
     "boardIn": "Get on in {{min}} min",
     "boardNow": "Get on now",
-    "cancelledBody": "This trip is cancelled, find another one",
+    "cancelledBody": "This trip is canceled, find another one",
     "changeStop": "Change stop",
     "imOnBoard": "I'm on board",
     "boardLater": "Not on board yet? Pick your stop",
@@ -394,7 +392,7 @@
     "appError": "API Error",
     "stale": "Live Data Stale",
     "modalTitle": "System Status",
-    "explanationText": "Departs tracks public transit in real-time by fetching vehicle coordinates from official open data streams every {{seconds}} seconds. This panel shows the live health of those integrations.",
+    "explanationText": "Vehicle positions come from the operators' open data every {{seconds}} seconds. This panel shows whether live data is working.",
     "connection": "Your connection",
     "online": "Online",
     "dataFreshness": "Data freshness",
@@ -404,10 +402,10 @@
     "justNow": "Just now",
     "statusOk": "Healthy",
     "statusOkDesc": "Live vehicle positions are updating normally.",
-    "statusStaleDesc": "The API server is online, but no new coordinates have been received recently.",
+    "statusStaleDesc": "Our server is running, but no new vehicle positions have arrived recently.",
     "statusErrorDesc": "An error occurred while fetching or processing transit data.",
-    "upstreamErrorDesc": "The transit agency API is currently unavailable or returning errors.",
-    "offlineDesc": "Please check your network connection. Unable to connect to the transit servers.",
+    "upstreamErrorDesc": "The operator's data source is unavailable or returning errors.",
+    "offlineDesc": "Check your internet connection. Live data cannot be loaded.",
     "refreshingDesc": "Fetching the latest transit vehicle positions...",
     "timetableMissing": "No Timetables",
     "timetableMissingDesc": "Without timetables, stop departures are missing and live vehicles cannot be matched to their trips.",
@@ -582,7 +580,7 @@
     "cars": "cars",
     "noData": "No data available.",
     "onScreen": "On Screen",
-    "networkDelayNotice": "Live delay data for the entire network is not available in this region. Please switch to the \"On Screen\" tab to see live data for vehicles currently in view.",
+    "networkDelayNotice": "Live delays for the whole network are not available in this region. Switch to \"On screen\" to see the vehicles in view.",
     "scopeLabel": "Stats scope",
     "vehicleCount_one": "{{count}} vehicle",
     "vehicleCount_other": "{{count}} vehicles",
@@ -591,7 +589,7 @@
     "punctuality": "Punctuality",
     "averageDelay": "Average Delay",
     "delayedOver5": "Delayed > 5 min",
-    "onTime": "On Time",
+    "onTime": "On time",
     "delayed1to5": "Delayed 1-5 min",
     "delayedOver5Plus": "Delayed > 5 min",
     "monitor": {
@@ -605,7 +603,7 @@
     "hoursValue": "+{{value}} h"
   },
   "mcp": {
-    "title": "AI Integration",
+    "title": "AI integrations",
     "subtitle": "Connect AI tools and assistants directly to real-time transit data.",
     "copy": "Copy",
     "copied": "Copied!",
@@ -707,9 +705,9 @@
         {
           "heading": "Notifications",
           "paragraphs": [
-            "If you start a ride and allow notifications, your browser creates a push address for the app: a link at your browser's push service (Apple, Google, Mozilla or Microsoft) and keys that only your device can decrypt with. The app sends it to our server together with the trip, the stop where you get off and the texts of the alerts.",
-            "While you ride, our server checks where the vehicle is and sends the alert before your stop and on arrival through that push service. The messages are encrypted, so the push service only delivers them and cannot read them. While the app is open, it can also show the alert itself.",
-            "We keep this only for the ride: it is deleted when you end the ride or arrive, and at the latest after 4 hours. It carries no name or account and is not linked to any other data.",
+            "If you save a trip with an alert and allow notifications, your browser creates a push address for the app: a link at your browser's push service (Apple, Google, Mozilla or Microsoft) and keys that only your device can decrypt with. The app sends it to our server together with the trip, the stop and time where you get on and how long before it you want the reminder, the stop where you get off and the texts of the alerts.",
+            "Our server checks where the vehicle is and sends the alerts through that push service: before the departure, if the trip is canceled, before your stop and on arrival. The messages are encrypted, so the push service only delivers them and cannot read them. While the app is open, it can also show the alert itself.",
+            "We keep this only for the trip: it is deleted when you end the trip or arrive, and at the latest 4 hours after the departure from your stop, or after you save it if you are already on board. It carries no name or account and is not linked to any other data.",
             "If you turn on disruption notifications in Settings, the app sends the same push address to our server with the names of the lines you pinned in the city and the notification text. Our server checks the city's alerts every few minutes and notifies you of a new disruption on those lines, with their count for the app icon. This is kept until you turn the notifications off, or deleted when the app hasn't been opened for 60 days.",
             "Each time you newly turn on notifications for a ride or for disruptions, we count sign-ups from one IP address to prevent abuse: we don't store the address, only a one-way fingerprint with a random value that changes daily, and delete it within 2 days."
           ]

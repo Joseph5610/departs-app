@@ -8,10 +8,6 @@ const STATION_ID = 'U1146N170';
 test.describe('Brno Backend API tests', () => {
     test.skip(!FRONTEND_CITIES_CONFIG['brno'], 'Brno city support is currently disabled in config');
 
-    // We are testing the API directly against the local wrangler dev server 
-    // to ensure the newly refactored GTFS adapter services work and return 
-    // valid JSON under Cloudflare limits without UI flakiness.
-
     test('should return departures for a valid stop', async ({ request }) => {
         const depsData = await liveBody<{ departures: unknown[] }>(await request.get(`/api/brno/departures?stopId=${STATION_ID}`));
         if (!depsData) return;

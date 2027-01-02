@@ -3,9 +3,9 @@
 
 # Remote MCP server
 
-departs.app runs a public [Model Context Protocol](https://modelcontextprotocol.io) server at `https://departs.app/mcp`. AI assistants such as Claude can connect to it and query live departures, vehicles and service alerts. Clients connect with the URL alone.
+departs.app runs a public [Model Context Protocol](https://modelcontextprotocol.io) server at `https://departs.app/mcp`. AI assistants such as Claude can query live departures, vehicles and service alerts through it, with no account or key.
 
-It speaks MCP's **Streamable HTTP** transport and covers every network listed in the [Overview](./index.md#networks).
+It speaks MCP's **Streamable HTTP** transport and covers every network in the [Overview](./index.md#networks) except the hidden ones.
 
 ## Connect
 
@@ -17,22 +17,11 @@ claude mcp add --transport http departs https://departs.app/mcp
 
 ### Claude Desktop
 
-Add it to `claude_desktop_config.json` through [`mcp-remote`](https://www.npmjs.com/package/mcp-remote):
-
-```json
-{
-  "mcpServers": {
-    "departs": {
-      "command": "npx",
-      "args": ["-y", "mcp-remote", "https://departs.app/mcp"]
-    }
-  }
-}
-```
+Open Settings > Connectors > Add > Add custom connector, name it `departs` and set the remote URL to `https://departs.app/mcp`.
 
 ### Other clients
 
-Any MCP client that supports remote Streamable HTTP servers can use the URL `https://departs.app/mcp` directly.
+Any MCP client that supports remote Streamable HTTP servers can use the URL directly. The older SSE transport is not offered.
 
 ## Tools
 

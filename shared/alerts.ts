@@ -1,6 +1,5 @@
 /**
  * Alert rules the app and the server's disruption watch both apply, so the badge and the pushes agree.
- * Plain TypeScript without imports: both builds compile it.
  */
 
 export const ALERT_RULES = {

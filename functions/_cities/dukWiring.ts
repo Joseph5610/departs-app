@@ -7,7 +7,6 @@ import { DukDeparturesService } from '../_domain/duk/departures/DukDeparturesSer
 import { getDukTrafficFeed } from '../_feeds/duk/dukTrafficFeed';
 import { config } from './duk';
 
-/** The city's use-cases: loaded only once a request names the city, so an isolate evaluates only the networks it serves. */
 export const create: (env: Env) => CityUseCases = () => gtfsUseCases(config, {
     vehicleSource: new DukVehicleSource(config),
     departures: (vehicles) => new DukDeparturesService(config, vehicles),

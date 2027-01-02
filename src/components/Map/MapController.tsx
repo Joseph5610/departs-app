@@ -17,10 +17,7 @@ const MapEngine = () => {
     return null;
 };
 
-/**
- * MapController acts as a headless container for map-related logic and lifecycle.
- * It initializes global map hooks and provides children as-is.
- */
+/** Runs the map's global hooks once, beside `children`. */
 export const MapController = ({ children }: { children: React.ReactNode }) => {
     return (
         <>

@@ -47,18 +47,14 @@ export async function writeEdgeCache(key: string, response: Response, ttlS: numb
 }
 
 export interface ApiFetchOptions extends RequestInit {
-    /** Custom TTL for Cloudflare cache */
+    /** How long the response is cached at the edge (seconds). */
     cacheTtl?: number;
-    /** Query parameters to append to the request */
     searchParams?: Record<string, string | string[]>;
-    /** Optional custom timeout in ms. Unified default is 8500ms to fit CF Worker limits */
+    /** Default 8500 ms. */
     timeoutMs?: number;
 }
 
-/**
- * Unified API Client for handling outbound fetches across all feeds.
- * Standardizes Timeouts, User-Agents, and Cloudflare caching.
- */
+/** Outbound fetches with a timeout, our User-Agent and edge caching. */
 export class ApiClient {
     protected baseUrl?: string;
     protected defaultTimeout = 8500;
@@ -70,9 +66,6 @@ export class ApiClient {
         this.baseUrl = baseUrl;
     }
 
-    /**
-     * Standardized fetch wrapper.
-     */
     async fetch(path: string | URL, options: ApiFetchOptions = {}): Promise<Response> {
         let url: URL;
         if (typeof path === 'string') {
@@ -94,7 +87,7 @@ export class ApiClient {
             });
         }
 
-        // Apply Golemio-specific bracket replacements which are generally safe
+        // Golemio wants the brackets of `ids[]` unescaped; other upstreams take them either way.
         const finalUrl = url.toString().replace(/%5B/g, '[').replace(/%5D/g, ']');
 
         const headers = new Headers(this.defaultHeaders);

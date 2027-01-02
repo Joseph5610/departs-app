@@ -146,8 +146,7 @@ const stepTrack = (track: Track, time: number): boolean => {
  * Slides one map source's vehicles from their previous to their new positions. Each source runs its own
  * loop so an update to one never re-sends or restarts the other.
  *
- * Performance: Bypasses React state completely during animation frames
- * by calling setData directly on the MapLibre GeoJSON source.
+ * Frames bypass React: they call setData on the MapLibre source directly.
  */
 const useAnimatedSource = (
     mapRef: React.RefObject<MapRef | null>,
@@ -209,7 +208,7 @@ const useAnimatedSource = (
 };
 
 /**
- * Hook to smoothly animate vehicle movements on the map: the main stream and the selected vehicle,
+ * Animates vehicle movements on the map: the main stream and the selected vehicle,
  * each through its own source and animation loop.
  */
 export const useVehicleAnimation = (

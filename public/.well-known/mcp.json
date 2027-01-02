@@ -6,7 +6,7 @@
   "homepage": "%SITE_URL%",
   "repository": "https://github.com/joseph5610/departs-app",
   "transport": {
-    "type": "sse",
+    "type": "streamable-http",
     "url": "%SITE_MCP_URL%"
   },
   "authentication": {

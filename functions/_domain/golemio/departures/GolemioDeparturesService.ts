@@ -17,13 +17,6 @@ import { byRequest, stopGroups } from "./stopGroups";
 export class GolemioDeparturesService implements DeparturesUseCase {
     constructor(private readonly city: CityConfig) {}
 
-    /**
-     * Fetches departures for a given stop, processes and normalizes the data,
-     * including deduplicating metro trains and formatting line metadata.
-     * 
-     * @returns {Promise<AppDepartureResponse>} Normalized departures response
-     * @throws {ApiError} If stopId is missing or upstream fetch fails
-     */
     async getDepartures(ctx: CityRequestContext): Promise<AppDepartureResponse> {
         const { stopId: rawStopIds } = parseDeparturesQuery(ctx.url.searchParams);
         const stopIds = rawStopIds.filter((id): id is string => !!id);

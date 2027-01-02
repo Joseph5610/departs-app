@@ -3,11 +3,11 @@
 
 # Edge settings
 
-Optional but recommended once the app runs on your own domain ([Production deployment](./deployment.md), step 5). These are **zone-level** settings: they apply to traffic through your zone's hostnames (`<domain>`, and `data.<domain>` if it serves the data). Edge caching keeps Function CPU, the free plan's tightest limit, low as traffic grows.
+Optional but recommended once the app runs on your own domain ([Production deployment](./deployment.md), step 5). Except for the redirects, these are **zone-level** settings: they apply to traffic through your zone's hostnames (`<domain>`, and `data.<domain>` if it serves the data), not to `pages.dev`.
 
 ## Cache Rules
 
-Caching > Cache Rules. Functions set their own `Cache-Control` per endpoint; these rules make that JSON cacheable at the edge, so most client polls are answered without running a Function. Create them in this order:
+Caching > Cache Rules. Functions set their own `Cache-Control` per endpoint; these rules make that JSON cacheable at the edge, so most client polls are answered without running a Function. That keeps Function CPU, the free plan's tightest limit, low. Create them in this order:
 
 | # | Name | Match | Settings |
 | - | ---- | ----- | -------- |
@@ -16,7 +16,7 @@ Caching > Cache Rules. Functions set their own `Cache-Control` per endpoint; the
 | 3 | sitemap | URI Path wildcard `/sitemap.xml` | Eligible for cache; Edge TTL and Browser TTL **respect origin**; Serve stale content while revalidating **on**. |
 
 - Rule 1 must respect origin: TTLs differ per endpoint (10 s for live feeds, longer for static data), and uncacheable answers use `max-age=0` or `no-store`. `/api/admin/*` sends `private, no-store`, so it is never cached despite matching.
-- Rule 2 can keep data long because every build is published under its own path (`<city>/<build>/…`) and never changes there; the app finds the current build in `<city>/current.json`, which it asks for under a URL that changes every three minutes, so a rebuild reaches users within about three minutes; a cache key without the query string would hold one `current.json` for days. A `404` must not be stored: it is how a reader learns that its build was replaced.
+- Rule 2 can keep data for days because a build's files (`<city>/<build>/…`) never change. Only `<city>/current.json` does, and the app asks for it under a query string that changes every three minutes, so the cache key must keep the query string. A `404` must not be stored: it is how the app learns that its build was replaced.
 - Turn on **Tiered Cache** with Smart Topology (Caching > Tiered Cache), so cache misses across data centers collapse into one upstream fetch.
 
 **Check:** run `curl -sI https://<domain>/api/prague/infotexts` twice within 15 minutes; the second response has `cf-cache-status: HIT`.

@@ -5,7 +5,7 @@ import type { RideWatchRequest } from "../../_domain/rides/watchRun";
 import { RIDE_PUSH } from "../../_core/config";
 import { TRIP_RULES } from "../../../shared/rides";
 
-/** Starts or stops ride-mode push for one subscription, in the trip's `RideWatch` Durable Object. */
+/** Starts or stops My trip push for one subscription, in the trip's `RideWatch` Durable Object. */
 export const onRequestPost = pushRoute({
     watches: env => env.RIDE_WATCH,
     isOffered: city => Boolean(getCity(city)),

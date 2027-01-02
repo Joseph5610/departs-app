@@ -11,11 +11,7 @@ import { ERROR_MESSAGES } from '../../../_core/config';
 import type { VehicleDetailEnricher } from './VehicleDetailEnricher';
 import type { VehicleDetailUseCase } from '../../useCases';
 
-/**
- * The core orchestrator for the /vehicles/:id detail endpoint.
- * It builds the static timetable from the raw GTFS schedule data.
- * If an Enricher is provided, it delegates the live GPS/delay merging to that Enricher.
- */
+/** Trip details of the GTFS cities: the timetable, with live data from the `Enricher` where there is one. */
 export class VehicleDetailService implements VehicleDetailUseCase {
     constructor(
         public readonly city: CityConfig,

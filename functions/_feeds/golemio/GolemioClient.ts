@@ -11,9 +11,6 @@ class GolemioClient {
         this.client = new ApiClient(GOLEMIO_CONFIG.BASE_URL);
     }
 
-    /**
-     * Standardized fetch wrapper for the Golemio API.
-     */
     async fetch(
         path: string | URL,
         env?: Env,

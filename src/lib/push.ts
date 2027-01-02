@@ -22,7 +22,7 @@ const applicationServerKey = (): Uint8Array<ArrayBuffer> => {
 const pushManager = async (): Promise<PushManager | null> =>
     (await navigator.serviceWorker?.getRegistration())?.pushManager ?? null;
 
-/** `unsupported`: no Web Push here (e.g. iOS outside the installed app); `tooMany`: the server's daily quota for this network; any other reason is a failure worth showing. */
+/** `unsupported`: no Web Push here (e.g. iOS outside the installed app); `tooMany`: this address used up the server's daily quota; any other reason is a failure worth showing. */
 export type RidePushResult = { ok: true } | { ok: false; reason: string };
 
 type PushKind = 'ride' | 'disruptions';

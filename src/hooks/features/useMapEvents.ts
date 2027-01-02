@@ -17,10 +17,7 @@ const viewBoxOf = (map: Map): string => {
     return `${round(b.getSouth())},${round(b.getWest())},${round(b.getNorth())},${round(b.getEast())}`;
 };
 
-/**
- * Hook to manage MapLibre events and sync them with global stores.
- * Used by the Map component to decouple event logic from the UI.
- */
+/** The map's event handlers, which keep the stores in step with it. */
 export const useMapEvents = () => {
     const queryClient = useQueryClient();
     const { setMapLoaded, setLabelLayerId } = useMapMetadataStore(s => s.actions);

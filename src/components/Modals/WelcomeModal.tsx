@@ -12,11 +12,6 @@ import { replaceUrl } from '@/lib/history';
 import { DEFAULT_CITY_SLUG } from '@/config/cities';
 import { CitySelectionList } from '@/components/Map/CitySelectionList';
 
-/**
- * WelcomeModal
- *
- * Re-architected with semantic layout components.
- */
 export const WelcomeModal = memo(() => {
     const { t } = useTranslation();
     const cities = useVisibleCities();

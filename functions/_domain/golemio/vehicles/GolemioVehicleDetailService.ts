@@ -13,20 +13,10 @@ import { getTripStopIds } from "../../../_feeds/golemio/tripStopIds";
 import { getLocalClock } from "../../../_core/utils/time";
 import { GOLEMIO_CONFIG } from "../../../_feeds/golemio/config";
 
-/**
- * Service for fetching detailed information about a specific transit vehicle or trip.
- * Supports both real-time active vehicle details and static GTFS schedule fallbacks.
- */
+/** Prague trip details: the live vehicle on the trip, else its GTFS timetable. */
 export class GolemioVehicleDetailService implements VehicleDetailUseCase {
     constructor(private readonly vehicles: VehiclesService) {}
 
-    /**
-     * Fetches detailed data for a specific vehicle or trip, including its real-time position
-     * and upcoming stop times. Falls back to static schedule if real-time fails.
-     * 
-     * @returns {Promise<AppVehicleDetail>} Comprehensive vehicle and route details
-     * @throws {ApiError} If tripId is missing or upstream fetch fails
-     */
     async getVehicleDetail(ctx: CityRequestContext): Promise<AppVehicleDetail> {
         const { vehicleId: rawVehicleId, tripId: rawTripId } = parseVehicleDetailQuery(ctx.url.searchParams);
         

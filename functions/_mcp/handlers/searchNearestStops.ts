@@ -2,14 +2,7 @@ import { MCP_DEFAULTS } from "../../_core/config";
 import { locationArg } from "../validation";
 import { nearestStops, toMcpStop } from "../utils";
 
-/**
- * Handles the 'search_nearest_stops' MCP tool invocation.
- * Finds transit stops closest to a given latitude and longitude.
- * 
- * @param args - Tool arguments containing `latitude`, `longitude`, optional `radius_meters`, `limit`, and `city`.
- * @param resolvedCity - Normalized city slug (a `CITY_REGISTRY` key).
- * @returns Nearest stops ordered by distance in meters.
- */
+/** `search_nearest_stops`: the stops nearest to a point. */
 export async function handleSearchNearestStops(
     args: Record<string, unknown>,
     resolvedCity: string

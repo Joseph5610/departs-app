@@ -9,12 +9,12 @@
       "name": "departs-mcp",
       "displayName": "Departs.app Public Transit",
       "description": "Real-time departures, vehicle tracking, and traffic alerts for Czech and Slovak cities.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "source": "./",
       "strict": false,
       "mcpServers": {
         "departs": {
-          "type": "sse",
+          "type": "http",
           "url": "https://departs.app/mcp"
         }
       }

@@ -13,10 +13,8 @@ import { applyTripDelay } from './tripDelayTimes';
 const isPoint = (c: number[] | number[][] | undefined): c is number[] => !!c && typeof c[0] === 'number' && typeof c[1] === 'number';
 
 /**
- * The standard GTFS-RT vehicle enricher.
- * It takes the static timetable and searches the GTFS-RT feed (via VehiclesService)
- * for the live position and delay of the vehicle. It then injects this live data
- * and recalculates all upcoming stop arrival/departure times.
+ * Adds the live position and delay of the vehicle on the trip to its timetable detail, and recalculates
+ * the times of its stops.
  */
 export class GtfsRtVehicleDetailEnricher implements VehicleDetailEnricher {
     constructor(protected vehiclesService: VehiclesService) {}
@@ -164,13 +162,7 @@ export class GtfsRtVehicleDetailEnricher implements VehicleDetailEnricher {
         return best;
     }
 
-    /**
-     * Estimates the local delay by comparing the vehicle's real-time GPS timestamp
-     * against the static scheduled time for its current position.
-     * 
-     * @param detail The vehicle detail containing static stop times and live state.
-     * @returns The estimated delay in seconds, or null if it cannot be calculated.
-     */
+    /** The delay in seconds as the position's time against the timetable there; null when it cannot be told. */
     protected estimateLocalDelay(detail: AppVehicleDetail): number | null {
         if (!detail.origin_timestamp || !detail.stop_times?.features || detail.last_stop_sequence == null) {
             return null;
@@ -201,7 +193,7 @@ export class GtfsRtVehicleDetailEnricher implements VehicleDetailEnricher {
         // Between stops, the delay is bounded by the departure from the stop just left (A) and the arrival at the next (B).
         const timeAStr = targetStop.properties.departure_time || targetStop.properties.arrival_time;
         if (!timeAStr) return null;
-        const delayA = this.calculateDelaySeconds(realSecs, timeToSeconds(timeAStr)); // Delay relative to leaving Stop A
+        const delayA = this.calculateDelaySeconds(realSecs, timeToSeconds(timeAStr));
 
         const nextTargetStop = detail.stop_times.features[currentTargetStopIndex + 1];
         if (nextTargetStop) {
@@ -217,10 +209,7 @@ export class GtfsRtVehicleDetailEnricher implements VehicleDetailEnricher {
         return delayA > 0 ? 0 : delayA;
     }
 
-    /**
-     * Calculates the delay in seconds given real and scheduled times in seconds since midnight.
-     * Handles 24h/12h wrap-around boundaries and caps negative delays for vehicles already at a stop.
-     */
+    /** Seconds late, across midnight; a vehicle standing at a stop ahead of time counts as on time. */
     protected calculateDelaySeconds(realSecs: number, targetSecs: number, statePosition?: string): number {
         const delaySecs = wrapDaySeconds(realSecs - targetSecs);
 

@@ -1,9 +1,7 @@
 import { AppErrorCode, createAppError, parseFetchError } from '@/types';
 import { API_BASE_URL, QUERY_TIMING_MS } from '@/config/data';
 
-/**
- * Enhanced fetch wrapper with timeout and automatic error normalization.
- */
+/** `fetch` for our API, with a timeout and every failure as an `AppError`. */
 export async function apiFetch<T>(
     url: string | URL,
     options: RequestInit & { timeout?: number } = {}

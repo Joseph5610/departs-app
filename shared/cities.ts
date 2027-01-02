@@ -1,6 +1,6 @@
 /**
  * What the app and the server both know about each city: where it is, the zone its timetables are written in
- * and which features it has. Plain TypeScript without imports: both builds compile it.
+ * and which features it has.
  */
 
 /** ISO 3166-1 alpha-2 codes of the countries the cities belong to. */

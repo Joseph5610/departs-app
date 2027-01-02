@@ -8,8 +8,6 @@ interface CountdownProps {
 }
 
 /**
- * Countdown
- *
  * Time left until a departure, ticking on the app-wide clock so every row updates together: "4:09" within
  * the hour, "1 h 12 min" beyond it, so it never reads like a clock time. The row's status dot
  * carries its colour.

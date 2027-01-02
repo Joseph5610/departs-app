@@ -12,7 +12,7 @@ import { isFields } from '../_core/utils/fields';
 /** `stop_details/<block>.json` as departs-data writes it; `stopsAt` type-checks the fields of the few stops it reads. */
 type StopDetailsBlock = unknown[][];
 
-/** A line serving a stop, its type a GTFS route type code as departs-data writes it; `toMcpStopLines` names it. */
+/** A line serving a stop, as departs-data writes it. */
 export interface StopLine {
     name: string;
     type: AppRouteType;

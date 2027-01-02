@@ -142,9 +142,9 @@ async function readCachedFleet(key: string): Promise<CachedFleet | null> {
 }
 
 /**
- * The fleet every network serves: the newest cached build while younger than `freshMs`, else a new
+ * The fleet every network serves: the newest cached build while younger than `FRESH_MS`, else a new
  * one from `build` (handed the cached build, to re-stamp it when the feed is unchanged), else the
- * cached build while younger than `staleMs`. Null when there is none to serve.
+ * cached build while younger than `STALE_MS`. Null when there is none to serve.
  */
 export async function currentFleet(key: string, build: (stored: CachedFleet | null) => Promise<CachedFleet | null>): Promise<CachedFleet | null> {
     const cached = await readCachedFleet(key);

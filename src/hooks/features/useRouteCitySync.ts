@@ -24,7 +24,6 @@ export const useRouteCitySync = () => {
     const unlockCity = usePreferencesStore(s => s.actions.unlockCity);
     const selectedCity = usePreferencesStore(s => s.selectedCity);
 
-    // `?beta=<slug>` in the URL keeps a hidden region in this device's city list from now on.
     useEffect(() => {
         const unlocked = getUrlUnlockedCity();
         if (unlocked) unlockCity(unlocked);

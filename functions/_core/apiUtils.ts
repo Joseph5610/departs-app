@@ -12,13 +12,7 @@ export function toCityRequestContext(context: EventContext<Env, string, unknown>
     };
 }
 
-/**
- * Creates a standardized JSON error response.
- *
- * @param message Error message to display
- * @param status HTTP status code (default: 500)
- * @returns Response object
- */
+/** A JSON error response. */
 export function createErrorResponse(message: string, status: number = 500): Response {
     return new Response(JSON.stringify({
         error: true,
@@ -33,9 +27,7 @@ export function createErrorResponse(message: string, status: number = 500): Resp
     });
 }
 
-/**
- * Converts thrown errors (like ApiError) into standardized JSON Responses.
- */
+/** A thrown error (an `ApiError` with its own status) as a JSON response. */
 export function handleError(error: unknown): Response {
     if (error instanceof ApiError) {
         return createErrorResponse(error.message, error.status);
@@ -90,24 +82,12 @@ export async function readJsonBody(request: Request, maxBytes: number): Promise<
     }
 }
 
-/**
- * Creates a standardized JSON success response with appropriate Cache-Control headers.
- *
- * @param data Data to return in the response body
- * @param maxAge Cache max-age in seconds (default: 10)
- * @returns Response object
- */
+/** A JSON response cached for `maxAge` seconds. */
 export function createSuccessResponse(data: unknown, maxAge: number = 10): Response {
     return createJsonBodyResponse(JSON.stringify(data), maxAge);
 }
 
-/**
- * `createSuccessResponse` for a body that is already serialized JSON, such as a cached vehicle snapshot.
- *
- * @param body Serialized JSON body
- * @param maxAge Cache max-age in seconds (default: 10)
- * @returns Response object
- */
+/** `createSuccessResponse` for a body that is already serialized JSON, such as a cached vehicle snapshot. */
 export function createJsonBodyResponse(body: BodyInit | null, maxAge: number = 10, status: number = 200): Response {
     // Without `stale-while-revalidate` (capped at 60s), a TTL equal to the poll interval expires as each poll arrives.
     const staleWhileRevalidate = Math.min(maxAge, 60);

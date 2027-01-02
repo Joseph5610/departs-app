@@ -46,8 +46,6 @@ interface DirectionRowProps {
 }
 
 /**
- * DirectionRow
- *
  * One line and headsign on the departure board: the next departure with its live countdown, delay and
  * expected time, then the later departures as chips, or all of them as rows once expanded.
  */

@@ -6,10 +6,7 @@ import { usePWAStore } from '@/state/pwaStore';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { preparePush } from '@/lib/push';
 
-/**
- * Headless hook to manage the PWA lifecycle.
- * Handles service worker registration, state syncing to Zustand, update notifications and the install prompt.
- */
+/** Service worker registration, update notifications and the install prompt. Mount exactly once. */
 export const usePWALifecycle = () => {
     const { t } = useTranslation();
     const canInstall = usePWAStore(s => s.canInstall);

@@ -7,9 +7,6 @@ import { readBoundedText } from "../_core/apiUtils";
 import { MCP_HEADERS, MAX_MCP_BODY_BYTES } from "./utils";
 import { handleToolCall } from "./handlers";
 
-/**
- * Cloudflare Pages Function handler for /mcp
- */
 export const handleMcpRequest: PagesFunction<Env> = async (ctx) => {
     const { request } = ctx;
 

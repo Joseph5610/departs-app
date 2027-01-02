@@ -16,12 +16,7 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { PointOfSaleDetail } from './PointOfSaleDetail';
 import { useSelectedPos } from '@/hooks/derived/useSelectedPos';
 
-/**
- * DetailPanelContent
- *
- * Orchestrator for the content area of the DetailPanel.
- * Switches between VehicleDetail, DepartureBoard, and PointOfSaleDetail based on selection.
- */
+/** The card the selection calls for: a trip, a stop board or a point of sale. */
 export const DetailPanelContent = memo(() => {
     const isFollowing = useSelectionStore(s => s.isFollowing);
     const setIsFollowing = useSelectionStore(s => s.actions.setIsFollowing);

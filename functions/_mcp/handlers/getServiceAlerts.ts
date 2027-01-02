@@ -46,16 +46,7 @@ async function resolveLineNames(resolvedCity: string): Promise<(line: string) =>
     return (line) => resolveLine(line, byId, byName, byKordisNumeric)?.name || line;
 }
 
-/**
- * Handles the 'get_service_alerts' MCP tool invocation.
- * Retrieves active transit disruptions, closures, detours, and news alerts.
- * 
- * @param args - Tool arguments containing optional `line` filter and `city`.
- * @param ctx - Cloudflare Pages Function event context.
- * @param city - The target city's use-cases.
- * @param resolvedCity - Normalized city slug (a `CITY_REGISTRY` key).
- * @returns Active service alerts and stop infotext notices.
- */
+/** `get_service_alerts`: service alerts and stop infotexts. */
 export async function handleGetServiceAlerts(
     args: Record<string, unknown>,
     ctx: McpContext,

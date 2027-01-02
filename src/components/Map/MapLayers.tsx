@@ -71,12 +71,8 @@ const hazeNetworks = memoizeLast(leadingModeByNetwork);
 const starredStops = memoizeLast(favoriteMarks);
 
 /**
- * This component is responsible for rendering all MapLibre sources and layers.
- * It is isolated from the main Map UI to ensure that map style updates are decoupled
- * from UI state changes (like opening sidebars or settings).
- *
- * PERFORMANCE: It subscribes to the map data itself, so live data updates re-render only this subtree,
- * and memo keeps parent re-renders out.
+ * Every MapLibre source and layer. It subscribes to the map data itself, and memo keeps parent re-renders
+ * out, so live updates re-render only this subtree.
  */
 export const MapLayers = memo(({ mapLoaded }: MapLayersProps) => {
     const vehiclesOn = usePreferencesStore(s => s.showVehicles);

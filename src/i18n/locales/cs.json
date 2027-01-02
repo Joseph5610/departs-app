@@ -94,7 +94,6 @@
       "funicular": "Lanovka"
     },
     "language": {
-      "title": "Jazyk",
       "en": "English",
       "cs": "Čeština",
       "sk": "Slovenčina"
@@ -157,7 +156,7 @@
       "beforeTrackDelayed": "Očekávané zpoždění na výjezdu",
       "beforeTrackDelayedDescription": "Spoj zatím nevyjel, ale na základě předchozí jízdy vozidla se očekává zpoždění na startu.",
       "canceled": "Spoj je zrušen",
-      "canceledDescription": "Tento spoj byl zrušen a nebude realizován.",
+      "canceledDescription": "Tento spoj byl zrušen a nepojede.",
       "offTrack": "Vozidlo je mimo trasu",
       "offTrackDescription": "Vozidlo není na své pravidelné trase, zkontrolujte mimořádnosti a výluky.",
       "staticFallback": "Poloha není k dispozici",
@@ -166,7 +165,7 @@
       "staticFallbackDelayedDescription": "Tento spoj momentálně nemá aktivní sledování polohy. Časy zahrnují zpoždění hlášené dopravcem.",
       "headingToDestination": "Směr",
       "directionLabel": "Směr",
-      "onTime": "Na čas",
+      "onTime": "Načas",
       "unknownDelay": "Neznámé zpoždění",
       "delayLabel": "Zpoždění {{minutes}} min",
       "estimatedPrefix": "Odh.",
@@ -190,7 +189,6 @@
       "pastStops_few": "{{count}} projeté zastávky",
       "pastStops_many": "{{count}} projetých zastávek",
       "pastStops_other": "{{count}} projetých zastávek",
-      "scheduledTime": "plán.",
       "shareTitle": "Spoj linky {{line}}",
       "requestStop": "Zastávka na znamení",
       "track": "Sledovat vozidlo",
@@ -404,7 +402,7 @@
     "appError": "Chyba API",
     "stale": "Živá data neaktuální",
     "modalTitle": "Stav systému",
-    "explanationText": "Aplikace Departs sleduje veřejnou dopravu v reálném čase stahováním souřadnic vozidel z oficiálních otevřených datových proudů každých {{seconds}} sekund. Tento panel ukazuje aktuální stav těchto integrací.",
+    "explanationText": "Polohy vozidel bereme z otevřených dat dopravců každých {{seconds}} sekund. Tady vidíte, jestli živá data fungují.",
     "connection": "Vaše připojení",
     "online": "Online",
     "dataFreshness": "Stáří dat",
@@ -414,10 +412,10 @@
     "justNow": "právě teď",
     "statusOk": "V pořádku",
     "statusOkDesc": "Živé polohy vozidel se aktualizují normálně.",
-    "statusStaleDesc": "API server je online, ale v poslední době nebyly přijaty žádné nové souřadnice.",
+    "statusStaleDesc": "Náš server běží, ale nové polohy vozidel v poslední době nepřišly.",
     "statusErrorDesc": "Při stahování nebo zpracování dat o dopravě došlo k chybě.",
-    "upstreamErrorDesc": "API dopravního podniku je momentálně nedostupné nebo vrací chyby.",
-    "offlineDesc": "Zkontrolujte prosím své připojení k síti. Nelze se připojit k serverům dopravy.",
+    "upstreamErrorDesc": "Zdroj dat dopravce je nedostupný nebo vrací chyby.",
+    "offlineDesc": "Zkontrolujte připojení k internetu. Živá data nelze načíst.",
     "refreshingDesc": "Stahování nejnovějších poloh vozidel...",
     "timetableMissing": "Bez jízdních řádů",
     "timetableMissingDesc": "Bez jízdních řádů chybí odjezdy ze zastávek a živá vozidla nemáme s čím spárovat.",
@@ -596,7 +594,7 @@
     "cars": "vozů",
     "noData": "Žádná data k dispozici.",
     "onScreen": "Na obrazovce",
-    "networkDelayNotice": "Živá data o zpoždění pro celou síť nejsou v tomto regionu k dispozici. Přepněte prosím na záložku \"Na obrazovce\" pro zobrazení živých dat pro vozidla aktuálně v zorném poli.",
+    "networkDelayNotice": "Živá zpoždění celé sítě v tomto regionu nejsou k dispozici. Přepněte na „Na obrazovce“ a uvidíte vozidla v zobrazené části mapy.",
     "scopeLabel": "Rozsah statistik",
     "vehicleCount_one": "{{count}} vozidlo",
     "vehicleCount_few": "{{count}} vozidla",
@@ -607,7 +605,7 @@
     "punctuality": "Přesnost spojů",
     "averageDelay": "Průměrné zpoždění",
     "delayedOver5": "Zpožděno > 5 min",
-    "onTime": "Na čas",
+    "onTime": "Načas",
     "delayed1to5": "Zpožděno 1-5 min",
     "delayedOver5Plus": "Zpožděno > 5 min",
     "monitor": {
@@ -621,7 +619,7 @@
     "hoursValue": "+{{value}} h"
   },
   "mcp": {
-    "title": "AI Integrace",
+    "title": "AI integrace",
     "subtitle": "Připojte AI asistenty a vývojové nástroje přímo k živým datům MHD.",
     "copy": "Kopírovat",
     "copied": "Zkopírováno!",
@@ -651,11 +649,11 @@
       "informationCenter": "Infocentrum",
       "trainStation": "Pokladna v žel. stanici",
       "carrierOffice": "Kancelář dopravce",
-      "chipCardDispense": "Výdejní místo čipových kariet"
+      "chipCardDispense": "Výdejní místo čipových karet"
     },
     "services": {
       "card_application": "Žádosti o čipové karty",
-      "card_issuance": "Výdej čipových kariet",
+      "card_issuance": "Výdej čipových karet",
       "coupons": "Předplatní kupóny",
       "paper_tickets": "Papírové jízdenky",
       "penalties": "Doplatky a pokuty",
@@ -723,9 +721,9 @@
         {
           "heading": "Upozornění",
           "paragraphs": [
-            "Když spustíte jízdu a povolíte upozornění, váš prohlížeč vytvoří pro aplikaci push adresu: odkaz u push služby vašeho prohlížeče (Apple, Google, Mozilla nebo Microsoft) a klíče, kterými zprávy dokáže rozšifrovat jen vaše zařízení. Aplikace ji pošle na náš server spolu se spojem, zastávkou, kde vystupujete, a texty upozornění.",
-            "Během jízdy náš server sleduje, kde je vozidlo, a přes tuto push službu pošle upozornění před vaší zastávkou a při příjezdu. Zprávy jsou šifrované, push služba je jen doručí a přečíst je neumí. Když je aplikace otevřená, upozornění může zobrazit i sama.",
-            "Tyto údaje uchováváme jen během jízdy: smažou se, když jízdu ukončíte nebo dorazíte, nejpozději po 4 hodinách. Neobsahují jméno ani účet a nespojujeme je s žádnými jinými údaji.",
+            "Když si uložíte cestu s připomenutím a povolíte upozornění, váš prohlížeč vytvoří pro aplikaci push adresu: odkaz u push služby vašeho prohlížeče (Apple, Google, Mozilla nebo Microsoft) a klíče, kterými zprávy dokáže rozšifrovat jen vaše zařízení. Aplikace ji pošle na náš server spolu se spojem, zastávkou a časem nástupu, tím, jak dlouho předem chcete připomenutí, zastávkou, kde vystupujete, a texty upozornění.",
+            "Náš server sleduje, kde je vozidlo, a přes tuto push službu pošle upozornění před odjezdem, při zrušení spoje, před vaší zastávkou a při příjezdu. Zprávy jsou šifrované, push služba je jen doručí a přečíst je neumí. Když je aplikace otevřená, upozornění může zobrazit i sama.",
+            "Tyto údaje uchováváme jen kvůli této cestě: smažou se, když ji ukončíte nebo dorazíte, nejpozději 4 hodiny po odjezdu z vaší zastávky, nebo po uložení, pokud už jedete. Neobsahují jméno ani účet a nespojujeme je s žádnými jinými údaji.",
             "Když v Nastavení zapnete upozornění na mimořádnosti, aplikace pošle stejnou push adresu na náš server spolu s názvy linek, které máte ve městě připnuté, a textem upozornění. Náš server každých pár minut zkontroluje mimořádnosti města a upozorní vás na novou mimořádnost na těchto linkách, včetně jejich počtu pro ikonu aplikace. Uchováváme to, dokud upozornění nevypnete, nebo to smažeme, když aplikaci 60 dní neotevřete.",
             "Při každém novém zapnutí upozornění na jízdu nebo na mimořádnosti počítáme na ochranu před zneužitím přihlášení z jedné IP adresy: adresu neukládáme, jen její jednosměrný otisk s denně novou náhodnou hodnotou, a ten nejpozději po 2 dnech smažeme."
           ]

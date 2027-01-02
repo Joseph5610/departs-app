@@ -8,7 +8,6 @@ import { getJihlavaClosures } from '../_feeds/jihlava/jihlavaClosuresFeed';
 import { JihlavaAlertsService } from '../_domain/jihlava/alerts/JihlavaAlertsService';
 import { config } from './jihlava';
 
-/** The city's use-cases: loaded only once a request names the city, so an isolate evaluates only the networks it serves. */
 export const create: (env: Env) => CityUseCases = () => gtfsUseCases(config, {
     vehicleSource: new JihlavaVehicleSource(config),
     detail: (timetable, vehicles) => new LiveOnlyFallbackDetail(timetable, vehicles, config.timezone, jihlavaKnownStops(config)),

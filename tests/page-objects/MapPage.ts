@@ -36,8 +36,6 @@ export class MapPage extends BasePage {
     }
 
     async closeDetailPanel() {
-        // Sheet content from shadcn usually has a close button or we can click outside/on close trigger
-        // For now we assume there's a close action or we can find it by label
         await this.page.getByLabel('Close').first().click();
     }
 }

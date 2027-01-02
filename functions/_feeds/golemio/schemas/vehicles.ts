@@ -1,6 +1,6 @@
 import { isFields, type Fields } from '../../../_core/utils/fields';
 
-/** All vehicle positions: only the list is checked here; `VehiclesMapper` type-checks every field it reads. */
+/** All vehicle positions: only the list is checked here; `mapGolemioVehicles` type-checks every field it reads. */
 export interface GolemioVehiclePositionsPayload {
     features?: unknown[] | null;
 }
@@ -13,7 +13,7 @@ export function readVehiclePositionsPayload(raw: unknown): GolemioVehiclePositio
 }
 
 /**
- * One trip's detail: a bare vehicle-properties object or a FeatureCollection, which `VehicleDetailMapper`
+ * One trip's detail: a bare vehicle-properties object or a FeatureCollection, which `mapGolemioVehicleDetail`
  * reads field by field; only that it is an object is checked.
  */
 export type GolemioVehicleDetailPayload = Fields;

@@ -28,11 +28,7 @@ interface CondensedAlertItemProps {
     className?: string;
 }
 
-/**
- * CondensedAlertItem
- *
- * An accordion-style list item for alerts, using Shadcn Collapsible.
- */
+/** An alert as a row that expands to its text. */
 export const CondensedAlertItem = ({ item, compact = false, defaultExpanded = false, onOpenFull, className }: CondensedAlertItemProps) => {
     const { t, i18n } = useTranslation();
     const { timezone } = useCityConfig();

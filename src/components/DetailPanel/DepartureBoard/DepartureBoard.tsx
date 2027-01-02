@@ -38,8 +38,6 @@ interface DepartureBoardProps {
 }
 
 /**
- * DepartureBoard
- *
  * Renders the upcoming departures of a selected stop as one row per line and headsign, a line's
  * headsigns following each other without a divider.
  */

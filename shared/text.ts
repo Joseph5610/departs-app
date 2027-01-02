@@ -1,4 +1,4 @@
-/** Name matching both the app and the server apply. Plain TypeScript without imports: both builds compile it. */
+/** Name matching both the app and the server apply. */
 
 /** Lowercase without diacritics, so `namesti svobody` finds `Náměstí Svobody`. Must match departs-data's `foldName`. */
 export const foldDiacritics = (text: string): string => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

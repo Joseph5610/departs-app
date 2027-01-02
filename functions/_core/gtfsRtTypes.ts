@@ -1,10 +1,4 @@
-/**
- * GTFS-RT types this codebase actually reads or writes, hand-written to match
- * `gtfs-realtime-bindings`'s generated `.d.ts` field-for-field. Every decode in this codebase is our
- * own lean parser (`_core/ProtobufReader.ts`, `_core/gtfsRtDecode.ts`);
- * this replaces the dependency's types (and its `VehicleStopStatus` enum) so nothing here still
- * depends on it.
- */
+/** The GTFS-RT fields this codebase reads, named as in `gtfs-realtime.proto`. */
 
 export interface ITripDescriptor {
     tripId?: string | null;

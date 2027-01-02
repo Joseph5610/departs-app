@@ -9,7 +9,6 @@ import { GolemioAlertsService } from '../_domain/golemio/alerts/GolemioAlertsSer
 import { InfotextsService } from '../_domain/golemio/infotexts/InfotextsService';
 import { config } from './prague';
 
-/** The city's use-cases: loaded only once a request names the city, so an isolate evaluates only the networks it serves. */
 export const create: (env: Env) => CityUseCases = (env) => {
     const network = new GolemioVehicles(env);
     const vehicles = new VehiclesService(config, new EdgeFleetSource('golemio_prague', network));

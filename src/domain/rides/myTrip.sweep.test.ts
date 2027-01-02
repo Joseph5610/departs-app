@@ -67,13 +67,13 @@ describe.each(SCENARIOS)('a trip across $name', scenario => {
     const at = (sequence: number) => Date.parse(scenario.stops[sequence - 1].utc);
     const savedAt = at(1) - 60 * MIN;
 
-    // I7: the saved boarding time is the instant the timetable means in Prague, across midnight and DST.
+    // The saved boarding time is the instant the timetable means in Prague, across midnight and DST.
     it('saves each stop at the instant its timetable time means', () => {
         expect(savedTrip(scenario, savedAt, true).board?.scheduledMs).toBe(at(BOARD));
         expect(scenario.stops.map(stop => timetableInstantMs(stop.local, savedAt, TZ))).toEqual(scenario.stops.map(stop => Date.parse(stop.utc)));
     });
 
-    // I5: the trip lives until its exit, counts down to boarding, then rides to the exit.
+    // The trip lives until its exit, counts down to boarding, then rides to the exit.
     it('counts down to boarding, rides, and arrives, never dropped on the way', () => {
         const states = sweep(scenario, savedTrip(scenario, savedAt, true), savedAt, at(EXIT) + MIN);
         let lastMinutes = Number.POSITIVE_INFINITY;
@@ -97,7 +97,7 @@ describe.each(SCENARIOS)('a trip across $name', scenario => {
         expect(states.some(({ status }) => status?.phase === 'riding' && status.ride.phase === 'next')).toBe(true);
     });
 
-    // I5, I7: a trip saved many hours ahead (tomorrow's first bus) must count down to that departure, not one a day off.
+    // A trip saved many hours ahead (tomorrow's first bus) must count down to that departure, not one a day off.
     it.each([11, 13, 20])('counts down to boarding from a trip saved %i hours ahead', hours => {
         const early = at(1) - hours * 60 * MIN;
         const trip = savedTrip(scenario, early, true);

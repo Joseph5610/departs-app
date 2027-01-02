@@ -4,16 +4,7 @@ import type { McpContext } from "../types";
 import { buildRequestContext, getMcpTimeContext } from "../utils";
 import { ApiError } from "../../_core/errors";
 
-/**
- * Handles the 'get_vehicle_detail' MCP tool invocation.
- * Retrieves detailed itinerary, stop schedule progress, and delay details for a vehicle/trip.
- * 
- * @param args - Tool arguments containing required `trip_id` and optional `vehicle_id` and `city`.
- * @param ctx - Cloudflare Pages Function event context.
- * @param city - The target city's use-cases.
- * @param resolvedCity - Normalized city slug (a `CITY_REGISTRY` key).
- * @returns Detailed vehicle itinerary and stop sequence schedule.
- */
+/** `get_vehicle_detail`: a trip's stops, times and delay. */
 export async function handleGetVehicleDetail(
     args: Record<string, unknown>,
     ctx: McpContext,

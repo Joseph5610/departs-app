@@ -1,9 +1,6 @@
 /**
- * Shared backend configuration.
- *
- * This is the `_core` counterpart to `GTFS_CONFIG` and `GOLEMIO_CONFIG`: values that apply across every
- * network live here, network-specific ones stay in `_feeds/<network>/config.ts`. Imports only `shared/site.ts`
- * (itself import-free), so any module - including `_core/schemas.ts` - can read it without pulling in the feeds.
+ * Backend values that apply across every network; a network's own stay in `_feeds/<network>/config.ts`.
+ * Imports only `shared/site.ts`, so any module can read it without pulling in the feeds.
  */
 import { SITE } from '../../shared/site';
 
@@ -13,9 +10,7 @@ export const STATIC_DATA_CONFIG = {
     BUILD_FILE_TTL_S: 30 * 86400,
 };
 
-/**
- * Centralized Cache TTL Configuration (in seconds).
- */
+/** How long answers are cached (seconds). */
 export const CACHE_TTL = {
     DEPARTURES: 10,
     VEHICLES: 10,
@@ -74,11 +69,7 @@ export const MCP_DEFAULTS = {
     NEAREST_DEPARTURES_FALLBACK_STOPS: 3,
 };
 
-/**
- * Standardized Error Messages (Public Facing).
- * These messages are shown to the user when things go wrong.
- * Note: We avoid mentioning "Golemio" directly in public errors.
- */
+/** Public error messages; they never name an upstream. */
 export const ERROR_MESSAGES = {
     INVALID_REQUEST_PARAMETERS: "Invalid request parameters",
     GENERIC_INTERNAL: "An unexpected error occurred. Please try again later.",
@@ -131,7 +122,7 @@ export const CACHE_CONFIG = {
     FALLBACK_RETRY_MS: 5000,
 };
 
-/** The stop search index MCP tools read (`functions/_feeds/stop-search.ts`, written by departs-data's `writeStopSearch`). */
+/** The stop search index MCP tools read (`functions/_feeds/stopSearch.ts`, written by departs-data's `writeStopSearch`). */
 export const STOP_SEARCH_CONFIG = {
     /** Stops per `stop_details/<block>.json`; must match departs-data's `STOP_DETAILS_BLOCK`. */
     DETAILS_BLOCK: 256,
@@ -202,7 +193,6 @@ export const RIDE_PUSH = {
     LOST_MS: 10 * 60_000,
 } as const;
 
-
 /** Pushes of new disruptions on the lines a device pinned, one `DisruptionWatch` per city. */
 export const DISRUPTION_PUSH = {
     /** How often a city's alerts are read while anyone is subscribed: the alerts API's cache, so no read is wasted on a cached answer. */
@@ -210,7 +200,7 @@ export const DISRUPTION_PUSH = {
     DELIVERY: { ttlS: 3600, urgency: 'normal' },
     /** Subscriptions one city accepts. */
     MAX_SUBSCRIBERS: 5000,
-    /** A subscription the app hasn't renewed this long (it renews at every launch) is dropped. */
+    /** A subscription the app hasn't renewed this long (it renews weekly) is dropped. */
     SUBSCRIBER_MAX_AGE_MS: 60 * 24 * 3600_000,
     /** How often lapsed subscriptions are swept; listing every subscriber on each poll would spend the free plan's row reads. */
     SWEEP_INTERVAL_MS: 24 * 3600_000,
@@ -231,5 +221,5 @@ export const DISRUPTION_PUSH = {
     QUEUE_INTERVAL_S: 1,
 } as const;
 
-/** Push services a ride subscription may point at; the ride-push Worker POSTs to nothing else. */
+/** Push services a subscription may point at; the ride-push Worker POSTs to nothing else. */
 export const PUSH_SERVICE_HOSTS = [/^fcm\.googleapis\.com$/, /^([a-z0-9-]+\.)*push\.apple\.com$/, /^updates\.push\.services\.mozilla\.com$/, /^([a-z0-9-]+\.)*notify\.windows\.com$/];

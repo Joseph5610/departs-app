@@ -52,7 +52,7 @@ const usePushManager = (manager: ReturnType<typeof fakePushManager>['manager']) 
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('trip push requests', () => {
-    // I4: ending a trip while its save waits on the permission prompt must still reach the server after the save.
+    // Ending a trip while its save waits on the permission prompt must still reach the server after the save.
     it('sends an end tapped during the permission prompt after the save', async () => {
         const { manager, answer } = fakePushManager();
         usePushManager(manager);
@@ -76,7 +76,7 @@ describe('trip push requests', () => {
         expect(sent).toEqual(['add t1', 'remove t1']);
     });
 
-    // I4: a removal that didn't reach the server must be known, so it can be sent again.
+    // A removal that didn't reach the server must be known, so it can be sent again.
     it('reports whether the server took a removal', async () => {
         const { manager, answer } = fakePushManager();
         usePushManager(manager);

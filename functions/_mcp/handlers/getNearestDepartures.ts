@@ -4,16 +4,7 @@ import type { McpContext } from "../types";
 import { MCP_DEFAULTS } from "../../_core/config";
 import { nearestStops, loadStopDepartures, withPlatformCodes, loadInfotexts, toMcpStopInfotexts, getMcpTimeContext, toMcpDeparture } from "../utils";
 
-/**
- * Handles the 'get_nearest_departures' MCP tool invocation.
- * Fetches departures for all stops within radius of user latitude and longitude.
- *
- * @param args - Tool arguments containing `latitude`, `longitude`, optional `radius_meters`, `line`, `route_type`, `limit`, `city`.
- * @param ctx - Cloudflare Pages Function event context.
- * @param city - The target city's use-cases.
- * @param resolvedCity - Normalized city slug (a `CITY_REGISTRY` key).
- * @returns Grouped departure boards for nearest stops with distance and active infotexts.
- */
+/** `get_nearest_departures`: departure boards of the stops around a point, nearest first, with their infotexts. */
 export async function handleGetNearestDepartures(
     args: Record<string, unknown>,
     ctx: McpContext,

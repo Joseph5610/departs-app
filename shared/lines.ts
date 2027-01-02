@@ -1,4 +1,4 @@
-/** How an alert's line is matched to a route, as both the app and the server's MCP tools resolve it. Plain TypeScript without imports. */
+/** How an alert's line is matched to a route, as both the app and the server's MCP tools resolve it. */
 
 const KORDIS_NUMERIC_ID = /^L([A-Z0-9]+)D/i;
 

@@ -34,7 +34,7 @@ describe('rideAlertStep', () => {
         expect(alertsFor(['next'], { afterBoarding: true }).given).toEqual(['next']);
     });
 
-    // I3: a failed refresh between two phases neither alerts nor loses the alert after it.
+    // A failed refresh between two phases neither alerts nor loses the alert after it.
     it('rides through loading and failed refreshes without repeating an alert', () => {
         expect(alertsFor(['riding', 'unavailable', 'next', 'loading', 'unavailable', 'next', 'arrived']).given).toEqual(['next', 'arrived']);
     });
@@ -76,7 +76,7 @@ describe('boardingAlertStep', () => {
         expect(boardingAlerts([{ tripId: 't1', isSoon: false }, { tripId: 't1', isSoon: true }, { tripId: 't1', isSoon: true }])).toBe(1);
     });
 
-    // I1: a delay estimate wobbling across the lead must not alert the same boarding twice.
+    // A delay estimate wobbling across the lead must not alert the same boarding twice.
     it('alerts a trip once even when it falls back out of its lead and in again', () => {
         expect(boardingAlerts([false, true, false, true].map(isSoon => ({ tripId: 't1', isSoon })))).toBe(1);
     });

@@ -1,7 +1,7 @@
 import { bucketOf } from "../../../shared/buckets";
 
 /**
- * Configuration constants for the GTFS stack (Brno, Prešov, DÚK, Jihlava).
+ * Configuration constants for the GTFS stack (every city but Prague).
  */
 export const GTFS_CONFIG = {
     /** Time windows for filtering departures */

@@ -12,9 +12,6 @@ export const AppErrorCode = {
 
 export type AppErrorCode = typeof AppErrorCode[keyof typeof AppErrorCode];
 
-/**
- * Standardized application error interface.
- */
 export interface AppError extends Error {
     code: AppErrorCode;
     status?: number;

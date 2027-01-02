@@ -4,7 +4,6 @@ import { cn } from '@/lib/cn';
 import { HeroFooter } from '@/components/DetailPanel/HeroFooter';
 
 /**
- * VehicleDetailSkeleton
  * Mirrors the layout of VehicleHero and StopTimeline.
  */
 export const VehicleDetailSkeleton = () => {

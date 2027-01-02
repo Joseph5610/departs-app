@@ -8,7 +8,7 @@ interface CacheEntry<T> {
 export const MEMORY_CACHE_TTL = {
     ONE_DAY_MS: 24 * 60 * 60 * 1000,
     TWO_HOURS_MS: 2 * 60 * 60 * 1000,
-    SHORT_DEBOUNCE_MS: 5000, // safety debounce for internal worker caching
+    SHORT_DEBOUNCE_MS: 5000,
 } as const;
 
 const memoryCache = new Map<string, CacheEntry<unknown>>();
@@ -16,21 +16,12 @@ const memoryCache = new Map<string, CacheEntry<unknown>>();
 const refreshStartedAt = new Map<string, number>();
 
 /**
- * Gets a value from memory cache if valid, otherwise fetches it and saves it.
+ * A value from this isolate's memory while younger than `ttlMs`, else fetched and kept.
  *
- * Only settled values are shared between requests, never an in-flight fetch: on Workers a promise
- * whose I/O belongs to another request never settles once that request ends or is killed. While
- * another request refreshes a key, a caller holding a stale value serves it instead of fetching too.
- *
- * Supports stale-on-error / stale-on-null fallback: If fetching fresh data fails
- * or returns empty/invalid fallback data (e.g. 404 upstream error), previously
- * cached valid data is preserved and returned.
- *
- * @param key Unique key for the cache entry (e.g. 'brno_stops')
- * @param ttlMs Time to live in milliseconds (e.g. 7200 * 1000 for 2 hours)
- * @param fetcher Async function that fetches and returns the fresh data
- * @param isFallbackData Optional predicate to identify empty or offline fallback data
- * @returns The cached or freshly fetched data
+ * Only settled values are shared between requests, never an in-flight fetch: on Workers a promise whose I/O
+ * belongs to another request never settles once that request ends. While another request refreshes a key, a
+ * caller holding a stale value serves it. A failed fetch, or data `isFallbackData` marks as empty or offline,
+ * never replaces a valid value.
  */
 export async function getOrFetch<T>(
     key: string,

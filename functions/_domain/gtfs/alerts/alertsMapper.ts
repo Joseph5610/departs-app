@@ -40,13 +40,8 @@ export function defaultParseIsDetour(alert: GtfsRt.IAlert): boolean {
 }
 
 /**
- * Maps raw GTFS-RT feed entities into application-specific AppAlert structures.
- *
- * Orchestrates the translation of standard GTFS fields (headers, descriptions, affected routes,
- * active periods); `hooks` let a network customize content parsing, detour detection and extra
- * fields without forking the whole method. Affected routes are sent as raw `route_id`s - the
- * frontend resolves name/type/color itself from the same static file it already joins vehicles
- * and departures against.
+ * GTFS-RT alert entities as `AppAlert`s; `hooks` let a network read content, detours and extra fields its own way.
+ * Affected routes stay raw `route_id`s, which the app resolves from `routes.json`.
  */
 function mapGtfsAlerts(
     rawAlerts: GtfsRt.IFeedEntity[],

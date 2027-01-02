@@ -22,8 +22,6 @@ const MODE_ICONS: Record<string, { icon: LucideIcon; label: string }> = {
 };
 
 /**
- * InterchangeBadges
- *
  * Metro line badges and mode icons for the interchanges at a stop.
  */
 export const InterchangeBadges = ({ codes }: { codes: readonly string[] }) => {

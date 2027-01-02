@@ -2,9 +2,8 @@ import type * as GtfsRt from './gtfsRtTypes';
 import { ProtobufReader as Reader, WIRE_BYTES, WIRE_VARINT } from './ProtobufReader';
 
 /**
- * GTFS-RT FeedMessage decoding for every network, several times faster than the generated decoder since
- * it builds only the fields read downstream. Field numbers are taken from `gtfs-realtime-bindings`'s own
- * generated encoder, not guessed.
+ * GTFS-RT FeedMessage decoding for every network, building only the fields read downstream. Field numbers
+ * are those of `gtfs-realtime.proto`.
  */
 
 /**
@@ -92,11 +91,9 @@ export function feedHeaderTimestamp(bytes: Uint8Array): number | undefined {
 }
 
 /**
- * Decodes the vehicle positions of a GTFS-RT FeedMessage, several times faster than the generated
- * decoder since it builds only the fields read downstream: every string it skips is an allocation a
- * cold isolate would otherwise pay for in GC. Alert entities are returned undecoded; with `vehicles: false`,
- * for the alerts path, vehicle entities are skipped unread. Trip updates are read, to their delays, only
- * with `tripUpdates: true`.
+ * Decodes the vehicle positions of a GTFS-RT FeedMessage. Alert entities are returned undecoded; with
+ * `vehicles: false`, for the alerts path, vehicle entities are skipped unread. Trip updates are read, to
+ * their delays, only with `tripUpdates: true`.
  */
 export function decodeGtfsRtFeed(bytes: Uint8Array, { vehicles = true, tripUpdates = false }: { vehicles?: boolean; tripUpdates?: boolean } = {}): GtfsRtFeed {
     const feed: GtfsRtFeed = { entity: [], alertEntities: [] };

@@ -1,4 +1,4 @@
-/** `stop_times/<HH>.json` as the app and the server read it. Plain TypeScript without imports: both builds compile it. */
+/** `stop_times/<HH>.json` as the app and the server read it. */
 
 /**
  * When and where every trip a vehicle may be running in one clock hour calls (departs-data `StopTimesFile`). A trip

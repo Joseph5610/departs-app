@@ -1,4 +1,4 @@
-/** GTFS time of day and city time zones, as both the app and the server read them. Plain TypeScript without imports: both builds compile it. */
+/** GTFS time of day and city time zones, as both the app and the server read them. */
 
 /** Seconds in a day. */
 export const DAY_S = 86_400;

@@ -1,7 +1,6 @@
 /**
  * The JSON the API answers with, as the server builds it and the app reads it. The app extends these
  * with what it derives (colours, resolved lines, timing); the wire shape itself is defined only here.
- * Plain TypeScript importing only its own files: both builds compile it.
  */
 
 export interface AppVehicleDescriptor {

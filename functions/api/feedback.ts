@@ -2,14 +2,7 @@ import { createErrorResponse, readJsonBody } from "../_core/apiUtils";
 import { API_LIMITS, ERROR_MESSAGES } from "../_core/config";
 import type { Env } from "../_core/types";
 
-/**
- * Verifies the Cloudflare Turnstile token to ensure the request is from a human.
- * 
- * @param token - The Turnstile token sent from the client
- * @param secret - The Turnstile Secret Key from the environment
- * @param ip - The client's IP address (CF-Connecting-IP)
- * @returns A boolean indicating whether the verification was successful
- */
+/** Whether Cloudflare Turnstile accepts the token. */
 async function verifyTurnstile(token: string, secret: string, ip: string) {
   const formData = new FormData();
   formData.append('secret', secret);
@@ -31,20 +24,7 @@ async function verifyTurnstile(token: string, secret: string, ip: string) {
   return true;
 }
 
-/**
- * Handles POST requests to /api/feedback.
- * 
- * This endpoint processes user feedback submitted from the frontend widget.
- * It performs the following operations:
- * 1. Validates the incoming JSON payload using Zod.
- * 2. Verifies the Cloudflare Turnstile token for bot protection.
- * 3. Stores the feedback securely in a Cloudflare KV namespace.
- *
- * Request-rate limiting is enforced at the Cloudflare edge, not in this handler.
- * 
- * @param context - The Cloudflare Pages context containing request, environment variables, etc.
- * @returns A JSON Response indicating success or failure.
- */
+/** Stores a feedback or crash report in KV after a Turnstile check. Rate limits are set at the edge, not here. */
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   try {
     const rawBody = await readJsonBody(context.request, API_LIMITS.FEEDBACK_BODY_BYTES);

@@ -50,10 +50,8 @@ interface DetailPanelProps {
 }
 
 /**
- * DetailPanel
- *
- * Responsive panel for displaying stop and vehicle details.
- * Uses a sidebar (Sheet) on desktop; on mobile, the one bottom sheet that also holds the home content.
+ * Stop and vehicle details: a side sheet on desktop; on mobile, the one bottom sheet that also holds the home
+ * content.
  */
 export const DetailPanel = memo(({ isOpen, onClose, onBack, title, id, platformCode, subHeader, actions, fitsContent, collapseRequest, floating, homeHeader, toolbar, home, minSnap = 'half', selfScrolling, children }: DetailPanelProps) => {
     const { folded: isToolbarFolded, onScroll: onPanelScroll } = useToolbarFold(id ?? 'panel');

@@ -2,13 +2,7 @@ import { AppInfotext } from "../../../_core/types";
 import { GolemioInfotext } from "../../../_feeds/golemio/schemas/infotexts";
 
 
-/**
- * Maps raw Golemio infotext records to the internal `AppInfotext` shape,
- * filtering out entries whose validity window does not include the current moment.
- *
- * @param data - Array of raw `GolemioInfotext` objects from the API response.
- * @returns Filtered and mapped array of `AppInfotext` objects valid at call time.
- */
+/** The infotexts valid now, as `AppInfotext`. */
 export function mapInfotexts(data: GolemioInfotext[]): AppInfotext[] {
 
     const now = new Date();

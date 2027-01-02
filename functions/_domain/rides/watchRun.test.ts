@@ -111,7 +111,7 @@ describe('trip watch alarms', () => {
         expect(delivered.find(p => p.device === 'b')!.at).toBeGreaterThan(delivered.find(p => p.device === 'a')!.at);
     });
 
-    // I4: a subscription the push service says is gone gets nothing more, and doesn't stop the others.
+    // A subscription the push service says is gone gets nothing more, and doesn't stop the others.
     it.each([404, 410])('drops a rider whose subscription is gone (%i)', async gone => {
         await add(storage, 'a', NOW);
         await add(storage, 'b', NOW);
@@ -120,7 +120,7 @@ describe('trip watch alarms', () => {
         expect(titles(pushed, 'b')).toEqual(['soon', 'next', 'arrived']);
     });
 
-    // I4: a push service that refuses the subscription for good (bad keys, payload) gets nothing more.
+    // A push service that refuses the subscription for good (bad keys, payload) gets nothing more.
     it('drops a rider the push service refuses for good', async () => {
         await add(storage, 'a', NOW);
         const { pushed } = await run(storage, {}, { status: () => 403 });
@@ -128,7 +128,7 @@ describe('trip watch alarms', () => {
         expect(storage.data.size).toBe(0);
     });
 
-    // I8: a push service that keeps refusing costs a few retries, then that alert is given up and the next ones still go.
+    // A push service that keeps refusing costs a few retries, then that alert is given up and the next ones still go.
     it('gives up an alert the push service keeps refusing, and goes on with the next', async () => {
         await add(storage, 'a', NOW);
         const { pushed, delivered } = await run(storage, {}, { status: p => (p.title === 'soon' ? 503 : 201) });
@@ -136,7 +136,7 @@ describe('trip watch alarms', () => {
         expect(titles(delivered)).toEqual(['next', 'arrived']);
     });
 
-    // I4: the user ending the trip while the alarm waits on its read must stop the alert it was about to send.
+    // The user ending the trip while the alarm waits on its read must stop the alert it was about to send.
     it('sends nothing to a rider removed while the alarm read the trip', async () => {
         await add(storage, 'a', NOW + 8 * MIN);
         const { pushed } = await run(storage, {}, { onRead: async () => { await handleRequest(storage, { action: 'remove', endpoint: endpoint('a') }, NOW + 8 * MIN, unlimited); } });
@@ -144,7 +144,7 @@ describe('trip watch alarms', () => {
         expect(storage.data.size).toBe(0);
     });
 
-    // I3: a push the service didn't take is sent again, and the rider doesn't move past it meanwhile.
+    // A push the service didn't take is sent again, and the rider doesn't move past it meanwhile.
     it.each([429, 503, 0])('retries a push the service didn\'t take (%i) until it does', async refused => {
         await add(storage, 'a', NOW);
         let refusals = 2;
@@ -154,7 +154,7 @@ describe('trip watch alarms', () => {
         expect(pushed[1].at - pushed[0].at).toBeCloseTo(RIDE_PUSH.RETRY_INTERVAL_S / 60);
     });
 
-    // I8: a trip id the API says doesn't exist costs two reads.
+    // A trip id the API says doesn't exist costs two reads.
     it('gives up a trip the API never knew after two reads', async () => {
         await add(storage, 'a', NOW);
         const { pushed, reads } = await run(storage, {}, { missing: true });
@@ -163,14 +163,14 @@ describe('trip watch alarms', () => {
         expect(storage.data.size).toBe(0);
     });
 
-    // I3: two failed reads before the trip ever answered say nothing about it: the boarding alert still goes.
+    // Two failed reads before the trip ever answered say nothing about it: the boarding alert still goes.
     it('keeps a trip whose first reads fail', async () => {
         await add(storage, 'a', NOW);
         const { delivered } = await run(storage, { failing: [[-MIN, 6 * MIN]] });
         expect(titles(delivered)).toEqual(['soon', 'next', 'arrived']);
     });
 
-    // I3, I8: an outage gives up nobody before the hour is up, however often a rider waiting to board looks.
+    // An outage gives up nobody before the hour is up, however often a rider waiting to board looks.
     it('keeps every rider through an outage shorter than the give-up time', async () => {
         // The trip runs 10 min late; the outage starts after its timetable time, so the boarding rider keeps looking every 30 s.
         await add(storage, 'a', NOW, { board: { ...BOARD, leadMin: 2 }, exitSequence: null });
@@ -180,7 +180,7 @@ describe('trip watch alarms', () => {
         expect(titles(delivered, 'b')).toEqual(['arrived']);
     });
 
-    // I8: a trip that answered once and then keeps failing backs off, and is given up after an hour of failing.
+    // A trip that answered once and then keeps failing backs off, and is given up after an hour of failing.
     it('backs off failed reads up to the limit and gives the trip up after the give-up time', async () => {
         await add(storage, 'a', NOW + 13 * MIN, { board: null });
         const { reads } = await run(storage, { failing: [[14 * MIN, 300 * MIN]] });
@@ -194,7 +194,7 @@ describe('trip watch alarms', () => {
         expect(storage.data.size).toBe(0);
     });
 
-    // I3: failed reads around the boarding alert must not push it past the departure.
+    // Failed reads around the boarding alert must not push it past the departure.
     it('still sends a boarding alert on time while reads fail', async () => {
         await add(storage, 'a', NOW);
         const { delivered } = await run(storage, { failing: [[3 * MIN, 11 * MIN]] }, { untilMin: 11 });
@@ -234,7 +234,7 @@ describe('trip watch alarms', () => {
         expect(storage.data.size).toBe(0);
     });
 
-    // I5: a rider is kept until well after the departure, then dropped even when the trip never reports arriving.
+    // A rider is kept until well after the departure, then dropped even when the trip never reports arriving.
     it('drops a rider when it expires', async () => {
         await add(storage, 'a', NOW + 13 * MIN, { board: null });
         await run(storage, { stallAt: 15 * MIN }, { untilMin: 300 });

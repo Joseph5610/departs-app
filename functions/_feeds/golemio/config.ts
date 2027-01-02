@@ -1,4 +1,4 @@
-/** Golemio-specific constants. Kept out of shared apiUtils intentionally. */
+/** Golemio (Prague) constants. */
 export const GOLEMIO_CONFIG = {
     BASE_URL: 'https://api.golemio.cz',
     TIMEZONE: 'Europe/Prague',

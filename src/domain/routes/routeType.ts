@@ -4,9 +4,8 @@ import type { RouteType } from '@/types';
 export const ROUTE_JOIN_SEPARATOR = '|';
 
 /**
- * The key the frontend's route-metadata join uses: a line number alone can collide across modes
- * (e.g. DÚK's trolleybus 70 and bus 70 are different routes with different colors), so the join keys
- * on `type|name` rather than name alone.
+ * The key lines are joined to `routes.json` by: a number alone can repeat across modes (DÚK trolleybus 70 and
+ * bus 70) in different colours.
  */
 export const routeJoinKey = (type: RouteType | undefined, name: string): string =>
     `${type ?? 'unknown'}${ROUTE_JOIN_SEPARATOR}${name.toUpperCase()}`;

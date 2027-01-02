@@ -45,9 +45,8 @@ export const routesQueryOptions = buildFileQuery({
 });
 
 /**
- * A city's route branding (name/color), read straight from the static data CDN - the same file the
- * backend's own `routesByName` lookup reads, fetched directly instead of embedded in API responses.
- * For the selected city unless `city` names another; null reads nothing.
+ * A city's route branding (names, types, colours) from its `routes.json`: the selected city's unless `city` names
+ * another; null reads nothing.
  */
 export function useRouteMetadata(city?: string | null): RouteMetadata {
     const ownCity = usePreferencesStore(s => s.selectedCity);

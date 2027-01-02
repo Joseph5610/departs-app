@@ -1,14 +1,7 @@
 import { MCP_DEFAULTS } from "../../_core/config";
 import { findStopsByName, toMcpStop } from "../utils";
 
-/**
- * Handles the 'search_stops' MCP tool invocation.
- * Searches public transit stops by stop_name or stop_id query.
- * 
- * @param args - Tool arguments containing `query`, `city` (default: 'prague'), and optional `limit`.
- * @param resolvedCity - Normalized city slug (a `CITY_REGISTRY` key).
- * @returns Filtered stop list with coordinates, line list, and whether each is a station (`is_station`).
- */
+/** `search_stops`: stops by name or id. */
 export async function handleSearchStops(
     args: Record<string, unknown>,
     resolvedCity: string

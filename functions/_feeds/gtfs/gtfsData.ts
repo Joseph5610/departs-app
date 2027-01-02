@@ -9,11 +9,6 @@ export interface GtfsRoute {
     type: AppRouteType;
 }
 
-/**
- * Contains static GTFS route mappings.
- * Separated from trip routes to prevent large JSON payloads from blocking the CPU
- * during endpoints that only require route metadata (e.g. Departures).
- */
 export interface GtfsRoutesData {
     routes: Record<string, GtfsRoute>;
 }
@@ -35,12 +30,7 @@ export function getRoutesByName(routes: Record<string, GtfsRoute>): Record<strin
     return byName;
 }
 
-/**
- * Fetches and caches GTFS routes (routes.json).
- * Used by endpoints that need to resolve route names and types without needing to map live trips.
- * 
- * @param city The city to fetch routes for
- */
+/** The city's lines from `routes.json`, by route id. */
 export async function getGtfsRoutes(city: CityConfig): Promise<GtfsRoutesData> {
     const build = await currentBuild(city.slug);
 
