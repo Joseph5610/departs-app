@@ -7,7 +7,7 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useEnrichmentStore } from '@/state/enrichmentStore';
 import { enrichVehicleCollection, type PatchIndex } from '@/domain/realtime';
 import { enrichVehicleRouteMetadata, withPositions, indexVehicles, filterVehiclesToView, estimateFleetDelays, withEstimatedPatches } from '@/domain/vehicles';
-import { FEED_OFFLINE_AFTER_MS } from '@shared/feedAge';
+import { FEED_OFFLINE_AFTER_MS } from '@shared/vehicleView';
 import { indexStopTimes } from '@shared/stopTimes';
 import { getOrCreate, memoizeLast } from '@/lib/memoize';
 import { useRouteMetadata } from './useRouteMetadata';

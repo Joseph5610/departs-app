@@ -1,4 +1,8 @@
-/** Which fleet vehicles one map view shows, as the app's map and the MCP line filter apply it. */
+/** Which live vehicles are shown: those fresh enough, and those one map view asks for. */
+import { MINUTE_MS } from './time';
+
+/** Positions older than this are dropped: no map is better than a wrong one. */
+export const FEED_OFFLINE_AFTER_MS = 5 * MINUTE_MS;
 
 /** `[south, west, north, east]` */
 export type Bounds = readonly [number, number, number, number];

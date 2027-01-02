@@ -1,4 +1,4 @@
-import { FEED_OFFLINE_AFTER_MS } from '../../../shared/feedAge';
+import { FEED_OFFLINE_AFTER_MS } from '../../../shared/vehicleView';
 import type { AppVehicleCollection } from '../types';
 
 /**
