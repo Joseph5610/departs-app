@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createRevalidatedResponse, readJsonBody } from './apiUtils';
+import { createRevalidatedResponse, handleError, readJsonBody } from './apiUtils';
+import { ApiError, UpstreamError } from './errors';
 
 const ALERTS = { alerts: [{ title: 'Výluka linky 12' }] };
 const etagOf = async (data: unknown) => (await createRevalidatedResponse(data, 300, null)).headers.get('ETag') ?? '';
@@ -59,5 +60,17 @@ describe('readJsonBody', () => {
         const request = new Request('https://departs.app/', { method: 'POST', body, duplex: 'half' } as RequestInit);
         expect(await readJsonBody(request, 25)).toMatchObject({ status: 413 });
         expect(sent).toBeLessThan(10);
+    });
+});
+
+describe('an error answer', () => {
+    it('carries the upstream code when a data source failed, whatever its status', async () => {
+        const response = handleError(new UpstreamError('The data provider returned an error (HTTP 404).', 404));
+        expect(response.status).toBe(404);
+        expect(await response.json()).toEqual({ error: true, message: 'The data provider returned an error (HTTP 404).', status: 404, code: 'UPSTREAM_ERROR' });
+    });
+
+    it('has no code when the error is the request\'s or ours', async () => {
+        expect(await handleError(new ApiError('Missing', 400)).json()).toEqual({ error: true, message: 'Missing', status: 400 });
     });
 });

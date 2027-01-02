@@ -5,7 +5,8 @@ import { UI_TIMING_MS } from '@/config/ui';
 import { useOpenedCity } from '@/hooks/useOpenedCity';
 import { useNowEvery } from '@/hooks/useNow';
 import { useCityConfig } from '@/hooks/data/useCities';
-import { minutesCountdown, formatTimetableClock, splitMinutes, type MinutesCountdown } from '@/domain/time';
+import { minutesCountdown, splitMinutes, type MinutesCountdown } from '@/domain/time';
+import { clockTimeIn } from '@shared/time';
 
 /** Hours and minutes as text, the same everywhere: "49 min" within the hour, "1 h 49 min" beyond it. */
 export const formatDuration = ({ hours, minutes }: { hours: number; minutes: number }, t: TFunction): string => {
@@ -24,6 +25,6 @@ export const useMinutesCountdown = (timestamp: string): { countdown: MinutesCoun
     const countdown = minutesCountdown(timestamp, now, DEPARTURES_CONFIG.COUNTDOWN_MINUTES_LIMIT);
     const label = countdown.kind === 'now' ? t('map.departures.now')
         : countdown.kind === 'minutes' ? formatMinutes(countdown.minutes, t)
-        : formatTimetableClock(timestamp, timezone);
+        : clockTimeIn(timezone, Date.parse(timestamp));
     return { countdown, label };
 };

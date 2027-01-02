@@ -12,16 +12,18 @@ export interface AppVehicleDescriptor {
     vehicle_registration_number?: string | number;
 }
 
-export type AppRouteType = 'tram' | 'metro' | 'train' | 'bus' | 'ferry' | 'funicular' | 'trolleybus' | 'unknown';
+export const ROUTE_TYPES = ['tram', 'metro', 'train', 'bus', 'ferry', 'funicular', 'trolleybus', 'unknown'] as const;
+export type AppRouteType = typeof ROUTE_TYPES[number];
 
-export type AppVehicleState = 
-    | 'at_stop' 
-    | 'before_track' 
-    | 'before_track_delayed' 
-    | 'canceled' 
-    | 'off_track' 
-    | 'on_track'
-    | 'unknown';
+const ROUTE_TYPE_SET: ReadonlySet<string> = new Set(ROUTE_TYPES);
+/** Whether `value` names a vehicle type, `unknown` included. */
+export const isRouteType = (value: string): value is AppRouteType => ROUTE_TYPE_SET.has(value);
+
+export const VEHICLE_STATES = ['at_stop', 'before_track', 'before_track_delayed', 'canceled', 'off_track', 'on_track', 'unknown'] as const;
+export type AppVehicleState = typeof VEHICLE_STATES[number];
+
+/** The `stop_id` (or its start) of a placeholder for the unknown part of a trip no timetable trip was matched to. */
+export const GAP_STOP_ID = 'incomplete-gap';
 
 export interface AppStopTimeProperties {
     stop_id: string;
@@ -214,4 +216,15 @@ export interface AppAlertsResponse {
     alerts: AppAlert[];
     /** Set when a source could not be read, so alerts may be missing. */
     is_partial?: boolean;
+}
+
+/** The `code` of an error caused by a data source, not by us. */
+export const UPSTREAM_ERROR_CODE = 'UPSTREAM_ERROR';
+
+/** The body of every error the API answers with. */
+export interface ApiErrorBody {
+    error: true;
+    message: string;
+    status: number;
+    code?: typeof UPSTREAM_ERROR_CODE;
 }

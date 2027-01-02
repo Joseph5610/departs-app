@@ -1,8 +1,6 @@
 import type { IndoorIndex } from '@/types';
-import type { Box } from '@/domain/cities';
+import { boxesOverlap, type Box } from '@/lib/geo';
 import { INDOOR_MAP } from '@/config/map';
-
-const overlaps = (a: Box, b: Box): boolean => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 
 /**
  * The station whose plan the map shows: of the plans on screen, the one whose centre is nearest the
@@ -16,7 +14,7 @@ export const activeIndoorStation = (index: IndoorIndex, view: Box, shown: string
     let best: string | null = null;
     let bestDistance = Infinity;
     for (const [id, { bbox }] of Object.entries(index.stations)) {
-        if (!overlaps(bbox, view)) continue;
+        if (!boxesOverlap(bbox, view)) continue;
         const toCenter = Math.hypot(((bbox[0] + bbox[2]) / 2 - centerX) * lngScale, (bbox[1] + bbox[3]) / 2 - centerY);
         const distance = id === shown ? toCenter / INDOOR_MAP.SWITCH_RATIO : toCenter;
         if (distance < bestDistance) { best = id; bestDistance = distance; }

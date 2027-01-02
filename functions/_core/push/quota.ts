@@ -1,3 +1,6 @@
+import { DAY_MS } from '../../../shared/time';
+import { toHex } from '../utils/hex';
+
 /** The part of a Durable Object's storage one day's quota uses. */
 export interface QuotaStorage {
     get<T>(key: string): Promise<T | undefined>;
@@ -12,10 +15,7 @@ export interface QuotaAnswer {
     address?: string;
 }
 
-const DAY_MS = 86_400_000;
 const SALT_KEY = 'salt';
-
-const hex = (bytes: Uint8Array): string => [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('');
 
 /** The name of the counter new registrations of `scope` go to on the day of `now`. */
 export const quotaName = (scope: string, now: number): string => `${scope}:${Math.floor(now / DAY_MS)}`;
@@ -35,12 +35,12 @@ export const quotaBucket = (ip: string): string => {
 export const takeQuota = async (storage: QuotaStorage, ip: string, limit: number, now: number): Promise<QuotaAnswer> => {
     let salt = await storage.get<string>(SALT_KEY);
     if (!salt) {
-        salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+        salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
         await storage.put(SALT_KEY, salt);
         await storage.setAlarm(now + DAY_MS);
     }
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}${quotaBucket(ip)}`)));
-    const address = hex(digest.slice(0, 16));
+    const address = toHex(digest.slice(0, 16));
     const key = `ip:${address}`;
     const taken = (await storage.get<number>(key)) ?? 0;
     if (taken >= limit) return { isAllowed: false, address };

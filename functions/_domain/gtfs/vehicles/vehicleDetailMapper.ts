@@ -2,7 +2,7 @@ import type { AppVehicleDetail } from "../../../_core/types";
 import type { GtfsRoute } from '../../../_feeds/gtfs/gtfsData';
 import type { Station } from '../../../_feeds/gtfs/types';
 import { isLocated } from '../../../_feeds/gtfs/tripStops';
-import { toClockTime } from '../../../_core/utils/time';
+import { toClockTime } from '../../../../shared/time';
 
 export function mapVehicleDetail(
     tripId: string,

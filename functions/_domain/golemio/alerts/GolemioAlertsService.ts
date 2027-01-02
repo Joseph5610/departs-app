@@ -3,7 +3,7 @@ import type { CityConfig } from "../../../_core/cityConfig";
 import type * as GtfsRt from "../../../_core/gtfsRtTypes";
 import type { AlertsUseCase } from "../../useCases";
 import { CACHE_TTL, ERROR_MESSAGES } from "../../../_core/config";
-import { ApiError } from "../../../_core/errors";
+import { UpstreamError } from "../../../_core/errors";
 import { derive } from "../../../_core/feed/source";
 import { fetchPidExclusions, getPidIncidents, getRawPidAlertFeeds } from "../../../_feeds/golemio/alerts";
 import { readStoredExclusions, writeStoredExclusions } from "../../../_feeds/golemio/exclusionsStore";
@@ -31,7 +31,7 @@ export class GolemioAlertsService implements AlertsUseCase {
     async getAlerts(ctx: CityRequestContext): Promise<AppAlertsResponse> {
         const [incidents, exclusions] = await Promise.all([this.incidents(ctx.env), this.exclusions()]);
         if (incidents === null && exclusions === null) {
-            throw new ApiError(ERROR_MESSAGES.RSS_FEED_ERROR, 502);
+            throw new UpstreamError(ERROR_MESSAGES.RSS_FEED_ERROR);
         }
         return { alerts: [...incidents ?? [], ...exclusions ?? []] };
     }

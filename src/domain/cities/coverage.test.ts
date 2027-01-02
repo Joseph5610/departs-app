@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NetworkCoverage } from '@/types';
-import { findCityAt, findCityByLoaded, isCityVisible, stopsInBox, nearestCityCentreIn, fleetsInView, isViewTooWide, networksWithOwnStops, pickCity, prominentNetworks, viewCentre, type Box } from './coverage';
+import { findCityAt, findCityByLoaded, isCityVisible, stopsInBox, nearestCityCentreIn, fleetsInView, isViewTooWide, networksWithOwnStops, pickCity, prominentNetworks, viewCentre } from './coverage';
+import type { Box } from '@/lib/geo';
 
 const city = (slug: string, center: [number, number]) => ({ slug, center, bounds: [center[0] - 1, center[1] - 1, center[0] + 1, center[1] + 1] as [number, number, number, number] });
 

@@ -1,3 +1,5 @@
+import { DEFAULT_CITY_SLUG, FRONTEND_CITIES_CONFIG } from '@/config/cities';
+
 const enc = encodeURIComponent;
 
 /** Route patterns matched by `useRouteParams`; `paths` builds URLs of the same shapes. */
@@ -94,4 +96,18 @@ export function withCitySegment(pathname: string, citySlug: string): string {
     if (parts.length > 0) parts[0] = citySlug;
     else parts.push(citySlug);
     return `/${parts.join('/')}`;
+}
+
+/**
+ * `pathname` as it reads with `region` selected: `/` for the default region's map, the region's own page where another
+ * region's was open. A stop or trip keeps the network it is in, and `/` stands for whichever region is selected.
+ */
+export function regionPath(pathname: string, region: string): string {
+    const { city, posId } = matchRoutePath(pathname);
+    if (!city) return pathname;
+    const isKnown = !!FRONTEND_CITIES_CONFIG[city];
+    const isOtherRegion = city !== region && !detailCityOf(pathname);
+    // Another region has no such point of sale.
+    const path = !isKnown || (isOtherRegion && posId) ? paths.city(region) : isOtherRegion ? withCitySegment(pathname, region) : pathname;
+    return path.replace(/\/$/, '') === paths.city(DEFAULT_CITY_SLUG) ? '/' : path;
 }

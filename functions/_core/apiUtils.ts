@@ -1,7 +1,9 @@
-import { ApiError } from "./errors";
+import { UPSTREAM_ERROR_CODE, type ApiErrorBody } from "../../shared/api";
+import { ApiError, UpstreamError } from "./errors";
 import { CACHE_TTL, ERROR_MESSAGES } from "./config";
 import type { EventContext } from "@cloudflare/workers-types";
 import type { CityRequestContext, Env } from "./types";
+import { toHex } from "./utils/hex";
 
 /** The city use-case's actual inputs, read off the real Cloudflare request context. */
 export function toCityRequestContext(context: EventContext<Env, string, unknown>): CityRequestContext {
@@ -13,12 +15,13 @@ export function toCityRequestContext(context: EventContext<Env, string, unknown>
 }
 
 /** A JSON error response. */
-export function createErrorResponse(message: string, status: number = 500): Response {
+export function createErrorResponse(message: string, status: number = 500, code?: ApiErrorBody['code']): Response {
     return new Response(JSON.stringify({
         error: true,
         message,
-        status
-    }), {
+        status,
+        code
+    } satisfies ApiErrorBody), {
         status,
         headers: {
             "Content-Type": "application/json",
@@ -30,7 +33,7 @@ export function createErrorResponse(message: string, status: number = 500): Resp
 /** A thrown error (an `ApiError` with its own status) as a JSON response. */
 export function handleError(error: unknown): Response {
     if (error instanceof ApiError) {
-        return createErrorResponse(error.message, error.status);
+        return createErrorResponse(error.message, error.status, error instanceof UpstreamError ? UPSTREAM_ERROR_CODE : undefined);
     }
     console.error("Unhandled API Error:", error);
     return createErrorResponse(ERROR_MESSAGES.GENERIC_INTERNAL, 500);
@@ -111,7 +114,7 @@ export function createJsonBodyResponse(body: BodyInit | null, maxAge: number = 1
 export async function createRevalidatedResponse(data: unknown, maxAge: number, ifNoneMatch: string | null): Promise<Response> {
     const body = JSON.stringify(data);
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(body)));
-    const tag = `"${Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')}"`;
+    const tag = `"${toHex(digest)}"`;
     const isHeld = ifNoneMatch?.split(',').some(held => held.trim().replace(/^W\//, '') === tag) ?? false;
 
     const response = createJsonBodyResponse(isHeld ? null : body, maxAge, isHeld ? 304 : 200);

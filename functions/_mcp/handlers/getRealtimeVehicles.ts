@@ -1,7 +1,7 @@
 import type { CityUseCases } from "../../_domain/useCases";
 import type { McpContext } from "../types";
 import { MCP_DEFAULTS } from "../../_core/config";
-import { buildRequestContext } from "../utils";
+import { buildRequestContext, delayMinutesOf } from "../utils";
 import { isInView, vehicleView } from "../../../shared/vehicleView";
 
 /** `get_realtime_vehicles`: live vehicles with their delays. */
@@ -40,7 +40,7 @@ export async function handleGetRealtimeVehicles(
                 line: props.route_short_name,
                 headsign: props.trip_headsign,
                 delay_seconds: props.delay ?? null,
-                delay_minutes: props.delay != null ? Math.round((props.delay) / 60 * 10) / 10 : null,
+                delay_minutes: delayMinutesOf(props.delay),
                 coordinates: v.geometry?.coordinates || null
             };
         })

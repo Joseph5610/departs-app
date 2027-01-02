@@ -1,5 +1,6 @@
 import { DELAY_BADGE_TOLERANCE_S } from '@/config/transit';
-import { calculateTimeDifferenceSecs, formatClock, formatExpectedClock } from './time';
+import { timeDifferenceSecs } from '@shared/time';
+import { formatClock, formatExpectedClock } from './time';
 
 /**
  * Formats a delay in seconds into a human readable string (±M:SS or ±Ss), with a typographic minus.
@@ -45,6 +46,6 @@ export const stopClock = ({ realtimeTime, scheduledTime, hasRealtime }: {
     const scheduled = formatClock(scheduledTime ?? realtimeTime);
     const expected = hasRealtime ? formatExpectedClock(realtimeTime) : null;
     const status = !hasRealtime ? null
-        : realtimeTime && scheduledTime ? getDelayStatus(calculateTimeDifferenceSecs(realtimeTime, scheduledTime)) : 'onTime';
+        : realtimeTime && scheduledTime ? getDelayStatus(timeDifferenceSecs(realtimeTime, scheduledTime)) : 'onTime';
     return { scheduled, expected: expected && expected !== scheduled ? expected : null, status };
 };

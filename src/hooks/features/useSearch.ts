@@ -20,7 +20,6 @@ import { findLines, lineBadges, type FoundLines } from '@/domain/routes';
 import { favoriteStopsIn, historyWithStops, pinnedStops, searchableStops, searchStops, stopHistoryEntry } from '@/domain/stops';
 import { searchNetworkVehicles } from '@/domain/vehicles';
 import type { PosSearchResult } from '@/domain/pointsOfSale';
-import { MAP_CAMERA } from '@/config/map';
 import { memoizeLast } from '@/lib/memoize';
 import type { SearchHistoryItem, Stop, VehicleFeature } from '@/types';
 
@@ -46,7 +45,7 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
     const { setRouteFilter, setSelectedPlaceId } = useViewportStore(s => s.actions);
     const selectedPlace = useRememberedPlace(selectedPlaceId);
 
-    const flyTo = useMapMetadataStore(s => s.actions.flyTo);
+    const flyToPoint = useMapMetadataStore(s => s.actions.flyToPoint);
     const openVehicle = useOpenVehicle();
 
     const { model } = useStops();
@@ -75,8 +74,6 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
 
     const lineFilterLabel = activeFilter ? t('search.lineFilter', { line: activeFilter.join(', '), count: activeFilter.length }) : null;
 
-    const flyToResult = (center: [number, number]) => flyTo({ center, zoom: MAP_CAMERA.STOP_SELECT_ZOOM, duration: MAP_CAMERA.FLY_MS });
-
     // A new pick replaces the pinned place, unless it is a place itself or only filters lines.
     const finish = (pick: SearchPick, keep = '', keepsPlace = false) => {
         if (!keepsPlace && selectedPlaceId) setSelectedPlaceId(null);
@@ -87,7 +84,7 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
     // A neighbour's stop opens in its own network.
     const selectStop = (stop: Stop) => {
         const city = stop.city ?? selectedCity;
-        flyToResult(stop.pos);
+        flyToPoint(stop.pos);
         navigate(paths.stop(city, stop.id));
         addToHistory(stopHistoryEntry(stop, city));
         finish('panel');
@@ -113,7 +110,7 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
     };
 
     const selectPos = ({ pos }: PosSearchResult) => {
-        flyToResult([pos.lon, pos.lat]);
+        flyToPoint([pos.lon, pos.lat]);
         navigate(paths.pos(selectedCity, pos.id));
         addToHistory({
             type: 'pos',
@@ -128,7 +125,7 @@ export const useSearch = (isOpen: boolean, onPicked: (pick: SearchPick) => void)
 
     const selectPlace = (result: GeocodingResult) => {
         navigate(paths.city(selectedCity));
-        flyTo({ center: result.coordinates, zoom: MAP_CAMERA.STOP_SELECT_ZOOM, duration: MAP_CAMERA.FLY_MS }, { movesRegion: true });
+        flyToPoint(result.coordinates, { movesRegion: true });
         setSelectedPlaceId(result.id);
         addToHistory({
             type: 'place',

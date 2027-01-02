@@ -2,6 +2,7 @@ import { appClient } from '../../_core/ApiClient';
 import { createSource, type Snapshot } from '../../_core/feed/source';
 import { isFields, num, str } from '../../_core/utils/fields';
 import { JIHLAVA_CONFIG } from './config';
+import { layerFeatures } from './arcgis';
 
 /** One feature of the city's closure layers; dates are epoch ms. */
 export interface JihlavaClosure {
@@ -14,9 +15,6 @@ export interface JihlavaClosure {
     /** A point of the closure: the feature's own, or a line's middle vertex. */
     location: { lat: number; lon: number } | null;
 }
-
-/** An ArcGIS layer's features, read field by field; null when the answer has none (a failed query). */
-const layerFeatures = (body: unknown): unknown[] | null => (isFields(body) && Array.isArray(body.features) ? body.features : null);
 
 const pointOf = (geometry: unknown): JihlavaClosure['location'] => {
     if (!isFields(geometry)) return null;

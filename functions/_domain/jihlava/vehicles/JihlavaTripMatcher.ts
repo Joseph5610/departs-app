@@ -7,6 +7,9 @@ import type { JihlavaVehicleReport } from '../../../_feeds/jihlava/jihlavaVehicl
 import { closestRunningTrip } from '../../gtfs/vehicles/scheduleFit';
 import { distanceMeters } from '../../../../shared/geo';
 
+/** The station the live layer's ELP stop id stands for; the id itself when the timetable does not know it. */
+export const stationOfElp = (elpStations: ReadonlyMap<number, string>, elp: number): string => elpStations.get(elp) ?? String(elp);
+
 const PLATFORM_ELP = /^(\d+)-/;
 
 /** A matched trip; a lower `rank` is a surer match, so it keeps a trip two vehicles are matched to. */
@@ -113,7 +116,7 @@ export async function matchJihlavaTrip(
 ): Promise<JihlavaTripMatch | null> {
     const marginSecs = JIHLAVA_CONFIG.SCHEDULE_FIT_MARGIN_S;
     const lineTrips = tripsByLine(schedule, routes).get(report.lineName.toUpperCase()) ?? [];
-    const stationOf = (elp: number) => elpStations.get(elp) ?? String(elp);
+    const stationOf = (elp: number) => stationOfElp(elpStations, elp);
     // Trips call at platforms `<elp>-<post>`; the layer names stops by ELP id alone.
     const stationOfStop = (stopId: string) => {
         const elp = PLATFORM_ELP.exec(stopId)?.[1];

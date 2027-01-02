@@ -2,10 +2,9 @@ import { useCityConfig } from '@/hooks/data/useCities';
 import { useNowEvery } from '@/hooks/useNow';
 import { memoizeLast } from '@/lib/memoize';
 import { openingStatus } from '@/domain/pointsOfSale';
-import { secondsOfDayIn, weekdayIn } from '@/domain/time';
+import { weekdayIn } from '@/domain/time';
 import type { PointOfSale } from '@/types';
-
-const MINUTE_MS = 60_000;
+import { secondsOfDayIn, MINUTE_MS } from '@shared/time';
 
 const statusAt = memoizeLast(openingStatus);
 

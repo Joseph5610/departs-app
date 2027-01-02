@@ -1,11 +1,11 @@
-import { RIDE_PROTOCOL, tripNotificationTag } from '../../../shared/rides';
+import { RIDE_PROTOCOL, TRIP_RULES, tripNotificationTag, type TripPushTexts, type WatchBoard } from '../../../shared/rides';
 import { RIDE_PUSH } from '../../_core/config';
 import { admit, type PushPort, type QuotaPort, type WatchStorage } from '../../_core/push/watch';
 import { declarativePush, type PushTarget } from '../../_core/push/webPush';
 import type { AppVehicleDetail } from '../../_core/types';
 import { minutesUntilDeparture } from './departureAlert';
 import { currentStop, observe } from './observation';
-import { firstCheckAt, initialPhase, isWatchingExit, riderStep, timingOf, type RiderPhase, type TripAlert, type WatchBoard } from './tripWatch';
+import { firstCheckAt, initialPhase, isWatchingExit, riderStep, timingOf, type RiderPhase, type TripAlert } from './tripWatch';
 
 /** The trip watched; its detail is read by trip alone, the API finds the vehicle running it. */
 export interface RideTrip {
@@ -13,15 +13,12 @@ export interface RideTrip {
     tripId: string;
 }
 
-/** The notification a rider gets for each alert they asked for, already in their language; `soon` carries `RIDE_PROTOCOL.MINUTES_TOKEN`. */
-export type RideTexts = Partial<Record<TripAlert, { title: string; body: string }>>;
-
 export interface Rider {
     subscription: PushTarget;
     /** Null: no exit alert (a trip ridden to its end). */
     exitSequence: number | null;
     board: WatchBoard | null;
-    texts: RideTexts;
+    texts: TripPushTexts;
     /** The app page the notification opens: the trip, on the origin the rider registered from. */
     navigate: string;
     phase: RiderPhase;
@@ -82,7 +79,7 @@ const riderKey = (endpoint: string) => `${RIDER_PREFIX}${endpoint}`;
 const joinedAtOf = (rider: Rider): number => rider.joinedAt ?? rider.registeredAt;
 
 /** A rider is dropped `MAX_AGE_MS` after their departure, or after joining when already aboard: registering again must not extend it. */
-const expiryOf = (rider: Pick<Rider, 'board'>, joinedAt: number): number => Math.max(joinedAt, rider.board?.scheduledMs ?? 0) + RIDE_PUSH.MAX_AGE_MS;
+const expiryOf = (rider: Pick<Rider, 'board'>, joinedAt: number): number => Math.max(joinedAt, rider.board?.scheduledMs ?? 0) + TRIP_RULES.MAX_AGE_MS;
 
 /**
  * Who makes room for a newcomer from `address` on a full trip: the last to join from the address holding the most

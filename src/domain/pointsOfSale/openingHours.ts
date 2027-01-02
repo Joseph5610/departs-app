@@ -1,10 +1,9 @@
 import { POS_OPENING } from '@/config/transit';
 import type { PointOfSale } from '@/types';
-import { timeToSeconds } from '@shared/time';
+import { DAY_S, timeToSeconds } from '@shared/time';
 
 type OpeningHours = PointOfSale['openingHours'];
 
-const DAY_S = 86_400;
 const RANGE = /^(\d{1,2}:\d{2})-(\d{1,2}:\d{2})$/;
 
 export type OpeningStatus =

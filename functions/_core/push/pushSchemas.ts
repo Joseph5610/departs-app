@@ -1,7 +1,10 @@
 import * as z from 'zod/mini';
-import { DISRUPTION_PROTOCOL } from '../../../shared/alerts';
-import { RIDE_PROTOCOL } from '../../../shared/rides';
+import { DISRUPTION_PROTOCOL, type DisruptionRegistration } from '../../../shared/alerts';
+import { RIDE_PROTOCOL, type RideRegistration } from '../../../shared/rides';
 import { PUSH_SERVICE_HOSTS } from '../config';
+
+/** A validator for every field the app registers with, so neither side can rename or retype one alone. */
+type FieldsOf<Registration> = { [Field in keyof Registration]: z.ZodMiniType<Registration[Field] | undefined> };
 
 const isPushEndpoint = (value: string): boolean => {
     try {
@@ -33,6 +36,14 @@ const boardSchema = z.object({
     leadMin: z.nullable(z.number().check(z.int(), z.minimum(1), z.maximum(RIDE_PROTOCOL.MAX_LEAD_MIN))),
 });
 
+const rideFields = {
+    tripId: idSchema,
+    exitSequence: z.nullable(sequenceSchema),
+    board: z.optional(z.nullable(boardSchema)),
+    texts: z.object({ next: z.optional(textSchema), arrived: z.optional(textSchema), soon: z.optional(textSchema), cancelled: z.optional(textSchema) }),
+    path: tripPathSchema,
+} satisfies FieldsOf<RideRegistration>;
+
 /**
  * Body of `POST /api/[city]/ride`: watch a trip for a push subscription (an alert before its exit and/or before it
  * leaves the rider's stop), or stop. An app predating My trip sends an exit only, with `next`/`arrived` texts.
@@ -40,12 +51,8 @@ const boardSchema = z.object({
 export const ridePushRequestSchema = z.discriminatedUnion('action', [
     z.object({
         action: z.literal('add'),
-        tripId: idSchema,
-        exitSequence: z.nullable(sequenceSchema),
-        board: z.optional(z.nullable(boardSchema)),
         subscription: subscriptionSchema,
-        texts: z.object({ next: z.optional(textSchema), arrived: z.optional(textSchema), soon: z.optional(textSchema), cancelled: z.optional(textSchema) }),
-        path: tripPathSchema,
+        ...rideFields,
     }),
     z.object({
         action: z.literal('remove'),
@@ -62,14 +69,18 @@ const lineSchema = z.object({
 /** The city's home in the app (`paths.city`), opened from the notification. */
 const cityPathSchema = z.string().check(z.maxLength(40), z.regex(/^\/[a-z0-9-]+$/));
 
+const disruptionFields = {
+    lines: z.array(lineSchema).check(z.minLength(1), z.maxLength(DISRUPTION_PROTOCOL.MAX_LINES)),
+    title: z.string().check(z.minLength(1), z.maxLength(120)),
+    path: cityPathSchema,
+} satisfies FieldsOf<DisruptionRegistration>;
+
 /** Body of `POST /api/[city]/disruptions`: push new disruptions on these pinned lines to a subscription, or stop. */
 export const disruptionPushRequestSchema = z.discriminatedUnion('action', [
     z.object({
         action: z.literal('add'),
         subscription: subscriptionSchema,
-        lines: z.array(lineSchema).check(z.minLength(1), z.maxLength(DISRUPTION_PROTOCOL.MAX_LINES)),
-        title: z.string().check(z.minLength(1), z.maxLength(120)),
-        path: cityPathSchema,
+        ...disruptionFields,
     }),
     z.object({
         action: z.literal('remove'),

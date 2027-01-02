@@ -1,5 +1,5 @@
 import type { RouteType } from '@/types';
-import { DAY_MS, HOUR_MS, MINUTE_MS } from '@shared/time';
+import { DAY_MS, MINUTE_MS } from '@shared/time';
 
 /** Display order of transport modes wherever they are listed or sorted. */
 export const ROUTE_TYPE_ORDER: RouteType[] = ['metro', 'train', 'tram', 'trolleybus', 'bus', 'ferry', 'funicular'];
@@ -101,8 +101,6 @@ export const TRIP_CONFIG = {
 
 /** "I'm on this vehicle" mode. */
 export const RIDE_CONFIG = {
-    /** A stored ride older than this is dropped instead of resumed. */
-    MAX_AGE_MS: 4 * HOUR_MS,
     /** How long the arrival stays shown before the ride ends itself. */
     ARRIVED_CLEAR_MS: 20_000,
     /**

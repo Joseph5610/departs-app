@@ -1,6 +1,6 @@
 import { RIDE_PUSH } from '../../_core/config';
-import { delayAtStop } from '../../../shared/rides';
-import { hasLeftStop, type TripObservation } from './observation';
+import { boardDepartureMs } from '../../../shared/rides';
+import { hasLeftStop, liveDetail, type TripObservation } from './observation';
 
 /** `soon`: the trip leaves the rider's stop within their lead time; `cancelled`: the feed reports the trip cancelled. */
 export type DepartureAlert = 'soon' | 'cancelled';
@@ -18,8 +18,7 @@ export interface DepartureReminderTiming {
 
 /** When the trip is expected to leave the rider's stop: with the realtime delay, else on the timetable. */
 export const predictedDepartureMs = (observation: TripObservation, timing: DepartureReminderTiming): number =>
-    observation.kind === 'realtime' ? timing.scheduledMs + (delayAtStop(observation.detail.stop_times?.features ?? [], timing.boardSequence, observation.detail.delay) ?? 0) * 1000
-        : timing.scheduledMs;
+    boardDepartureMs(liveDetail(observation), timing.boardSequence, timing.scheduledMs);
 
 /**
  * What a reminder is due now. Without a live position the clock drops it once the departure is behind, except after a

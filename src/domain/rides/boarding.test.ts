@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StopTimeFeature } from '@/types';
-import { boardingAt, boardingSequence, boardingChoices, stopDepartureClock, defaultLead, fittingLeads, reminderCountdown, timetableInstantMs, walkLeadMinutes } from './boarding';
+import { boardingAt, boardingSequence, boardingChoices, stopDepartureClock, defaultLead, fittingLeads, reminderMinutes, timetableInstantMs, walkLeadMinutes } from './boarding';
 
 const TZ = 'Europe/Prague';
 // 2026-10-20 12:00:00 in Prague (CEST, UTC+2).
@@ -57,10 +57,10 @@ describe('walkLeadMinutes', () => {
     });
 });
 
-describe('reminderCountdown', () => {
+describe('reminderMinutes', () => {
     it('counts to the delayed departure', () => {
-        expect(reminderCountdown(NOW + 10 * MIN, 120, NOW)).toEqual({ expectedMs: NOW + 12 * MIN, minutes: 12 });
-        expect(reminderCountdown(NOW - 5 * MIN, null, NOW).minutes).toBe(0);
+        expect(reminderMinutes(NOW + 12 * MIN, NOW)).toBe(12);
+        expect(reminderMinutes(NOW - 5 * MIN, NOW)).toBe(0);
     });
 });
 

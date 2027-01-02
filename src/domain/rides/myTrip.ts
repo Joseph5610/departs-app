@@ -1,8 +1,8 @@
-import { MY_TRIP_CONFIG, RIDE_CONFIG } from '@/config/transit';
-import { formatTimetableClock } from '@/domain/time';
+import { MY_TRIP_CONFIG } from '@/config/transit';
 import type { MyTrip, MyTripStatus, RideStatus, VehicleDetail } from '@/types';
-import { isBoardingOver, delayAtStop, hasLiveDelay } from '@shared/rides';
-import { reminderCountdown } from './boarding';
+import { boardDepartureMs, isBoardingOver, TRIP_RULES, type WatchBoard } from '@shared/rides';
+import { clockTimeIn } from '@shared/time';
+import { reminderMinutes } from './boarding';
 import { deriveRide, exitArrival } from './status';
 
 /**
@@ -13,12 +13,12 @@ import { deriveRide, exitArrival } from './status';
 export const deriveMyTrip = (trip: MyTrip, detail: VehicleDetail | undefined, isError: boolean, now: number, timeZone: string): MyTripStatus | null => {
     // A trip planned ahead ages from its departure, not from when it was saved.
     const startedAt = tripStartMs(trip);
-    if (now - startedAt > RIDE_CONFIG.MAX_AGE_MS) return null;
+    if (now - startedAt > TRIP_RULES.MAX_AGE_MS) return null;
     const board = trip.board;
     if (board && (detail || isError)) {
         const stops = detail?.stop_times?.features ?? [];
-        const stopDelay = !detail || !hasLiveDelay(detail) ? 0 : delayAtStop(stops, board.sequence, detail.delay);
-        const { expectedMs, minutes } = reminderCountdown(board.scheduledMs, stopDelay, now);
+        const expectedMs = boardDepartureMs(detail, board.sequence, board.scheduledMs);
+        const minutes = reminderMinutes(expectedMs, now);
         // The clock ends boarding too: a live position can stall (a gap in the feed) and must not keep it open forever.
         const isBefore = !isBoardingOver(detail, board.sequence, expectedMs, now);
         // Decided before the ride's own phase, whose timetable clock wraps at 12 h and would end a trip saved for tonight.
@@ -27,7 +27,7 @@ export const deriveMyTrip = (trip: MyTrip, detail: VehicleDetail | undefined, is
                 phase: 'boarding',
                 trip,
                 stopName: board.stopName,
-                departureTime: formatTimetableClock(new Date(expectedMs).toISOString(), timeZone),
+                departureTime: clockTimeIn(timeZone, expectedMs),
                 minutes,
                 isSoon: board.leadMin !== null && minutes <= board.leadMin,
                 routeName: String(detail?.route_short_name ?? ''),
@@ -49,11 +49,11 @@ export const isTripUnderway = (trip: Pick<MyTrip, 'board'>, now: number): boolea
     !trip.board || now >= trip.board.scheduledMs - MY_TRIP_CONFIG.UNDERWAY_BEFORE_MS;
 
 /** Where the server starts watching: the boarding stop with its alert; null for a trip already aboard. */
-export const watchFrom = (trip: Pick<MyTrip, 'board'>): { sequence: number; scheduledMs: number; leadMin: number | null } | null =>
+export const watchFrom = (trip: Pick<MyTrip, 'board'>): WatchBoard | null =>
     trip.board ? { sequence: trip.board.sequence, scheduledMs: trip.board.scheduledMs, leadMin: trip.board.leadMin } : null;
 
 /** Whether a trip is long over by the clock alone, e.g. one in another city that nothing has looked at since. */
-export const isTripExpired = (trip: Pick<MyTrip, 'startedAt' | 'board'>, now: number): boolean => now - tripStartMs(trip) > RIDE_CONFIG.MAX_AGE_MS;
+export const isTripExpired = (trip: Pick<MyTrip, 'startedAt' | 'board'>, now: number): boolean => now - tripStartMs(trip) > TRIP_RULES.MAX_AGE_MS;
 
 /** A saved trip keeps its `pushed` mark while what it asks the server for is unchanged; a changed one is registered anew. */
 export const withPushState = <T extends Omit<MyTrip, 'startedAt'>>(next: T, previous: MyTrip | undefined): T =>

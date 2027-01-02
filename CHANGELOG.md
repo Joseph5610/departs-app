@@ -4,6 +4,13 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.117.17] - 2027-01-02
+
+### Fixed
+
+- Opening the app in another city than it was closed in no longer leaves the map over the old city with the new one selected.
+- Going back or closing a panel keeps the region the map was moved to, instead of returning to the previous one.
+
 ## [0.117.16] - 2027-01-02
 
 ### Fixed

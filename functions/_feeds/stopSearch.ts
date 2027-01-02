@@ -1,6 +1,6 @@
 import type { CityConfig } from '../_core/cityConfig';
 import type { AppRouteType } from '../_core/types';
-import { ApiError } from '../_core/errors';
+import { UpstreamError } from '../_core/errors';
 import { EARTH_RADIUS_M, distanceMeters } from '../../shared/geo';
 import { ERROR_MESSAGES, STOP_SEARCH_CONFIG } from '../_core/config';
 import { MEMORY_CACHE_TTL, getOrFetch } from '../_core/feed/cacheManager';
@@ -166,7 +166,7 @@ export class StopSearch {
 
 async function fetchFile(build: StaticBuild, file: string): Promise<Response> {
     const res = await build.fetch(file);
-    if (!res.ok) throw new ApiError(`${ERROR_MESSAGES.STOPS_DATA_UNAVAILABLE} (upstream ${res.status})`, 502);
+    if (!res.ok) throw new UpstreamError(`${ERROR_MESSAGES.STOPS_DATA_UNAVAILABLE} (upstream ${res.status})`);
     return res;
 }
 

@@ -1,10 +1,12 @@
+import { UPSTREAM_ERROR_CODE, type ApiErrorBody } from '@shared/api';
+
 /**
  * Error codes for the application to distinguish between different failure modes.
  */
 export const AppErrorCode = {
     NETWORK_ERROR: 'NETWORK_ERROR',
     TIMEOUT: 'TIMEOUT',
-    UPSTREAM_ERROR: 'UPSTREAM_ERROR', // Golemio is down
+    UPSTREAM_ERROR: UPSTREAM_ERROR_CODE, // A data source is down
     APP_ERROR: 'APP_ERROR',           // Our backend is up but returned an error
     UNAUTHORIZED: 'UNAUTHORIZED',
     UNKNOWN: 'UNKNOWN'
@@ -35,16 +37,10 @@ export async function parseFetchError(response: Response): Promise<AppError> {
     let details: unknown = null;
 
     try {
-        const body = await response.json();
+        const body: Partial<ApiErrorBody> | null = await response.json();
         if (body && typeof body === 'object') {
             message = body.message || message;
-            // If the backend explicitly marked it as an error
-            if (body.error) {
-                // The backend uses ERROR_MESSAGES.UPSTREAM_ERROR
-                if (message.includes('data provider') || response.status >= 502) {
-                    code = AppErrorCode.UPSTREAM_ERROR;
-                }
-            }
+            if (body.code === UPSTREAM_ERROR_CODE) code = AppErrorCode.UPSTREAM_ERROR;
             details = body;
         }
     } catch {

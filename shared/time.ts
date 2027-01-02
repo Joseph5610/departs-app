@@ -7,7 +7,8 @@ export const HOUR_MS = 60 * MINUTE_MS;
 export const DAY_MS = 24 * HOUR_MS;
 const HALF_DAY_S = DAY_S / 2;
 
-const pad2 = (n: number) => String(n).padStart(2, '0');
+/** A number as two digits, as clock times and calendar dates write it. */
+export const pad2 = (n: number) => String(n).padStart(2, '0');
 
 /** Seconds since midnight of an `HH:MM[:SS]` time; GTFS times past midnight run beyond 24 hours. */
 export const timeToSeconds = (time: string): number => {
@@ -24,6 +25,16 @@ export const wrapDaySeconds = (diff: number): number => {
     if (diff < -HALF_DAY_S) return diff + DAY_S;
     if (diff > HALF_DAY_S) return diff - DAY_S;
     return diff;
+};
+
+/** How late the time of day `actual` is against `scheduled`, in seconds, across midnight. */
+export const timeDifferenceSecs = (actual: string, scheduled: string): number => wrapDaySeconds(timeToSeconds(actual) - timeToSeconds(scheduled));
+
+/** A GTFS time past midnight (`25:10:00`) wrapped onto the clock (`01:10:00`); '' without one. */
+export const toClockTime = (time: string | null | undefined): string => {
+    if (!time) return '';
+    const [hours, ...rest] = time.split(':');
+    return rest.length === 0 ? time : [pad2(parseInt(hours, 10) % 24), ...rest].join(':');
 };
 
 /** An `HH:MM:SS` time moved by `seconds` and wrapped onto the clock, GTFS's 24+ hours included; '' stays ''. */
@@ -79,4 +90,17 @@ export const zoneOffsetMs = (timezone: string, atMs: number): number => {
 
     offsetCache.set(timezone, { hourBucket, offsetMs });
     return offsetMs;
+};
+
+/** Seconds since midnight of `atMs` in `timezone`, the zone timetables are written in. */
+export const secondsOfDayIn = (timezone: string, atMs: number): number => {
+    const local = atMs + zoneOffsetMs(timezone, atMs);
+    return Math.floor((((local % DAY_MS) + DAY_MS) % DAY_MS) / 1000);
+};
+
+/** `HH:MM` of `atMs` on the clock of `timezone`. */
+export const clockTimeIn = (timezone: string, atMs: number): string => {
+    // Shifting by the offset makes the UTC fields read as the zone's local ones.
+    const local = new Date(atMs + zoneOffsetMs(timezone, atMs));
+    return `${pad2(local.getUTCHours())}:${pad2(local.getUTCMinutes())}`;
 };

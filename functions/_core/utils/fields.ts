@@ -1,4 +1,5 @@
-import type { AppVehicleState } from '../types';
+import { VEHICLE_STATES, type AppVehicleState } from '../../../shared/api';
+
 /**
  * Typed reads over upstream feeds: only the envelope is checked (`listOf`), and every field is read
  * defensively here, as validating thousands of items per request costs more CPU than it has.
@@ -26,8 +27,6 @@ export function readPoint(v: unknown): { type: 'Point'; coordinates: [number, nu
     const [lon, lat]: unknown[] = v.coordinates;
     return typeof lon === 'number' && typeof lat === 'number' ? { type: 'Point', coordinates: [lon, lat] } : null;
 }
-
-const VEHICLE_STATES = ['at_stop', 'before_track', 'before_track_delayed', 'canceled', 'off_track', 'on_track', 'unknown'] as const satisfies readonly AppVehicleState[];
 
 /** A feed's position state, or `unknown` for anything the app does not know. */
 export const vehicleState = (v: unknown): AppVehicleState => VEHICLE_STATES.find(state => state === v) ?? 'unknown';

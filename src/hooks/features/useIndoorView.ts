@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { activeIndoorStation } from '@/domain/indoor';
-import type { Box } from '@/domain/cities';
+import type { Box } from '@/lib/geo';
 import { useIndoorIndex } from '@/hooks/data/useIndoorIndex';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
 import { usePreferencesStore } from '@/state/preferencesStore';

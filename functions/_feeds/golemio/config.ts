@@ -1,7 +1,6 @@
 /** Golemio (Prague) constants. */
 export const GOLEMIO_CONFIG = {
     BASE_URL: 'https://api.golemio.cz',
-    TIMEZONE: 'Europe/Prague',
     /** Departures per stop group Golemio answers; it rejects more than 24. */
     DEPARTURE_LIMIT: 24,
     /** Stop groups one request may hold: each platform is its own group up to this, so a station is not cut at 24 departures. */

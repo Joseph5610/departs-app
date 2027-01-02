@@ -3,13 +3,13 @@ import { SHARED_GROUND } from '@/config/map';
 import { calculateDistance, hasPosition } from '@/lib/geo';
 import { CITY_FACTS } from '@shared/cities';
 import { hasLiveDelay } from '@shared/rides';
-import { timeToSeconds, wrapDaySeconds } from '@shared/time';
+import { DAY_S, timeToSeconds, wrapDaySeconds } from '@shared/time';
 import { hasFullTimetable, realZone } from './timeline';
 
 type Descriptor = VehicleDetail['vehicle_descriptor'];
 
 const gapS = (a: string | undefined, b: string | undefined): number =>
-    a && b ? Math.abs(wrapDaySeconds((timeToSeconds(a) - timeToSeconds(b)) % 86_400)) : Infinity;
+    a && b ? Math.abs(wrapDaySeconds((timeToSeconds(a) - timeToSeconds(b)) % DAY_S)) : Infinity;
 
 const isLocated = (stop: StopTimeFeature): boolean => hasPosition(stop.geometry?.coordinates);
 

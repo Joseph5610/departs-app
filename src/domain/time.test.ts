@@ -1,15 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardCountdown, secondsSince, formatExpectedClock, formatTimeAgo, formatStartDate, formatTimetableClock, isWithinLocalHours, minutesCountdown, secondsOfDayIn, splitMinutes, weekdayIn } from './time';
-
-// Board times follow the city's zone, so they agree with its trips' timetable times on any device.
-describe('formatTimetableClock', () => {
-    it('shows an instant in the given city zone, across the end of summer time', () => {
-        expect(formatTimetableClock('2026-10-07T12:05:00Z', 'Europe/Prague')).toBe('14:05');
-        expect(formatTimetableClock('2026-10-25T01:30:00Z', 'Europe/Prague')).toBe('02:30');
-        expect(formatTimetableClock('2026-10-07T14:05:00+02:00', 'Europe/Prague')).toBe('14:05');
-        expect(formatTimetableClock('2026-10-07T12:05:00Z', 'America/New_York')).toBe('08:05');
-    });
-});
+import { boardCountdown, secondsSince, formatExpectedClock, formatTimeAgo, formatStartDate, isWithinLocalHours, minutesCountdown, splitMinutes, weekdayIn } from './time';
 
 // A delay past the 30 s badge tolerance must move the shown minute, or a late stop reads as on time.
 describe('formatExpectedClock', () => {
@@ -112,17 +102,5 @@ describe('weekdayIn', () => {
     it('turns the day at the city midnight, not the UTC one', () => {
         expect(weekdayIn('Europe/Prague', Date.parse('2026-12-20T22:59:00Z'))).toBe(6);
         expect(weekdayIn('Europe/Prague', Date.parse('2026-12-20T23:00:00Z'))).toBe(0);
-    });
-});
-
-describe('secondsOfDayIn', () => {
-    it('matches the zone wall clock every hour of a year with both DST changes', () => {
-        const intl = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Prague', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
-        const mismatches: string[] = [];
-        for (let t = Date.UTC(2026, 0, 1, 0, 17, 5); t < Date.UTC(2027, 0, 1); t += 3_600_000) {
-            const [h, m, s] = intl.format(t).split(':').map(Number);
-            if (secondsOfDayIn('Europe/Prague', t) !== h * 3600 + m * 60 + s) mismatches.push(new Date(t).toISOString());
-        }
-        expect(mismatches).toEqual([]);
     });
 });

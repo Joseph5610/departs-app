@@ -2,7 +2,7 @@ import { createSource, type Snapshot } from '../../_core/feed/source';
 import { appClient } from '../../_core/ApiClient';
 import type { CityConfig } from '../../_core/cityConfig';
 import { CACHE_TTL } from '../../_core/config';
-import { ApiError } from '../../_core/errors';
+import { ApiError, UpstreamError } from '../../_core/errors';
 import { decodeGtfsRtFeed, feedHeaderTimestamp, type GtfsRtFeed } from '../../_core/gtfsRtDecode';
 
 /** The last decoded feed per city with its raw bytes, so an unchanged download is not decoded again. */
@@ -80,7 +80,7 @@ export async function getGtfsRtSnapshot(city: CityConfig): Promise<Snapshot<Gtfs
     realtimeUrlOf(city);
     const snapshot = await sourceFor(city)();
     if (!snapshot) {
-        throw new ApiError(`GTFS-RT fetch failed for city: ${city.slug}`, 502);
+        throw new UpstreamError(`GTFS-RT fetch failed for city: ${city.slug}`);
     }
     return snapshot;
 }
@@ -92,7 +92,7 @@ export async function getGtfsRtSnapshot(city: CityConfig): Promise<Snapshot<Gtfs
 export async function getGtfsRtSnapshotIfChanged(city: CityConfig, etag: string): Promise<Snapshot<GtfsRtFeed> | null> {
     const res = await fetchFeed(city, { 'If-None-Match': etag });
     if (res.status === 304) return null;
-    if (!res.ok) throw new ApiError(`GTFS-RT fetch failed for city: ${city.slug}`, 502);
+    if (!res.ok) throw new UpstreamError(`GTFS-RT fetch failed for city: ${city.slug}`);
     return { data: await decodeResponse(city, res), fetchedAt: Date.now() };
 }
 
@@ -110,12 +110,12 @@ export async function getGtfsRtAlertEntities(city: CityConfig): Promise<Uint8Arr
     const alertsUrl = city.feed?.alertsUrl;
     if (typeof alertsUrl === 'string') {
         const res = await fetchGtfsRt(alertsUrl);
-        if (!res.ok) throw new ApiError(`GTFS-RT alerts fetch failed for city: ${city.slug}`, 502);
+        if (!res.ok) throw new UpstreamError(`GTFS-RT alerts fetch failed for city: ${city.slug}`);
         return decodeGtfsRtFeed(new Uint8Array(await res.arrayBuffer()), { vehicles: false }).alertEntities;
     }
 
     const res = await fetchFeed(city);
-    if (!res.ok) throw new ApiError(`GTFS-RT fetch failed for city: ${city.slug}`, 502);
+    if (!res.ok) throw new UpstreamError(`GTFS-RT fetch failed for city: ${city.slug}`);
 
     const bytes = new Uint8Array(await res.arrayBuffer());
     const previous = lastDecoded.get(city.slug);

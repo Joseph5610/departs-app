@@ -1,6 +1,6 @@
 import type { AppVehicleDetail } from "../../../_core/types";
 import type { TripDelay } from "../../../_core/gtfsRtDecode";
-import { addSecondsToTime } from '../../../../shared/time';
+import { delayedTimes } from '../../../../shared/rides';
 
 /**
  * A trip's TripUpdate delay over its timetable, for a trip whose vehicle sends no position: each stop takes
@@ -17,8 +17,7 @@ export function applyTripDelay(detail: AppVehicleDetail, tripDelay: TripDelay): 
     for (const f of features) {
         const delay = tripDelay.stops?.get(f.properties.stop_id) ?? tripDelay.delay;
         if (delay === null) continue;
-        f.properties.realtime_arrival_time = addSecondsToTime(f.properties.arrival_time, delay) || f.properties.arrival_time;
-        f.properties.realtime_departure_time = addSecondsToTime(f.properties.departure_time, delay) || f.properties.departure_time;
+        Object.assign(f.properties, delayedTimes(f.properties, delay));
     }
     return detail;
 }

@@ -27,6 +27,15 @@ export interface WatchedLine {
     keys: string[];
 }
 
+/** What `POST /api/[city]/disruptions` takes to watch pinned lines, besides the device's subscription. */
+export interface DisruptionRegistration {
+    lines: WatchedLine[];
+    /** The notification title, carrying `DISRUPTION_PROTOCOL.LINES_TOKEN`. */
+    title: string;
+    /** The app page the notification opens. */
+    path: string;
+}
+
 /** An alert's validity window as the alerts API sends it (ISO 8601 instants). */
 export interface AlertWindow {
     valid_from: string | null;

@@ -6,7 +6,7 @@ import type { Schedule } from './schedule';
 import { indexStopTimes, tripTimesOf, type StopTimesFile, type StopTimesIndex, type TripTimes } from '../../../shared/stopTimes';
 import { GTFS_CONFIG, tripBucketId } from './config';
 import { getTripStops, isLocated } from './tripStops';
-import { timeToSeconds } from '../../../shared/time';
+import { pad2, timeToSeconds } from '../../../shared/time';
 
 const STOP_TIMES = GTFS_CONFIG.STOP_TIMES;
 
@@ -32,7 +32,7 @@ const failedHours = new LruCache<true>({
  * Workers subrequest limit; an hour is a single request of a few hundred kilobytes.
  */
 async function loadHour(city: CityConfig, hour: number): Promise<StopTimesIndex | null> {
-    const name = String(hour).padStart(2, '0');
+    const name = pad2(hour);
     const build = await currentBuild(city.slug);
     const cacheKey = `${build.key}:${name}`;
     const cached = hourFiles.get(cacheKey);

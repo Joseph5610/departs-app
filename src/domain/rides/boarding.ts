@@ -1,9 +1,9 @@
-import { TRIP_RULES } from '@shared/rides';
+import { callAt, TRIP_RULES } from '@shared/rides';
 import { MY_TRIP_CONFIG, WALKING } from '@/config/transit';
 import type { StopDistanceInfo } from '@/domain/stops';
-import { calculateTimeDifferenceSecs, formatClock, secondsOfDayIn, utcOffsetSeconds } from '@/domain/time';
+import { formatClock } from '@/domain/time';
 import type { StopTimeFeature, TripBoarding } from '@/types';
-import { addSecondsToTime, DAY_S, timeToSeconds } from '@shared/time';
+import { addSecondsToTime, DAY_S, secondsOfDayIn, timeDifferenceSecs, timeToSeconds, zoneOffsetMs } from '@shared/time';
 
 /** The epoch ms of a timetable time, read in the city's zone: from `TIMETABLE_BEHIND_MS` behind now to a day less that ahead. */
 export const timetableInstantMs = (time: string, now: number, timeZone: string): number => {
@@ -12,12 +12,15 @@ export const timetableInstantMs = (time: string, now: number, timeZone: string):
     const aheadS = (((timeToSeconds(time) - secondsOfDayIn(timeZone, now) + behindS) % DAY_S) + DAY_S) % DAY_S - behindS;
     const sameOffset = (nowS + aheadS) * 1000;
     // Across a DST switch the clock jumps an hour against elapsed time.
-    return sameOffset - (utcOffsetSeconds(timeZone, sameOffset) - utcOffsetSeconds(timeZone, now)) * 1000;
+    return sameOffset - (zoneOffsetMs(timeZone, sameOffset) - zoneOffsetMs(timeZone, now));
 };
+
+/** When a boarding stop's departure is expected: its timetable time plus the delay there, epoch ms. */
+export const expectedDepartureMs = (scheduledMs: number, delaySecs: number | null | undefined): number => scheduledMs + (delaySecs ?? 0) * 1000;
 
 /** Whether a departure expected at `scheduledMs` plus the delay is still more than the lead time (and a minute) away. */
 export const isLeadPossible = (scheduledMs: number, delaySecs: number | null | undefined, leadMin: number, now: number): boolean =>
-    scheduledMs + (delaySecs ?? 0) * 1000 - now > (leadMin + 1) * 60_000;
+    expectedDepartureMs(scheduledMs, delaySecs) - now > (leadMin + 1) * 60_000;
 
 /** The lead options still possible before a departure. */
 export const fittingLeads = (scheduledMs: number, delaySecs: number | null | undefined, now: number): number[] =>
@@ -31,14 +34,8 @@ export const walkLeadMinutes = (distance: StopDistanceInfo | null): number | nul
 export const defaultLead = (leads: readonly number[], walkLead: number | null): number | null =>
     walkLead ?? (leads.includes(MY_TRIP_CONFIG.DEFAULT_LEAD_MIN) ? MY_TRIP_CONFIG.DEFAULT_LEAD_MIN : leads.at(-1) ?? null);
 
-/** When a boarding stop's departure is expected: its timetable time plus the delay there, epoch ms. */
-export const expectedDepartureMs = (scheduledMs: number, delaySecs: number | null | undefined): number => scheduledMs + (delaySecs ?? 0) * 1000;
-
-/** When a reminded departure is expected and the whole minutes left until it. */
-export const reminderCountdown = (scheduledMs: number, delaySecs: number | null | undefined, now: number): { expectedMs: number; minutes: number } => {
-    const expectedMs = expectedDepartureMs(scheduledMs, delaySecs);
-    return { expectedMs, minutes: Math.max(0, Math.round((expectedMs - now) / 60_000)) };
-};
+/** The whole minutes left until a reminded departure, expected at `expectedMs`. */
+export const reminderMinutes = (expectedMs: number, now: number): number => Math.max(0, Math.round((expectedMs - now) / 60_000));
 
 /** The call where the user boards: the first stop still ahead of the vehicle among the board's `stopIds`. */
 export const boardingSequence = (stops: StopTimeFeature[], stopIds: ReadonlySet<string>, currentSequence: number | null): number | null => {
@@ -82,7 +79,7 @@ export const boardingChoices = (
         const scheduled = p.departure_time || p.arrival_time;
         if (!scheduled) continue;
         const scheduledMs = timetableInstantMs(scheduled, now, timeZone);
-        const stopDelay = p.realtime_departure_time ? calculateTimeDifferenceSecs(p.realtime_departure_time, scheduled) : delaySecs;
+        const stopDelay = p.realtime_departure_time ? timeDifferenceSecs(p.realtime_departure_time, scheduled) : delaySecs;
         const leads = fittingLeads(scheduledMs, stopDelay, now);
         choices.push({ sequence, stopId: p.stop_id, stopName: p.stop_name, scheduledMs, delaySecs: stopDelay ?? null, time: expectedDepartureClock(p, delaySecs), coordinates: coordinatesOf(stop), leads });
     }
@@ -92,7 +89,7 @@ export const boardingChoices = (
 
 /** The trip's call at `sequence` as a boarding stop without an alert, e.g. from a shared link; null when the trip has no such stop. */
 export const boardingAt = (stops: StopTimeFeature[], sequence: number, now: number, timeZone: string): TripBoarding | null => {
-    const stop = stops.find(s => Number(s.properties.stop_sequence) === sequence)?.properties;
+    const stop = callAt(stops, sequence)?.properties;
     const time = stop?.departure_time || stop?.arrival_time;
     if (!stop || !time) return null;
     return { sequence, stopId: stop.stop_id, stopName: stop.stop_name, scheduledMs: timetableInstantMs(time, now, timeZone), leadMin: null };
@@ -108,7 +105,7 @@ const expectedDepartureClock = (p: StopTimeFeature['properties'], delaySecs: num
 
 /** The expected departure from the stop at `sequence` as a clock time; null when the trip has no such stop. */
 export const stopDepartureClock = (stops: StopTimeFeature[], sequence: number, delaySecs: number | null | undefined): string | null => {
-    const p = stops.find(s => Number(s.properties.stop_sequence) === sequence)?.properties;
+    const p = callAt(stops, sequence)?.properties;
     return p ? expectedDepartureClock(p, delaySecs) : null;
 };
 

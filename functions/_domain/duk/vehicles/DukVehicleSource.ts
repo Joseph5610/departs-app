@@ -9,7 +9,7 @@ import { getSchedule, routeIdOf, type Schedule } from '../../../_feeds/gtfs/sche
 import { distanceMeters, distanceToSegmentMeters } from '../../../../shared/geo';
 import { GTFS_CONFIG } from '../../../_feeds/gtfs/config';
 import { getLocalClock, type LocalClock } from '../../../_core/utils/time';
-import { wrapDaySeconds } from '../../../../shared/time';
+import { secondsOfDayIn, wrapDaySeconds } from '../../../../shared/time';
 import { getDukStationNames, getDukTrafficFeed, getDukTrafficSnapshot, type DukStationNames, type DukVehicleReport } from '../../../_feeds/duk/dukTrafficFeed';
 import { readTripTimes, TripTimesLookup, type TripCalls } from '../../../_feeds/gtfs/stopTimes';
 import { closestRunningTrip, distanceFromSchedule, runsNow } from '../../gtfs/vehicles/scheduleFit';
@@ -176,7 +176,7 @@ export class DukVehicleSource implements NetworkVehicles {
      */
     private lastPassedIndex(report: DukVehicleReport, times: TripCalls): number | null {
         if (report.stationNode === null) return null;
-        const dueSecs = getLocalClock(this.city.timezone).secs - (report.delay ?? 0);
+        const dueSecs = secondsOfDayIn(this.city.timezone, Date.now()) - (report.delay ?? 0);
         let reported = -1;
         let closestGap = Infinity;
         times.stopIds.forEach((id, i) => {

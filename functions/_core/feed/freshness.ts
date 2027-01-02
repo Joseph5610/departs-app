@@ -1,3 +1,4 @@
+import { FEED_OFFLINE_AFTER_MS } from '../../../shared/vehicleView';
 import type { AppVehicleCollection } from '../types';
 
 /**
@@ -8,8 +9,8 @@ import type { AppVehicleCollection } from '../types';
 const FEED_AGE_S = {
     /** Past this, the answer is flagged `stale` and the app says so. */
     STALE: 60,
-    /** Past this, the positions are dropped: no map is better than a wrong one. */
-    OFFLINE: 300,
+    /** Past this, the positions are dropped. */
+    OFFLINE: FEED_OFFLINE_AFTER_MS / 1000,
 } as const;
 
 /** The answer for a network with nothing to read at all. Shared by every source: never mutate it. */
@@ -26,7 +27,7 @@ export function withFeedAge(collection: AppVehicleCollection, readAt?: number, n
 
     // Age is measured from when we read the source, not from what it claims: a source that stops
     // stamping its answers, or stops changing the stamp, must not make a frozen cache look live.
-    const updatedMs = readAt ?? (collection.last_updated ? Date.parse(collection.last_updated) : NaN);
+    const updatedMs = readAt ?? updatedMsOf(collection.last_updated);
     const status = feedStatusAt(updatedMs, nowMs);
 
     if (status === 'upstream_offline') {
@@ -34,6 +35,9 @@ export function withFeedAge(collection: AppVehicleCollection, readAt?: number, n
     }
     return { ...collection, status };
 }
+
+/** A collection's `last_updated` as epoch ms; NaN when it carries none. */
+export const updatedMsOf = (lastUpdated: string | undefined): number => (lastUpdated ? Date.parse(lastUpdated) : NaN);
 
 /** The status a collection last updated at `updatedMs` (NaN: unknown, treated as new) has earned by `nowMs`. */
 export function feedStatusAt(updatedMs: number, nowMs: number = Date.now()): NonNullable<AppVehicleCollection['status']> {

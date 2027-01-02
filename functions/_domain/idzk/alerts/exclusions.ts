@@ -1,7 +1,7 @@
 import type { AppAlert } from '../../../_core/types';
 import type { RssItem } from '../../../_core/utils/rssItems';
 import { alertTextFromHtml } from '../../../_core/utils/alertTextFormatter';
-import { zonedLocalToEpochMs } from '../../../_core/utils/time';
+import { isoOrNull, zonedLocalToEpochMs } from '../../../_core/utils/time';
 
 const VALIDITY = 'Platnost:';
 const LINES = 'Dotčené linky:';
@@ -16,8 +16,7 @@ function instantOn(text: string | undefined, time: string, timezone: string): st
     const date = DATE.exec(text ?? '');
     if (!date) return null;
     const [, day, month, year] = date;
-    const ms = zonedLocalToEpochMs(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')} ${time}`, timezone);
-    return ms === null ? null : new Date(ms).toISOString();
+    return isoOrNull(zonedLocalToEpochMs(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')} ${time}`, timezone));
 }
 
 /** The first and last day of a validity: `a – b`, `od a`, `do b`, or a lone date that is both. */

@@ -1,7 +1,7 @@
 import type * as GtfsRt from '../../_core/gtfsRtTypes';
 import type { Env } from '../../_core/types';
 import { CACHE_TTL, ERROR_MESSAGES } from '../../_core/config';
-import { ApiError } from '../../_core/errors';
+import { UpstreamError } from '../../_core/errors';
 import { appClient } from '../../_core/ApiClient';
 import { createSource, type Snapshot } from '../../_core/feed/source';
 import { decodeAlertFeed } from '../../_core/gtfsRtDecode';
@@ -26,7 +26,7 @@ async function fetchExclusionsXml(): Promise<string> {
     });
 
     if (!response.ok) {
-        throw new ApiError(ERROR_MESSAGES.UPSTREAM_ERROR(response.status), response.status);
+        throw new UpstreamError(ERROR_MESSAGES.UPSTREAM_ERROR(response.status), response.status);
     }
     return await response.text();
 }

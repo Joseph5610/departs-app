@@ -1,6 +1,6 @@
 import type { Env } from '../../_core/types';
 import { CACHE_TTL, ERROR_MESSAGES } from '../../_core/config';
-import { ApiError } from '../../_core/errors';
+import { UpstreamError } from '../../_core/errors';
 import { golemioClient } from './GolemioClient';
 import { readInfotext, type GolemioInfotext } from './schemas/infotexts';
 
@@ -11,13 +11,13 @@ export async function getGolemioInfotexts(env: Env): Promise<GolemioInfotext[]> 
     });
 
     if (!response.ok) {
-        throw new ApiError(ERROR_MESSAGES.UPSTREAM_ERROR(response.status), response.status);
+        throw new UpstreamError(ERROR_MESSAGES.UPSTREAM_ERROR(response.status), response.status);
     }
 
     const rawData: unknown = await response.json();
     if (!Array.isArray(rawData)) {
         console.error("Critical Golemio Infotext structural change: not an array");
-        throw new ApiError(ERROR_MESSAGES.UPSTREAM_ERROR(502), 502);
+        throw new UpstreamError(ERROR_MESSAGES.UPSTREAM_ERROR(502));
     }
 
     const infotexts: GolemioInfotext[] = [];

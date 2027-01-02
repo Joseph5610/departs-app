@@ -1,16 +1,16 @@
-import { exitMoment, stopsLeft as countStopsLeft, liveStopSequence } from '@shared/rides';
+import { callAt, exitMoment, stopsLeft as countStopsLeft, liveStopSequence, TRIP_RULES } from '@shared/rides';
 import { RIDE_CONFIG } from '@/config/transit';
-import { formatClock, secondsOfDayIn } from '@/domain/time';
+import { formatClock } from '@/domain/time';
 import { isTripEnded, secondsSinceTripEnd } from '@/domain/vehicles';
 import type { Ride, RidePhase, RideStatus, StopTimeFeature, VehicleDetail } from '@/types';
-import { addSecondsToTime, timeToSeconds, wrapDaySeconds } from '@shared/time';
+import { addSecondsToTime, timeToSeconds, wrapDaySeconds, secondsOfDayIn } from '@shared/time';
 
 /** Identity of a ride: one exit on one trip. */
 export const followKey = (ride: Pick<Ride, 'tripId' | 'exitSequence'>): string => `${ride.tripId}:${ride.exitSequence}`;
 
 /** The stop at `exitSequence` and its expected arrival (`HH:MM`): realtime, else scheduled plus the trip's delay. */
 export const exitArrival = (stops: StopTimeFeature[], exitSequence: number, delay: number | null | undefined): { stopName: string; time: string | null; rawTime: string | null } | null => {
-    const p = stops.find(s => Number(s.properties.stop_sequence) === exitSequence)?.properties;
+    const p = callAt(stops, exitSequence)?.properties;
     if (!p) return null;
     const time = p.realtime_arrival_time || (p.arrival_time && typeof delay === 'number' ? addSecondsToTime(p.arrival_time, delay) : p.arrival_time) || null;
     return { stopName: p.stop_name, time: time ? formatClock(time) : null, rawTime: time };
@@ -39,10 +39,8 @@ const isArrivalStale = (stops: StopTimeFeature[], exitTime: string | null, reach
         : (secondsSinceTripEnd(stops, delay, now, timeZone) ?? 0) * 1000 > RIDE_CONFIG.ARRIVED_BY_CLOCK_STALE_MS;
 
 /** Whole minutes from `now` to a timetable time, wrapped across midnight. */
-const minutesToTime = (time: string, now: number, timeZone: string): number => {
-    const diff = wrapDaySeconds(timeToSeconds(time) - secondsOfDayIn(timeZone, now));
-    return Math.max(0, Math.ceil(diff / 60));
-};
+const minutesToTime = (time: string, now: number, timeZone: string): number =>
+    Math.max(0, Math.ceil(-secondsSince(time, now, timeZone) / 60));
 
 const progressTo = (stops: StopTimeFeature[], current: number, exitSequence: number): number => {
     let first = exitSequence;
@@ -53,7 +51,7 @@ const progressTo = (stops: StopTimeFeature[], current: number, exitSequence: num
 
 /** A ride's phase, stops left, arrival and progress from its trip's detail; null without a ride, once it expired or long after it arrived. */
 export const deriveRide = (ride: Ride | null, detail: VehicleDetail | undefined, isError: boolean, now: number, timeZone: string): RideStatus | null => {
-    if (!ride || now - ride.startedAt > RIDE_CONFIG.MAX_AGE_MS) return null;
+    if (!ride || now - ride.startedAt > TRIP_RULES.MAX_AGE_MS) return null;
     const stops = detail?.stop_times?.features ?? [];
 
     const current = liveStopSequence(detail);

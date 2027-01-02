@@ -1,46 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-const TICK_MS = 1000;
-const listeners = new Set<() => void>();
-let timer: number | undefined;
-let now = 0;
-
-const currentSecond = () => Math.floor(Date.now() / TICK_MS) * TICK_MS;
-
-// Re-aligned to the wall-clock second on every tick, so `now` never trails real time by a full second.
-const scheduleTick = () => {
-    timer = window.setTimeout(() => {
-        now = currentSecond();
-        scheduleTick();
-        listeners.forEach(l => l());
-    }, TICK_MS - (Date.now() % TICK_MS));
-};
-
-const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    if (timer === undefined) {
-        now = currentSecond();
-        scheduleTick();
-    }
-    return () => {
-        listeners.delete(listener);
-        if (listeners.size === 0) {
-            window.clearTimeout(timer);
-            timer = undefined;
-        }
-    };
-};
-
-// Whole seconds, so repeated reads within one render agree.
-const getSnapshot = () => (timer === undefined ? currentSecond() : now);
-
-/**
- * The current time in milliseconds, floored to the second and advancing on each wall-clock second.
- * Every subscriber shares a single timer, which runs only while at least one component is mounted.
- */
-export const useNow = (): number => useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-
-interface CoarseClock {
+interface SharedClock {
     listeners: Set<() => void>;
     timer: number | undefined;
     value: number;
@@ -48,13 +8,13 @@ interface CoarseClock {
     getSnapshot: () => number;
 }
 
-const coarseClocks = new Map<number, CoarseClock>();
+const clocks = new Map<number, SharedClock>();
 
-const coarseClockOf = (stepMs: number): CoarseClock => {
-    const held = coarseClocks.get(stepMs);
+const clockOf = (stepMs: number): SharedClock => {
+    const held = clocks.get(stepMs);
     if (held) return held;
     const floored = () => Math.floor(Date.now() / stepMs) * stepMs;
-    const clock: CoarseClock = {
+    const clock: SharedClock = {
         listeners: new Set(),
         timer: undefined,
         value: 0,
@@ -74,7 +34,7 @@ const coarseClockOf = (stepMs: number): CoarseClock => {
         },
         getSnapshot: () => (clock.timer === undefined ? floored() : clock.value),
     };
-    // Fires once per step, at the wall-clock boundary, rather than riding the one-second ticker.
+    // Re-aligned to the wall-clock boundary on every tick, so `value` never trails real time by a full step.
     const schedule = () => {
         clock.timer = window.setTimeout(() => {
             clock.value = floored();
@@ -82,12 +42,18 @@ const coarseClockOf = (stepMs: number): CoarseClock => {
             clock.listeners.forEach(l => l());
         }, stepMs - (Date.now() % stepMs));
     };
-    coarseClocks.set(stepMs, clock);
+    clocks.set(stepMs, clock);
     return clock;
 };
 
 /** The current time floored to `stepMs`, from a timer that fires once per step; a component using it re-renders only then. */
 export const useNowEvery = (stepMs: number): number => {
-    const clock = coarseClockOf(stepMs);
+    const clock = clockOf(stepMs);
     return useSyncExternalStore(clock.subscribe, clock.getSnapshot, clock.getSnapshot);
 };
+
+/**
+ * The current time in milliseconds, floored to the second and advancing on each wall-clock second.
+ * Every subscriber shares a single timer, which runs only while at least one component is mounted.
+ */
+export const useNow = (): number => useNowEvery(1000);

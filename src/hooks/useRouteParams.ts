@@ -2,8 +2,7 @@ import { useRoute } from 'wouter';
 import { ROUTE_PATTERNS, decodeRouteParam } from '@/lib/routes';
 
 /**
- * Parses the transit route params from the URL. Side-effect free, so any component may call it;
- * syncing the URL city into the store happens once, in `useRouteCitySync`.
+ * Parses the transit route params from the URL. Side-effect free, so any component may call it.
  */
 export const useRouteParams = () => {
     const [isStop, stopParams] = useRoute(ROUTE_PATTERNS.stop);
@@ -41,5 +40,5 @@ export const useRouteParams = () => {
         city = decodeRouteParam(cityBaseParams.city);
     }
 
-    return { city, stopId, posId, tripId, vehicleId, isStatsRoute, isFavoritesRoute, isCityBase };
+    return { city, stopId, posId, tripId, vehicleId, isStatsRoute, isFavoritesRoute };
 };

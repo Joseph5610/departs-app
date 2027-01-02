@@ -1,6 +1,6 @@
 import type { AppVehicleCollection, Env } from '../../../_core/types';
 import { ERROR_MESSAGES } from '../../../_core/config';
-import { ApiError } from '../../../_core/errors';
+import { UpstreamError } from '../../../_core/errors';
 import { derive, type Snapshot } from '../../../_core/feed/source';
 import { getGolemioVehiclePositions, type GolemioVehiclePositions } from '../../../_feeds/golemio/vehicles';
 import type { FleetBuild, NetworkVehicles } from '../../vehicles/vehicleSource';
@@ -26,7 +26,7 @@ export class GolemioVehicles implements NetworkVehicles {
     /** Golemio's vehicle positions payload as received, for the debug feed. */
     async rawPayload(): Promise<unknown> {
         const payload = (await getGolemioVehiclePositions(this.env))?.data.payload ?? null;
-        if (payload === null) throw new ApiError(ERROR_MESSAGES.VEHICLES_DATA_UNAVAILABLE, 503);
+        if (payload === null) throw new UpstreamError(ERROR_MESSAGES.VEHICLES_DATA_UNAVAILABLE, 503);
         return payload;
     }
 }

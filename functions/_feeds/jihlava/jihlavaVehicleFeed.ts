@@ -2,10 +2,11 @@ import { getOrFetch } from '../../_core/feed/cacheManager';
 import { createSource, type Snapshot } from '../../_core/feed/source';
 import { appClient } from '../../_core/ApiClient';
 import type { CityConfig } from '../../_core/cityConfig';
-import { ApiError } from '../../_core/errors';
+import { ApiError, UpstreamError } from '../../_core/errors';
 import { currentBuild } from '../../_core/staticData';
 import { isFields, num, str } from '../../_core/utils/fields';
 import { JIHLAVA_CONFIG } from './config';
+import { layerFeatures } from './arcgis';
 
 /** One vehicle of the city's live ArcGIS layer. */
 export interface JihlavaVehicleReport {
@@ -32,9 +33,6 @@ export interface JihlavaVehicleReport {
     /** From the layer of vehicles waiting for their next trip: `delaySecs` is then minus the time until it leaves. */
     isWaiting: boolean;
 }
-
-/** An ArcGIS layer's features, read field by field; null when the answer has none (a failed query). */
-const layerFeatures = (body: unknown): unknown[] | null => (isFields(body) && Array.isArray(body.features) ? body.features : null);
 
 /** One feature's attributes; null without an id, a line or a position. */
 export function toReport(raw: unknown, isWaiting = false): JihlavaVehicleReport | null {
@@ -111,7 +109,7 @@ async function readLayer(city: CityConfig, url: string, isWaiting: boolean): Pro
 /** The live layer's reports alone. Throws when it has never been readable. */
 export async function getJihlavaVehicleFeed(city: CityConfig): Promise<JihlavaVehicleReport[]> {
     const snapshot = await getJihlavaVehicleSnapshot(city);
-    if (!snapshot) throw new ApiError(`Jihlava realtime fetch failed for city: ${city.slug}`, 502);
+    if (!snapshot) throw new UpstreamError(`Jihlava realtime fetch failed for city: ${city.slug}`);
     return snapshot.data;
 }
 

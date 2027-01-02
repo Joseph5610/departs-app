@@ -1,4 +1,5 @@
 import type { MetroExitsFile, StopTimeFeature } from '@/types';
+import { callAt } from '@shared/rides';
 
 /** Consecutive cars `[first, last]`, car 1 at the front of the train. */
 export type CarSpan = [number, number];
@@ -35,7 +36,7 @@ const metroCars = (raw: readonly number[]): MetroCars => {
 /** Which car to ride for the way out at a trip's exit stop, from its platform's entry in `metro_exits.json`; null where the file has none. */
 export const metroExitAdvice = (file: MetroExitsFile | undefined, stops: readonly Pick<StopTimeFeature, 'properties'>[] | undefined, exitSequence: number | null): MetroExitAdvice | null => {
     if (!file || !stops || exitSequence === null) return null;
-    const stop = stops.find(s => Number(s.properties.stop_sequence) === exitSequence);
+    const stop = callAt(stops, exitSequence);
     const platform = stop ? file[stop.properties.stop_id] : undefined;
     if (!platform || platform.exits.length === 0) return null;
 

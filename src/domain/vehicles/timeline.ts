@@ -1,9 +1,10 @@
 import type { StopTimeFeature } from '@/types';
+import { GAP_STOP_ID } from '@shared/api';
 import { isBeforeTrip } from '@shared/rides';
 import { addSecondsToTime } from '@shared/time';
 
 /** A placeholder for the unknown part of a trip no timetable trip was matched to (the live-only detail). */
-export const isTimelineGap = (stopId: string): boolean => stopId.startsWith('incomplete-gap');
+export const isTimelineGap = (stopId: string): boolean => stopId.startsWith(GAP_STOP_ID);
 
 /** Whether the stops are a timetable trip's, not the few a live feed names for an unmatched vehicle. */
 export const hasFullTimetable = (stops: StopTimeFeature[]): boolean =>

@@ -1,6 +1,6 @@
 import type { Env } from '../../_core/types';
 import { CACHE_TTL, ERROR_MESSAGES } from '../../_core/config';
-import { ApiError } from '../../_core/errors';
+import { ApiError, UpstreamError } from '../../_core/errors';
 import { GOLEMIO_CONFIG } from './config';
 import { golemioClient } from './GolemioClient';
 import { readDepartureBoards, readDepartureItem, type GolemioDepartureItem } from './schemas/departures';
@@ -22,15 +22,14 @@ export async function getDepartureBoards(env: Env, stopIdGroups: string[][]): Pr
     });
 
     if (!response.ok) {
-        const status = (response.status === 404 || response.status === 400) ? response.status : 502;
-        const errorMsg = (response.status === 404 || response.status === 400) ? ERROR_MESSAGES.INVALID_STOP_ID : ERROR_MESSAGES.UPSTREAM_ERROR(response.status);
-        throw new ApiError(errorMsg, status);
+        if (response.status === 404 || response.status === 400) throw new ApiError(ERROR_MESSAGES.INVALID_STOP_ID, response.status);
+        throw new UpstreamError(ERROR_MESSAGES.UPSTREAM_ERROR(response.status));
     }
 
     const boards = readDepartureBoards(await response.json());
     if (!boards) {
         console.error("Critical Golemio structural change: departure boards are not a list of lists");
-        throw new ApiError(ERROR_MESSAGES.UPSTREAM_ERROR(502), 502);
+        throw new UpstreamError(ERROR_MESSAGES.UPSTREAM_ERROR(502));
     }
 
     return boards.map(group => {

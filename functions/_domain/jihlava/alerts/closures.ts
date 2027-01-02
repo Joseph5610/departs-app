@@ -1,6 +1,8 @@
 import type { AppAlert } from '../../../_core/types';
 import type { JihlavaClosure } from '../../../_feeds/jihlava/jihlavaClosuresFeed';
 import { JIHLAVA_CONFIG } from '../../../_feeds/jihlava/config';
+import { isoOrNull } from '../../../_core/utils/time';
+import { alertTextKey } from '../../../_core/utils/alertTextFormatter';
 
 /** "Linka H", "Linky B a F", "linky 3, 5 a C": the line names a closure's text lists after the word. */
 const LINES_PHRASE = /\blink[ay]\s+((?:[A-ZŠ]\d?|\d{1,2})(?:\s*(?:,|\ba\b|\bi\b)\s*(?:[A-ZŠ]\d?|\d{1,2}))*)(?![\p{L}\p{N}])/giu;
@@ -16,9 +18,7 @@ export function closureLines(text: string | null): string[] | undefined {
     return names.size > 0 ? [...names] : undefined;
 }
 
-const keyOf = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const longest = (values: readonly string[]): string | null => values.reduce<string | null>((best, v) => (best === null || v.length > best.length ? v : best), null);
-const toIso = (ms: number | null): string | null => (ms === null ? null : new Date(ms).toISOString());
 
 /**
  * One alert per closure. The city draws a closure as points and lines, some with the notice and some with only
@@ -31,7 +31,7 @@ export function closureAlerts(closures: readonly JihlavaClosure[], link: string)
     const firstWithKey = new Map<string, number>();
     closures.forEach((closure, i) => {
         const window = `${closure.from}|${closure.to}`;
-        const keys = [`${window}|title:${keyOf(closure.title)}`, ...(closure.text ? [`${window}|text:${keyOf(closure.text)}`] : [])];
+        const keys = [`${window}|title:${alertTextKey(closure.title)}`, ...(closure.text ? [`${window}|text:${alertTextKey(closure.text)}`] : [])];
         for (const key of keys) {
             const other = firstWithKey.get(key);
             if (other === undefined) firstWithKey.set(key, i);
@@ -55,8 +55,8 @@ export function closureAlerts(closures: readonly JihlavaClosure[], link: string)
             title: longest(members.map(m => m.title))!,
             description,
             link,
-            valid_from: toIso(first.from),
-            valid_to: toIso(first.to),
+            valid_from: isoOrNull(first.from),
+            valid_to: isoOrNull(first.to),
             guid: `closure_${first.id}`,
             priority: 'normal',
             lines: closureLines(description),

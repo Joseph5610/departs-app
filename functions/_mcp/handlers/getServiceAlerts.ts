@@ -5,13 +5,10 @@ import type { McpContext } from "../types";
 import { MCP_DEFAULTS } from "../../_core/config";
 import { getCityConfig } from "../../_cities";
 import { getGtfsRoutes } from "../../_feeds/gtfs/gtfsData";
-import { kordisNumericId, resolveLine } from "../../../shared/lines";
+import { indexLines, resolveLine } from "../../../shared/lines";
 import { buildRequestContext, getMcpTimeContext, loadInfotexts } from "../utils";
 
-interface LineFallbacks {
-    byName: Map<string, GtfsRoute>;
-    byKordisNumeric: Map<string, GtfsRoute>;
-}
+type LineFallbacks = ReturnType<typeof indexLines<GtfsRoute>>;
 
 /** Name and KORDIS numeric-id indexes per routes table, built on the first line `routes[id]` misses. */
 const fallbacksByRoutes = new WeakMap<Record<string, GtfsRoute>, LineFallbacks>();
@@ -19,13 +16,7 @@ const fallbacksByRoutes = new WeakMap<Record<string, GtfsRoute>, LineFallbacks>(
 function lineFallbacks(routes: Record<string, GtfsRoute>): LineFallbacks {
     let fallbacks = fallbacksByRoutes.get(routes);
     if (fallbacks) return fallbacks;
-    fallbacks = { byName: new Map(), byKordisNumeric: new Map() };
-    for (const key in routes) {
-        const route = routes[key];
-        if (route.name) fallbacks.byName.set(route.name.toUpperCase(), route);
-        const numeric = kordisNumericId(key);
-        if (numeric) fallbacks.byKordisNumeric.set(numeric, route);
-    }
+    fallbacks = indexLines(routes);
     fallbacksByRoutes.set(routes, fallbacks);
     return fallbacks;
 }

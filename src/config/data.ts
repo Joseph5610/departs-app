@@ -79,12 +79,6 @@ export const SHAPE_FORMAT = {
     DIST_DECIMALS: 3,
 };
 
-/** Live vehicle polling: a failed poll waits for the next one, and the last good positions stay on the map. */
-export const LIVE_VEHICLES_CONFIG = {
-    /** Matches the backend's FEED_AGE_S.OFFLINE: positions older than this are dropped, not kept through an outage. */
-    MAX_KEPT_AGE_MS: 5 * MINUTE_MS,
-};
-
 /** Static data (cities, stops, route colors, fleet, points of sale) kept on the device (IndexedDB) across launches. */
 export const DEVICE_CACHE = {
     /** Bump to discard every device's cached static data. */

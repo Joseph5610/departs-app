@@ -2,7 +2,7 @@ import { MEMORY_CACHE_TTL } from '../../_core/feed/cacheManager';
 import { createSource, type Snapshot } from '../../_core/feed/source';
 import { appClient } from '../../_core/ApiClient';
 import type { CityConfig } from '../../_core/cityConfig';
-import { ApiError } from '../../_core/errors';
+import { ApiError, UpstreamError } from '../../_core/errors';
 import { DPMP_CONFIG } from './config';
 
 /** One vehicle report from the DPMP realtime CSV. */
@@ -119,7 +119,7 @@ export async function getDpmpCsvSnapshot(city: CityConfig, urlOverride?: string)
 export async function getDpmpCsvFeed(city: CityConfig, urlOverride?: string): Promise<DpmpVehicleRow[]> {
     const snapshot = await getDpmpCsvSnapshot(city, urlOverride);
     if (!snapshot) {
-        throw new ApiError(`DPMP realtime fetch failed for city: ${city.slug}`, 502);
+        throw new UpstreamError(`DPMP realtime fetch failed for city: ${city.slug}`);
     }
     return snapshot.data;
 }

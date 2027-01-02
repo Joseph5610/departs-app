@@ -10,7 +10,7 @@ import { TripTimesLookup } from '../../../_feeds/gtfs/stopTimes';
 import { getLocalClock } from '../../../_core/utils/time';
 import { JIHLAVA_CONFIG } from '../../../_feeds/jihlava/config';
 import { getElpStations, getJihlavaVehicleFeed, getJihlavaVehicleSnapshot, type JihlavaVehicleReport } from '../../../_feeds/jihlava/jihlavaVehicleFeed';
-import { assignTrips, isAtReportedStop, matchJihlavaTrip } from './JihlavaTripMatcher';
+import { assignTrips, isAtReportedStop, matchJihlavaTrip, stationOfElp } from './JihlavaTripMatcher';
 import type { KnownStop, KnownStopsOf } from '../../gtfs/vehicles/liveOnlyDetail';
 
 /** The mapped fleet per live-layer snapshot: built once per feed read, however many requests read it. */
@@ -79,7 +79,7 @@ export class JihlavaVehicleSource implements NetworkVehicles {
 
 /** The stops the live layer names for a vehicle: the last it reached and its destination, as stations. */
 export function knownStopsOfReport(report: JihlavaVehicleReport, elpStations: ReadonlyMap<number, string>): KnownStop[] {
-    const stationOf = (elp: number) => elpStations.get(elp) ?? String(elp);
+    const stationOf = (elp: number) => stationOfElp(elpStations, elp);
     const stops: KnownStop[] = [];
     if (report.lastStop !== null) stops.push({ id: stationOf(report.lastStop), name: report.lastName || String(report.lastStop) });
     if (report.finalStop !== null && (report.lastStop === null || stationOf(report.finalStop) !== stationOf(report.lastStop))) {

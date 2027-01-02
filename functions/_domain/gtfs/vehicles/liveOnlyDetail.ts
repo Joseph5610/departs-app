@@ -1,6 +1,7 @@
 import type { AppVehicleDetail, CityRequestContext } from '../../../_core/types';
 import { ApiError } from '../../../_core/errors';
-import { formatTime } from '../../../_core/utils/time';
+import { GAP_STOP_ID } from '../../../../shared/api';
+import { clockTimeIn } from '../../../../shared/time';
 import type { VehiclesService } from '../../vehicles/VehiclesService';
 import type { VehicleDetailUseCase } from '../../useCases';
 
@@ -32,10 +33,10 @@ export async function liveOnlyDetail(
     );
     if (!feature?.properties.vehicle_id) return null;
 
-    const localTime = (ms: number | null | undefined) => (ms == null ? '' : formatTime(new Date(ms), timezone));
+    const localTime = (ms: number | null | undefined) => (ms == null ? '' : clockTimeIn(timezone, ms));
     const stops = await knownStopsOf(feature.properties.vehicle_id);
     const features = stops.flatMap((stop, i) => [
-        { id: i === 0 ? 'incomplete-gap-start' : 'incomplete-gap', name: '...' },
+        { id: i === 0 ? `${GAP_STOP_ID}-start` : GAP_STOP_ID, name: '...' },
         stop,
     ]).map((stop, i) => ({
         type: 'Feature' as const,

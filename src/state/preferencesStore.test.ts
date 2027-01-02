@@ -51,6 +51,11 @@ describe('mergePersisted', () => {
         expect(mergePersisted({ sidebarWidthPx: '700' }, defaults).sidebarWidthPx).toBe(0);
     });
 
+    it('falls back from a stored region the app no longer has', () => {
+        expect(mergePersisted({ selectedCity: 'atlantis' }, defaults).selectedCity).toBe(defaults.selectedCity);
+        expect(mergePersisted({ selectedCity: 'brno' }, defaults).selectedCity).toBe('brno');
+    });
+
     it('ignores a stored value that is not an object at all', () => {
         expect(mergePersisted('corrupt', defaults)).toBe(defaults);
     });

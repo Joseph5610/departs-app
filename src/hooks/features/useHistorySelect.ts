@@ -5,7 +5,6 @@ import { rememberPlace } from '@/hooks/data/useGeocoding';
 import { usePreferencesStore } from '@/state/preferencesStore';
 import { useViewportStore } from '@/state/viewportStore';
 import { useMapMetadataStore } from '@/state/mapMetadataStore';
-import { MAP_CAMERA } from '@/config/map';
 import type { ShownHistoryItem } from '@/types';
 
 /**
@@ -14,17 +13,16 @@ import type { ShownHistoryItem } from '@/types';
  */
 export const useHistorySelect = () => {
     const selectedCity = usePreferencesStore(s => s.selectedCity);
-    const { addToHistory } = usePreferencesStore(s => s.actions);
+    const { addToHistory, setSelectedCity } = usePreferencesStore(s => s.actions);
     const { setRouteFilter, setSelectedPlaceId } = useViewportStore(s => s.actions);
-    const flyTo = useMapMetadataStore(s => s.actions.flyTo);
+    const flyToPoint = useMapMetadataStore(s => s.actions.flyToPoint);
 
     return useCallback((item: ShownHistoryItem): string => {
         const targetCity = item.city_slug || selectedCity;
-        const flyToResult = (center: [number, number]) => flyTo({ center, zoom: MAP_CAMERA.STOP_SELECT_ZOOM, duration: MAP_CAMERA.FLY_MS });
 
         if (item.type === 'place') {
             navigate(paths.city(selectedCity));
-            flyTo({ center: item.coordinates, zoom: MAP_CAMERA.STOP_SELECT_ZOOM, duration: MAP_CAMERA.FLY_MS }, { movesRegion: true });
+            flyToPoint(item.coordinates, { movesRegion: true });
             rememberPlace({ id: item.place_id, name: item.name, subtitle: item.subtitle || '', coordinates: item.coordinates });
             setSelectedPlaceId(item.place_id);
             return item.name;
@@ -33,14 +31,16 @@ export const useHistorySelect = () => {
             setRouteFilter(item.lines);
         } else if (item.type === 'stop') {
             // A stop of another city is flown to by its own board once that city's stops load.
-            if (item.stop) flyToResult(item.stop.pos);
+            if (item.stop) flyToPoint(item.stop.pos);
             navigate(paths.stop(targetCity, item.stop?.id ?? item.stop_id));
         } else {
-            flyToResult(item.coordinates);
+            // A point of sale is a page of its own region, which the URL follows.
+            setSelectedCity(targetCity);
+            flyToPoint(item.coordinates);
             navigate(paths.pos(targetCity, item.pos_id));
         }
         const { stop: _shown, ...stored } = item;
         addToHistory(stored);
         return '';
-    }, [selectedCity, addToHistory, setRouteFilter, setSelectedPlaceId, flyTo]);
+    }, [selectedCity, addToHistory, setSelectedCity, setRouteFilter, setSelectedPlaceId, flyToPoint]);
 };
