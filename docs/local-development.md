@@ -5,7 +5,7 @@
 
 ## Prerequisites
 
-- **Node.js 24** or newer.
+- **Node.js 26** or newer.
 - **A Golemio API key** from [api.golemio.cz](https://api.golemio.cz/api-keys/), for Prague's realtime data.
 
 ## Setup
