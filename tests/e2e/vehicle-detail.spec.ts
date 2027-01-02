@@ -143,6 +143,24 @@ test.describe('Vehicle Detail & Timeline Tests', () => {
         await expectRailAtStop();
     });
 
+    test('says that a trip is not in the timetable even when the vehicle reports no stops', async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague' }, version: 0 })));
+        await mockStops(page, hlavniNadrazi());
+        await page.route('**/api/*/vehicles*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [], status: 'ok' }) }));
+        await page.route('**/api/*/vehicle-detail*', route => route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+                gtfs_trip_id: 'trip-1', vehicle_id: 'veh-1', route_short_name: '81', route_type: 'bus', trip_headsign: 'Last', delay: 60, is_static_fallback: false,
+                state_position: 'on_track', bearing: 0, geometry: { type: 'Point', coordinates: [14.44, 50.09] },
+                stop_times: { features: [] },
+            }),
+        }));
+        await page.goto('/prague/trip/trip-1/veh-1');
+
+        await expect(page.getByText('We could not find this trip in the timetable')).toBeVisible({ timeout: 30000 });
+    });
+
     // A long name wraps, so its row is taller.
     test('runs the line from the first stop\'s dot to the last one\'s, however tall their rows are', async ({ page }) => {
         await page.addInitScript(() => localStorage.setItem('departs-preferences', JSON.stringify({ state: { hasSeenWelcome: true, selectedCity: 'prague' }, version: 0 })));

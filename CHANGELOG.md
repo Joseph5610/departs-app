@@ -4,6 +4,12 @@ All notable changes to `departs.app` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.117.15] - 2027-01-02
+
+### Fixed
+
+- A vehicle whose trip is not in the timetable says so even when none of its stops are known.
+
 ## [0.117.14] - 2026-12-30
 
 ### Fixed

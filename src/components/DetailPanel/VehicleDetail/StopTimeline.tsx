@@ -3,7 +3,6 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { UserRound } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { SectionHeading } from '@/components/SectionHeading';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import { useSearch } from 'wouter';
@@ -11,6 +10,7 @@ import { usePreferencesStore } from '@/state/preferencesStore';
 import { useRideStore } from '@/state/rideStore';
 import { useMetroExitAdvice } from '@/hooks/derived/useMetroExitAdvice';
 import { MyTripCard } from './MyTripCard';
+import { RouteScheduleHeading } from './RouteScheduleHeading';
 import type { JourneyLeg } from '@/components/JourneyRow';
 import { StopTimelineItem } from './StopTimelineItem';
 import { boardingAt, exitArrival, followKey, isOnJourney, journeyMark, journeySpan, linkSequence, stopDepartureClock } from '@/domain/rides';
@@ -172,10 +172,7 @@ export const StopTimeline = ({ stopTimes, joined, routeName, routeType, routeCol
                         onEnd={endMyTrip}
                     />
                 )}
-                <SectionHeading className="-mb-1">{t('map.vehicleDetails.routeSchedule')}</SectionHeading>
-                {!isFullTimetable && (
-                    <p className="type-meta text-muted-foreground">{t('map.vehicleDetails.incompleteRoute')}</p>
-                )}
+                <RouteScheduleHeading isFullTimetable={isFullTimetable} />
                 {(sharedExit || sharedBoard) && isLinkValid && !myTrip && (
                     <div className={cn(
                         "flex min-h-12 items-center gap-2 rounded-surface px-3.5 py-2 transition-colors",

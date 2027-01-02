@@ -21,6 +21,7 @@ import type { RSSItem, VehicleDetail as VehicleDetailType, AppError } from '@/ty
 
 import { VehicleDetailSkeleton, StopTimelineSkeleton } from './VehicleDetailSkeleton';
 import { VehicleHero } from './VehicleHero';
+import { RouteScheduleHeading } from './RouteScheduleHeading';
 import { StopTimeline } from './StopTimeline';
 
 import type { DisplayVehicle } from './types';
@@ -129,6 +130,10 @@ export const VehicleDetail = ({
                             tripId={displayVehicle.gtfs_trip_id}
                             vehicleId={displayVehicle.vehicle_id ?? null}
                         />
+                    ) : vehicleDetail ? (
+                        <div className="flex flex-col gap-3">
+                            <RouteScheduleHeading isFullTimetable={false} />
+                        </div>
                     ) : (
                         loadingDetail && <StopTimelineSkeleton />
                     )}
