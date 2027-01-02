@@ -25,6 +25,41 @@ export const RIDE_PROTOCOL = {
     MAX_LEAD_MIN: 60,
 };
 
+/** The rider's boarding stop, as the app registers it and the server watches it. */
+export interface WatchBoard {
+    /** The stop's sequence on the trip. */
+    sequence: number;
+    /** Timetable departure from it, epoch ms. */
+    scheduledMs: number;
+    /** Minutes before the departure the boarding alert comes; null: no boarding alert, the stop only starts the exit watch. */
+    leadMin: number | null;
+}
+
+/** A notification's texts, already in the rider's language. */
+export interface PushText {
+    title: string;
+    body: string;
+}
+
+/** The notification for each alert the rider asked for, sent as given; `soon` carries `RIDE_PROTOCOL.MINUTES_TOKEN`. */
+export interface TripPushTexts {
+    next?: PushText;
+    arrived?: PushText;
+    soon?: PushText;
+    cancelled?: PushText;
+}
+
+/** What `POST /api/[city]/ride` takes to watch a trip, besides the device's subscription. */
+export interface RideRegistration {
+    tripId: string;
+    /** Null: no exit alert (a trip ridden to its end). */
+    exitSequence: number | null;
+    board: WatchBoard | null;
+    texts: TripPushTexts;
+    /** The app page the notification opens. */
+    path: string;
+}
+
 /** A trip's notification tag, so the app's own alert and a push of the same kind replace each other. */
 export const tripNotificationTag = (base: string, tripId: string): string => `${base}:${tripId}`;
 

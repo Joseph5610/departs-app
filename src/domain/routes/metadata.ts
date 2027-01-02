@@ -1,6 +1,7 @@
 import type { RouteInfo, RouteType } from '@/types';
+import { isRouteType } from '@shared/api';
 import { indexLines } from '@shared/lines';
-import { ROUTE_JOIN_SEPARATOR, isRouteType, routeJoinKey } from './routeType';
+import { ROUTE_JOIN_SEPARATOR, routeJoinKey } from './routeType';
 
 export interface RouteMetadata {
     /** By route id, which alerts carry. */

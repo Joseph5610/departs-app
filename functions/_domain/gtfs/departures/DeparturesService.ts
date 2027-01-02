@@ -3,7 +3,7 @@ import type { CityConfig } from '../../../_core/cityConfig';
 import { getGtfsRoutes } from '../../../_feeds/gtfs/gtfsData';
 import { mapDepartures } from './departuresMapper';
 import type { GtfsDepartureTuple } from '../../../_feeds/gtfs/types';
-import { ApiError } from '../../../_core/errors';
+import { ApiError, UpstreamError } from '../../../_core/errors';
 import { ERROR_MESSAGES } from '../../../_core/config';
 import { parseDeparturesQuery } from '../../../_core/schemas';
 import { getDepartureRows } from '../../../_feeds/gtfs/departureRows';
@@ -91,7 +91,7 @@ export class DeparturesService implements DeparturesUseCase {
         } catch (e) {
             if (e instanceof ApiError) throw e;
             console.error('Error loading static departures:', e);
-            throw new ApiError(ERROR_MESSAGES.STOPS_DATA_UNAVAILABLE, 502);
+            throw new UpstreamError(ERROR_MESSAGES.STOPS_DATA_UNAVAILABLE);
         }
     }
 }

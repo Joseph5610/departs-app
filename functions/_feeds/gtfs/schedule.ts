@@ -3,6 +3,7 @@ import { MEMORY_CACHE_TTL, getOrFetch } from '../../_core/feed/cacheManager';
 import { currentBuild } from '../../_core/staticData';
 import { isFields } from '../../_core/utils/fields';
 import { DAY_MINS, type LocalClock } from '../../_core/utils/time';
+import { pad2 } from '../../../shared/time';
 import { GTFS_CONFIG } from './config';
 
 /** `[start_mins, end_mins, dayFlags, routeIndex]`, plus `direction_id` for networks matched by schedule (Prešov). */
@@ -22,7 +23,7 @@ const isSchedule = (v: unknown): v is Schedule =>
 
 /** The trips a vehicle may be matched to at `clock`, from the hour's schedule file; null when it cannot be read. */
 export async function getSchedule(city: CityConfig, clock: LocalClock): Promise<Schedule | null> {
-    const hour = String(Math.floor(clock.mins / 60)).padStart(2, '0');
+    const hour = pad2(Math.floor(clock.mins / 60));
     const build = await currentBuild(city.slug);
     return getOrFetch<Schedule | null>(
         `${build.key}/schedule/${hour}`,

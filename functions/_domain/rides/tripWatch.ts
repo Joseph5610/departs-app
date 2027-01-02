@@ -1,6 +1,6 @@
 import { RIDE_PUSH } from '../../_core/config';
 import { departureAlertFor, nextCheckAt, predictedDepartureMs, type DepartureReminderTiming } from './departureAlert';
-import { isBoardingOver, TRIP_RULES } from '../../../shared/rides';
+import { isBoardingOver, TRIP_RULES, type WatchBoard } from '../../../shared/rides';
 import { liveDetail, type TripObservation } from './observation';
 import { isNearExit, rideAlertFor, type RideAlert } from './rideAlert';
 
@@ -12,15 +12,6 @@ export type TripAlert = 'soon' | 'cancelled' | RideAlert;
  * to leave the boarding stop, `ride` watches the exit, `near` has sent `next`, `done` is finished.
  */
 export type RiderPhase = 'remind' | 'board' | 'ride' | 'near' | 'done';
-
-export interface WatchBoard {
-    /** The rider's boarding stop on the trip. */
-    sequence: number;
-    /** Timetable departure from it, epoch ms. */
-    scheduledMs: number;
-    /** Minutes before the departure the boarding alert comes; null: no boarding alert, the stop only starts the exit watch. */
-    leadMin: number | null;
-}
 
 /** What a rider asked for: an alert before their exit (null: none) and/or before the trip leaves their stop. */
 export interface WatchRequest {

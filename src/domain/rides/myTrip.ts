@@ -1,6 +1,6 @@
 import { MY_TRIP_CONFIG } from '@/config/transit';
 import type { MyTrip, MyTripStatus, RideStatus, VehicleDetail } from '@/types';
-import { boardDepartureMs, isBoardingOver, TRIP_RULES } from '@shared/rides';
+import { boardDepartureMs, isBoardingOver, TRIP_RULES, type WatchBoard } from '@shared/rides';
 import { clockTimeIn } from '@shared/time';
 import { reminderMinutes } from './boarding';
 import { deriveRide, exitArrival } from './status';
@@ -49,7 +49,7 @@ export const isTripUnderway = (trip: Pick<MyTrip, 'board'>, now: number): boolea
     !trip.board || now >= trip.board.scheduledMs - MY_TRIP_CONFIG.UNDERWAY_BEFORE_MS;
 
 /** Where the server starts watching: the boarding stop with its alert; null for a trip already aboard. */
-export const watchFrom = (trip: Pick<MyTrip, 'board'>): { sequence: number; scheduledMs: number; leadMin: number | null } | null =>
+export const watchFrom = (trip: Pick<MyTrip, 'board'>): WatchBoard | null =>
     trip.board ? { sequence: trip.board.sequence, scheduledMs: trip.board.scheduledMs, leadMin: trip.board.leadMin } : null;
 
 /** Whether a trip is long over by the clock alone, e.g. one in another city that nothing has looked at since. */

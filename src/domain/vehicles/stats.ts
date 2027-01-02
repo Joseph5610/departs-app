@@ -1,5 +1,5 @@
 import type { CityStats, VehicleFeature } from '@/types';
-import { isRouteType } from '@/domain/routes';
+import { isRouteType } from '@shared/api';
 import { STATS_AGGREGATION } from '@/config/transit';
 import { isBeforeTrip } from '@shared/rides';
 

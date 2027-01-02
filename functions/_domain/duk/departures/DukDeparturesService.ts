@@ -1,6 +1,6 @@
 import type { AppDeparture, AppDepartureResponse, AppRouteType, AppVehicleProperties, CityRequestContext } from "../../../_core/types";
 import type { CityConfig } from '../../../_core/cityConfig';
-import { ApiError } from '../../../_core/errors';
+import { ApiError, UpstreamError } from '../../../_core/errors';
 import { ERROR_MESSAGES } from '../../../_core/config';
 import { parseDeparturesQuery } from '../../../_core/schemas';
 import { boardVehicles, collectDepartureTuples, collectTripIds } from '../../gtfs/departures/DeparturesService';
@@ -61,7 +61,7 @@ export class DukDeparturesService implements DeparturesUseCase {
         const boards = boardsOrLate ?? requests.map(() => null);
         const boardOf = new Map(requests.map((r, i) => [r.id, boards[i]]));
         if (boards.some(board => board === null)) {
-            throw new ApiError(ERROR_MESSAGES.UPSTREAM_ERROR(502), 502);
+            throw new UpstreamError(ERROR_MESSAGES.UPSTREAM_ERROR(502));
         }
         const vehiclesByTrip = indexVehiclesByTrip(vehicles);
 

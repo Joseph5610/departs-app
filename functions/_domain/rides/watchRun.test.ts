@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TRIP_RULES } from '../../../shared/rides';
+import { TRIP_RULES, type WatchBoard } from '../../../shared/rides';
 import { RIDE_PUSH } from '../../_core/config';
 import { MIN, NOW, read, scheduledAt, type World } from './testTrip';
-import type { WatchBoard } from './tripWatch';
 import { MemoryStorage } from '../../_core/push/memoryStorage';
 import type { QuotaPort, WatchStorage } from '../../_core/push/watch';
 import { handleRequest, runAlarm, type Rider, type WatchPorts } from './watchRun';

@@ -2,7 +2,7 @@ import { MEMORY_CACHE_TTL, getOrFetch } from '../../_core/feed/cacheManager';
 import { createSource, type Snapshot } from '../../_core/feed/source';
 import { appClient } from '../../_core/ApiClient';
 import type { CityConfig } from '../../_core/cityConfig';
-import { ApiError } from '../../_core/errors';
+import { ApiError, UpstreamError } from '../../_core/errors';
 import { currentBuild, type StaticBuild } from '../../_core/staticData';
 import { bool, isFields, listOf, num, str } from '../../_core/utils/fields';
 import { DUK_CONFIG } from './config';
@@ -156,7 +156,7 @@ export async function getDukTrafficSnapshot(city: CityConfig): Promise<Snapshot<
 export async function getDukTrafficFeed(city: CityConfig): Promise<DukVehicleReport[]> {
     const snapshot = await getDukTrafficSnapshot(city);
     if (!snapshot) {
-        throw new ApiError(`DUK realtime fetch failed for city: ${city.slug}`, 502);
+        throw new UpstreamError(`DUK realtime fetch failed for city: ${city.slug}`);
     }
     return snapshot.data;
 }

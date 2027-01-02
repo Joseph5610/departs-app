@@ -2,7 +2,7 @@ import { getOrFetch } from '../../_core/feed/cacheManager';
 import { createSource, type Snapshot } from '../../_core/feed/source';
 import { appClient } from '../../_core/ApiClient';
 import type { CityConfig } from '../../_core/cityConfig';
-import { ApiError } from '../../_core/errors';
+import { ApiError, UpstreamError } from '../../_core/errors';
 import { currentBuild } from '../../_core/staticData';
 import { isFields, num, str } from '../../_core/utils/fields';
 import { JIHLAVA_CONFIG } from './config';
@@ -109,7 +109,7 @@ async function readLayer(city: CityConfig, url: string, isWaiting: boolean): Pro
 /** The live layer's reports alone. Throws when it has never been readable. */
 export async function getJihlavaVehicleFeed(city: CityConfig): Promise<JihlavaVehicleReport[]> {
     const snapshot = await getJihlavaVehicleSnapshot(city);
-    if (!snapshot) throw new ApiError(`Jihlava realtime fetch failed for city: ${city.slug}`, 502);
+    if (!snapshot) throw new UpstreamError(`Jihlava realtime fetch failed for city: ${city.slug}`);
     return snapshot.data;
 }
 

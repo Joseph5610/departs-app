@@ -1,6 +1,6 @@
 import type { Map } from 'maplibre-gl';
 import type { RouteType } from '@/types';
-import { isRouteType } from '@/domain/routes';
+import { isRouteType } from '@shared/api';
 import { MAP_ICONS, STOP_BADGE } from '@/config/mapLayers';
 import { STOP_BADGE_SEPARATOR, TILE_PART_SEPARATOR } from '@/domain/stops';
 import { getContrastColor } from '@/lib/color';

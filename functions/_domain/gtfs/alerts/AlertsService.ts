@@ -3,7 +3,7 @@ import type { CityConfig } from '../../../_core/cityConfig';
 import { derive } from '../../../_core/feed/source';
 import { getGtfsRtAlerts } from '../../../_feeds/gtfs/gtfsRtAlerts';
 import type { AlertsMapper } from './alertsMapper';
-import { ApiError } from '../../../_core/errors';
+import { UpstreamError } from '../../../_core/errors';
 import { ERROR_MESSAGES } from '../../../_core/config';
 import type { AlertsUseCase } from '../../useCases';
 
@@ -15,7 +15,7 @@ export class AlertsService implements AlertsUseCase {
 
     async getAlerts(): Promise<AppAlertsResponse> {
         const snapshot = await getGtfsRtAlerts(this.city);
-        if (!snapshot) throw new ApiError(ERROR_MESSAGES.RSS_FEED_ERROR, 502);
+        if (!snapshot) throw new UpstreamError(ERROR_MESSAGES.RSS_FEED_ERROR);
         return derive(snapshot, mapped, () => ({ alerts: this.mapper.mapAlerts(snapshot.data) }));
     }
 }

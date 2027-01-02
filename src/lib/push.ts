@@ -1,18 +1,9 @@
 import { apiFetch } from '@/lib/apiClient';
 import { watchFrom } from '@/domain/rides';
 import { isAppError, type MyTrip } from '@/types';
-import type { WatchedLine } from '@shared/alerts';
+import type { DisruptionRegistration, WatchedLine } from '@shared/alerts';
+import type { RideRegistration, TripPushTexts } from '@shared/rides';
 import { SITE } from '@shared/site';
-
-type PushText = { title: string; body: string };
-
-/** Each alert's notification, in the rider's language: the server sends them as given; `soon` carries `RIDE_PROTOCOL.MINUTES_TOKEN`. */
-export interface TripPushTexts {
-    next?: PushText;
-    arrived?: PushText;
-    soon?: PushText;
-    cancelled?: PushText;
-}
 
 const applicationServerKey = (): Uint8Array<ArrayBuffer> => {
     const base64 = SITE.VAPID_PUBLIC_KEY.replace(/-/g, '+').replace(/_/g, '/');
@@ -71,7 +62,7 @@ const subscribeFromTap = (): Promise<PushSubscription | null> => {
 const currentSubscription = async (): Promise<PushSubscription | null> => (await (await pushManager())?.getSubscription()) ?? null;
 
 /** Registers the device for one watch's pushes in that watch's queue; the caller starts `subscribing` in the tap itself and so takes its place in the queue at once. */
-const register = (city: string, kind: PushKind, queue: string, subscribing: Promise<PushSubscription | null>, request: object): Promise<RidePushResult> =>
+const register = (city: string, kind: PushKind, queue: string, subscribing: Promise<PushSubscription | null>, request: RideRegistration | DisruptionRegistration): Promise<RidePushResult> =>
     inOrder(queue, async (): Promise<RidePushResult> => {
         const subscription = await subscribing;
         if (!subscription) return { ok: false, reason: 'No push subscription' };
@@ -137,7 +128,7 @@ export const startTripPush = (trip: MyTrip, texts: TripPushTexts, path: string):
     if (typeof PushManager === 'undefined') return Promise.resolve({ ok: false, reason: 'unsupported' });
     return register(trip.city, 'ride', trip.tripId, subscribeFromTap(), {
         tripId: trip.tripId, exitSequence: trip.toEnd ? null : trip.exitSequence, board: watchFrom(trip), texts, path,
-    });
+    } satisfies RideRegistration);
 };
 
 /** Closes a ride's notifications still in the notification centre, e.g. a "next stop" kept until dismissed. */
@@ -161,7 +152,7 @@ export const stopTripPush = (trip: Pick<MyTrip, 'city' | 'tripId'>): Promise<boo
  */
 export const startDisruptionPush = (city: string, lines: WatchedLine[], title: string, path: string, prompt: boolean): Promise<RidePushResult> => {
     if (typeof PushManager === 'undefined') return Promise.resolve({ ok: false, reason: 'unsupported' });
-    return register(city, 'disruptions', disruptionQueue(city), prompt ? subscribeFromTap() : currentSubscription(), { lines, title, path });
+    return register(city, 'disruptions', disruptionQueue(city), prompt ? subscribeFromTap() : currentSubscription(), { lines, title, path } satisfies DisruptionRegistration);
 };
 
 /** Stops the server pushing disruptions of `city` to this device; false when the removal didn't reach it. */

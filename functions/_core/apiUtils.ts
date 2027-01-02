@@ -1,4 +1,5 @@
-import { ApiError } from "./errors";
+import { UPSTREAM_ERROR_CODE, type ApiErrorBody } from "../../shared/api";
+import { ApiError, UpstreamError } from "./errors";
 import { CACHE_TTL, ERROR_MESSAGES } from "./config";
 import type { EventContext } from "@cloudflare/workers-types";
 import type { CityRequestContext, Env } from "./types";
@@ -14,12 +15,13 @@ export function toCityRequestContext(context: EventContext<Env, string, unknown>
 }
 
 /** A JSON error response. */
-export function createErrorResponse(message: string, status: number = 500): Response {
+export function createErrorResponse(message: string, status: number = 500, code?: ApiErrorBody['code']): Response {
     return new Response(JSON.stringify({
         error: true,
         message,
-        status
-    }), {
+        status,
+        code
+    } satisfies ApiErrorBody), {
         status,
         headers: {
             "Content-Type": "application/json",
@@ -31,7 +33,7 @@ export function createErrorResponse(message: string, status: number = 500): Resp
 /** A thrown error (an `ApiError` with its own status) as a JSON response. */
 export function handleError(error: unknown): Response {
     if (error instanceof ApiError) {
-        return createErrorResponse(error.message, error.status);
+        return createErrorResponse(error.message, error.status, error instanceof UpstreamError ? UPSTREAM_ERROR_CODE : undefined);
     }
     console.error("Unhandled API Error:", error);
     return createErrorResponse(ERROR_MESSAGES.GENERIC_INTERNAL, 500);
